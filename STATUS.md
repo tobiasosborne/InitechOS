@@ -36,9 +36,9 @@ ef4cda0a the Initech 123 and InitechWord choosers on the session drive,
 9346733a the copy alert wording); plan step 17 unit 1 (9578624e, the
 installed InitechBase in its smoke).
 
-Closing certificate: strict, running at the stop, started 19:11 on
-9578624e (evidence will be under ~/w/certf/build/cert/ and copied to
-~/w/cert-evidence/).
+Closing certificate: strict, on 9578624e, green on every stage
+(2,530 s; every mutation patch killed). Evidence:
+~/w/cert-evidence/2026-11-28T181125Z-9578624e/.
 
 ## Tiers (operator, 2026-11-28)
 
