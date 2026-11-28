@@ -1,28 +1,28 @@
 #!/bin/sh
-# One in-OS self compilation per fresh boot. QEMU retains its existing route;
-# Bochs has an explicit whole-run bound pending factory phase-wait support.
-# Identical source and disk names each time.
+# One in-OS compilation per private installed C: boot. Use the supplied
+# compiler and source for this leg. Bochs keeps its explicit whole-run bound.
 set -eu
 compiler=$1 source=$2 out=$3
 emulator=${4:-qemu}
 case $emulator in qemu|bochs) ;; *) echo "Unknown compiler emulator: $emulator" >&2; exit 1;; esac
 mkdir -p "$out"
-root=$PWD
+rm -f "$out/program.COM" "$out/attempted.COM" "$out/files.list"
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 MTOOLS_SKIP_CHECK=1
-disk=$out/test.img
-dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
-mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x54555242 -v TEST ::
-mcopy -i "$disk" build/dos/COMMAND.COM ::
-mcopy -i "$disk" "$compiler" ::TURBO.COM
-mcopy -i "$disk" build/turbo/smoke/TIMER.COM ::
-mcopy -i "$disk" "$source" ::TURBOIN.PAS
-printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$out/CONFIG.SYS"
-mcopy -i "$disk" "$out/CONFIG.SYS" ::
-printf '@echo off\r\ntimer\r\nturbo TURBOIN.PAS\r\ntimer\r\necho compile-complete\r\n' > "$out/RUN.BAT"
+. factory/image/test-media.sh
+sha256sum build/image/c.img > "$out/boot.sha256"
+media_prepare staged with-data "$out"
+disk=$media_work
+mmd -i "$disk" ::PROOF
+mcopy -i "$disk" "$compiler" ::PROOF/TURBO.COM
+mcopy -i "$disk" build/turbo/smoke/TIMER.COM ::PROOF/
+mcopy -i "$disk" "$source" ::PROOF/TURBOIN.PAS
+mmd -i "$media_data" ::PROOF
+mcopy -i "$media_data" turbo/compiler/fixtures/gen_tiny.pas ::PROOF/TURBOIN.PAS
+printf '@echo off\r\ncd proof\r\ncd\r\ntimer\r\nturbo TURBOIN.PAS\r\ntimer\r\necho compile-complete\r\n' > "$out/RUN.BAT"
 mcopy -i "$disk" "$out/RUN.BAT" ::
-printf '\n\nrun\n' | build/factory/keys > "$out/keys"
+printf 'run\n' | build/factory/keys > "$out/keys"
 if [ "$emulator" = qemu ]; then
-if ! build/factory/qemu_harness --disk build/image/boot.img --disk2 "$disk" \
+if ! media_run qemu build/factory/qemu_harness \
  --keys-after SHELL-READY --keys "$(cat "$out/keys")" --expect compile-complete \
  --quit-after compile-complete --timeout-ms 180000 --name run --out "$out" \
  > "$out/stdout" 2> "$out/report"; then cat "$out/report"; exit 1; fi
@@ -39,11 +39,10 @@ else
  if ! [ "$bochs_limit" -ge 1 ] || ! [ "$bochs_limit" -le 2147483647 ]; then
   echo 'TURBO_BOCHS_TIMEOUT_MS must be a positive 32-bit millisecond bound' >&2; exit 1
  fi
- sha256sum build/image/boot.img > "$out/boot.sha256"
  bochs_start=$(build/turbo/smoke/monotonic-ms)
  printf 'start-ms=%s limit-ms=%s\n' "$bochs_start" "$bochs_limit" > "$out/wall-time.txt"
  bochs_status=0
- build/factory/bochs_harness --disk build/image/boot.img --disk2 "$disk" \
+ media_run bochs build/factory/bochs_harness \
   --vga-ext none --rtc-time0 699440400 \
   --keys-after SHELL-READY --keys "$(cat "$out/keys")" --expect compile-complete \
   --quit-after compile-complete --timeout-ms "$bochs_limit" --name run --out "$out" \
@@ -60,9 +59,17 @@ else
  grep -E '^\[bochs\] launched=1 rfb_unblocked=1 timed_out=0 ' "$out/report"
  grep -Fx '[bochs] triple_fault=0' "$out/report"
  grep -Fx 'megs: 8' "$out/run.bochsrc"
- sha256sum -c "$out/boot.sha256"
 fi
+sha256sum -c "$out/boot.sha256"
 tr -d '\r' < "$out/run.serial" > "$out/serial.txt"
+grep -Fx 'C:\PROOF' "$out/serial.txt"
+media_readback "$emulator" "$out/report"
+disk=$media_volume
+mcopy -o -i "$disk" ::PROOF/TURBO.COM "$out/attempted.COM"
+mcopy -o -i "$disk" ::PROOF/TURBOIN.PAS "$out/source.PAS"
+cmp "$compiler" "$out/attempted.COM"
+cmp "$source" "$out/source.PAS"
+mdir -b -i "$disk" ::PROOF/ > "$out/files.list"
 if grep -E 'TURBO-.*(ERROR|SKIP)|PANIC|Bad command|File not found' "$out/serial.txt"; then exit 1; fi
 if grep -E '^TURBO-(LEX|PARSE)-(BEGIN|END)$' "$out/serial.txt"; then
  echo 'FAIL: proof compile emitted a factory trace' >&2; exit 1
@@ -72,8 +79,7 @@ if [ "$emulator" = qemu ]; then
  grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$out/report"
  test "$(grep -c 'CPU Reset' "$out/run.qemu.log")" -eq 2
 fi
-mcopy -o -i "$disk" ::TURBOOUT.EXE "$out/program.COM"
-mdir -b -i "$disk" :: > "$out/files.list"
+mcopy -o -i "$disk" ::PROOF/TURBOOUT.EXE "$out/program.COM"
 if grep -iE '(^|/)TURBOOUT[.]S$' "$out/files.list"; then
  echo 'FAIL: proof compile emitted an assembly dump' >&2; exit 1
 fi

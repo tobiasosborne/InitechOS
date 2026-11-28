@@ -8,6 +8,8 @@ out=$root/build/turbo/ddc
 mkdir -p "$out/host" "$out/changed"
 sha256sum turbo/compiler/turbo.pas > "$out/source.sha256"
 cmp "$out/source.sha256" build/turbo/selfhost/source.sha256
+sha256sum build/image/c.img > "$out/boot.sha256"
+cmp "$out/boot.sha256" build/turbo/selfhost/boot.sha256
 fpc -iV > "$out/fpc-version.txt"
 sha256sum build/turbo/compiler/turbo_fpc build/turbo/compiler/TURBO.COM > "$out/bootstraps.sha256"
 cp turbo/compiler/turbo.pas "$out/host/TURBOIN.PAS"
@@ -18,6 +20,7 @@ if grep -E '^TURBO-.*(ERROR|SKIP)' "$out/host/normalized"; then exit 1; fi
 cp "$out/host/TURBOOUT.EXE" "$out/D1.COM"
 build/factory/mz/mzcheck "$out/D1.COM" > "$out/D1.mzcheck"
 sh turbo/tests/smoke/compile.sh "$out/D1.COM" turbo/compiler/turbo.pas "$out/D2"
+cmp "$out/boot.sha256" "$out/D2/boot.sha256"
 cp "$out/D2/program.COM" "$out/D2.COM"
 build/turbo/smoke/compare build/turbo/selfhost/K2.COM "$out/D2.COM"
 build/turbo/smoke/compare build/turbo/selfhost/K3.COM "$out/D2.COM"

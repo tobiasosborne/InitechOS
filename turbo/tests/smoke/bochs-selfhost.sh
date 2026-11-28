@@ -1,6 +1,6 @@
 #!/bin/sh
-# The same compiler source and ordinary product image as the QEMU certificate.
-# Each guest compilation has a fresh TEST disk, 8 MiB and a measured deadline.
+# Use the same source and installed C: master as the QEMU certificate.
+# Each guest compilation has a private C: copy, 8 MiB and a measured deadline.
 set -eu
 cd "$(dirname "$0")/../../.."
 out=$PWD/build/turbo/selfhost/bochs
@@ -11,6 +11,8 @@ sh turbo/tests/smoke/compile.sh build/turbo/compiler/TURBO.COM turbo/compiler/tu
 cp "$out/K2/program.COM" "$out/K2.COM"
 sh turbo/tests/smoke/compile.sh "$out/K2.COM" turbo/compiler/turbo.pas "$out/K3" bochs
 cp "$out/K3/program.COM" "$out/K3.COM"
+cmp build/turbo/selfhost/K2/boot.sha256 "$out/K2/boot.sha256"
+cmp build/turbo/selfhost/K2/boot.sha256 "$out/K3/boot.sha256"
 build/turbo/smoke/compare "$out/K2.COM" "$out/K3.COM"
 build/turbo/smoke/compare build/turbo/selfhost/K2.COM "$out/K2.COM"
 sha256sum "$out/K2.COM" "$out/K3.COM" | tee "$out/fixedpoint.sha256"
@@ -39,11 +41,10 @@ grep -Fx 'compile-complete' "$out/corrupt/serial.txt"
 grep -Fx 'Bad command or file name' "$out/corrupt/serial.txt"
 test "$(grep -c '^TICK=' "$out/corrupt/serial.txt")" -eq 2
 if grep -E 'PANIC|^TURBO-NATIVE-OK ' "$out/corrupt/serial.txt"; then exit 1; fi
-# Read back the actual candidate attempted by the guest, independently of the
-# host copy, and require that no executable was emitted on its fresh disk.
-MTOOLS_SKIP_CHECK=1 mcopy -o -i "$out/corrupt/test.img" ::TURBO.COM "$out/corrupt/attempted.COM"
+# compile.sh extracts the attempted compiler and inventory from written C:.
 cmp "$out/corrupt-K2.COM" "$out/corrupt/attempted.COM"
-if MTOOLS_SKIP_CHECK=1 mdir -i "$out/corrupt/test.img" ::TURBOOUT.EXE > "$out/corrupt/output-check.log" 2>&1; then exit 1; fi
+test -s "$out/corrupt/files.list"
+if grep -iE '(^|/)TURBOOUT[.]EXE$' "$out/corrupt/files.list"; then exit 1; fi
 if build/turbo/smoke/compare "$out/K3.COM" "$out/corrupt-K2.COM" > "$out/red-control.log" 2>&1; then
  exit 1
 else
