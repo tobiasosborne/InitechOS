@@ -1,5 +1,3 @@
-
-
 cd apps
 initbase
 use parts
@@ -19,4 +17,4 @@ use invoice
 do y2kacct
 do c21test
 quit
-echo initechbasesmokecomplete
+baseret

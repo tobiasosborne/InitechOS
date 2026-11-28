@@ -9,10 +9,10 @@ validates the real target pair. `make test THOROUGH=1` adds the live genuine
 III+ differential. Missing references fail. `make pending CASE=...` exposes
 unfinished captures; it is outside the passing selection.
 
-`make smoke` drives the one product image on QEMU and Bochs at 8 MiB, reads
-files back with mtools/independent readers and reopens them with genuine III+.
-It passes 50 checks. Scenarios and the selected application pair live on a
-separate disposable TEST disk; no test scenario is compiled into the kernel.
+`make smoke` drives the installed C: application on QEMU and Bochs at 8 MiB.
+Each run adds fixtures to a private C: disk, reads results from the written
+system volume with mtools and independent readers, and reopens them with
+genuine III+. The optional A: data volume is checked byte for byte.
 `make native-check` runs the DOS console, file, program-return and overlay
 oracles. `make mutants` runs 294 host patches and 21 target patches, including
 three static semantic rejections. All 28 original pending faults are qualified.

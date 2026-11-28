@@ -14,37 +14,29 @@ line() { grep -Fx -- "$2" "$1" >/dev/null || fail "missing [$2] in $1"; echo "ok
 cpus=${IBASE_SMOKE_CPUS-qemu bochs}
 sh factory/smoke-selection.sh InitechBase-emulators "$cpus" 'qemu bochs'
 . factory/smoke-emulators.sh
+. factory/image/test-media.sh
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
  mkdir -p "$dir"
- disk=$dir/test.img
- # Fresh TEST disk replaces the working volume. Copy installed product files
- # from that volume, never compile test scenarios into the boot image.
- dd if=/dev/zero of="$disk" bs=512 count=2880 2>/dev/null
- mformat -i "$disk" -f 1440 -N 0x49424153 -v TEST ::
- mmd -i "$disk" ::APPS
- for ext in EXE OVL; do
-  mcopy -o -i build/image/data.img ::APPS/INITBASE.$ext "$dir/INITBASE.$ext"
-  mcopy -i "$disk" "$dir/INITBASE.$ext" ::APPS/
- done
- mcopy -i "$disk" build/dos/COMMAND.COM ::
- printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
- mcopy -i "$disk" "$dir/CONFIG.SYS" ::
+ media_prepare staged with-data "$dir"
+ # Keep the installed application, overlay and startup files intact.
  build/apps/initechbase/host/prog_diff --mint-parts "$dir/PARTS.DBF"
  build/apps/initechbase/host/mint_clients_dbf "$dir/BASE.DBF"
  build/apps/initechbase/smoke/fixtures "$dir/INVOICE.DBF"
  cp "$src/tests/xbase_prog_diff/corpus/dml/index.prg" "$dir/IDXTEST.PRG"
  cp "$src/tests/canon/y2kacct_driver.prg" "$dir/Y2KACCT.PRG"
  cp "$src/tests/smoke/values.prg" "$dir/VALUES.PRG"
+ # A batch ECHO can execute only after Base returns.
+ printf '%s\r\n' '@ECHO OFF' 'ECHO initechbasesmokecomplete' > "$dir/BASERET.BAT"
  # C21 is the independent real-III+ stale-index repair capture. Only fixture
  # names change to coexist with this journey's existing BASE/NAMES pair.
  cp "$src/tests/conformance/cases/C21/BASE.DBF" "$dir/SHORT.DBF"
  cp "$src/tests/conformance/cases/C21/OLD.NDX" "$dir/STALE.NDX"
  tr -d '\r' < "$src/tests/conformance/cases/C21/MINT.PRG" |
   sed 's/USE BASE INDEX OLD/USE SHORT INDEX STALE/; s/COPY FILE BASE.DBF TO SAVED.DBF/COPY FILE SHORT.DBF TO REPAIRED.DBF/; s/RESULT.OUT/C21.OUT/; /^QUIT$/d' > "$dir/C21TEST.PRG"
- for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG SHORT.DBF STALE.NDX C21TEST.PRG; do
-  mcopy -i "$disk" "$dir/$file" ::APPS/
+ for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT; do
+  mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
  session=$src/tests/smoke/session.txt
  if [ "$emulator" = qemu ]; then
@@ -56,9 +48,9 @@ run_emulator() {
    sed -n '/^initbase$/,/^quit$/p' "$session" | build/factory/keys
   } > "$dir/key-stages"
   paste -sd , "$dir/key-stages" > "$dir/keys"
-  sed '1,/^quit$/d' "$session" | build/factory/keys > "$dir/echo-keys"
-  echo_trace=$(sed 's/^/k/; s/,/,k/g' "$dir/echo-keys")
-  printf '%s,%s\n' 'WEND C21.,WA:\APPS>' "$echo_trace" > "$dir/trace"
+  sed '1,/^quit$/d' "$session" | build/factory/keys > "$dir/return-keys"
+  return_trace=$(sed 's/^/k/; s/,/,k/g' "$dir/return-keys")
+  printf '%s,%s\n' 'WEND C21.,WC:\APPS>' "$return_trace" > "$dir/trace"
   set -- --mouse "$(cat "$dir/trace")"
  else
   build/factory/keys < "$session" > "$dir/keys"
@@ -72,11 +64,9 @@ run_emulator() {
   if [ "$pause" -gt "$exit_pause" ]; then exit_pause=$pause; fi
   sed -i "s/q,u,i,t,ret,w$pause,/q,u,i,t,ret,w$exit_pause,/" "$dir/keys"
  fi
- # DOS echoes the command while it is typed. Wait for the output line
- # that the serial comparison below grades before terminating the guest.
  marker=initechbasesmokecomplete
  if [ "$emulator" = qemu ]; then marker=$(printf '\ninitechbasesmokecomplete\r'); fi
- if ! build/factory/${emulator}_harness --disk build/image/boot.img --disk2 "$disk" \
+ if ! media_run "$emulator" "build/factory/${emulator}_harness" \
     "$@" --keys-after SHELL-READY --keys "$(cat "$dir/keys")" \
     --expect "$marker" --quit-after "$marker" \
     --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-90000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
@@ -104,24 +94,28 @@ run_emulator() {
  done < "$src/tests/canon/y2k_accounting.out"
  line "$dir/serial.txt" 'initechbasesmokecomplete'
  # Read back AFTER exit; both parsers are independent of the product codecs.
- for ext in DBF; do mcopy -o -i "$disk" ::APPS/PARTS.$ext "$dir/RESULT.$ext"; done
+ media_readback "$emulator" "$dir/report" || fail "$emulator written C: unavailable"
+ cmp -s build/image/a-data.img "$media_data" || fail "$emulator changed A:"
+ checks=$((checks+1))
+ mcopy -o -i "$media_volume" ::APPS/PARTS.DBF "$dir/RESULT.DBF"
  python3 "$src/tests/dbf_ref.py" --records "$dir/RESULT.DBF" > "$dir/records.txt"
  diff -u "$src/tests/xbase_prog_diff/mint/prog-mint/mutate/PARTS.records" "$dir/records.txt" || fail 'persisted REPLACE/APPEND/DELETE'
  echo "ok $emulator: mtools + independent DBF reader: all five records (REPLACE/APPEND/DELETE)"
  checks=$((checks+1))
- mcopy -o -i "$disk" ::APPS/NAMES.NDX "$dir/NAMES.NDX"
+ mcopy -o -i "$media_volume" ::APPS/BASE.DBF "$dir/BASE.DBF"
+ mcopy -o -i "$media_volume" ::APPS/NAMES.NDX "$dir/NAMES.NDX"
  python3 "$src/tests/ndx_ref.py" --index-dump "$dir/NAMES.NDX" > "$dir/index.txt"
  python3 "$src/tests/ndx_ref.py" --index-dump "$src/tests/xbase_prog_diff/mint/golden/index/NAMES.NDX" > "$dir/index.want"
  diff -u "$dir/index.want" "$dir/index.txt" || fail 'persisted INDEX'
  echo "ok $emulator: mtools + independent NDX reader: index matches real III+"
  checks=$((checks+1))
- mcopy -o -i "$disk" ::APPS/C21.OUT "$dir/C21.OUT"
+ mcopy -o -i "$media_volume" ::APPS/C21.OUT "$dir/C21.OUT"
  cmp "$src/tests/conformance/reference/C21/RESULT.OUT" "$dir/C21.OUT" || fail 'C21 real III+ transcript'
- mcopy -o -i "$disk" ::APPS/REPAIRED.DBF "$dir/REPAIRED.DBF"
+ mcopy -o -i "$media_volume" ::APPS/REPAIRED.DBF "$dir/REPAIRED.DBF"
  python3 "$src/tests/conformance/read_dbf.py" "$dir/REPAIRED.DBF" > "$dir/repaired.txt"
  python3 "$src/tests/conformance/read_dbf.py" "$src/tests/conformance/reference/C21/SAVED.DBF" > "$dir/repaired.want"
  cmp "$dir/repaired.want" "$dir/repaired.txt" || fail 'C21 wrong-record write'
- mcopy -o -i "$disk" ::APPS/STALE.NDX "$dir/STALE.NDX"
+ mcopy -o -i "$media_volume" ::APPS/STALE.NDX "$dir/STALE.NDX"
  python3 "$src/tests/ndx_ref.py" --index-dump "$dir/STALE.NDX" > "$dir/stale.txt"
  python3 "$src/tests/ndx_ref.py" --index-dump "$src/tests/conformance/reference/C21/OLD.NDX" > "$dir/stale.want"
  cmp "$dir/stale.want" "$dir/stale.txt" || fail 'C21 stale index entries after REINDEX'
@@ -136,7 +130,9 @@ mkdir -p "$core/build"
 (cd "$core" && "$root/build/apps/initechbase/host/test_ibase_core" "$core") > "$out/real-core.log" 2>&1
 mkdir -p "$core/build/dbsafe"
 (cd "$core" && "$root/build/apps/initechbase/host/test_ibase_dbsafe" flush) > "$out/real-flush.log" 2>&1
-# Reopen the final selected emulator's output, as in the serial run.
-for cpu in $cpus; do reopen_input=$out/$cpu; done
-sh "$src/tests/write-safety/reopen.sh" "$out/real-reopen" "$reopen_input" "$core"
+for cpu in $cpus; do
+ sh "$src/tests/write-safety/reopen.sh" "$out/real-reopen/$cpu" "$out/$cpu" "$core" ||
+  fail "$cpu real III+ reopen"
+ checks=$((checks+1))
+done
 echo "InitechBase SMOKE: $checks checks, 0 failures (emulators: $cpus at 8 MiB)"

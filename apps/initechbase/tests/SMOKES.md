@@ -2,8 +2,9 @@
 
 The current product smoke is tests/smoke/run.sh: DOS USE/LIST, REPLACE, APPEND,
 DELETE, captured INDEX/SEEK through DO, canon Y2K through DO, QUIT, and mtools
-DBF/NDX readback, on QEMU and Bochs at 8 MiB. It uses the product boot image and
-a separate TEST disk. tests/smoke/red.sh proves a lost REPLACE write is caught.
+DBF/NDX readback, on QEMU and Bochs at 8 MiB. It adds the cases to a private
+copy of the installed C: disk. tests/smoke/red.sh proves a lost REPLACE write
+is caught.
 
 The historical gate names below identify legacy-final evidence, not commands
 run by this component today. Their additional coverage is still to port.
