@@ -2,6 +2,7 @@
  * Read algorithms/geometry: kernel/include/fat12.h and README.md.
  * Write capability: finder_storage.h, operator ruling 2026-11-14. */
 #include "finder_actions.h"
+#include "finder_windows_private.h"
 #include "desktop_db.h"
 #include "finder_storage.h"
 #include "fileio_fat.h"
@@ -300,3 +301,154 @@ const finder_fs_t g_finder_fs_binding __attribute__((unused)) = {
     finder_fat_dir_ident,
     (void *)0
 };
+
+/* GM3 safe copy: write only to a free stage on the named destination, then
+ * verify and publish it in the same directory. The modal loop is cooperative,
+ * so no other Finder operation can claim a name between lookup and create. */
+#define FINDER_COPY_CHUNK 4096u
+static uint8_t copy_buf[FINDER_COPY_CHUNK], copy_verify[FINDER_COPY_CHUNK];
+
+static int finder_copy_lookup(const finder_fs_target_t *t, const char *name,
+                              dir_entry_t *entry)
+{
+    uint32_t slot;
+    return fat12_find_slot_in(t->vol, t->fat, t->fat_len, t->cluster,
+                             g_finder_dirbuf, name, entry, &slot);
+}
+
+static int32_t finder_copy_status(int rc)
+{
+    if (rc == FAT12_ERR_DIR_FULL) return FINDER_WIN_ERR_DIRFULL;
+    if (rc == FAT12_ERR_ACCESS) return FINDER_WIN_ERR_LOCKED;
+    return finder_fat_map(rc);
+}
+
+int32_t finder_copy_open(finder_copy_t *copy, const finder_move_result_t *move,
+                         int replace)
+{
+    finder_fs_target_t src, dst;
+    dir_entry_t old;
+    int rc = finder_fs_write_target(move->to_dir, &dst, FINDER_WIN_ERR_MOVE);
+    if (rc != FINDER_WIN_OK) return rc;
+    if (copy->staged || !finder_fs_target(move->from_dir, &src) || src.vol == dst.vol)
+        return FINDER_WIN_ERR_MOVE;
+    rc = finder_copy_lookup(&src, move->name, &copy->source);
+    if (rc != FAT12_OK || (copy->source.attribute & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)))
+        return FINDER_WIN_ERR_MOVE;
+
+    rc = finder_copy_lookup(&dst, move->name, &old);
+    if (rc == FAT12_OK) {
+        if (!replace) return FINDER_WIN_ERR_EXISTS;
+        if (old.attribute & DIR_ATTR_READONLY) return FINDER_WIN_ERR_LOCKED;
+        if (old.attribute & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL))
+            return FINDER_WIN_ERR_MOVE;
+    } else if (rc != FAT12_ERR_NOT_FOUND) {
+        return finder_copy_status(rc);
+    }
+    copy->replace = rc == FAT12_OK;
+    copy->source_dir = move->from_dir;
+    copy->dest_dir = move->to_dir;
+    fw_copy83(copy->name, move->name);
+    copy->done = 0;
+    fw_copy83(copy->stage, "FLCOPY.$00");
+    for (unsigned k = 0; k < 100u; k++) {
+        copy->stage[8] = (char)('0' + k / 10u);
+        copy->stage[9] = (char)('0' + k % 10u);
+        /* This name can never be the destination, even if it is absent. */
+        if (fw_ieq(copy->stage, copy->name)) continue;
+        rc = finder_copy_lookup(&dst, copy->stage, &old);
+        if (rc == FAT12_OK) continue;
+        if (rc != FAT12_ERR_NOT_FOUND) return finder_copy_status(rc);
+        rc = fat12_create_timed(dst.vol, dst.fat, dst.fat_len, copy->stage,
+                                DIR_ATTR_ARCHIVE, dst.cluster, g_finder_dirbuf,
+                                g_finder_clusbuf, &old, &copy->slot,
+                                copy->source.mtime, copy->source.mdate);
+        if (rc == FAT12_OK) copy->staged = 1;
+        return finder_copy_status(rc);
+    }
+    return FINDER_WIN_ERR_DIRFULL;
+}
+
+static int finder_copy_read(const finder_fs_target_t *t, const dir_entry_t *entry,
+                            uint32_t offset, uint32_t len, uint8_t *buf)
+{
+    uint32_t got;
+    return fat12_read_partial(t->vol, t->fat, t->fat_len, entry, offset, len,
+                              buf, g_finder_clusbuf, &got) == FAT12_OK && got == len;
+}
+
+int32_t finder_copy_step(finder_copy_t *copy, uint32_t upto)
+{
+    finder_fs_target_t src, dst;
+    if (!copy->staged || !finder_fs_target(copy->source_dir, &src) ||
+        !finder_fs_target(copy->dest_dir, &dst))
+        return FINDER_WIN_ERR_MOVE;
+    if (upto > copy->source.file_size) upto = copy->source.file_size;
+    while (copy->done < upto) {
+        uint32_t len = upto - copy->done, wrote = 0;
+        if (len > sizeof copy_buf) len = sizeof copy_buf;
+        if (!finder_copy_read(&src, &copy->source, copy->done, len, copy_buf))
+            return FINDER_WIN_ERR_MOVE;
+        int rc = fat12_write_partial(dst.vol, dst.fat, dst.fat_len, dst.cluster,
+                                     copy->slot, copy->done, copy_buf, len,
+                                     g_finder_dirbuf, g_finder_clusbuf, &wrote);
+        if (rc != FAT12_OK) return finder_copy_status(rc);
+        if (wrote != len) return FINDER_WIN_ERR_MOVE;
+        copy->done += len;
+    }
+    return (int32_t)copy->done;
+}
+
+int32_t finder_copy_commit(finder_copy_t *copy)
+{
+    finder_fs_target_t src, dst;
+    dir_entry_t stage;
+    if (!copy->staged || copy->done != copy->source.file_size ||
+        !finder_fs_target(copy->source_dir, &src) ||
+        !finder_fs_target(copy->dest_dir, &dst) ||
+        finder_copy_lookup(&dst, copy->stage, &stage) != FAT12_OK ||
+        stage.file_size != copy->done)
+        return FINDER_WIN_ERR_MOVE;
+    for (uint32_t offset = 0; offset < copy->done;) {
+        uint32_t len = copy->done - offset;
+        if (len > sizeof copy_buf) len = sizeof copy_buf;
+        if (!finder_copy_read(&src, &copy->source, offset, len, copy_buf) ||
+            !finder_copy_read(&dst, &stage, offset, len, copy_verify))
+            return FINDER_WIN_ERR_MOVE;
+        for (uint32_t i = 0; i < len; i++)
+            if (copy_buf[i] != copy_verify[i]) return FINDER_WIN_ERR_MOVE;
+        offset += len;
+    }
+    int rc, cleanup = FAT12_OK;
+    if (copy->replace)
+        rc = fat12_replace(dst.vol, dst.fat, dst.fat_len, copy->stage, copy->name,
+                           dst.cluster, g_finder_dirbuf, &cleanup);
+    else
+        rc = fat12_rename(dst.vol, dst.fat, dst.fat_len, copy->stage, copy->name,
+                          dst.cluster, g_finder_dirbuf);
+    if (rc != FAT12_OK) return finder_copy_status(rc);
+    /* After publication the stage may still alias the committed chain. */
+    copy->staged = 0;
+    if (cleanup != FAT12_OK) {
+        serial_puts("FINDER-FILECOPY CLEANUP rc=");
+        serial_puti(cleanup);
+        serial_putc('\n');
+    }
+    return (int32_t)copy->done;
+}
+
+int32_t finder_copy_close(finder_copy_t *copy)
+{
+    finder_fs_target_t dst;
+    if (!copy->staged) return FINDER_WIN_OK;
+    if (!finder_fs_target(copy->dest_dir, &dst)) return FINDER_WIN_ERR_MOVE;
+    for (int attempt = 0; attempt < 2; attempt++) {
+        int rc = fat12_unlink(dst.vol, dst.fat, dst.fat_len, copy->stage,
+                              dst.cluster, g_finder_dirbuf);
+        if (rc == FAT12_OK || rc == FAT12_ERR_NOT_FOUND) {
+            copy->staged = 0;
+            return FINDER_WIN_OK;
+        }
+    }
+    return FINDER_WIN_ERR_MOVE;
+}

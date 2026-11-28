@@ -391,6 +391,7 @@ typedef struct finder_fs {
  * 6. STATUS CODES
  * ===========================================================================*/
 typedef enum finder_win_status {
+    FINDER_WIN_COPY_READY    =  1,  /* cross-volume drop awaits FILE COPY    */
     FINDER_WIN_OK            =  0,
     FINDER_WIN_ERR_NULL      = -1,  /* NULL shell / no binding / bad slot      */
     FINDER_WIN_ERR_FULL      = -2,  /* every window slot is in use             */

@@ -111,7 +111,7 @@ finder_tgt_t finder_ops_resolve(finder_shell_t *sh, int src_slot,
         } else if (sh->desk.icons[j].kind == (uint8_t)FINDER_ICON_VOLUME) {
             t.kind = (uint8_t)FINDER_TGT_VOLUME;
             t.idx  = (int16_t)j;
-            t.dir  = 0u;                 /* the fixed root                     */
+            t.dir  = sh->desk.icons[j].dir_start;
         }
     }
     return t;
@@ -450,6 +450,16 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         sh->fs.enumerate(sh->fs.user, out->from_dir, fo_entry_cb, &probe) < 0 ||
         !probe.found)
         return fo_refuse(out, FINDER_WIN_ERR_ENUM);
+
+    /* Apple Macintosh Manual, Finder: dragging to another disk copies.
+     * The shell runs FILE COPY before committing any change to the views. */
+    if (finder_dir_drive(out->from_dir, sh->volume_drive) !=
+        finder_dir_drive(dst, sh->volume_drive)) {
+        if ((probe.meta.attribute & FINDER_ATTR_DIRECTORY) != 0u)
+            return fo_refuse(out, FINDER_WIN_ERR_MOVE);
+        out->op = FINDER_OP_COPY;
+        return fo_refuse(out, FINDER_WIN_COPY_READY);
+    }
 
     if (is_trash) {
         char as[FINDER_DESK_NAME_MAX];

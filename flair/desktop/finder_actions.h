@@ -74,6 +74,19 @@ int finder_fat_read_partial(void *fs_user, const char *name83,
 int finder_fat_write_partial(void *fs_user, finder_dir_id_t dir, uint32_t slot,
                                     uint32_t offset, const uint8_t *data,
                                     uint32_t len, uint32_t *out_written);
+typedef struct finder_copy {
+    finder_dir_id_t source_dir, dest_dir;
+    dir_entry_t source;
+    char name[FINDER_DESK_NAME_MAX], stage[FINDER_DESK_NAME_MAX];
+    uint32_t slot, done;
+    uint8_t replace, staged;
+} finder_copy_t;
+int32_t finder_copy_open(finder_copy_t *copy, const finder_move_result_t *move,
+                         int replace);
+int32_t finder_copy_step(finder_copy_t *copy, uint32_t upto);
+int32_t finder_copy_commit(finder_copy_t *copy);
+int32_t finder_copy_close(finder_copy_t *copy);
+
 void finder_zoom_back(flair_live_ctx_t *ctx, const boot_info_t *bi,
                              rgn_rect_t from, rgn_rect_t home);
 void finder_delete_now(flair_live_ctx_t *ctx, const boot_info_t *bi,

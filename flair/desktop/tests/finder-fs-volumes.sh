@@ -18,6 +18,14 @@ for v in c a; do
  printf '%s only\r\n' "$P" > "$w/$v-only.txt"
  mcopy -i "$image" "$w/$v-file.txt" ::SUB/FILE.TXT
  mcopy -i "$image" "$w/$v-gone.txt" ::SUB/GONE.TXT
+ mcopy -i "$image" "$w/$v-file.txt" ::SUB/OUTA.TXT
+ mcopy -i "$image" "$w/$v-file.txt" ::SUB/OUTC.TXT
+ if [ "$v" = c ]; then
+  truncate -s 1474560 "$w/big.dat"
+  mcopy -i "$image" "$w/big.dat" ::SUB/BIG.DAT
+ else
+  mcopy -i "$image" "$w/$v-file.txt" ::SUB/BIG.DAT
+ fi
  mcopy -i "$image" "$w/$v-only.txt" "::${P}ONLY.TXT"
  mmd -i "$image" ::TRASH
  origin=SUB
@@ -69,5 +77,15 @@ mtype -i "$w/a.img" ::DATAIN/SAME.TXT | cmp "$w/a-same" -
 absent "$w/c.img" TRASH/OLD01.TXT
 absent "$w/a.img" TRASH/OLD02.TXT
 mtype -i "$w/a.img" ::TRASH/OLD01.TXT | cmp "$w/a-same" -
-fsck.fat -n "$w/a.img" >/dev/null
-echo "ok Finder binding: A: operations on A:, C: only its system-root folder"
+for v in c a; do
+ mtype -i "$w/$v.img" ::SUB/OUTA.TXT | cmp "$w/a-file.txt" -
+ mtype -i "$w/$v.img" ::SUB/OUTC.TXT | cmp "$w/c-file.txt" -
+ if mdir -b -a -i "$w/$v.img" ::SUB | grep -F 'FLCOPY.'; then
+  echo "FAIL stage left on $v" >&2
+  exit 1
+ fi
+ fsck.fat -n "$w/$v.img" >/dev/null
+done
+mtype -i "$w/a.img" ::SUB/BIG.DAT | cmp "$w/a-file.txt" -
+mtype -i "$w/c.img" ::SUB/BIG.DAT | cmp "$w/big.dat" -
+echo "ok Finder binding: named operations, per-volume Trash and copies in both directions"

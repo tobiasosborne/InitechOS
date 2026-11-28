@@ -101,6 +101,11 @@ smoke-volume-trash:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	cd $(TOP) && sh flair/desktop/tests/smoke-volume-trash.sh
+.PHONY: smoke-volume-copy
+smoke-volume-copy:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
+	cd $(TOP) && sh flair/desktop/tests/smoke-volume-copy.sh
 TARGET_ARTIFACTS := $(OUT)/libdesktop.a
 include $(TOP)/mk/import-check.mk
 include $(TOP)/mk/mutants.mk

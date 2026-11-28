@@ -167,7 +167,8 @@ int finder_ops_track_hilite(finder_shell_t *sh, finder_tgt_t *cur,
 typedef enum finder_op {
     FINDER_OP_NONE  = 0,
     FINDER_OP_MOVE  = 1,     /* plain cross-directory move                     */
-    FINDER_OP_TRASH = 2      /* staged into \TRASH                             */
+    FINDER_OP_TRASH = 2,     /* staged into \TRASH                             */
+    FINDER_OP_COPY  = 3      /* copy to another volume                         */
 } finder_op_t;
 
 typedef struct finder_move_result {
@@ -191,7 +192,9 @@ typedef struct finder_move_result {
  * On FINDER_WIN_OK the volume really changed: the icon is gone from the source
  * window (its old cell damaged), present in the destination window when that
  * window is open (whole content damaged), and the origin set updated. On any
- * refusal NOTHING changed -- the models are untouched. `out` is always filled
+ * refusal NOTHING changed -- the models are untouched. COPY_READY returns
+ * named endpoints for the shell's cancelable copy without changing either
+ * view or volume. `out` is always filled
  * (may not be NULL). */
 finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
                                     int src_idx, const finder_tgt_t *t,

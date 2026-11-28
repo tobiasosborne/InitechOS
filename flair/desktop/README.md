@@ -243,8 +243,14 @@ drive selects the mounted volume and that volume's own FAT cache (the system
 binding for an untagged identity, fileio_fat_drive_volume otherwise) before
 the 16-bit cluster is extracted, and enumerated children carry their parent's
 volume. The write check, geometry check and FAT walk all use that volume. A
-move between volumes is refused before any write; copying between volumes is
-plan step 12.
+drag between volumes uses FILE COPY and retains the source (Apple
+Macintosh Manual, Finder chapter). Finder uses the explicit source and
+destination identities, verifies a temporary file on the destination
+against the source, and publishes only after the cancelable dialog completes.
+The existing file is kept through cancellation, read failure and disk full.
+Same-volume moves retain their directory-entry transplant and Replace rules.
+The mtools binding test compares both disks after copies over different
+predecessors and after a full-disk failure.
 
 A Trash drop moves the item to \TRASH on its own disk, creating that
 directory on demand. The common window lists the mounted Trash directories

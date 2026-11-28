@@ -27,14 +27,14 @@ uint8_t g_finder_clusbuf[FINDER_FS_MAX_SPC*512];
 void serial_puts(const char *s){(void)s;}
 void serial_puti(int32_t n){(void)n;}
 void serial_putc(char c){(void)c;}
-typedef struct disk { uint8_t *bytes; size_t len; unsigned writes; } disk_t;
+typedef struct disk { uint8_t *bytes; size_t len; unsigned writes; int fail_reads; } disk_t;
 static disk_t disks[2]; /* 0 = A, 1 = C */
 static fat12_volume_t vols[2];
 static uint8_t fats[2][16384],sector[512];
 static int rd(void *ctx,uint32_t lba,uint32_t n,void *out)
 {
     disk_t *d=ctx;
-    if((uint64_t)(lba+n)*512>d->len) return -1;
+    if(d->fail_reads || (uint64_t)(lba+n)*512>d->len) return -1;
     memcpy(out,d->bytes+(size_t)lba*512,(size_t)n*512); return 0;
 }
 static int wr(void *ctx,uint32_t lba,uint32_t n,const void *in)
@@ -97,7 +97,7 @@ static void trash_scene(scene_t *s, const finder_fs_t *fs)
     scene_init(s, MOCK_DIRS, 2);
     finder_shell_bind_fs(&s->sh, fs);
     s->sh.volume_drive = 2;
-    int idx = finder_desk_add(&s->sh.desk, FINDER_ICON_VOLUME, "DATA", 10, 30, 1);
+    int idx = finder_desk_add(&s->sh.desk, FINDER_ICON_VOLUME, "DATA", 584, 92, 1);
     finder_desk_set_cluster(&s->sh.desk, idx, finder_dir_make(0, 0));
 }
 
@@ -158,6 +158,83 @@ static void check_trash(const finder_fs_t *fs, finder_dir_id_t csub,
           "only the locked A: origin survives even though C: held the same name");
 }
 
+static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
+                            finder_dir_id_t asub)
+{
+    static scene_t scene;
+    int a = -1, c = -1;
+    finder_move_result_t move;
+    trash_scene(&scene, fs);
+    finder_shell_t *sh = &scene.sh;
+    finder_dir_id_t aroot = finder_dir_make(0, 0);
+    CHECK(finder_win_open(sh, aroot, asub, "SUB", 0, &a, NULL) == FINDER_WIN_OK &&
+          finder_win_open(sh, 0, csub, "SUB", 0, &c, NULL) == FINDER_WIN_OK,
+          "open equal physical directories on different disks");
+    if (a < 0 || c < 0) return;
+    int from = named_item(&sh->windows[c], "FILE.TXT", 11);
+    finder_tgt_t disk = finder_ops_resolve(sh, c, from, 600, 108);
+    CHECK(disk.kind == FINDER_TGT_VOLUME && disk.dir == aroot,
+          "the A: disk icon names A: as its drop destination");
+    finder_tgt_t to = { .kind = FINDER_TGT_WINDOW, .slot = a, .dir = asub };
+    CHECK(from >= 0 && finder_ops_drop(sh, c, from, &to, 0, 0, &move) == FINDER_WIN_COPY_READY &&
+          move.from_dir == csub && move.to_dir == asub,
+          "cross-volume drop prepares a copy from C: SUB to A: SUB");
+    from = named_item(&sh->windows[a], "FILE.TXT", 11);
+    to.slot = c; to.dir = csub;
+    CHECK(from >= 0 && finder_ops_drop(sh, a, from, &to, 0, 0, &move) == FINDER_WIN_COPY_READY &&
+          move.from_dir == asub && move.to_dir == csub,
+          "the reverse drop prepares a copy from A: SUB to C: SUB");
+}
+
+static int has_payload(const finder_fs_t *fs, finder_dir_id_t dir,
+                        const char *name, const char *expected)
+{
+    uint8_t data[20];
+    uint32_t size;
+    return fs->read_partial(NULL, name, dir, 0, sizeof data, data, &size) == 0 &&
+           size == strlen(expected) && memcmp(data, expected, size) == 0;
+}
+
+static void check_copy_disk(const finder_fs_t *fs, finder_dir_id_t csub,
+                            finder_dir_id_t asub)
+{
+    finder_copy_t copy = {0};
+    const finder_dir_id_t src[] = {csub, asub}, dst[] = {asub, csub};
+    const char *names[] = {"OUTC.TXT", "OUTA.TXT"};
+    const char *source[] = {"C payload\r\n", "A payload\r\n"};
+    const char *before[] = {"A payload\r\n", "C payload\r\n"};
+    for (int i = 0; i < 2; i++) {
+        finder_move_result_t move = {.from_dir = src[i], .to_dir = dst[i]};
+        strcpy(move.name, names[i]);
+        unsigned writes = disks[0].writes + disks[1].writes;
+        CHECK(finder_copy_open(&copy, &move, 0) == FINDER_WIN_ERR_EXISTS &&
+              disks[0].writes + disks[1].writes == writes,
+              "unapproved replacement writes no sectors");
+        CHECK(finder_copy_open(&copy, &move, 1) == 0 && finder_copy_step(&copy, 5) == 5,
+              "approved copy writes a partial stage on the destination");
+        CHECK(finder_copy_close(&copy) == 0 &&
+              has_payload(fs, dst[i], move.name, before[i]) &&
+              has_payload(fs, src[i], move.name, source[i]),
+              "cancel keeps source and predecessor in each direction");
+        CHECK(finder_copy_open(&copy, &move, 1) == 0 && finder_copy_step(&copy, 5) == 5,
+              "retry starts a fresh stage");
+        disks[1-i].fail_reads = 1;
+        int rc = finder_copy_step(&copy, 11);
+        disks[1-i].fail_reads = 0;
+        CHECK(rc < 0 && finder_copy_close(&copy) == 0 &&
+              has_payload(fs, dst[i], move.name, before[i]),
+              "source cut off after a partial stage keeps the predecessor");
+        CHECK(finder_copy_open(&copy, &move, 1) == 0 && finder_copy_step(&copy, 11) == 11 &&
+              finder_copy_commit(&copy) == 11 && finder_copy_close(&copy) == 0,
+              "completed copy verifies and publishes on the named volume");
+    }
+    finder_move_result_t big = {.from_dir = csub, .to_dir = asub, .name = "BIG.DAT"};
+    CHECK(finder_copy_open(&copy, &big, 1) == 0 &&
+          finder_copy_step(&copy, copy.source.file_size) == FINDER_WIN_ERR_DISKFULL &&
+          finder_copy_close(&copy) == 0,
+          "a source larger than the destination's whole disk fills it and discards its stage");
+}
+
 int main(int argc,char **argv)
 {
     const finder_fs_t *fs=&g_finder_fs_binding;
@@ -202,6 +279,8 @@ int main(int argc,char **argv)
     CHECK(fs->enumerate(NULL,aroot,collect,&s)>=0 && has(&s,"DATAIN",&data_in),
           "independent A: origin directory is present");
     check_trash(fs, finder_dir_make(2, finder_dir_cluster(csub)), data_in);
+    check_copy_drop(fs, csub, asub);
+    check_copy_disk(fs, csub, asub);
     store(1,argv[1]); store(0,argv[2]);
     return TEST_SUMMARY("test-finder-fs-volumes");
 }

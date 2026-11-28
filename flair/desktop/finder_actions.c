@@ -80,6 +80,9 @@ void finder_delete_now(flair_live_ctx_t *ctx, const boot_info_t *bi,
     if (dirty) { g_finder_db_dirty = 1; finder_desk_persist(); }
 }
 
+static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                            finder_move_result_t *move);
+
 int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
                                const finder_surface_t *s, int idx,
                                int16_t dh, int16_t dv, flair_point_t where,
@@ -114,6 +117,7 @@ int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
     status=finder_ops_drop(g_finder_shell, s->slot, idx, &t,
                         (int16_t)(s->fd->icons[idx].x + dh),
                         (int16_t)(s->fd->icons[idx].y + dv), &r);
+    if (status == FINDER_WIN_COPY_READY) return finder_copy_drop(ctx, bi, &r);
     /* bead initech-vnl4 (audit 2026-10-23 desktop L001): no \TRASH. Make it
      * if a cluster is free and stage as usual; on a FULL volume offer Delete
      * Now -- the only Finder route that frees space there. */
@@ -321,14 +325,44 @@ void finder_empty_trash(flair_live_ctx_t *ctx, const boot_info_t *bi,
         (void)finder_notice(ctx, bi, status, DESKTOP_TRASH_NAME);
 }
 
+static ControlRecord finder_copy_controls[2];
+
+static void finder_filecopy_open_box(flair_live_ctx_t *ctx, const char *caption)
+{
+    static DialogItem items[3];
+    fta_rgn(&g_fc_rs); fta_rgn(&g_fc_rc); fta_rgn(&g_fc_ru);
+    (void)FileCopyCancelableDialog(&g_fc_dr, items, finder_copy_controls,
+                                  &g_fc_rs.r, &g_fc_rc.r, &g_fc_ru.r);
+    items[0].text = caption;
+    finder_copy_controls[0].contrlValue = 0;
+    g_fc_dr.window.port.portBits.bm = ctx->off;
+    g_fc_dr.window.port.visRgn   = (region_t *)0;
+    g_fc_dr.window.port.clipRgn  = (region_t *)0;
+    g_fc_dr.window.port.portRect = region_get_bbox(g_fc_dr.window.strucRgn);
+}
+
+static void finder_filecopy_paint(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                  uint32_t value)
+{
+    finder_copy_controls[0].contrlValue = (int16_t)value;
+    DrawDialog(&g_fc_dr);
+    flair_desktop_present(bi, &ctx->off);
+}
+
+static void finder_filecopy_close_box(flair_live_ctx_t *ctx, const boot_info_t *bi)
+{
+    rgn_rect_t box = region_get_bbox(g_fc_dr.window.strucRgn);
+    DisposeDialog(&g_fc_dr, (WindowMgr *)0);
+    WindowMgr_invalidate_desktop(ctx->wm, box);
+    finder_desk_repaint(ctx, bi);
+}
+
 void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
                          const char *cap, const char *src, const char *dst)
 {
     uint32_t size = 0u, t0, dt = 0u, v = 0u, shown = 101u, limit;
     int32_t rate, rc, done = 0;
     int mid = 0;
-    static DialogItem live_items[3];
-    static ControlRecord live_controls[2];
     int was_busy=flair_cursor_is_busy();
 #ifdef FILECOPY_RECORD_STEP
     /* Record images ONLY (make record-flair, FLAIRTENANTS_RECORDXLONGDBL_IMG):
@@ -364,15 +398,7 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
         flair_live_tenant_service(ctx, bi);
         return;
     }
-    fta_rgn(&g_fc_rs); fta_rgn(&g_fc_rc); fta_rgn(&g_fc_ru);
-    (void)FileCopyCancelableDialog(&g_fc_dr,live_items,live_controls,
-                                  &g_fc_rs.r,&g_fc_rc.r,&g_fc_ru.r);
-    live_items[0].text = cap;
-    live_controls[0].contrlValue = 0;
-    g_fc_dr.window.port.portBits.bm = ctx->off;
-    g_fc_dr.window.port.visRgn  = (region_t *)0;
-    g_fc_dr.window.port.clipRgn = (region_t *)0;
-    g_fc_dr.window.port.portRect = region_get_bbox(g_fc_dr.window.strucRgn);
+    finder_filecopy_open_box(ctx, cap);
     serial_puts("TENANT-FILECOPY up bytes=");
     serial_putu(size);
     serial_putc('\n');
@@ -411,9 +437,7 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
         if (done < 0) break;
         if (v != shown) {
             shown = v;
-            live_controls[0].contrlValue = (int16_t)v;
-            DrawDialog(&g_fc_dr);
-            flair_desktop_present(bi, &ctx->off);
+            finder_filecopy_paint(ctx, bi, v);
         }
         if (!mid && v >= 50u) {
             mid = 1;
@@ -436,14 +460,94 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
     serial_puts(" ticks=");
     serial_putu(dt);
     serial_putc('\n');
-    {
-        rgn_rect_t box = region_get_bbox(g_fc_dr.window.strucRgn);
-        DisposeDialog(&g_fc_dr, (WindowMgr *)0);
-        WindowMgr_invalidate_desktop(ctx->wm, box);
-    }
-    finder_desk_repaint(ctx, bi);
+    finder_filecopy_close_box(ctx, bi);
     tbx_filecopy_answer(done);
     flair_live_tenant_service(ctx, bi);
+}
+
+static int32_t finder_copy_dialog(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                  finder_copy_t *copy)
+{
+    uint32_t size = copy->source.file_size, shown = 101u;
+    int32_t rc;
+    int was_busy = flair_cursor_is_busy();
+    flair_cursor_set_busy(1);
+    finder_filecopy_open_box(ctx, "Copying files...");
+    finder_filecopy_paint(ctx, bi, 0);
+    serial_puts("FINDER-FILECOPY up bytes=");
+    serial_putu(size);
+    serial_putc('\n');
+    uint32_t start = flair_tick_count();
+    for (;;) {
+        EventRecord ev;
+        uint16_t item = 0;
+        int got = WaitNextEvent(&g_flair_kbd_ring, everyEvent, &ev, 1u);
+        if (got) flair_live_emit_evt(&ev);
+        flair_live_cursor_track(&ev);
+        if ((got && flair_filecopy_cancel(ev.what, ev.message, ev.modifiers)) ||
+            (DialogHandleEvent(&g_fc_dr, &ev, 0, &item) && item == g_fc_dr.cancelItem)) {
+            rc = TBX_ERR_BUSY;
+            break;
+        }
+        /* Use the shipped progress rate, 20 percent per second. */
+        uint32_t percent = (flair_tick_count() - start) / 5u;
+        if (percent > 100u) percent = 100u;
+        uint32_t upto = (size / 100u) * percent + (size % 100u) * percent / 100u;
+        rc = finder_copy_step(copy, upto);
+        if (rc < 0) break;
+        if (percent != shown || got) {
+            shown = percent;
+            finder_filecopy_paint(ctx, bi, percent);
+        }
+        if (percent == 100u) {
+            rc = finder_copy_commit(copy);
+            break;
+        }
+    }
+    int32_t closed = finder_copy_close(copy);
+    if (closed < 0) rc = closed;
+    flair_cursor_set_busy(was_busy);
+    finder_filecopy_close_box(ctx, bi);
+    serial_puts("FINDER-FILECOPY-DONE rc=");
+    serial_puti(rc);
+    serial_putc('\n');
+    return rc;
+}
+
+static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                            finder_move_result_t *move)
+{
+    static finder_copy_t copy;
+    int32_t rc = finder_copy_close(&copy);
+    if (rc >= 0) rc = finder_copy_open(&copy, move, 0);
+    if (rc == FINDER_WIN_ERR_EXISTS) {
+        if (finder_notice(ctx, bi, FINDER_WIN_ERR_EXISTS, move->name) != 1u)
+            return 1;
+        rc = finder_copy_open(&copy, move, 1);
+    }
+    if (rc >= 0) {
+        rc = finder_copy_dialog(ctx, bi, &copy);
+        if (rc == TBX_ERR_BUSY) return 1;
+    }
+    if (rc < 0) {
+        (void)finder_notice(ctx, bi, (finder_win_status_t)rc, move->name);
+        return 1;
+    }
+    int slot = finder_win_find(g_finder_shell, move->to_dir);
+    if (slot >= 0) {
+        (void)finder_win_populate(g_finder_shell, slot);
+        finder_win_invalidate_all(g_finder_shell, slot);
+        finder_report_dropped(slot);
+    }
+    finder_desk_repaint(ctx, bi);
+    serial_puts("FINDER-COPY name=");
+    serial_puts(move->name);
+    serial_puts(" from=");
+    serial_putu(move->from_dir);
+    serial_puts(" to=");
+    serial_putu(move->to_dir);
+    serial_putc('\n');
+    return 1;
 }
 
 typedef struct { flair_live_ctx_t *ctx; const boot_info_t *bi; } finder_viewer_host_t;
