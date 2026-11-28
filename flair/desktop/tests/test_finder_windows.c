@@ -1547,7 +1547,22 @@ static void leg_open_desk(void)
         s.sh.desk.icons[vol].selected = 0u;
         CHECK(finder_win_open(&s.sh, 0u, 0u, "", 1u, &slot, NULL) == FINDER_WIN_OK,
               "L14 (window) the root disk window opens");
+        s.sh.desk.icons[vol].selected = 1u;
+        s.sh.desktop_selection = 1u;
+        finder_shell_sync_ctx(&s.sh);
+        CHECK(ctx.front_is_diskwin && ctx.selection_openable,
+              "selecting a disk with a Finder window open enables Open");
         s.sh.windows[slot].view.icons[1].selected = 1u;  /* APPS */
+        finder_shell_sync_ctx(&s.sh);
+        const char *inputs[] = {"mouse", "key"};
+        for (unsigned i = 0; i < sizeof inputs / sizeof inputs[0]; i++) {
+            finder_dispatch(&ctx, finder_cmd_result(c), inputs[i]);
+            o = finder_shell_take_outcome(&s.sh);
+            CHECK(o && o->status == FINDER_WIN_OK && o->open_volume &&
+                  o->moved == 0 && wm_count(&s.wm) == 1,
+                  "Open targets the desktop disk even with a window folder selected");
+        }
+        s.sh.desktop_selection = 0u;
         finder_shell_sync_ctx(&s.sh);
         finder_dispatch(&ctx, finder_cmd_result(c), "key");
         o = finder_shell_take_outcome(&s.sh);
