@@ -338,7 +338,7 @@ int32_t finder_copy_open(finder_copy_t *copy, const finder_move_result_t *move,
 
     rc = finder_copy_lookup(&dst, move->name, &old);
     if (rc == FAT12_OK) {
-        if (!replace) return FINDER_WIN_ERR_EXISTS;
+        if (!replace) return FINDER_WIN_ERR_COPY_EXISTS;
         if (old.attribute & DIR_ATTR_READONLY) return FINDER_WIN_ERR_LOCKED;
         if (old.attribute & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL))
             return FINDER_WIN_ERR_MOVE;

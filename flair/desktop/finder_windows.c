@@ -2440,10 +2440,12 @@ int finder_error_alert_text(finder_win_status_t st, const char *name,
     case FINDER_WIN_ERR_CRASH:
         msg=st==FINDER_WIN_ERR_CRASH ? "The application has unexpectedly quit." :
             "The application could not be opened."; break;
-    case FINDER_WIN_ERR_EXISTS: {
+    case FINDER_WIN_ERR_EXISTS:
+    case FINDER_WIN_ERR_COPY_EXISTS: {
         int n=fw_cat(replace,0,"An item named ");
         n=fw_cat(replace,n,name?name:"");
-        n=fw_cat(replace,n," already exists in this location. Do you want to replace it with the one you're moving?");
+        n=fw_cat(replace,n," already exists in this location. Do you want to replace it with the one you're ");
+        n=fw_cat(replace,n,st==FINDER_WIN_ERR_COPY_EXISTS?"copying?":"moving?");
         replace[n]='\0'; msg=replace; break;
     }
     case FINDER_WIN_ERR_CYCLE:

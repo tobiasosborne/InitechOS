@@ -207,8 +207,21 @@ static void check_copy_disk(const finder_fs_t *fs, finder_dir_id_t csub,
         finder_move_result_t move = {.from_dir = src[i], .to_dir = dst[i]};
         strcpy(move.name, names[i]);
         unsigned writes = disks[0].writes + disks[1].writes;
-        CHECK(finder_copy_open(&copy, &move, 0) == FINDER_WIN_ERR_EXISTS &&
-              disks[0].writes + disks[1].writes == writes,
+        finder_win_status_t status = finder_copy_open(&copy, &move, 0);
+        char lines[FINDER_ALERT_LINES][FINDER_ALERT_LINE_MAX];
+        char prompt[FINDER_ALERT_LINES * FINDER_ALERT_LINE_MAX] = "";
+        char expected[160];
+        int n = finder_error_alert_text(status, move.name, lines);
+        for (int k = 0; k < n; k++) {
+            if (k) strcat(prompt, " ");
+            strcat(prompt, lines[k]);
+        }
+        snprintf(expected, sizeof expected,
+                 "An item named %s already exists in this location. "
+                 "Do you want to replace it with the one you're copying?", names[i]);
+        CHECK(strcmp(prompt, expected) == 0,
+              "cross-volume replacement asks about the item being copied");
+        CHECK(disks[0].writes + disks[1].writes == writes,
               "unapproved replacement writes no sectors");
         CHECK(finder_copy_open(&copy, &move, 1) == 0 && finder_copy_step(&copy, 5) == 5,
               "approved copy writes a partial stage on the destination");

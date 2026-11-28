@@ -202,13 +202,12 @@ uint16_t finder_notice(flair_live_ctx_t *ctx, const boot_info_t *bi,
     static const char *const labels[]={"OK"};
     static const char *const replace[]={"Replace","Cancel"};
     const char *text[FINDER_ALERT_LINES];
+    int replacing=st==FINDER_WIN_ERR_EXISTS || st==FINDER_WIN_ERR_COPY_EXISTS;
     int recovery=st==FINDER_WIN_ERR_STORAGE && name && name==desktop_db_recovery();
     int n=recovery?desktop_db_recovery_alert(text):finder_error_alert_text(st,name,g_finder_notice_lines);
     if(!n) return 2u;
     if(!recovery) for(int i=0;i<n;i++) text[i]=g_finder_notice_lines[i];
-    flair_live_alert_open(ctx,bi,text,n,
-                          st==FINDER_WIN_ERR_EXISTS?replace:labels,
-                          st==FINDER_WIN_ERR_EXISTS?2:1,1);
+    flair_live_alert_open(ctx,bi,text,n,replacing?replace:labels,replacing?2:1,1);
     serial_puts("FINDER-ALERT reason=");
     serial_puts(st==FINDER_WIN_ERR_FULL?"windows":
                 st==FINDER_WIN_ERR_WRITEPROTECT?"write-protect":
@@ -216,7 +215,7 @@ uint16_t finder_notice(flair_live_ctx_t *ctx, const boot_info_t *bi,
                 st==FINDER_WIN_ERR_DISKFULL?"disk-full":
                 st==FINDER_WIN_ERR_LAUNCH?"launch":
                 st==FINDER_WIN_ERR_CRASH?"crash":
-                st==FINDER_WIN_ERR_EXISTS?"replace":
+                replacing?"replace":
                 st==FINDER_WIN_ERR_NOTRASH?"notrash":"move");
     serial_putc('\n');
     for(int i=0;i<n;i++) {serial_puts("FINDER-ALERT-LINE "); serial_puts(text[i]);serial_putc('\n');}
@@ -520,8 +519,8 @@ static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
     static finder_copy_t copy;
     int32_t rc = finder_copy_close(&copy);
     if (rc >= 0) rc = finder_copy_open(&copy, move, 0);
-    if (rc == FINDER_WIN_ERR_EXISTS) {
-        if (finder_notice(ctx, bi, FINDER_WIN_ERR_EXISTS, move->name) != 1u)
+    if (rc == FINDER_WIN_ERR_COPY_EXISTS) {
+        if (finder_notice(ctx, bi, FINDER_WIN_ERR_COPY_EXISTS, move->name) != 1u)
             return 1;
         rc = finder_copy_open(&copy, move, 1);
     }
