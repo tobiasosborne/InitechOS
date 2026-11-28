@@ -4,6 +4,15 @@
 void kernel_graphical_environment(void)
 {
     boot_info_t b=*boot_info();
+    /* IO.SYS can leave DOS in VGA mode 13h when there is no VESA display. */
+    if (b.lfb_width < FLAIR_SCREEN_W || b.lfb_height < FLAIR_SCREEN_H) {
+        int_frame_t message = {
+            .eax = 0x0900u,
+            .edx = (uint32_t)(uintptr_t)"FLAIR requires 640x480 VESA graphics.\r\n$"
+        };
+        int21_dispatch(&message);
+        return;
+    }
     idt_gate_t saved_gate=idt_get_gate(TBX_GATE_VECTOR);
     g_desktop_exit=0;
     g_vga_dac_shift=b.lfb_dac_bits==8?0:2;
