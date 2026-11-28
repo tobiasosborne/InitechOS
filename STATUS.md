@@ -90,6 +90,11 @@ Each holds finished, focused-green work waiting for its locked landing.
   execution), `initech-v9fpx-park` 04753674 (18b IDE and runtime),
   `initech-iegis-park` 00890a1f (18c proof media; full K2/K3/D2 and
   landing pending). 18a's ninth batch case waits on initech-d83x2.
+  These three commits reached main by mistake under the 19:14 STATUS
+  commit, without their locked landing, and were reverted at the stop
+  (main's tree equals the certified 9578624e plus this file and the
+  tracker). To land them, cherry-pick the three hashes onto main in
+  that order; the branches themselves now count as merged.
 - Older: `initech-iy2bi-park` (tier C), `initech-sosa-park` (tier C),
   and eight `*-day3-park` branches pushed from worktrees whose commits
   were not on main by patch identity (likely pre-rebase copies; check

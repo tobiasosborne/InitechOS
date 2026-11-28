@@ -4,7 +4,6 @@ set -eu
 cd "$(dirname "$0")/../../.."
 root=$PWD
 . "$root/turbo/tests/checks.sh"
-. factory/image/test-media.sh
 setup mkdir -p "$root/build/turbo/ide-runtime"
 out=$(mktemp -d "$root/build/turbo/ide-runtime/run.XXXXXX")
 echo "DOS builtin evidence: $out"
@@ -12,14 +11,7 @@ setup mkdir -p "$out"
 export MTOOLS_SKIP_CHECK=1 INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1
 setup gcc -m32 -march=i386 -std=c11 -Os -ffreestanding -nostdlib -fno-pic -fno-stack-protector -fno-asynchronous-unwind-tables -c turbo/tests/ide/runtime/raw-psp.c -o "$out/raw.o"
 setup ld -m elf_i386 --build-id=none -Ttext 0x40100 -e _start --oformat binary "$out/raw.o" -o "$out/RAW.COM"
-cat > "$out/child.pas" <<'EOF'
-program Child;
-begin
-  Writeln('child ran');
-  Writeln('CHILD-PROGRAM=', ParamStr(0));
-  Halt(7)
-end.
-EOF
+printf "program Child; begin Writeln('child ran'); Halt(7) end.\n" > "$out/child.pas"
 setup build/turbo/seed/initechc --emit-asm -o "$out/child.s" "$out/child.pas"
 setup sh turbo/compiler/tests/package.sh "$out/child.s" "$out/child" > "$out/child.log" 2>&1
 # Flat children execute below the extended resident compiler.
@@ -43,12 +35,12 @@ done
 for emulator in ${*:-qemu bochs}; do
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged with-data "$dir"
- disk=$media_work
+ disk=$dir/test.img
+ setup dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
+ setup mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x54555242 -v TEST ::
+ setup mcopy -i "$disk" build/dos/COMMAND.COM ::
  setup mmd -i "$disk" ::TP55
  setup mcopy -i "$disk" "$out/RAW.COM" "$out/CHILD.COM" ::TP55/
- setup mmd -i "$media_data" ::TP55
- setup mcopy -i "$media_data" "$out/RAW.COM" ::TP55/CHILD.COM
  printf '@echo off\r\ncd TP55\r\nraw alpha "two words" omega\r\n' > "$dir/RUN.BAT"
  for path in seed hosted; do
   for prog in arguments-all execute; do
@@ -59,22 +51,19 @@ for emulator in ${*:-qemu bochs}; do
   done
  done
  printf 'echo turbo-runtime-complete\r\n' >> "$dir/RUN.BAT"
- setup mcopy -i "$disk" "$dir/RUN.BAT" ::
- printf 'run\n' | build/factory/keys > "$dir/keys"
+ printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
+ setup mcopy -i "$disk" "$dir/CONFIG.SYS" "$dir/RUN.BAT" ::
+ printf '\n\nrun\n' | build/factory/keys > "$dir/keys"
  extra=
  [ "$emulator" = bochs ] && extra='--vga-ext none --renew-ms 300000'
- setup media_run "$emulator" "build/factory/${emulator}_harness" $extra --keys-after SHELL-READY --keys "$(cat "$dir/keys")" --expect turbo-runtime-complete --quit-after turbo-runtime-complete --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
+ setup build/factory/${emulator}_harness --disk build/image/boot.img --disk2 "$disk" $extra --keys-after SHELL-READY --keys "$(cat "$dir/keys")" --expect turbo-runtime-complete --quit-after turbo-runtime-complete --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
  setup tr -d '\r' < "$dir/run.serial" > "$dir/serial.txt"
- setup media_readback "$emulator" "$dir/report"
- setup mcopy -o -i "$media_volume" ::TP55/RAWPSP.BIN "$dir/RAWPSP.BIN"
- setup strings -a -n 4 "$dir/RAWPSP.BIN" > "$dir/raw-strings"
- assert "$emulator:raw PSP executable name" grep -Fx 'C:\TP55\RAW.COM' "$dir/raw-strings"
+ setup mcopy -o -i "$disk" ::TP55/RAWPSP.BIN "$dir/RAWPSP.BIN"
  for path in seed hosted; do
   leaf=SARG.COM; [ "$path" = hosted ] && leaf=HARG.COM
-  # Match the MINT07 DOS 3.30 command tail and working directory, with the
-  # chosen executable leaf for each compiler path.
-  printf 'COUNT=4\nARG0=C:\\TP55\\%s\nARG1=alpha\nARG2="two\nARG3=words"\nARG4=omega\nARG5=\nDIR=C:\\TP55\n' "$leaf" > "$dir/$path-arguments-all.expected"
-  printf 'child ran\nCHILD-PROGRAM=C:\\TP55\\CHILD.COM\nCHILD-STATUS 7\nMISSING-STATUS -2\n' > "$dir/$path-execute.expected"
+  # The TEST volume is A:; only the drive/media path differs from MINT07.
+  printf 'COUNT=4\nARG0=A:\\TP55\\%s\nARG1=alpha\nARG2="two\nARG3=words"\nARG4=omega\nARG5=\nDIR=A:\\TP55\n' "$leaf" > "$dir/$path-arguments-all.expected"
+  printf 'child ran\nCHILD-STATUS 7\nMISSING-STATUS -2\n' > "$dir/$path-execute.expected"
   for prog in arguments-all execute; do
    setup sed -n "/^begin-$path-$prog\$/,/^end-$path-$prog\$/p" "$dir/serial.txt" > "$dir/bracket"
    setup sed '1d;$d' "$dir/bracket" > "$dir/$path-$prog.actual"

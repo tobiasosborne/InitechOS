@@ -21,28 +21,30 @@ setup build/turbo/seed/initechc --emit-asm -o "$out/driver.s" "$out/driver.pas"
 setup sh turbo/compiler/tests/package.sh "$out/driver.s" "$out/package" > "$out/package.log" 2>&1
 setup env LC_ALL=C awk 'BEGIN {for(i=0;i<2000;i++)printf "%c%c",65+i%26,16+i%16;printf "%c%c%c",7,3,1}' > "$out/pattern"
 . factory/smoke-emulators.sh
-. factory/image/test-media.sh
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged alone "$dir"
- disk=$media_work
+ disk=$dir/test.img
+ setup dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
+ setup mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x54555242 -v TEST ::
+ setup mcopy -i "$disk" build/dos/COMMAND.COM ::
  setup mcopy -i "$disk" "$out/package/program.exe" ::DRIVER.COM
  setup mcopy -i "$disk" "$out/PAGE.COM" ::
  setup mcopy -i "$disk" "$corpus/goldens/minted/MINT06/disk/DEMO.BAK" ::DEMO.PAS
  setup mcopy -i "$disk" "$corpus/mint/src/MINT07/EXIT7.PAS" "$corpus/mint/src/MINT07/EXIT0.PAS" ::
+ printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
+ setup mcopy -i "$disk" "$dir/CONFIG.SYS" ::
  printf '@echo off\r\ndriver\r\necho native-driver-returned\r\n' > "$dir/RUN.BAT"
  setup mcopy -i "$disk" "$dir/RUN.BAT" ::
- printf 'run\n' | build/factory/keys > "$dir/keys"
+ printf '\n\nrun\n' | build/factory/keys > "$dir/keys"
  extra=
  [ "$emulator" = bochs ] && extra='--vga-ext vbe --renew-ms 300000'
- setup media_run "$emulator" "build/factory/${emulator}_harness" $extra --keys-after SHELL-READY --keys "$(cat "$dir/keys")" --expect native-driver-returned --quit-after native-driver-returned --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
+ setup build/factory/${emulator}_harness --disk build/image/boot.img --disk2 "$disk" $extra --keys-after SHELL-READY --keys "$(cat "$dir/keys")" --expect native-driver-returned --quit-after native-driver-returned --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
  setup tr -d '\r' < "$dir/run.serial" > "$dir/serial.txt"
  setup grep -Fx turbo-native-ide-complete "$dir/serial.txt"
  assert "$emulator:unpacked page cells and cursor" grep -Fx PAGE-READ-FAILURES=0 "$dir/serial.txt"
- setup media_readback "$emulator" "$dir/report"
- setup mcopy -o -i "$media_volume" '::SHOT*.SCR' "$dir/"
+ setup mcopy -o -i "$disk" '::SHOT*.SCR' "$dir/"
  assert "$emulator:independent packed page cells and cursor" cmp "$out/pattern" "$dir/SHOT001.SCR"
  setup mkdir -p "$dir/compile" "$dir/run"
  i=1

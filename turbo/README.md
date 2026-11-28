@@ -32,12 +32,11 @@ The suite does not rebuild identical foreign-tool inputs for the second pass.
 CLI comparisons reuse only this invocation's fresh, independently graded dump
 outputs; ordinary-mode and DOS-saved source translations still run separately.
 
-`make smoke` builds the product image. The execution matrix uses private
-installed C: copies with A: attached. QEMU and Bochs each execute all 19
-corpus programs and 20 regressions through
+`make smoke` builds the product image and uses separate FAT12 TEST disks.
+QEMU and Bochs each execute all 19 corpus programs and 19 regressions through
 direct seed output, hosted Pascal native output, and resident Pascal native
 compilation. Hosted and resident Pascal output also runs as flat COM:
-390 executions, preserving the prior comparisons for
+380 executions, preserving the prior comparisons for
 computed characters at the start of concatenations, including higher temporary
 bases. The earlier probes cover minimum-Integer div/mod and string temporaries
 in Length and record indices.
@@ -51,16 +50,15 @@ emitted containers. See tests/execution/README.md for the red-first probes and
 the explicit 32-bit endpoint reference normalization.
 The guest TIMER test utility brackets compilation through DOS GET TIME at its
 1-second resolution. Compilation timing remains recorded per resident case.
-Test material goes on disposable copies. Images/logs remain under
+No test material is placed on the product boot disk. Images/logs remain under
 build/turbo/smoke. The old placement-only check is tests/smoke/placement.sh.
 
 `make selfhost` builds K1 on the host, then performs K1(S) -> K2 and
-K2(S) -> K3 on both QEMU and Bochs at 8 MiB. Each leg boots a private copy of
-the same installed C: image and stages its supplied compiler and source in
-`C:\PROOF`. The attached A: disk carries a different source of the same name.
-mtools extracts the inputs and the complete output from the written C:
-partition. K2==K3 must hold on each emulator and both results must agree.
-QEMU artifacts remain under build/turbo/selfhost. Bochs artifacts,
+K2(S) -> K3 on both QEMU and Bochs at 8 MiB. Every compilation uses a fresh
+TEST disk and the ordinary product boot image; identical source/input names
+are reset each time. The QEMU invocation is unchanged. mtools extracts whole
+containers; K2==K3 must hold on each emulator, and both emulator results must
+agree. QEMU artifacts remain under build/turbo/selfhost; Bochs artifacts,
 configuration, boot-image identity and timing are under its bochs/ subdirectory.
 
 Factory gives emulator runs independent resources. Bochs uses an explicit
@@ -77,15 +75,14 @@ a real guest boot, and an impossible one-millisecond Bochs deadline. The Bochs
 corruption preserves MZ/tag but changes the descriptor version, so its red is
 a clean loader refusal rather than raw-COM execution or a timeout.
 
-`make ddc` requires that seed-path certificate for the same C: image, then uses the same
+`make ddc` requires that seed-path certificate, then uses the same
 compiler source built with Free Pascal as the independent host bootstrap.
 That compiler emits D1 directly; D1(S) runs in the OS on both emulators to
 produce D2. Each D2 must equal its K2/K3 and the other emulator's D2.
 Contamination and changed-source controls must fail. Evidence, FPC version
 and bootstrap hashes remain under build/turbo/ddc, with a separate bochs/ tree.
 
-The fixed point previously measured on the split disk layout was K2==K3==D2
-on QEMU and Bochs: 241239 whole
+The current proved fixed point is K2==K3==D2 on QEMU and Bochs: 241239 whole
 container bytes, SHA-256
 63abb2ce0325e3048f5146da294bc855ae997def5fda78bb8bff149475a57726.
 The exact compiler-plus-IDE source has SHA-256
@@ -230,12 +227,11 @@ The editor, chrome and paged buffer are in `ide/` (its README): tier 0
 compares 47 screens with MINT06 and five unnamed-save screens with repeated
 MINT08, plus the saved bytes with TP 5.5's; `make
 smoke` repeats both journeys with the Turbo-compiled IDE in the booted
-installed C: image on QEMU and Bochs. The single-program native journey also reads the
+image on QEMU and Bochs. The single-program native journey also reads the
 actual DOS screen page through a separately compiled C reader: an authored
 full-page pattern and cursor, three MINT06 compile/error screens, and six
 MINT07 Run/User screens. A keyboard journey drives the real no-argument
-TURBO.COM and reads its saved source and backup from C: independently, with
-a different source of the same name present on A:.
+TURBO.COM and reads its saved source and backup from disk independently.
 
 ### Packaging
 
@@ -261,10 +257,10 @@ original placement evidence and its successful repeat.
 Both compilers implement ParamCount/ParamStr from the DOS PSP, GetDir through
 AH=19h/47h, Execute through AH=4Bh/4Dh, Halt through AH=4Ch and ScreenPage
 through the published AH=FBh packet. ScreenPage marshals Pascal character
-array slots to the packed DOS page. The raw-PSP runtime probe reads the DOS
-executable-name trailer that supplies ParamStr(0) (initech-311t2). Paths,
-tail arguments, quoting, current directory, child exit status and load
-errors match the captured or published DOS values on the installed volume.
+array slots to the packed DOS page. The independent raw-PSP runtime probe
+currently exposes a kernel gap (initech-311t2): the executable-name trailer
+needed by ParamStr(0) is absent. Tail arguments, quoting, current directory,
+child exit status and load errors match the captured or published DOS values.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate

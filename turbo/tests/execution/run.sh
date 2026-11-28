@@ -61,29 +61,32 @@ for source in $sources; do
  done
 done
 . factory/smoke-emulators.sh
-. factory/image/test-media.sh
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged with-data "$dir"
- disk=$media_work
- setup mmd -i "$media_data" ::TURBO
- setup mcopy -i "$media_data" build/turbo/smoke/TIMER.COM ::TURBO/TURBO.COM
- dispatcher=$dir/RUN.BAT
+ disk=$dir/test.img
+ setup dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
+ setup mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x54555242 -v TEST ::
+ setup mcopy -i "$disk" build/dos/COMMAND.COM ::
+ # Share the resident compiler, keeping both format matrices within the
+ # existing 8 MiB TEST volume. EXEC preserves each case's working directory.
+ case " $paths " in
+ *" resident "*|*" resident-flat "*) mcopy -i "$disk" build/turbo/compiler/TURBO.COM ::TURBO.COM ;;
+ esac
+ printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
+ setup mcopy -i "$disk" "$dir/CONFIG.SYS" ::
+ batch=$dir/RUN.BAT
  segment=0; in_batch=0
- printf '@echo off\r\n' > "$dispatcher"
+ printf '@echo off\r\n' > "$batch"
  while read -r id name path; do
+  # COMMAND.COM accepts at most 4096 bytes per batch. Chain small batches
+  # at root rather than truncating a large matrix or changing the shell.
   if [ "$in_batch" -eq 24 ]; then
+   segment=$((segment+1)); next=$(printf 'B%03d.BAT' "$segment")
+   printf '%s\r\n' "$next" >> "$batch"
    setup mcopy -i "$disk" "$batch" ::
-   in_batch=0
-  fi
-  # Small segments fit COMMAND's input buffer. Each CALL returns before
-  # the next, independently of the number of cases in the matrix.
-  if [ "$in_batch" -eq 0 ]; then
-   segment=$((segment+1)); leaf=$(printf 'B%03d.BAT' "$segment")
-   batch=$dir/$leaf
-   printf 'call %s\r\n' "$leaf" >> "$dispatcher"
+   batch=$dir/$next; in_batch=0
    printf '@echo off\r\n' > "$batch"
   fi
   in_batch=$((in_batch+1))
@@ -92,7 +95,7 @@ run_emulator() {
   if [ "$path" = resident ] || [ "$path" = resident-flat ]; then
    setup mcopy -i "$disk" build/turbo/smoke/TIMER.COM ::"$id"/TIMER.COM
    setup mcopy -i "$disk" "$out/programs/$id/TURBOIN.PAS" ::"$id"/TURBOIN.PAS
-   printf 'echo compile-%s\r\ntimer\r\n\\turbo\\turbo.com TURBOIN.PAS\r\ntimer\r\n' "$id" >> "$batch"
+   printf 'echo compile-%s\r\ntimer\r\n\\turbo.com TURBOIN.PAS\r\ntimer\r\n' "$id" >> "$batch"
    if [ "$path" = resident-flat ]; then program=turboout.com; else program=turboout.exe; fi
   else
    setup mcopy -i "$disk" "$out/programs/$id/PROGRAM.COM" ::"$id"/PROGRAM.COM
@@ -100,10 +103,9 @@ run_emulator() {
   fi
   printf 'echo output-%s\r\n%s\r\necho end-%s\r\ncd \\\r\n' "$id" "$program" "$id" >> "$batch"
  done < "$out/cases"
+ printf 'echo turbo-execution-complete\r\n' >> "$batch"
  setup mcopy -i "$disk" "$batch" ::
- printf 'echo turbo-execution-complete\r\n' >> "$dispatcher"
- setup mcopy -i "$disk" "$dispatcher" ::
- printf 'run\n' | build/factory/keys > "$dir/keys"
+ printf '\n\nrun\n' | build/factory/keys > "$dir/keys"
  extra= driver=build/factory/${emulator}_harness
  limit=${TURBO_EXEC_TIMEOUT_MS:-300000}
  if [ "$emulator" = bochs ]; then
@@ -111,7 +113,7 @@ run_emulator() {
   # A stalled guest still expires; no larger fixed deadline is substituted.
   extra="--vga-ext none --renew-ms $limit"
  fi
- setup media_run "$emulator" "$driver" \
+ setup "$driver" --disk build/image/boot.img --disk2 "$disk" \
   $extra --keys-after SHELL-READY --keys "$(cat "$dir/keys")" \
   --expect turbo-execution-complete --quit-after turbo-execution-complete \
   --timeout-ms "$limit" --name run --out "$dir" \
@@ -127,9 +129,7 @@ run_emulator() {
   setup grep -Fx '[bochs] triple_fault=0' "$dir/report"
   setup grep -Fx '[bochs] OK=1' "$dir/report"
  fi
- assert_not "$emulator:compiler and loader diagnostics" grep -E 'TURBO-.*(ERROR|SKIP)|PANIC|Bad command|File not found|Insufficient memory' "$dir/serial.txt"
- setup media_readback "$emulator" "$dir/report"
- disk=$media_volume
+ assert_not "$emulator:compiler and loader diagnostics" grep -E 'TURBO-.*(ERROR|SKIP)|PANIC|Bad command|File not found' "$dir/serial.txt"
  count=0
  while read -r id name path; do
   scratch=$dir/$id
@@ -137,20 +137,7 @@ run_emulator() {
   setup sed -n "/^output-$id\$/,/^end-$id\$/p" "$dir/serial.txt" > "$scratch/bracket"
   setup sed '1d;$d' "$scratch/bracket" > "$scratch/stdout"
   assert "$emulator:$name:$path completion" grep -qx "end-$id" "$dir/serial.txt"
-  expected=$out/reference/$name/stdout
-  if [ "$name" = program_path ]; then
-   case $path in
-    resident) leaf=TURBOOUT.EXE ;;
-    resident-flat) leaf=TURBOOUT.COM ;;
-    *) leaf=PROGRAM.COM ;;
-   esac
-   # MINT07 supplies the DOS path convention. FPC supplies the rest of
-   # stdout, with the host executable name replaced by the expected DOS path.
-   assert "$name:FPC executable name" grep -Fxq "PROGRAM=$out/reference/$name/reference" "$expected"
-   { printf 'PROGRAM=C:\\%s\\%s\n' "$id" "$leaf"; sed '1d' "$expected"; } > "$scratch/expected"
-   expected=$scratch/expected
-  fi
-  assert "$emulator:$name:$path FPC stdout" diff -u "$expected" "$scratch/stdout"
+  assert "$emulator:$name:$path FPC stdout" diff -u "$out/reference/$name/stdout" "$scratch/stdout"
   for file in "$out/reference/$name"/*.BIN; do
    test -f "$file" || continue
    setup mdir -b -i "$disk" ::"$id"/ > "$scratch/list"
