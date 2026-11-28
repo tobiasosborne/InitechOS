@@ -377,6 +377,10 @@ typedef struct finder_fs {
                      const char *name83);
 
     void *user;                /* the binding's opaque cookie                  */
+
+    /* Create the hidden Trash on the volume containing dir, if needed.
+     * Only called while committing an approved replacement. */
+    int (*reserve_trash)(void *fs_user, finder_dir_id_t dir);
 } finder_fs_t;
 
 /* DEVIATION FROM THE BRIEF, STATED: the brief's example binding also carried a

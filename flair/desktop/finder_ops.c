@@ -574,6 +574,11 @@ finder_win_status_t finder_ops_replace(finder_shell_t *sh,int slot,int idx,
     displaced.kind=(probe.meta.attribute & FINDER_ATTR_DIRECTORY)?FINDER_ICON_FOLDER:FINDER_ICON_FILE;
     displaced.dir_start=probe.cluster;
     td=finder_shell_trash_dir(sh,t->dir);
+    if (td < 0 && sh->fs.reserve_trash) {
+        rc = sh->fs.reserve_trash(sh->fs.user, t->dir);
+        if (rc != FINDER_WIN_OK) return fo_refuse(out, (finder_win_status_t)rc);
+        td = finder_shell_trash_dir(sh, t->dir);
+    }
     if(td<0 || (finder_dir_id_t)td==t->dir) return fo_refuse(out,FINDER_WIN_ERR_MOVE);
     fo_zero(&backup,sizeof backup);
     backup.from_dir=t->dir;backup.to_dir=(finder_dir_id_t)td;

@@ -55,8 +55,19 @@ for v in c a; do
  mcopy -i "$image" "$w/$v-trash.db" ::DESKTOP.DB
  cp "$image" "$w/$v.before"
 done
-"$bin" "$w/c.img" "$w/a.img"
 absent() { if mdir -i "$1" "::$2" >/dev/null 2>&1; then echo "FAIL $2 present on $1" >&2; exit 1; fi; }
+# Replace must stage the predecessor even when DATA has never used Trash.
+cp "$w/c.img" "$w/c-cold.img"
+cp "$w/a.img" "$w/a-cold.img"
+mdeltree -i "$w/a-cold.img" ::TRASH
+mdel -i "$w/a-cold.img" ::DESKTOP.DB
+mcopy -i "$w/a-cold.img" "$w/a-file.txt" ::SUB/SAME.TXT
+"$bin" "$w/c-cold.img" "$w/a-cold.img" --cold-replace
+cmp "$w/c.before" "$w/c-cold.img"
+mtype -i "$w/a-cold.img" ::SUB/SAME.TXT | cmp "$w/a-same" -
+mtype -i "$w/a-cold.img" ::TRASH/SAME.TXT | cmp "$w/a-file.txt" -
+absent "$w/a-cold.img" DATAIN/SAME.TXT
+"$bin" "$w/c.img" "$w/a.img"
 # A: received every A: operation.
 mdir -i "$w/a.img" ::NEWA >/dev/null
 mtype -i "$w/a.img" ::SUB/NEW.TXT > "$w/a.new"
