@@ -32,11 +32,12 @@ The suite does not rebuild identical foreign-tool inputs for the second pass.
 CLI comparisons reuse only this invocation's fresh, independently graded dump
 outputs; ordinary-mode and DOS-saved source translations still run separately.
 
-`make smoke` builds the product image and uses separate FAT12 TEST disks.
-QEMU and Bochs each execute all 19 corpus programs and 19 regressions through
+`make smoke` builds the product image. The execution matrix uses private
+installed C: copies with A: attached. QEMU and Bochs each execute all 19
+corpus programs and 20 regressions through
 direct seed output, hosted Pascal native output, and resident Pascal native
 compilation. Hosted and resident Pascal output also runs as flat COM:
-380 executions, preserving the prior comparisons for
+390 executions, preserving the prior comparisons for
 computed characters at the start of concatenations, including higher temporary
 bases. The earlier probes cover minimum-Integer div/mod and string temporaries
 in Length and record indices.
@@ -50,7 +51,7 @@ emitted containers. See tests/execution/README.md for the red-first probes and
 the explicit 32-bit endpoint reference normalization.
 The guest TIMER test utility brackets compilation through DOS GET TIME at its
 1-second resolution. Compilation timing remains recorded per resident case.
-No test material is placed on the product boot disk. Images/logs remain under
+Test material goes on disposable copies. Images/logs remain under
 build/turbo/smoke. The old placement-only check is tests/smoke/placement.sh.
 
 `make selfhost` builds K1 on the host, then performs K1(S) -> K2 and
