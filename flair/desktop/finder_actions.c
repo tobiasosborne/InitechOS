@@ -213,6 +213,7 @@ uint16_t finder_notice(flair_live_ctx_t *ctx, const boot_info_t *bi,
                 st==FINDER_WIN_ERR_WRITEPROTECT?"write-protect":
                 st==FINDER_WIN_ERR_MEMORY?"memory":
                 st==FINDER_WIN_ERR_DISKFULL?"disk-full":
+                st==FINDER_WIN_ERR_APPBUSY?"app-busy":
                 st==FINDER_WIN_ERR_LAUNCH?"launch":
                 st==FINDER_WIN_ERR_CRASH?"crash":
                 replacing?"replace":

@@ -423,7 +423,8 @@ typedef enum finder_win_status {
     FINDER_WIN_ERR_CRASH     = -19,
     FINDER_WIN_ERR_STORAGE   = -20,
     FINDER_WIN_ERR_WRITEPROTECT = -21, /* the volume cannot be modified */
-    FINDER_WIN_ERR_COPY_EXISTS = -22   /* copy: the name is taken at the dest */
+    FINDER_WIN_ERR_COPY_EXISTS = -22,  /* copy: the name is taken at the dest */
+    FINDER_WIN_ERR_APPBUSY = -23
 } finder_win_status_t;
 
 /* ===========================================================================

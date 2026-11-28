@@ -718,12 +718,31 @@ static void leg_busy(FlairApp *t)
 {
     int b = g_n, entries = TP.entry_runs;
     uint32_t avail = flair_heap_avail(&W.master);
-    int rc = launch();
+    WindowPtr window = t->windows;
+    int rc = tbx_launch("TENANTFX.EXE", 9u);
     CHECK(rc == TBX_ERR_BUSY && serial_has("TENANT-SLOT-BUSY name=TENANTFX.EXE\n"),
-          "leg(G1): a second launch while resident is refused (TENANT-SLOT-BUSY)");
+          "leg(G1): the same filename in a different directory does not match");
+    if (rc != TBX_ERR_BUSY) return;
+    CHECK(tbx_launch("OTHER.EXE", 0u) == TBX_ERR_BUSY,
+          "leg(G1b): a different application still needs an empty slot");
     CHECK(TP.entry_runs == entries && g_n == b && W.plist.head == t &&
           flair_heap_avail(&W.master) == avail,
           "leg(G2): nothing ran, nothing was delivered, nothing was carved");
+
+    /* Macintosh System Software User's Guide V6.0 p.125: choosing the
+     * accessory again activates its existing window. */
+    EventRecord ev = mk(nullEvent, 0u, 0, 0);
+    (void)FlairProcess_activate(&W.plist, &W.wm, &ev, &W.finder);
+    b = g_n;
+    CHECK(tbx_launch("tenantfx.exe", 0u) == TBX_OK && W.plist.head == &W.finder,
+          "leg(G3): reopening the same DOS file asks the pump to activate it");
+    service();
+    CHECK(W.plist.head == t && W.wm.front == window && window->hilited &&
+          g_n == b + 2 && is(b, WHO_F, activateEvt, 0, 0, 0) &&
+          is(b + 1, WHO_T, activateEvt, 1, 0, 0),
+          "leg(G4): the same resident window moves to the foreground");
+    CHECK(TP.entry_runs == entries && flair_heap_avail(&W.master) == avail,
+          "leg(G5): selecting the running app reuses its code and state");
 }
 
 /* --- leg D: EXIT inside a handler ----------------------------------------- */

@@ -2441,6 +2441,8 @@ int finder_error_alert_text(finder_win_status_t st, const char *name,
         msg="The folder could not be opened because its contents could not be read."; break;
     case FINDER_WIN_ERR_STORAGE:
         msg="The disk could not be updated."; break;
+    case FINDER_WIN_ERR_APPBUSY:
+        msg="Close the running application before opening another."; break;
     case FINDER_WIN_ERR_LAUNCH:
     case FINDER_WIN_ERR_CRASH:
         msg=st==FINDER_WIN_ERR_CRASH ? "The application has unexpectedly quit." :

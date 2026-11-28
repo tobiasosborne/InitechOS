@@ -60,7 +60,9 @@ void flair_live_launch_app(flair_live_ctx_t *ctx, const boot_info_t *bi,
     }
     rc=tbx_launch(name83, finder_dir_cluster(dir_start));
     flair_live_tenant_service(ctx, bi);
-    if (rc<0) (void)finder_notice(ctx,bi,FINDER_WIN_ERR_LAUNCH,name83);
+    if (rc < 0)
+        (void)finder_notice(ctx, bi, rc == TBX_ERR_BUSY ?
+                           FINDER_WIN_ERR_APPBUSY : FINDER_WIN_ERR_LAUNCH, name83);
 }
 
 void flair_live_tenant_heard(flair_live_ctx_t *ctx, const boot_info_t *bi)

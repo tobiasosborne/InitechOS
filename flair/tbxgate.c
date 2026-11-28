@@ -162,6 +162,7 @@ typedef struct tbx_slot {
     char          fc_dst[TBX_FILE_PATH_MAX];
     int32_t       exit_rc;
     char          file[16];     /* the 8.3 file name (markers)                */
+    uint16_t      directory;    /* executable's parent on the system volume */
 } tbx_slot_t;
 
 static tbx_host_t g_host;
@@ -1393,6 +1394,18 @@ static void finish(const char *via, int32_t rc)
     slot_clear();
 }
 
+static int same_executable_name(const char *left, const char *right)
+{
+    while (*left && *right) {
+        unsigned char a = (unsigned char)*left++;
+        unsigned char b = (unsigned char)*right++;
+        if (a >= 'a' && a <= 'z') a -= 'a' - 'A';
+        if (b >= 'a' && b <= 'z') b -= 'a' - 'A';
+        if (a != b) return 0;
+    }
+    return *left == *right;
+}
+
 int tbx_launch(const char *name83, uint16_t dir_start)
 {
     void *blk = (void *)0;
@@ -1401,6 +1414,14 @@ int tbx_launch(const char *name83, uint16_t dir_start)
 
     if (g_host.master == (flair_heap_t *)0) tbx_panic("tbx_launch before tbx_bind");
     if (slot_occupied()) {
+        /* Macintosh System Software User's Guide V6.0 p.125: selecting a
+         * running accessory activates its existing window. */
+        const char *resident = tbx_resident_name();
+        if (resident && g_slot.directory == dir_start &&
+            same_executable_name(resident, name83)) {
+            g_slot.affirm = 1u;
+            return TBX_OK;
+        }
         tputs("TENANT-SLOT-BUSY name=");
         tputs(name83);
         tputs("\n");
@@ -1421,6 +1442,7 @@ int tbx_launch(const char *name83, uint16_t dir_start)
         return (st == FLAIR_PLATFORM_LOAD_NOMEM) ? TBX_ERR_NOMEM : TBX_ERR_BADARG;
     }
     g_slot.block = (uint8_t *)blk;
+    g_slot.directory = dir_start;
     tbxf_init(&g_slot.files);
     for (i = 0; i < 15 && name83[i] != '\0'; i++) g_slot.file[i] = name83[i];
     g_slot.file[i] = '\0';

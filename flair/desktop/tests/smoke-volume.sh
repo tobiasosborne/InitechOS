@@ -6,7 +6,9 @@
 # Then repeat with C: alone and its AUTOEXEC as installed, typing FLAIR at
 # the C:\> prompt. Every case opens
 # the C: root, creates a folder, opens C:\APPS, launches the installed Note
-# Pad and saves; mtools reads C: back at byte offset 32256 and Note Pad's own
+# Pad, reselects it from the menu with unsaved text, then saves. It also
+# checks the alert for opening Scrapbook while Note Pad is running.
+# mtools reads C: back at byte offset 32256 and Note Pad's own
 # independent reader decodes the save. A: must stay byte-for-byte unchanged.
 # Staged pair names (c.img, a-data.img) expire with plan step 20.
 set -eu
@@ -49,8 +51,18 @@ for emulator in qemu bochs; do
    inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'
    inject m22:20
    launch_app NOTEPAD.EXE
-   inject 'ka,kl,kp,kh,ka,kctrl-w'
+   inject 'ka,kl,kp'
+   move_by 488 198
+   inject 'l1,l0'; await_marker 'FLAIR-DISPATCH app=FINDER'
+   move_by -586 -291
+   inject 'l1,m0:75,l0'; await_marker 'APPLE-LAUNCH name=NOTEPAD.EXE'
+   await_marker 'FLAIR-DISPATCH app=NOTEPAD'
+   inject 'kh,ka'
+   move_by 0 -75
+   inject 'l1,m0:91,l0'; await_marker 'FINDER-ALERT reason=app-busy'
+   inject 'kret,kctrl-w'
    await_marker 'TENANT-EXIT rc=0 via=exit'
+   move_by 98 2
    inject "$exit_desktop"; await_marker FINDER-EXIT-DOS-ALERT; inject kret
   )
   trace=${trace%,}
@@ -70,6 +82,7 @@ for emulator in qemu bochs; do
   fi
   volume=$boot@@32256
   grep -Fx 'FLAIR-FAT-MOUNT-DRIVE C' "$out/$name.serial" >/dev/null || fail "$name wrong startup drive"
+  [ "$(grep -c '^TENANT-LOAD name=NOTEPAD.EXE ' "$out/$name.serial")" = 1 ] || fail "$name loaded Note Pad more than once"
   while IFS= read -r marker; do
    grep -F "$marker" "$out/$name.serial" >/dev/null || fail "$name missing $marker"
   done < "$markers"
