@@ -14,11 +14,13 @@ Mechanical checks:
   assembled/linked output. Runtime tables and intrinsic offsets match NASM/ld.
   CLI ordinary/dump mode, invalid diagnostics, DOS-saved compiler source,
   output-name alias refusal, paged I/O failures and save conservation are checked.
-- Product smoke runs 19 corpus programs plus 19 regressions through five paths
-  on QEMU and Bochs: 380 executions with independent FPC stdout/file oracles.
+- Product smoke runs 19 corpus programs plus 20 regressions through five paths
+  on QEMU and Bochs: 390 executions with independent FPC stdout/file oracles.
   IDE journeys compare 52 captured screens per emulator and exact source/backup
   bytes. The native screen reader checks actual DOS page cells independently;
   injected keys exercise no-argument startup and the integrated commands.
+  The DOS runtime journey checks executable names, tail arguments and nested
+  EXEC on installed C: (initech-311t2).
 - Selfhost compares complete K2 and K3 containers from fresh OS boots on both
   emulators. DDC uses an FPC-built bootstrap and requires both in-OS D2 results
   to equal K2/K3 across emulators. The parent README records the current proved
@@ -28,13 +30,6 @@ Mechanical checks:
 
 Remaining item-7 requirements are tracked explicitly:
 
-- initech-311t2 (kernel): supply the DOS 3 executable-name environment trailer
-  required by ParamStr(0), including nested EXEC. The independent raw-PSP probe
-  exposes the missing trailer. Other command-tail and EXEC values agree with
-  MINT07. No new interrupt function is requested.
-- initech-wkp2p stays open until that runtime requirement is green. The compiler
-  and IDE portion is implemented; the standalone runtime probe remains honest
-  about the external failure.
 - initech-cd2yi: runtime-encoder authorship remains separate from the current
   checked-in, independently regenerated NASM tables.
 - initech-ry6ge: complete the final product boot-to-IDE-to-self-reproduction
