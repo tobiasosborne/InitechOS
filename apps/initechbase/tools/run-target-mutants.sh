@@ -32,7 +32,7 @@ for patch_file do
   case $mode in native-ovl-*)checker=tests/native/overlays.sh;;esac
   oracle=${mode#native-}
   if [ ! -f "$run/baseline/$mode.ok" ]; then
-   if ! sh "$checker" "$oracle" "$top" "$run/baseline/build/INITBASE.EXE" "$run/baseline/build/INITBASE.OVL" "$run/baseline/$mode" > "$run/baseline/$mode.log" 2>&1; then
+   if ! sh "$checker" "$oracle" "$top" "$run/baseline/$mode" > "$run/baseline/$mode.log" 2>&1; then
     echo "ERROR native baseline $mode ($run/baseline/$mode.log)";errors=$((errors+1));continue
    fi
    touch "$run/baseline/$mode.ok"
@@ -52,7 +52,7 @@ for patch_file do
   good=1 green=0
   for pass in 1 2; do
    rc=0
-   sh "$checker" "$oracle" "$top" "$scratch/build/INITBASE.EXE" "$scratch/build/INITBASE.OVL" "$scratch/observe-$pass" > "$scratch/observe-$pass.log" 2>&1 || rc=$?
+   sh "$checker" "$oracle" "$top" "$scratch/observe-$pass" "$scratch/build/INITBASE.EXE" "$scratch/build/INITBASE.OVL" > "$scratch/observe-$pass.log" 2>&1 || rc=$?
    if [ "$rc" -ne 1 ] || ! grep -E '^RED: first difference|^RED console-review:|^RED native (io|stream|stack|ovl-[a-z]+):' "$scratch/observe-$pass.log" > "$scratch/verdict-$pass"; then good=0; fi
    [ "$rc" -ne 0 ] || green=$((green+1))
   done
