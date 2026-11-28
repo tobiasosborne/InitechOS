@@ -1,19 +1,18 @@
 #!/bin/sh
 # Overlay format/lifetime properties; the oracle runs outside the target.
 set -eu
-mode=$1 root=$2 exe=$3 ovl=$4 out=$5
+mode=$1 root=$2 out=$3
+shift 3
 mkdir -p "$out"
 export MTOOLS_SKIP_CHECK=1 INITECH_QMP_STDIO=1 INITECH_TEST_RAM_MB=8
 fail() { echo "ERROR native $mode: $*" >&2;exit 2; }
 red() { echo "RED native $mode: $*" >&2;exit 1; }
-disk=$out/test.img
-dd if=/dev/zero of="$disk" bs=512 count=2880 2>/dev/null
-mformat -i "$disk" -f 1440 -N 0x49424153 -v TEST ::
-mmd -i "$disk" ::APPS
-mcopy -i "$disk" "$exe" ::APPS/INITBASE.EXE
+. tests/native/media.sh
+native_media_prepare "$@"
 case $mode in
  ovl-crc)
-  cp "$ovl" "$out/BAD.OVL"
+  ovl=$out/BAD.OVL
+  mcopy -o -i "$media_work" ::APPS/INITBASE.OVL "$ovl"
   # Own on-disk format: header 32, first 16-byte directory entry starts
   # with the little-endian payload offset. Change only payload byte 64.
   set -- $(od -An -tu1 -j 32 -N 4 "$ovl")
@@ -22,15 +21,12 @@ case $mode in
   byte=$(od -An -tu1 -j "$offset" -N 1 "$ovl")
   [ -n "$byte" ] || fail 'overlay payload absent'
   octal=$(printf '%03o' "$((byte ^ 1))")
-  printf '%b' "\0$octal" | dd of="$out/BAD.OVL" bs=1 seek="$offset" conv=notrunc 2>/dev/null
-  mcopy -i "$disk" "$out/BAD.OVL" ::APPS/INITBASE.OVL ;;
- ovl-missing) ;;
- ovl-callback|ovl-hook|ovl-raw|ovl-live) mcopy -i "$disk" "$ovl" ::APPS/INITBASE.OVL ;;
+  printf '%b' "\0$octal" | dd of="$ovl" bs=1 seek="$offset" conv=notrunc 2>/dev/null
+  mcopy -o -i "$media_work" "$ovl" ::APPS/INITBASE.OVL ;;
+ ovl-missing) mdel -i "$media_work" ::APPS/INITBASE.OVL ;;
+ ovl-callback|ovl-hook|ovl-raw|ovl-live) ;;
  *) fail 'unknown overlay oracle';;
 esac
-mcopy -i "$disk" "$root/build/dos/COMMAND.COM" ::
-printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$out/CONFIG.SYS"
-mcopy -i "$disk" "$out/CONFIG.SYS" ::
 # A SET command runs the SET overlay's full entry, not only its start-up
 # defaults. ON ERROR names a command in a second overlay (STATUS), so an
 # overlay that runs the trap itself would swap out its own code. In the
@@ -41,11 +37,11 @@ case $mode in
  ovl-live) printf 'ON ERROR LIST STATUS\nSET TALK OFF\n?? "[OVL-ACCEPTED]"\nRETURN\n' ;;
  *) printf '?? "[OVL-ACCEPTED]"\nRETURN\n' ;;
 esac > "$out/PROBE.PRG"
-mcopy -i "$disk" "$out/PROBE.PRG" ::APPS/PROBE.PRG
-printf '\n\ncd apps\ninitbase\n' | "$root/build/factory/keys" | sed 's/\(^\|,\)/\1k/g' > "$out/launch"
+mcopy -o -i "$media_work" "$out/PROBE.PRG" ::APPS/PROBE.PRG
+printf 'cd apps\ninitbase\n' | "$root/build/factory/keys" | sed 's/\(^\|,\)/\1k/g' > "$out/launch"
 printf 'do probe\n' | "$root/build/factory/keys" | sed 's/\(^\|,\)/\1k/g' > "$out/probe"
 rc=0
-"$root/build/factory/qemu_harness" --disk "$root/build/image/boot.img" --disk2 "$disk" --name run --out "$out" \
+media_run qemu "$root/build/factory/qemu_harness" --name run --out "$out" \
  --keys-after SHELL-READY --mouse "$(cat "$out/launch"),w300,$(cat "$out/probe"),w600,D$out/page.ppm" \
  --legacy-quit --timeout-ms 15000 > "$out/stdout" 2> "$out/report" || rc=$?
 grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$out/report" >/dev/null || fail 'emulator fault'

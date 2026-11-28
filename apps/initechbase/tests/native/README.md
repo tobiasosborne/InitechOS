@@ -1,8 +1,9 @@
 # Native InitechBase oracles
 
 Tier 2 only: `make native-check` or `make target-mutants`. Both build the one
-product image. A separate disposable TEST disk contains the selected EXE/OVL
-and ordinary PRGs; no test scenario is compiled into the kernel.
+product image. Each oracle injects its fixtures into a private copy of the
+installed C: disk. Target mutations and grader controls also replace the
+application pair on that copy. The native screen observer uses QEMU.
 
 The observer reads the booted system ELF symbols through QMP while QEMU is
 stopped. It compares the boot volume's exact INITDOS.SYS with the ELF's binary
@@ -33,7 +34,8 @@ and no-fault controls must receive zero kills.
 The file/stream cases require an executed DOS ECHO line after process return,
 not just the command's input echo. A DOS batch file runs INITBASE and then
 executes the ECHO after the probe quits. io writes the captured
-C21 B/9 row and uses the independent DBF reader against real SAVED.DBF. stream
+C21 B/9 row and reads it from the written C: disk with the independent DBF
+reader against real SAVED.DBF. stream
 compares every internal CR/LF and character of the complete depth-with capture.
 Input programs/results are hash-checked before running.
 

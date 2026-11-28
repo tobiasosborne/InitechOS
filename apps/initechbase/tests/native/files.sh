@@ -1,21 +1,16 @@
 #!/bin/sh
 # Real-capture transcript/foreign-file oracles; no emulator in tier 0.
 set -eu
-mode=$1 root=$2 exe=$3 ovl=$4 out=$5
+mode=$1 root=$2 out=$3
+shift 3
 src=$PWD
 mkdir -p "$out"
 export MTOOLS_SKIP_CHECK=1 INITECH_QMP_STDIO=1 INITECH_TEST_RAM_MB=8
 fail() { echo "ERROR native $mode: $*" >&2;exit 2; }
 red() { echo "RED native $mode: $*" >&2;exit 1; }
-copy() { mcopy -o -i "$disk" "$1" "::APPS/$2"; }
-disk=$out/test.img
-dd if=/dev/zero of="$disk" bs=512 count=2880 2>/dev/null
-mformat -i "$disk" -f 1440 -N 0x49424153 -v TEST ::
-mmd -i "$disk" ::APPS
-copy "$exe" INITBASE.EXE;copy "$ovl" INITBASE.OVL
-mcopy -i "$disk" "$root/build/dos/COMMAND.COM" ::
-printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$out/CONFIG.SYS"
-mcopy -i "$disk" "$out/CONFIG.SYS" ::
+copy() { mcopy -o -i "$media_work" "$1" "::APPS/$2"; }
+. tests/native/media.sh
+native_media_prepare "$@"
 case $mode in
  io)
   (cd tests/conformance && awk '$2=="cases/C21/BASE.DBF"' INPUTS.sha256 | sha256sum --quiet -c -) || fail 'input capture checksum'
@@ -46,12 +41,12 @@ esac
 # needs a key after its final print, which leaves the serial line open.
 printf 'initbase\r\necho InitechBase returned\r\necho nativefilecomplete\r\n' > "$out/RUNPROBE.BAT"
 copy "$out/RUNPROBE.BAT" RUNPROBE.BAT
-printf '\n\ncd apps\nrunprobe\ndo %s\n' "$program" > "$out/session"
+printf 'cd apps\nrunprobe\ndo %s\n' "$program" > "$out/session"
 "$root/build/factory/keys" < "$out/session" > "$out/keys"
 # Require the executed ECHO line, not its text in the shell's input echo.
 done_marker=$(printf '\r\nnativefilecomplete\r\n')
 rc=0
-"$root/build/factory/qemu_harness" --disk "$root/build/image/boot.img" --disk2 "$disk" \
+media_run qemu "$root/build/factory/qemu_harness" \
   --keys-after SHELL-READY --keys "$(cat "$out/keys")" --expect "$done_marker" --quit-after "$done_marker" \
   --name run --out "$out" --timeout-ms 20000 > "$out/stdout" 2> "$out/report" || rc=$?
 stack_fault=0
@@ -64,7 +59,8 @@ if [ "$stack_fault" -eq 0 ] && { [ "$rc" -ne 0 ] || ! grep -Fx '[harness] OK=1' 
 grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$out/report" >/dev/null || fail 'emulator fault'
 if [ "$mode" = io ]; then
  grep -F '[NATIVE-END]' "$out/run.serial" >/dev/null || fail 'program did not complete'
- mcopy -o -i "$disk" ::APPS/CHECK.DBF "$out/CHECK.DBF" || red 'completed guest lost table'
+ media_readback qemu "$out/report" || fail 'written C: unavailable'
+ mcopy -o -i "$media_volume" ::APPS/CHECK.DBF "$out/CHECK.DBF" || red 'completed guest lost C: table'
  python3 tests/conformance/read_dbf.py tests/conformance/reference/C21/SAVED.DBF > "$out/expected"
  python3 tests/conformance/read_dbf.py "$out/CHECK.DBF" > "$out/actual" 2> "$out/read-error" || red 'completed guest saved an unreadable DBF'
  cmp -s "$out/expected" "$out/actual" || red 'completed guest failed to persist physical row B/9'
