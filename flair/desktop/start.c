@@ -206,6 +206,9 @@ void kernel_graphical_environment(void)
             if (ev.what == (uint16_t)mouseDown) {
                 chrome_pc = FindWindow(ctx.wm, ev.where, &chrome_w);
                 chrome_was_active = chrome_w != (WindowPtr)0 && chrome_w->hilited;
+                if (chrome_w != (WindowPtr)0 && g_finder_shell != (finder_shell_t *)0 &&
+                    finder_win_slot_of(g_finder_shell, chrome_w) >= 0)
+                    g_finder_shell->desktop_selection = 0u;
             }
             FlairApp *ten_prev_fg = ten_plist.head;
             flair_app_dispatch(&ten_plist, ctx.wm, &ev);

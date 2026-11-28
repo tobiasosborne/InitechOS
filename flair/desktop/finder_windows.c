@@ -1016,6 +1016,7 @@ static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
     slot = finder_win_find(sh, dir_start);
     if (slot >= 0) {
         SelectWindow(sh->wm, &sh->windows[slot].rec);
+        sh->desktop_selection = 0u;
         fw_refresh_group_head(sh);
         if (out_slot != (int *)0) *out_slot = slot;
         if (out_singleton != (int *)0) *out_singleton = 1;
@@ -1102,6 +1103,7 @@ static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
         return st;
     }
 
+    sh->desktop_selection = 0u;
     if (out_slot != (int *)0) *out_slot = slot;
     return FINDER_WIN_OK;
 }
@@ -1584,8 +1586,8 @@ static void fw_do_open(finder_shell_t *sh, finder_cmd_id id, int slot)
     const finder_desk_icon_t *app = (const finder_desk_icon_t *)0;
     int apps = 0;
     finder_dir_id_t app_dir = 0;
-    if (slot < 0) {
-        /* No Finder window in front: Open acts on the DESKTOP selection
+    if (slot < 0 || sh->desktop_selection) {
+        /* Open acts on the current desktop selection
          * (bead initech-xrnwk; Users Guide V6.0 printed p.186 / PDF p.206,
          * "select the hard disk icon and choose Open from the File menu").
          * Name the disk and/or Trash; the glue runs the double-click verbs. */
@@ -1843,7 +1845,7 @@ void finder_shell_sync_ctx(finder_shell_t *sh)
     sh->ctx->selection_openable = 0u;
     sh->ctx->selection_putaway = 0u;
     sh->ctx->selection_infoable = (uint8_t)finder_file_info(sh, &sh->info);
-    if (slot >= 0) {
+    if (slot >= 0 && !sh->desktop_selection) {
         const finder_desk_t *v = &sh->windows[slot].view;
         for (int i = 0; i < (int)v->n; i++)
             if (v->icons[i].selected &&
@@ -1853,12 +1855,6 @@ void finder_shell_sync_ctx(finder_shell_t *sh)
                  || v->icons[i].kind == (uint8_t)FINDER_ICON_APP
                 ))
                 sh->ctx->selection_openable = 1u;
-        if(sh->windows[slot].is_trash)
-            for (int i = 0; i < v->n; i++)
-                if (v->icons[i].selected &&
-                    finder_shell_trash_origin(sh, finder_win_item_dir(&sh->windows[slot], i),
-                                              v->icons[i].name) >= 0)
-                    sh->ctx->selection_putaway = 1u;
     } else {
         /* The desktop's own selection (bead initech-xrnwk): a selected disk
          * or Trash is opened by File > Open exactly as by a double-click. */
@@ -1867,6 +1863,14 @@ void finder_shell_sync_ctx(finder_shell_t *sh)
                 (sh->desk.icons[i].kind == (uint8_t)FINDER_ICON_VOLUME ||
                  sh->desk.icons[i].kind == (uint8_t)FINDER_ICON_TRASH))
                 sh->ctx->selection_openable = 1u;
+    }
+    if (slot >= 0 && sh->windows[slot].is_trash) {
+        const finder_desk_t *v = &sh->windows[slot].view;
+        for (int i = 0; i < v->n; i++)
+            if (v->icons[i].selected &&
+                finder_shell_trash_origin(sh, finder_win_item_dir(&sh->windows[slot], i),
+                                          v->icons[i].name) >= 0)
+                sh->ctx->selection_putaway = 1u;
     }
 }
 
@@ -1967,6 +1971,7 @@ static void fw_key(finder_shell_t *sh, const EventRecord *ev)
         }
     }
     if (chosen<0) return;
+    sh->desktop_selection = 0u;
     if (!(ev->modifiers & FLAIR_EVT_MOD_SHIFT_KEY)) finder_desk_deselect_all(v);
     v->icons[chosen].selected=1u;
     /* Scroll the chosen cell into view through the existing range owner. */

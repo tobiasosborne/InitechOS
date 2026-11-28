@@ -417,6 +417,8 @@ void flair_live_do_desk(flair_live_ctx_t *ctx, const boot_info_t *bi,
                                const EventRecord *ev)
 {
     finder_surface_t s;
+    if (g_finder_shell != (finder_shell_t *)0)
+        g_finder_shell->desktop_selection = 1u;
     finder_surface_desktop(&s);
     flair_live_do_surface(ctx, bi, ev, &s);
 }

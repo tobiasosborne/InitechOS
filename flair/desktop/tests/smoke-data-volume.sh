@@ -5,7 +5,8 @@
 # (Mac OS 8.1 capture s8_icons_floppy_sel.png). Double-click it; its root
 # must open under A: at the frame seed position (46,115) read from A:'s
 # own DESKTOP.DB (goldens/frame/geometry.tsv DRIVEA), shown by dragging its
-# title bar 60 pixels right. New Folder there, then exit to DOS. mtools must
+# title bar 60 pixels right. With A: open, open the system disk by both
+# File > Open and Ctrl-O. New Folder on A:, then exit to DOS. mtools must
 # find NEWFOLD and the moved root view (106,115) on A: and no NEWFOLD on C:.
 # Then boot C: alone: two desktop icons and no A: disk. The installed
 # AUTOEXEC ends at the C:\> prompt; each boot types FLAIR there. Staged names expire
@@ -48,6 +49,16 @@ for emulator in qemu bochs; do
    trace=$(
     printf '%s' 'kf,kl,ka,ki,kr,kret,WFLAIR-LIVE-READY,'
     inject "$open_a"; await_marker FINDER-OPEN-VOLUME
+    move_by 0 -64
+    inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
+    move_by -558 -34
+    inject 'l1,m0:35,l0'; await_marker 'FINDER-OPEN-VOLUME win=1'
+    inject kctrl-w; await_marker 'FINDER-CLOSE-WINDOW win=1'
+    move_by 558 -1
+    inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
+    inject kctrl-o; await_marker 'FINDER-OPEN-VOLUME win=1'
+    inject kctrl-w; await_marker 'FINDER-CLOSE-WINDOW win=1'
+    move_by 0 64
     inject "$grab"; await_marker 'FLAIR-DRAG win'
     inject kctrl-n; await_marker 'FINDER-NEW-FOLDER name=NEWFOLD'
     inject "$exit_desktop"; await_marker FINDER-EXIT-DOS-ALERT; inject kret
@@ -82,6 +93,7 @@ for emulator in qemu bochs; do
    grep -Fx 'FINDER-DESKTOP-ICONS n=3' "$s" >/dev/null || fail "$name desktop is not C:, A: and Trash"
    grep -Fx 'FINDER-VOLUME-ICON drive=A name=DATA' "$s" >/dev/null || fail "$name no DATA disk"
    grep -E '^FINDER-OPEN-VOLUME win=[0-9]+ n=[0-9]+ drive=A$' "$s" >/dev/null || fail "$name did not open A:"
+   [ "$(grep -Ec '^FINDER-OPEN-VOLUME win=1 n=[0-9]+$' "$s")" = 2 ] || fail "$name did not open C: by both commands"
    grep -E '^FLAIR-DRAG win [0-9]+ \(46,115\)->\(106,115\)$' "$s" >/dev/null || fail "$name A: root not at its seed position"
    mdir -i "$data" ::NEWFOLD >/dev/null 2>&1 || fail "$name no NEWFOLD on A:"
    view=$(root_view "$data" "$out/$name-a.db") || fail "$name no A: root view"
