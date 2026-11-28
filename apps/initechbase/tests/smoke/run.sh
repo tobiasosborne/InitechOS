@@ -27,15 +27,20 @@ run_emulator() {
  cp "$src/tests/xbase_prog_diff/corpus/dml/index.prg" "$dir/IDXTEST.PRG"
  cp "$src/tests/canon/y2kacct_driver.prg" "$dir/Y2KACCT.PRG"
  cp "$src/tests/smoke/values.prg" "$dir/VALUES.PRG"
- # A batch ECHO can execute only after Base returns.
- printf '%s\r\n' '@ECHO OFF' 'ECHO initechbasesmokecomplete' > "$dir/BASERET.BAT"
+ cp "$src/tests/smoke/runcheck.prg" "$dir/RUNCHECK.PRG"
+ printf '%s\r\n' 'do c:\apps\runcheck' 'quit' > "$dir/RUNCHECK.IN"
+ # After the first QUIT, launch the installed pair with A: still selected.
+ # The second ECHO has an entire DOS output line after the redirected session.
+ printf '%s\r\n' '@ECHO OFF' 'A:' 'C:\APPS\INITBASE.EXE <C:\APPS\RUNCHECK.IN' \
+  'ECHO BASE-RUN-SHELL' 'ECHO initechbasesmokecomplete' > "$dir/BASERET.BAT"
  # C21 is the independent real-III+ stale-index repair capture. Only fixture
  # names change to coexist with this journey's existing BASE/NAMES pair.
  cp "$src/tests/conformance/cases/C21/BASE.DBF" "$dir/SHORT.DBF"
  cp "$src/tests/conformance/cases/C21/OLD.NDX" "$dir/STALE.NDX"
  tr -d '\r' < "$src/tests/conformance/cases/C21/MINT.PRG" |
   sed 's/USE BASE INDEX OLD/USE SHORT INDEX STALE/; s/COPY FILE BASE.DBF TO SAVED.DBF/COPY FILE SHORT.DBF TO REPAIRED.DBF/; s/RESULT.OUT/C21.OUT/; /^QUIT$/d' > "$dir/C21TEST.PRG"
- for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT; do
+ for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG \
+             SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT RUNCHECK.PRG RUNCHECK.IN; do
   mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
  session=$src/tests/smoke/session.txt
@@ -92,11 +97,17 @@ run_emulator() {
  while IFS= read -r expected; do
   test -z "$expected" || line "$dir/serial.txt" "$expected"
  done < "$src/tests/canon/y2k_accounting.out"
+ line "$dir/serial.txt" 'BASE-COMSPEC [C:\COMMAND.COM]'
  line "$dir/serial.txt" 'initechbasesmokecomplete'
  # Read back AFTER exit; both parsers are independent of the product codecs.
  media_readback "$emulator" "$dir/report" || fail "$emulator written C: unavailable"
  cmp -s build/image/a-data.img "$media_data" || fail "$emulator changed A:"
  checks=$((checks+1))
+ mcopy -o -i "$media_volume" ::APPS/RUN.OUT "$dir/RUN.OUT"
+ mcopy -o -i "$media_volume" ::APPS/BANG.OUT "$dir/BANG.OUT"
+ printf '%s\r\n' 'A:\' | cmp - "$dir/RUN.OUT" || fail 'RUN lost DOS drive A:'
+ printf '%s\r\n' 'BASE-BANG' | cmp - "$dir/BANG.OUT" || fail '! did not redirect to C:'
+ checks=$((checks+2))
  mcopy -o -i "$media_volume" ::APPS/PARTS.DBF "$dir/RESULT.DBF"
  python3 "$src/tests/dbf_ref.py" --records "$dir/RESULT.DBF" > "$dir/records.txt"
  diff -u "$src/tests/xbase_prog_diff/mint/prog-mint/mutate/PARTS.records" "$dir/records.txt" || fail 'persisted REPLACE/APPEND/DELETE'

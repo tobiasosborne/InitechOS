@@ -96,8 +96,8 @@ typedef struct {
  * prompt, prompting "Insert System Disk ..." until it is right or the operator
  * aborts. Returns 0 when ready, -1 when the operator aborted (Ctrl-C / end of
  * input). The file stays open for the session (PRG3 R4-4: "the overlay file
- * remains open while running"). */
-int ibase_ovl_open(ibase_pal_t *pal);
+ * remains open while running"). The caller keeps path live for the session. */
+int ibase_ovl_open(ibase_pal_t *pal, const char *path);
 #else
 #define IBASE_OVL_TEXT(name)
 #define IBASE_OVL_DATA(name)

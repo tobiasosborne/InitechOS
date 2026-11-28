@@ -122,6 +122,7 @@ void pal_dos_overlay_panic(const char *,uint32_t,uint32_t,uint32_t,uintptr_t)
 
 static struct {
     ibase_pal_t *pal;
+    const char  *path;        /* verified and reopened at the same location */
     pal_fd       fd;          /* INITBASE.OVL, open for the session (or -1)  */
     uint32_t     loaded;      /* id in the slot, or OVL_NONE              */
     uint32_t     requested;
@@ -260,7 +261,7 @@ static int ovl_ready(void)
     int r;
 
     ovl_close();
-    O.fd = pal->open(pal, IBASE_OVL_FILE_NAME, PAL_RD);
+    O.fd = pal->open(pal, O.path, PAL_RD);
     if (O.fd < 0) { O.fd = -1; return IBASE_OVL_MISSING; }
     end = pal->seek(pal, O.fd, 0, PAL_SEEK_END);
     if (end < (int32_t)IBASE_OVL_HDR_SIZE || ovl_read_at(0u, hdr, sizeof hdr)) {
@@ -312,10 +313,11 @@ static int ovl_prompt(void)
     }
 }
 
-int ibase_ovl_open(ibase_pal_t *pal)
+int ibase_ovl_open(ibase_pal_t *pal, const char *path)
 {
     ibase_ovl_validate_pal(pal);
     O.pal = pal;
+    O.path = path;
     O.fd = -1;
     O.loaded = OVL_NONE;
     O.depth = 0u;

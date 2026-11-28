@@ -55,6 +55,11 @@ are stamp/CRC/geometry/relocation checked. Missing/corrupt media receive the
 documented retry/abort refusal. Its text follows the real executable's string;
 exact missing-OVL runtime parity with III+ is not claimed.
 
+The DOS executable name in the process environment locates INITBASE.OVL
+beside INITBASE.EXE even when DOS is logged on a different volume. RUN and !
+run a secondary processor with the logged drive. They use inherited COMSPEC
+or, when cleared, COMMAND.COM at the root of Base's installed drive.
+
 ## Frozen feature inventory
 
 This is the present subset, not a promise of complete III+ compatibility.

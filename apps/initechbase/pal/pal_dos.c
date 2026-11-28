@@ -925,19 +925,59 @@ static int dos_curdrive(ibase_pal_t *p)
     return 'A' + (int)(int21(0x19u, 0u, 0u, 0u, 0u, 0u, (int *)0) & 0xFFu);
 }
 
-/* Ref: INT 21h AH=62h GET PSP returns the PSP paragraph in BX; PSP:2Ch is
- * the DOS environment segment, whose entries are NAME=VALUE\0 strings. */
+/* DOS 3.30 environment capture (kernel/tests/fixtures/dos33_env): INT 21h
+ * AH=62h returns the PSP paragraph in BX. PSP:2Ch is the environment segment. */
+static const char *dos_environment(void)
+{
+    uint32_t eax = 0x6200u, ebx;
+    __asm__ __volatile__("int $0x21" : "+a"(eax), "=b"(ebx) : : "cc", "memory");
+    if ((ebx & 0xFFFFu) == 0u) return 0;
+    uint32_t env_seg = *(const uint16_t *)(uintptr_t)(((ebx & 0xFFFFu) << 4) + 0x2Cu);
+    return (const char *)(uintptr_t)(env_seg << 4);
+}
+
+/* After NAME=VALUE strings and a double NUL, DOS supplies a word count of
+ * one and the ASCIIZ executable name (MS-DOS Encyclopedia, EXEC fig. 10-2).
+ * The installed loader supplies the qualified path even for a PATH launch. */
+static const char *dos_program_path(void)
+{
+    const char *env = dos_environment();
+    if (!env) return 0;
+    uint32_t end = 0;
+    while (end + 7u < ENV_BLOCK_CAP && (env[end] || env[end + 1u])) end++;
+    if (end + 7u >= ENV_BLOCK_CAP || env[end + 2u] != 1 || env[end + 3u] != 0)
+        return 0;
+    uint32_t start = end + 4u;
+    const char *path = env + start;
+    if (path[0] < 'A' || path[0] > 'Z' || path[1] != ':' || path[2] != '\\')
+        return 0;
+    for (uint32_t i = start + 3u; i < ENV_BLOCK_CAP; i++) {
+        if (!env[i]) return i > start + 3u ? path : 0;
+    }
+    return 0;
+}
+
+static const char *dos_overlay_path(char *path, uint32_t cap)
+{
+    const char *program = dos_program_path();
+    if (!program) return IBASE_OVL_FILE_NAME;
+    uint32_t directory = 0;
+    for (uint32_t i = 0; program[i]; i++) {
+        if (program[i] == '\\') directory = i + 1u;
+    }
+    if (directory + sizeof IBASE_OVL_FILE_NAME > cap) return IBASE_OVL_FILE_NAME;
+    rt_memcpy(path, program, directory);
+    rt_memcpy(path + directory, IBASE_OVL_FILE_NAME, sizeof IBASE_OVL_FILE_NAME);
+    return path;
+}
+
 static int32_t dos_getenv(ibase_pal_t *p, const char *name, char *buf,
                              uint32_t cap)
 {
-    uint32_t eax = 0x6200u, ebx, env_seg, off = 0u, i, n;
-    const char *env;
+    uint32_t off = 0u, i, n;
+    const char *env = dos_environment();
     (void)p;
-    __asm__ __volatile__("int $0x21" : "+a"(eax), "=b"(ebx) : : "cc", "memory");
-    if ((ebx & 0xFFFFu) == 0u) return -(int32_t)PAL_ENOENT;
-    env_seg = *(const uint16_t *)(uintptr_t)(((ebx & 0xFFFFu) << 4) + 0x2Cu);
-    if (env_seg == 0u) return -(int32_t)PAL_ENOENT;
-    env = (const char *)(uintptr_t)(env_seg << 4);
+    if (env == 0) return -(int32_t)PAL_ENOENT;
     while (off < 32768u && env[off] != '\0') {
         i = 0u;
         while (name[i] != '\0' && env[off + i] == name[i]) i++;
@@ -1045,13 +1085,9 @@ static int dos_iscolor(ibase_pal_t *p)
  *
  * dos_exec: "loads a second copy of COMMAND.COM and passes <system command>
  * to it" (HELP.DBS _RUN/!; dbase3-decomp programming-and-io.md Sec 16):
- *   1. The processor path is COMSPEC from this process's environment -- AH=62h
- *      GET PSP (BX = PSP paragraph, int21.c do_getpsp), PSP:2Ch env_seg
- *      (spec/dos_structs.h; psp.c psp_build), env = env_seg << 4, a run of
- *      NAME=VALUE\0 strings ending in an empty one. The shell exports it
- *      (command.c dos_exec serializes its master env, seeded with
- *      COMSPEC=A:\COMMAND.COM in command_repl -- the DOS 3.3 single-drive
- *      default); absent, that same fixed path is used.
+ *   1. The processor path comes from the inherited COMSPEC. With no COMSPEC,
+ *      use COMMAND.COM at the root of the installed application's drive.
+ *      An older launch without an executable trailer keeps the A: default.
  *   2. AH=4Bh AL=00h EXEC (int21.c do_exec): EDX = path, EBX = the flat-32
  *      parameter block {env_block, cmd_tail, fcb1, fcb2} (spec/dos_structs.h
  *      exec_param_block_t; env 0 = inherit) whose tail is the DOS
@@ -1070,32 +1106,15 @@ static int32_t dos_exec(ibase_pal_t *p, const char *cmdline)
     char path[80];
     uint8_t tail[128];
     struct { uint32_t env_block, cmd_tail, fcb1, fcb2; } blk;
-    const char *spec = fallback;
     uint32_t eax, ebx, ecx, edx, esi, edi, n = 0u, i;
-    (void)p;
-
-    eax = 0x6200u; ebx = 0u;
-    __asm__ __volatile__("int $0x21" : "+a"(eax), "+b"(ebx) : : "cc", "memory");
-    if ((ebx & 0xFFFFu) != 0u) {
-        uint32_t env_seg = *(const uint16_t *)(uintptr_t)(((ebx & 0xFFFFu) << 4) + 0x2Cu);
-        const char *env = (const char *)(uintptr_t)(env_seg << 4);
-        uint32_t off = 0u;
-        while (env_seg != 0u && off < 32768u && env[off] != '\0') {
-            if (env[off] == 'C' && env[off+1] == 'O' && env[off+2] == 'M' &&
-                env[off+3] == 'S' && env[off+4] == 'P' && env[off+5] == 'E' &&
-                env[off+6] == 'C' && env[off+7] == '=' && env[off+8] != '\0') {
-                spec = env + off + 8;
-                break;
-            }
-            while (off < 32768u && env[off] != '\0') off++;
-            off++;
-        }
+    int32_t spec_len = dos_getenv(p, "COMSPEC", path, sizeof path);
+    if (spec_len == -(int32_t)PAL_ENOENT || spec_len == 0) {
+        const char *program = dos_program_path();
+        rt_memcpy(path, fallback, sizeof fallback);
+        if (program) path[0] = program[0];
+    } else if (spec_len < 0) {
+        return -(int32_t)PAL_ENOENT;
     }
-    for (i = 0u; spec[i] != '\0'; i++) {
-        if (i + 1u >= sizeof path) return -(int32_t)PAL_ENOENT;
-        path[i] = spec[i];
-    }
-    path[i] = '\0';
 
     for (i = 0u; prefix[i] != '\0'; i++) tail[1u + n++] = (uint8_t)prefix[i];
     for (i = 0u; cmdline[i] != '\0'; i++) {
@@ -1412,6 +1431,7 @@ int ibase_dos_entry(void)
 {
     ibase_pal_t *pal;
     xb_interp   *ip;
+    char         overlay_path[256]; /* DOS executable path, including its drive. */
 
     pal = pal_dos_make();
     /* pal_dos_make panics on failure; it never returns NULL. */
@@ -1419,7 +1439,7 @@ int ibase_dos_entry(void)
     /* Overlays Phase B: verify INITBASE.OVL before the first dot prompt
      * (os/ibase/core/ovl.c). An abort at the "Insert System Disk" prompt
      * leaves before any database is open: exit code 1. */
-    if (ibase_ovl_open(pal)) return 1;
+    if (ibase_ovl_open(pal, dos_overlay_path(overlay_path, sizeof overlay_path))) return 1;
 
     ip = xb_interp_make(pal);
     if (!ip) {
