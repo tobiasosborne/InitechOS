@@ -8,6 +8,7 @@ continuation
 io
 stream
 stack
+missing-spec
 ovl-crc
 ovl-missing
 ovl-callback

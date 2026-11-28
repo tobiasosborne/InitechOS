@@ -31,6 +31,18 @@ QUIT
 PRG
   copy "$out/PROBE.PRG" PROBE.PRG
   program=probe ;;
+ missing-spec)
+  cat > "$out/PROBE.PRG" <<'PRG'
+SET TALK OFF
+SET STATUS OFF
+ON ERROR ? "[BASE-RUN-ERROR]",ERROR()
+? "[BASE-COMSPEC "+GETENV("COMSPEC")+"]"
+RUN ECHO BASE-FALLBACK>FALLBACK.OUT
+? "[NATIVE-END]"
+QUIT
+PRG
+  copy "$out/PROBE.PRG" PROBE.PRG
+  program=probe ;;
  stream|stack)
   (cd tests/xbase_prog_diff/do-file-mint/depth-with && sha256sum --quiet -c sha256.txt) || fail 'DO capture checksums'
   for file in tests/xbase_prog_diff/do-file-mint/depth-with/*.PRG; do copy "$file" "$(basename "$file")";done
@@ -39,7 +51,10 @@ PRG
 esac
 # COMMAND.COM executes the ECHO only after INITBASE returns. Neither probe
 # needs a key after its final print, which leaves the serial line open.
-printf 'initbase\r\necho InitechBase returned\r\necho nativefilecomplete\r\n' > "$out/RUNPROBE.BAT"
+{
+ if [ "$mode" = missing-spec ]; then printf 'set comspec=\r\n'; fi
+ printf 'initbase\r\necho InitechBase returned\r\necho nativefilecomplete\r\n'
+} > "$out/RUNPROBE.BAT"
 copy "$out/RUNPROBE.BAT" RUNPROBE.BAT
 printf 'cd apps\nrunprobe\ndo %s\n' "$program" > "$out/session"
 "$root/build/factory/keys" < "$out/session" > "$out/keys"
@@ -64,6 +79,12 @@ if [ "$mode" = io ]; then
  python3 tests/conformance/read_dbf.py tests/conformance/reference/C21/SAVED.DBF > "$out/expected"
  python3 tests/conformance/read_dbf.py "$out/CHECK.DBF" > "$out/actual" 2> "$out/read-error" || red 'completed guest saved an unreadable DBF'
  cmp -s "$out/expected" "$out/actual" || red 'completed guest failed to persist physical row B/9'
+elif [ "$mode" = missing-spec ]; then
+ grep -F '[BASE-COMSPEC ]' "$out/run.serial" >/dev/null || fail 'COMSPEC was not empty'
+ grep -F '[NATIVE-END]' "$out/run.serial" >/dev/null || fail 'program did not complete'
+ media_readback qemu "$out/report" || fail 'written C: unavailable'
+ mcopy -o -i "$media_volume" ::APPS/FALLBACK.OUT "$out/FALLBACK.OUT" || red 'RUN did not find COMMAND.COM on C:'
+ printf '%s\r\n' 'BASE-FALLBACK' | cmp - "$out/FALLBACK.OUT" || red 'RUN did not write the expected output'
 else
  # Preserve every internal CR/LF; trim only bytes outside the captured markers.
  for input in expected actual; do

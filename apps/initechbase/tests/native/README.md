@@ -38,6 +38,8 @@ C21 B/9 row and reads it from the written C: disk with the independent DBF
 reader against real SAVED.DBF. stream
 compares every internal CR/LF and character of the complete depth-with capture.
 Input programs/results are hash-checked before running.
+The missing-spec probe clears COMSPEC before launching Base on C: alone and
+checks that RUN's secondary processor writes the expected bytes on C:.
 
 stack runs the same captured 20-level WITH program and verifies the complete
 correct transcript plus normal QUIT return to DOS. Its fault completes that
