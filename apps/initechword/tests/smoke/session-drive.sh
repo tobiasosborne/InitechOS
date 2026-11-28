@@ -10,6 +10,23 @@ fail() { echo "FAIL InitechWord session drive: $* ($out)" >&2; exit 1; }
 . apps/initechword/tests/smoke/journey.sh
 reader=${WORDPERFECT51_DECOMP:-${INITECH_CORPUS:-$HOME/Projects}/wordperfect51-decomp}/tools/wp5_ref.py
 original=goldens/dataloss/wordperfect/collision/before.NAME.WP5
+seed_large_directory() {
+ mmd -i "$1" "::$2"
+ i=0
+ count=$3
+ volume=$1
+ folder=$2
+ set --
+ while [ "$i" -lt "$count" ]; do
+  file=$out/f$(printf '%03d' "$i").txt
+  [ -f "$file" ] || ln "$out/payload.txt" "$file"
+  set -- "$@" "$file"
+  i=$((i+1))
+ done
+ mcopy -m -i "$volume" "$@" "::$folder/"
+}
+dd if=/dev/zero of="$out/payload.txt" bs=342 count=1 status=none
+touch -t 199203010900 "$out/payload.txt"
 readback() {
  mcopy -o -i "$1" "::$2" "$out/$name-$2.wp5"
  python3 -I "$reader" "$out/$name-$2.wp5" > "$out/$name-$2.ref"
@@ -25,6 +42,11 @@ for emulator in qemu bochs; do
   if [ "$layout" = ca ]; then
    data=$out/$name-data.img; cp build/image/a-data.img "$data"
    mcopy -i "$data" "$original" ::WTEST
+   seed_large_directory "$boot@@32256" ZZBULK 270
+   seed_large_directory "$boot@@32256" ZZFULL 510
+   LC_ALL=C mdir -i "$boot@@32256" ::ZZBULK > "$out/$name-bulk.mdir"
+   grep -Eq '^[[:space:]]*272 files[[:space:]]+92 340 bytes$' "$out/$name-bulk.mdir" ||
+    fail "$name incorrect bulk fixture (270 files, plus two dot entries)"
    set -- --disk2 "$data"
   fi
   app_entries=$(mdir -b -i "$boot@@32256" ::APPS)
@@ -34,7 +56,17 @@ for emulator in qemu bochs; do
    launch_app WORD.EXE
    word_keys kf5; await_marker 'C:\*.*'
    word_keys kret; await_marker 'Directory C:\*.*'
-   word_keys kf1
+   if [ "$layout" = ca ]; then
+    word_keys 'kn,kbackslash,kz,kz,kb,ku,kl,kk,kret,kret,kret'
+    await_marker 'Directory C:\ZZBULK\*.*'
+    word_keys 'kn,kf,k2,k6,k9,kret,k6'
+    await_marker 'File: C:\ZZBULK\F269.TXT'
+    word_keys 'kesc,kf1,kf5,kret,kn,kbackslash,kz,kz,kf,ku,kl,kl,kret,kret,kret'
+    await_marker 'ERROR: Too many directory entries'
+    word_keys kesc
+   else
+    word_keys kf1
+   fi
    word_keys 'kf,ki,kr,ks,kt,kf10,kw,kt,ke,ks,kt,kret'
    await_marker 's="C:\WTEST'
    if [ "$layout" = ca ]; then
@@ -82,6 +114,8 @@ for emulator in qemu bochs; do
   readback "$boot@@32256" WTEST first
   readback "$boot@@32256" RECOVER 'first revisedz'
   if [ "$layout" = ca ]; then
+   grep -Eq 'Used: +92,340 +Files: +270' "$out/$name.serial" ||
+    fail "$name incomplete List Files totals (see the mtools readback)"
    readback "$data" WTEST 'first revised'
    mcopy -i "$data" '::WTEST.BK!' - | cmp "$original" -
    if mdir -i "$data" ::RECOVER >/dev/null 2>&1; then fail "$name wrote RECOVER to A:"; fi

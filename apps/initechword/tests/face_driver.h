@@ -50,6 +50,9 @@ static int save_fault(void)
 typedef struct m_dirent { const char *dir; const char *name; uint8_t attr; uint16_t time, date; uint32_t size; } m_dirent_t;
 static const m_dirent_t *m_dirents;
 static int m_ndirents;
+#ifdef IWORD_LIST_STRESS
+static int32_t (*m_list_find)(const char *, uint32_t, void *, uint32_t);
+#endif
 static void host_name(const char *path, char *out)
 {
     int n = snprintf(out, 1024, "%s/%s", m_dir, path);
@@ -124,6 +127,9 @@ static int32_t fixture_seek(int32_t h,int32_t d,uint32_t o)
  * This is test injection, separate from the shared fake's find implementation. */
 static int32_t fixture_find(const char *p,uint32_t attr,void *buf,uint32_t max)
 {
+#ifdef IWORD_LIST_STRESS
+    if (m_list_find) return m_list_find(p, attr, buf, max);
+#endif
 #ifdef IWORD_MOVE_FAULTS
     SAVE_FAULT();
 #endif
