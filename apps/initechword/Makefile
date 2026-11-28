@@ -92,3 +92,10 @@ smoke-power:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	sh tests/smoke-power.sh "$(WORDPERFECT51_DECOMP)"
+
+
+.PHONY: smoke-session-drive
+smoke-session-drive:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
+	cd $(TOP) && sh apps/initechword/tests/smoke/session-drive.sh

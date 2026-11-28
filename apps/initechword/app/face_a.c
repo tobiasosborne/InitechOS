@@ -348,6 +348,7 @@ static uint32_t query_label(char *out, uint32_t cap);
 static char     g_name[TBX_FILE_PATH_MAX + 4]; /* the name being typed     */
 static uint32_t g_nlen;
 static uint8_t  g_fresh;                    /* the offered name: a key replaces it */
+static char     g_session_drive;             /* the registered file session */
 static char     g_path[TBX_FILE_PATH_MAX];  /* "NAME" for the file verbs     */
 /* "A:\NAME" or, retrieved from List Files, "A:\DOCS\NAME" (mint 005 LF11_12) */
 static char     g_current[TBX_FILE_PATH_MAX + 4]; /* once saved/retrieved   */
@@ -1175,44 +1176,65 @@ static void setup_key(char ch, uint8_t vk)
     }
 }
 
+static void show_file_path(char *shown, const char *path)
+{
+    if (path[0] && path[1] == ':') {
+        scopy(shown, path);
+        return;
+    }
+    shown[0] = g_session_drive; shown[1] = ':'; shown[2] = '\\';
+    scopy(shown + 3, path);
+}
+
 static void offer_name(void)
 {
     /* the current name is offered; the first character typed replaces it */
     uint32_t i = 0;
-    const char *src = g_current[0] ? g_current + 3 : "";   /* skip "A:\" */
+    const char *src = g_current;
+    if (src[0] && src[0] == g_session_drive) src += 3;
     for (; src[i] && i < sizeof g_name - 1u; i++) g_name[i] = src[i];
     g_name[i] = 0;
     g_nlen = i;
     g_fresh = 1;
 }
 
-/* g_name -> g_path ("NAME", or "DIR\NAME" for a document retrieved from
- * List Files, mint 005 LF11_12) and the shown "A:\NAME"; 0 = refused. */
+/* WP5.1 Save p. 564 (PDF 582): 8.3 components with an optional extension.
+ * Unqualified names are root-relative to the registered session; a named
+ * drive remains on the operand sent to the gate when it differs. */
 static int take_name(void)
 {
-    uint32_t i, dot = 0, base = 0, ext = 0;
-    if (g_nlen == 0u || g_nlen >= sizeof g_path) return 0;
-    for (i = 0; i < g_nlen; i++) {
-        char c = upper(g_name[i]);
-        /* The captured original-document backup is NAME.BK!: it must also
-         * be retrievable through this prompt (dataloss/wordperfect). */
-        int ok = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '!';
-        if (c == '\\') {
-            /* a directory component: 8.3 itself, never empty */
-            if (base == 0u || base > 8u || ext > 3u || i + 1u == g_nlen) return 0;
-            dot = base = ext = 0; continue;
-        }
-        if (!ok) return 0;
-        if (c == '.') { if (dot) return 0; dot = 1; continue; }
-        if (dot) ext++; else base++;
+    uint32_t at = 0, dot = 0, base = 0, ext = 0, out = 0;
+    char drive = g_session_drive;
+    if (g_nlen >= 2u && g_name[1] == ':') {
+        drive = upper(g_name[0]);
+        if (drive < 'A' || drive > 'Z') return 0;
+        at = 2;
     }
-    /* DOS 8.3 (Save p. 564, PDF 582: "up to 8 characters followed by an
-     * optional period and up to 3 more characters") */
+    if (at < g_nlen && (g_name[at] == '\\' || g_name[at] == '/')) at++;
+    if (drive != g_session_drive) {
+        g_path[out++] = drive; g_path[out++] = ':'; g_path[out++] = '\\';
+    }
+    if (at == g_nlen || g_nlen - at + out >= sizeof g_path) return 0;
+    for (uint32_t i = at; i < g_nlen; i++) {
+        char c = upper(g_name[i]);
+        if (c == '\\' || c == '/') {
+            if (base == 0u || base > 8u || ext > 3u || i + 1u == g_nlen) return 0;
+            dot = base = ext = 0;
+            c = '\\';
+        } else if (c == '.') {
+            if (dot) return 0;
+            dot = 1;
+        } else {
+            /* BK! is WP's original-document backup extension. */
+            if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                  c == '_' || c == '-' || c == '!')) return 0;
+            if (dot) ext++; else base++;
+        }
+        g_path[out++] = c;
+    }
     if (base == 0u || base > 8u || ext > 3u) return 0;
-    for (i = 0; i < g_nlen; i++) g_path[i] = upper(g_name[i]);
-    g_path[i] = 0;
-    g_shown[0] = 'A'; g_shown[1] = ':'; g_shown[2] = '\\';
-    for (i = 0; i <= g_nlen; i++) g_shown[3 + i] = g_path[i];
+    g_path[out] = 0;
+    show_file_path(g_shown, g_path);
     return 1;
 }
 
@@ -1465,12 +1487,11 @@ static int lf_slot_dir(uint32_t slot, char *out)
     return lf_cat(out, g_lf_dir, g_lf_ent[slot - 2u].name) && lf_cat(out, out, "\\");
 }
 
-/* the selected file's path "DIR\NAME" into g_path and "A:\DIR\NAME" into s */
+/* Resolve the selected file and write its fully qualified display path. */
 static int lf_file_path(char *shown)
 {
     if (!lf_is_file(g_lf_sel) || !lf_cat(g_path, g_lf_dir, g_lf_ent[g_lf_sel - 2u].name)) return 0;
-    scopy(shown, IW_LF_DRIVE);
-    scopy(shown + 3, g_path);
+    show_file_path(shown, g_path);
     return 1;
 }
 
@@ -1488,7 +1509,7 @@ static void lf_error(int32_t rc)
     g_lf_full = rc == TBX_ERR_DOS(39);
     g_err = rc == TBX_ERR_DOS(39) ? IW_LF_DISK_FULL :
             rc == TBX_ERR_DOS(2) ? "ERROR: File not found" :
-            rc == TBX_ERR_DOS(3) ? "ERROR: Invalid drive/path specification" :
+            (rc == TBX_ERR_DOS(3) || rc == TBX_ERR_DOS(15)) ? "ERROR: Invalid drive/path specification" :
                                   "ERROR: Access denied";
     g_mode = M_LFERROR;
 }
@@ -1503,8 +1524,7 @@ static int lf_same(const char *a, const char *b)
 static void lf_question(const char *verb, const char *path)
 {
     scopy(g_lf_question, verb);
-    scopy(g_lf_question + slen(g_lf_question), IW_LF_DRIVE);
-    scopy(g_lf_question + slen(g_lf_question), path);
+    show_file_path(g_lf_question + slen(g_lf_question), path);
     scopy(g_lf_question + slen(g_lf_question), IW_LF_NO_YES);
 }
 
@@ -1577,35 +1597,43 @@ static void lf_begin(char op)
     }
 }
 
-/* Resolve relative to the listed directory, or A:\ for an absolute name.
+/* Resolve relative to the listed directory or to the named drive root.
  * Validate 8.3 components before applying FAT's empty-extension alias. */
 static int lf_destination(void)
 {
     static char input[sizeof g_name], joined[TBX_FILE_PATH_MAX];
     static uint8_t rec[TBX_FIND_REC_BYTES];
     uint32_t len = g_nlen, at = 0;
-    int root = 0, ok;
+    int absolute = 0, ok;
     int32_t n;
+    char drive = g_session_drive;
     scopy(input, g_name);
     if (input[0] && input[1] == ':') {
-        if (upper(input[0]) != 'A') return 0;
-        at = 2u;
+        drive = upper(input[0]);
+        if (drive < 'A' || drive > 'Z') return 0;
+        at = 2;
     }
-    if (input[at] == '\\' || input[at] == '/') { root = 1; at++; }
-    if (!input[at] && !root) return 0;
-    if (!lf_cat(joined, root ? "" : g_lf_dir, input + at)) return 0;
+    if (input[at] == '\\' || input[at] == '/') {
+        absolute = 1;
+        at++;
+    }
+    if (!input[at] && !absolute) return 0;
+    char root[4] = {drive, ':', '\\', 0};
+    const char *base = drive != g_session_drive ? root : absolute ? "" : g_lf_dir;
+    if (!lf_cat(joined, base, input + at)) return 0;
     for (uint32_t i = 0; joined[i]; i++) {
         joined[i] = upper(joined[i]);
         if (joined[i] == '/') joined[i] = '\\';
     }
     at = slen(joined);
-    if (at && joined[at - 1u] == '\\') joined[--at] = 0;
-    if (!joined[0]) { rec[0] = IW_LF_ATTR_DIR; n = 1; } /* A:\ is a directory too */
+    int is_root = at == (drive != g_session_drive ? 3u : 0u);
+    if (!is_root && joined[at - 1u] == '\\') joined[--at] = 0;
+    if (is_root) { rec[0] = IW_LF_ATTR_DIR; n = 1; }
     else n = tbx_file_find(joined, IW_LF_FIND_ATTR, rec, 1u);
     if (n > 0 && (rec[0] & IW_LF_ATTR_DIR)) {
         const char *leaf = g_lf_src;
         for (uint32_t i = 0; g_lf_src[i]; i++) if (g_lf_src[i] == '\\') leaf = g_lf_src + i + 1u;
-        if (joined[0] && !lf_cat(joined, joined, "\\")) return 0;
+        if (!is_root && !lf_cat(joined, joined, "\\")) return 0;
         if (!lf_cat(joined, joined, leaf)) return 0;
     }
     scopy(g_name, joined); g_nlen = slen(g_name);
@@ -1771,9 +1799,8 @@ static void lf_prompt_row(row_t *r, const char *dir, int hint)
 {
     char row80[IW_LF_WP_COLS + 1], path[TBX_FILE_PATH_MAX + 8];
     uint32_t i, n;
-    scopy(path, IW_LF_DRIVE);
+    show_file_path(path, dir);
     n = slen(path);
-    for (i = 0; dir[i] && n + 4u < sizeof path; i++) path[n++] = dir[i];
     scopy(path + n, IW_LF_ALL);
     iw_lf_row_prompt(row80, path, hint);
     lf_row(r, row80, LF_DEL_PROMPT, sizeof LF_DEL_PROMPT, "BBB", 0u);
@@ -1872,8 +1899,8 @@ static void paint_lf(void)
         return;
     }
     if (g_mode == M_LOOK) { paint_look(); return; }
-    scopy(pat, IW_LF_DRIVE);
-    (void)lf_cat(pat + 3, g_lf_dir, IW_LF_ALL);
+    show_file_path(pat, g_lf_dir);
+    scopy(pat + slen(pat), IW_LF_ALL);
     iw_lf_row_header0(row80, &g_lf_now, pat);
     lf_row(&r, row80, 0, 0, 0, 0u); lf_band(&r); put_row(0, &r);
     iw_lf_row_header1(row80, g_lf_doc, g_lf_free, g_lf_used, g_lf_files);
@@ -2739,6 +2766,9 @@ static void key(int32_t message, int32_t mods)
 int tbx_app_main(void)
 {
     if (tbx_register() != TBX_OK) return 1;
+    int32_t drive = tbx_file_drive();
+    if (drive < 0 || drive >= 26) { (void)tbx_exit(1); return 1; }
+    g_session_drive = (char)('A' + drive);
     doc_reset();
     settings_load();
     (void)tbx_set_mbar(&mbar);

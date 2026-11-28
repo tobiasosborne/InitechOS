@@ -51,7 +51,6 @@
 #define IW_LF_HINT           "(Type = to change default Dir)"
 #define IW_LF_HINT_COL       49u
 #define IW_LF_HINT_BRIGHT    6u            /* '=' at 49 + 6 = 55 */
-#define IW_LF_DRIVE          "A:\\"        /* the data volume (face_a.c) */
 #define IW_LF_ALL            "*.*"
 
 /* ---- header row 0 (red band; LF11_06 row 0, LF11_02 row 0) */

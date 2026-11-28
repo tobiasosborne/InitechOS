@@ -218,6 +218,12 @@ Files beyond the finite capacity and edits beyond available room refuse visibly
 while preserving existing text and source bytes. The tenant BSS limit remains
 512 KiB; the target artifact check enforces it.
 
+Word uses the registered Toolbox drive in List Files and in the path
+displayed after Save or Retrieve. WP5.1 accepts DOS filenames with an
+optional extension (Reference p. 564). Explicit drives in Save, Retrieve
+and List Files destinations select the named disk. Saving again offers
+the retrieved document's path, including a different drive when used.
+
 ## List Files Move/Rename recovery
 
 Move uses rename for an unused name and FILE_REPLACE for same-directory

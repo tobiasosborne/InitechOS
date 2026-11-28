@@ -138,6 +138,61 @@ static void long_path(const char *root)
         save_fail_at=0;
     }
 }
+static void installed_paths(const char *dir)
+{
+    m_dir = NULL;
+    tbx_host_reset();
+    CHECK(tbx_host_mount('C', 1) && tbx_host_bind_system('C'),
+          "installed", "mount C as the session drive beside A");
+    g_mode = M_EDIT; g_current[0] = 0; g_home = g_exiting = g_reveal = 0;
+    CHECK(tbx_app_main() == 0, "installed", "launch on C");
+    CHECK(tbx_host_put_file("C:\\NAME.WP5", original, original_n) &&
+          tbx_host_put_file("A:\\NAME.WP5", older, older_n) &&
+          tbx_host_put_file("C:\\MOVE", original, original_n),
+          "installed", "independent, unlike WP5 files on both disks");
+    g_settings[6] = 1;
+    fkey(0x3F, 0); /* F5, WP5.1 List Files */
+    CHECK(strstr(m_scr[23], "C:\\*.*") != 0, "installed", "List Files offers the C session root");
+    tk('\r');
+    CHECK(strstr(m_scr[0], "C:\\*.*") != 0, "installed", "list header shows the actual drive");
+    fkey(F1, 0);
+    fkey(F10, SHIFT); tks("A:\\NAME.WP5\r");
+    static const char a_body[] = "\nPlain text only.";
+    uint8_t body[sizeof a_body - 1];
+    CHECK(!strcmp(g_current, "A:\\NAME.WP5") && g_ed.doc.len == sizeof body &&
+          iw_doc_read(&g_ed.doc, 0, body, sizeof body) == sizeof body &&
+          !memcmp(body, a_body, sizeof body),
+          "installed", "explicit A retrieves the captured A document from a C session");
+    tks("REVISION");
+    fkey(F10, 0); tk('\r');
+    CHECK(g_mode == M_REPLACE && strstr(m_scr[23], "A:\\NAME.WP5"),
+          "installed", "default Save offers Replace on the retrieved A path");
+    if (g_mode == M_REPLACE) tk('y');
+    CHECK(g_mode == M_EDIT && !g_ed.dirty &&
+          disk_is("C:\\NAME.WP5", original, original_n) &&
+          disk_is("A:\\NAME.BK!", older, older_n) && !disk_is("A:\\NAME.WP5", older, older_n),
+          "installed", "only the explicit A document and backup change");
+    char path[1024];
+    snprintf(path, sizeof path, "%s/installed-a", dir);
+    CHECK(mkdir(path, 0700) == 0 && tbx_host_export_drive(path, 'A'),
+          "installed", "export A document and backup for the independent WP5 reader");
+
+    g_mode = M_EDIT;
+    fkey(0x3F, 0); tk('\r');
+    for (uint32_t i = 0; i < g_lf_n; i++)
+        if (!strcmp(g_lf_ent[i].name, "MOVE")) g_lf_sel = i + 2u;
+    tk('3'); tks("A:\\MOVED\r");
+    CHECK(g_mode == M_LIST && !tbx_host_file("C:\\MOVE") &&
+          disk_is("A:\\MOVED", original, original_n) && !tbx_host_file("C:\\MOVED"),
+          "installed", "Move uses the explicit A destination without adding an extension");
+
+    CHECK(tbx_host_mount('A', 0), "installed", "C remains without A mounted");
+    g_mode = M_EDIT;
+    fkey(F10, SHIFT); tks("A:\\NAME.WP5\r");
+    CHECK(g_mode == M_ERROR && disk_is("C:\\NAME.WP5", original, original_n),
+          "installed", "missing A cannot resolve to a same-name C document");
+}
+
 int main(int argc,char **argv)
 {
     static int ctr[2];g_ctr=ctr;
@@ -211,6 +266,7 @@ int main(int argc,char **argv)
     CHECK(disk_is("NAME.WP5",original,original_n)&&disk_is("NAME.BK!",older,older_n),"save-readonly","both files unchanged (real WP control)");
     CHECK(tbx_host_file("NAME.BK!")->attr&1,"save-readonly","read-only attribute retained");
     check_result(1,1);
+    installed_paths(argv[1]);
     printf("test-iword-save: %d checks, %d failures\n",ctr[0],ctr[1]);
     return ctr[1]?1:0;
 }
