@@ -158,6 +158,34 @@ static void check_trash(const finder_fs_t *fs, finder_dir_id_t csub,
           "only the locked A: origin survives even though C: held the same name");
 }
 
+static void check_cold_replace(const finder_fs_t *fs)
+{
+    static scene_t scene;
+    finder_shell_t *sh = &scene.sh;
+    finder_dir_id_t root = finder_dir_make(0, 0), source = 0, destination = 0;
+    seen_t entries = {0};
+    finder_move_result_t move;
+    int slot = -1;
+
+    trash_scene(&scene, fs);
+    CHECK(fs->trash_dir(NULL, 0) < 0, "fresh DATA has no Trash");
+    CHECK(fs->enumerate(NULL, root, collect, &entries) == 0 &&
+          has(&entries, "DATAIN", &source) && has(&entries, "SUB", &destination),
+          "find both DATA folders");
+    CHECK(finder_win_open(sh, root, source, "DATAIN", 0, &slot, NULL) ==
+          FINDER_WIN_OK, "open the incoming file's folder");
+    if (slot < 0) return;
+    int idx = named_item(&sh->windows[slot], "SAME.TXT", 17);
+    finder_tgt_t target = {.kind = FINDER_TGT_FOLDER, .slot = -1, .dir = destination};
+    unsigned writes = disks[0].writes + disks[1].writes;
+    CHECK(idx >= 0 && finder_ops_drop(sh, slot, idx, &target, 0, 0, &move) ==
+          FINDER_WIN_ERR_EXISTS && writes == disks[0].writes + disks[1].writes,
+          "unconfirmed Replace leaves both volumes untouched");
+    CHECK(idx >= 0 && finder_ops_replace(sh, slot, idx, &target, 0, 0, &move) ==
+          FINDER_WIN_OK && move.db_dirty && sh->n_origins == 1 &&
+          sh->origins[0].dir_start == destination, "first Replace saves the predecessor's origin");
+}
+
 static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
                             finder_dir_id_t asub)
 {
@@ -255,10 +283,15 @@ int main(int argc,char **argv)
     seen_t s;
     uint8_t buf[64]; uint32_t got=0,slot=0,put=0;
     char trash[13];
-    if(argc!=3) return 2;
+    if(argc!=3 && (argc!=4 || strcmp(argv[3],"--cold-replace"))) return 2;
     load(1,argv[1]); load(0,argv[2]);
     g_finder_vol=&vols[1]; g_finder_fat=fats[1]; g_finder_fat_len=fat_bytes(1);
     g_finder_secbuf=sector;
+    if(argc==4) {
+        check_cold_replace(fs);
+        store(1,argv[1]); store(0,argv[2]);
+        return TEST_SUMMARY("test-finder-fs-cold-replace");
+    }
     memset(&s,0,sizeof s);
     CHECK(fs->enumerate(NULL,0,collect,&s)>=0 && has(&s,"CONLY.TXT",NULL) &&
           has(&s,"SUB",&csub) && !has(&s,"AONLY.TXT",NULL),

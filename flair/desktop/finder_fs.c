@@ -287,19 +287,30 @@ int finder_fat_trash_dir(void *fs_user, unsigned drive)
     return (int)(root | e.start_cluster);
 }
 
+static int finder_fat_reserve_trash(void *fs_user, finder_dir_id_t dir)
+{
+    (void)fs_user;
+    int rc = finder_trash_reserve(dir);
+    if (rc == FAT12_OK) return FINDER_WIN_OK;
+    if (rc == FAT12_ERR_NO_SPACE || rc == FAT12_ERR_DIR_FULL)
+        return FINDER_WIN_ERR_DISKFULL;
+    if (rc == FAT12_ERR_ACCESS) return FINDER_WIN_ERR_WRITEPROTECT;
+    return FINDER_WIN_ERR_STORAGE;
+}
+
 const finder_fs_t g_finder_fs_binding __attribute__((unused)) = {
-    finder_fat_enumerate,
-    finder_fat_mkdir,
-    finder_fat_move,
-    finder_fat_trash_name,
-    finder_fat_trash_dir,
-    finder_fat_unlink,
-    finder_fat_rmdir,
-    finder_fat_create,
-    finder_fat_read_partial,
-    finder_fat_write_partial,
-    finder_fat_dir_ident,
-    (void *)0
+    .enumerate = finder_fat_enumerate,
+    .mkdir = finder_fat_mkdir,
+    .move = finder_fat_move,
+    .trash_name = finder_fat_trash_name,
+    .trash_dir = finder_fat_trash_dir,
+    .unlink = finder_fat_unlink,
+    .rmdir = finder_fat_rmdir,
+    .create = finder_fat_create,
+    .read_partial = finder_fat_read_partial,
+    .write_partial = finder_fat_write_partial,
+    .dir_ident = finder_fat_dir_ident,
+    .reserve_trash = finder_fat_reserve_trash
 };
 
 /* GM3 safe copy: write only to a free stage on the named destination, then
