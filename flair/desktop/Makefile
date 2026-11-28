@@ -106,6 +106,11 @@ smoke-volume-copy:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	cd $(TOP) && sh flair/desktop/tests/smoke-volume-copy.sh
+.PHONY: smoke-display
+smoke-display:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP)/boot smoke-build
+	cd $(TOP) && sh flair/desktop/tests/smoke-display.sh
 TARGET_ARTIFACTS := $(OUT)/libdesktop.a
 include $(TOP)/mk/import-check.mk
 include $(TOP)/mk/mutants.mk

@@ -131,19 +131,6 @@ void flair_desktop_present(const boot_info_t *bi, const bitmap_t *off)
 
 void flair_desktop_run(const boot_info_t *bi, flair_live_ctx_t *ctx_out)
 {
-    enum { FD_W = 640, FD_H = 480 };
-    if (bi->lfb_width < (uint32_t)FD_W || bi->lfb_height < (uint32_t)FD_H) {
-        serial_puts("PANIC flair-desktop: LFB smaller than 640x480 w=");
-        serial_putu(bi->lfb_width);
-        serial_puts(" h=");
-        serial_putu(bi->lfb_height);
-        serial_putc('\n');
-        serial_puts("HALTED\n");
-
-        for (;;) {
-            __asm__ __volatile__("cli; hlt");
-        }
-    }
     static flair_heap_t heap;
     flair_heap_init(&heap, (void *)(uintptr_t)FLAIR_HEAP_BASE, FLAIR_HEAP_SIZE);
     rgn_ws_slot_t *rgn_ws_a =
@@ -181,16 +168,16 @@ void flair_desktop_run(const boot_info_t *bi, flair_live_ctx_t *ctx_out)
     region_t *overlay = flair_desktop_alloc_region(&heap, "wm.overlay_rgn");
     uint8_t *off_px =
         (uint8_t *)flair_alloc(&heap, FLAIR_CLASS_BITMAP,
-                               (uint32_t)((uint32_t)FD_W * (uint32_t)FD_H));
+                               (uint32_t)(FLAIR_SCREEN_W * FLAIR_SCREEN_H));
     if (!off_px) { flair_desktop_oom("offscreen8 (640x480)"); }
     bitmap_t off;
     off.base = (volatile uint8_t *)off_px;
-    off.pitch = (uint32_t)FD_W;
+    off.pitch = FLAIR_SCREEN_W;
     off.bpp = 8u;
     off.bytes_per_pixel = 1u;
-    off.width = (uint32_t)FD_W;
-    off.height = (uint32_t)FD_H;
-    rgn_rect_t frame = { 0, 0, (int16_t)FD_H, (int16_t)FD_W };
+    off.width = FLAIR_SCREEN_W;
+    off.height = FLAIR_SCREEN_H;
+    rgn_rect_t frame = { 0, 0, FLAIR_SCREEN_H, FLAIR_SCREEN_W };
     shell_build_scene(scene,
                       frame,
                       wins, 0, 0, 0,
