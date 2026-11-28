@@ -7,7 +7,9 @@ packaged by the independent NASM/link/mzlink route, the FPC-hosted Pascal
 compiler's native executable, and native compilation by resident TURBO.COM.
 Each complete stdout block is compared directly to an independent FPC run;
 the original corpus also retains its authored-golden comparison. Files written
-by each generated program are extracted with mtools and compared to FPC files.
+by each generated program are extracted from the written C: partition with
+mtools and compared to FPC files. The resident executions use the compiler at
+`C:\TURBO\TURBO.COM` with a same-name decoy on the attached A: disk.
 Missing completion, compilation errors and CPU faults fail the run.
 
 The seven original probes reproduce the six findings in `review-turbo.md`:
@@ -31,6 +33,9 @@ Three follow-up probes cover initech-y8xxc: `nested_length` and
 leftmost characters. `concat_left_contexts` also keeps enclosing accumulators
 live in right-nested concatenations and on both sides of string comparisons,
 checking a local sentinel and the prefix independently against FPC.
+`program_path` checks the full `ParamStr(0)` against the executable path
+specified by the fixture, using the DOS 3.30 MINT07 format. The old A: test
+disk returned `A:\P001\TURBOOUT.EXE` for the resident probe.
 
 Only the original endpoint references change the Integer declaration to LongInt to
 match the product's documented 32-bit width. The existing corpus retains its
@@ -38,11 +43,11 @@ Delphi/B+/H- directives; the original regressions use TP mode without a mode ove
 The operator has retained Turbo Initech's signed 32-bit Integer.
 
 Hosted and resident Pascal outputs run in both extended and flat form;
-the seed retains its extended assembly/link/mzlink leg. All 38 registered
+the seed retains its extended assembly/link/mzlink leg. All 39 registered
 programs fit the conventional arena, so a missing flat output fails rather
 than skipping execution. Flat outputs must be nonempty raw COM files, not
 renamed MZ containers. Each form has its own working directory and independent
-stdout/file comparison. Default smoke performs 380 executions across
+stdout/file comparison. Default smoke performs 390 executions across
 both emulators, retaining the computed-left-character comparisons and adding
 the argument and recoverable-I/O corpus rows.
 
@@ -54,9 +59,10 @@ matrix; tier 0 never invokes the runner. `TURBO_EXEC_TIMEOUT_MS` bounds a
 focused nontermination probe. Bochs renews the unchanged 300-second deadline
 on progress through the shared harness, with its three-budget absolute ceiling.
 Resident compiles omit the factory trace and assembly dumps.
-Each batch stays below COMMAND.COM's 4096-byte input limit. Separate TEST
-disks and all reference sources, stdout, compiler transcripts, serial logs,
-CPU logs and extracted files remain under `build/turbo/smoke/execution`.
+The dispatcher calls short batches in sequence, keeping two batch frames
+active. Private installed C: disks and all reference sources, stdout,
+compiler transcripts, serial logs, CPU logs and extracted files remain
+under `build/turbo/smoke/execution`.
 
 `hosted-flat` and `resident-flat` select native conventional-arena output.
 The flat-runtime-digit patch changes decimal printing only in the flat
