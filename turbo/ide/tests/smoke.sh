@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tier 1: the IDE compiled by Turbo Initech replays the tier-0 journeys in
-# the booted product image; screens and saved files are read back off the
-# TEST disk and graded exactly as in tier 0 (README.md).
+# the installed C: image; screens and saved files are read back off the
+# written master and graded exactly as in tier 0 (README.md).
 # Usage from the repository top: sh turbo/ide/tests/smoke.sh [qemu|bochs]...
 set -eu
 cd "$(dirname "$0")/../../.."
@@ -30,14 +30,13 @@ for prog in readkey iocheck; do
 done
 awk 'BEGIN { for (i = 1; i <= 5000; i++) printf "line %d of the paging fixture, tab\there\r\n", i }' > "$out/BIG.PAS"
 . factory/smoke-emulators.sh
+. factory/image/test-media.sh
 run_emulator() {
  emulator=$1
   dir=$out/$emulator
   mkdir -p "$dir"
-  disk=$dir/test.img
-  dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
-  mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x49444531 -v TEST ::
-  mcopy -i "$disk" build/dos/COMMAND.COM ::
+  setup media_prepare staged alone "$dir"
+  disk=$media_work
   mcopy -i "$disk" "$out/compile/TURBOOUT.EXE" ::IDE.EXE
   mmd -i "$disk" ::J ::P ::R ::U
   mcopy -i "$disk" "$out/readkey/TURBOOUT.EXE" ::R/READKEY.EXE
@@ -49,16 +48,14 @@ run_emulator() {
   mcopy -i "$disk" "$out/PAGING.BIN" ::P/IDEKEYS.BIN
   mcopy -i "$disk" "$out/UNNAMED.BIN" ::U/IDEKEYS.BIN
   mcopy -i "$disk" "$out/BIG.PAS" ::P/BIG.PAS
-  printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
-  mcopy -i "$disk" "$dir/CONFIG.SYS" ::
   printf '@echo off\r\ncd r\r\necho readkey-begin\r\nreadkey.exe\r\necho readkey-end\r\niocheck.exe\r\necho iocheck-end\r\ncd \\\r\ncd j\r\n\\ide.exe\r\ncd \\p\r\n\\ide.exe\r\ncd \\u\r\n\\ide.exe\r\ncd \\\r\necho ide-smoke-complete\r\n' > "$dir/RUN.BAT"
   mcopy -i "$disk" "$dir/RUN.BAT" ::
   # Type-ahead for READKEY.EXE follows the command line (DOS keeps it).
-  printf '\n\nrun\n' | build/factory/keys > "$dir/keys.base"
+  printf 'run\n' | build/factory/keys > "$dir/keys.base"
   printf '%s,a,f9,alt-x,ctrl-f9,up,q' "$(cat "$dir/keys.base")" > "$dir/keys"
   extra=
   [ "$emulator" = bochs ] && extra='--vga-ext none --renew-ms 300000'
-  setup build/factory/${emulator}_harness --disk build/image/boot.img --disk2 "$disk" $extra \
+  setup media_run "$emulator" "build/factory/${emulator}_harness" $extra \
        --keys-after SHELL-READY --keys "$(cat "$dir/keys")" --expect ide-smoke-complete \
        --quit-after ide-smoke-complete --timeout-ms "${IDE_SMOKE_TIMEOUT_MS:-900000}" \
        --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
@@ -69,6 +66,8 @@ run_emulator() {
   sed -n '/^readkey-end$/,/^iocheck-end$/p' "$dir/serial.txt" | sed '1d;$d' > "$dir/iocheck.out"
   assert "$emulator:checked I/O errors" diff -u turbo/ide/tests/iocheck.expect "$dir/iocheck.out"
   assert "$emulator:all journeys completed" test "$(grep -c '^IDE-HOST-END ' "$dir/serial.txt")" -eq 3
+  setup media_readback "$emulator" "$dir/report"
+  disk=$media_volume
   mkdir -p "$dir/J" "$dir/P"
   mcopy -n -i "$disk" '::J/*' "$dir/J/"
   mcopy -n -i "$disk" '::P/*' "$dir/P/"

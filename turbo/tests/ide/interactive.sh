@@ -16,20 +16,20 @@ printf '\032' >> "$out/expected"
 # the native file-driven journey checks the exact captured Pascal text.
 setup tr -d ';' < "$corpus/goldens/minted/MINT08/disk/UNNAMED.PAS" > "$out/unnamed.expected"
 . factory/smoke-emulators.sh
+. factory/image/test-media.sh
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- disk=$dir/test.img
- setup dd if=/dev/zero of="$disk" bs=512 count=16384 2>/dev/null
- setup mformat -i "$disk" -T 16384 -c 8 -h 16 -s 63 -N 0x54555242 -v TEST ::
- setup mcopy -i "$disk" build/dos/COMMAND.COM build/turbo/compiler/TURBO.COM ::
+ setup media_prepare staged with-data "$dir"
+ disk=$media_work
  setup mmd -i "$disk" ::TP55
  setup mcopy -i "$disk" "$corpus/mint/src/MINT07/EXIT7.PAS" ::TP55/
- printf '@echo off\r\ncd TP55\r\n\\turbo\r\necho turbo-unnamed-start\r\n\\turbo\r\necho turbo-interactive-complete\r\n' > "$dir/RUN.BAT"
- printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\n' > "$dir/CONFIG.SYS"
- setup mcopy -i "$disk" "$dir/CONFIG.SYS" "$dir/RUN.BAT" ::
- trace='kret,kret,kr,ku,kn,kret,w3000,kf3,ke,kx,ki,kt,k7,kdot,kp,ka,ks,kret,w1000,kend,kspc,kf2,w1000,kf9,w2000,kspc,kctrl-f9,w3000,kalt-f5,w500,kspc,kalt-x'
+ setup mmd -i "$media_data" ::TP55
+ setup mcopy -i "$media_data" "$corpus/mint/src/MINT07/EXIT0.PAS" ::TP55/EXIT7.PAS
+ printf '@echo off\r\ncd TP55\r\n\\turbo\\turbo\r\necho turbo-unnamed-start\r\n\\turbo\\turbo\r\necho turbo-interactive-complete\r\n' > "$dir/RUN.BAT"
+ setup mcopy -i "$disk" "$dir/RUN.BAT" ::
+ trace='kr,ku,kn,kret,w3000,kf3,ke,kx,ki,kt,k7,kdot,kp,ka,ks,kret,w1000,kend,kspc,kf2,w1000,kf9,w2000,kspc,kctrl-f9,w3000,kalt-f5,w500,kspc,kalt-x'
  trace="$trace,w10000,kalt-e,kp,kr,ko,kg,kr,ka,km,kspc,kx,kspc,kb,ke,kg,ki,kn,kspc,ke,kn,kd,kdot,kalt-x,ky,ku,kn,kn,ka,km,ke,kd,kdot,kp,ka,ks,kret"
  extra='--mouse'
  [ "$emulator" = bochs ] && extra='--vga-ext vbe --renew-ms 300000 --keys'
@@ -38,16 +38,18 @@ run_emulator() {
   # This changes input delivery, never the shared run deadline.
   trace=$(printf '%s\n' "$trace" | awk -F, '{for(i=1;i<=NF;i++){if(i>1)printf ",";printf "%s",$i;if(substr($i,1,1)=="k")printf ",w150"}print ""}')
  fi
- setup build/factory/${emulator}_harness --disk build/image/boot.img --disk2 "$disk" --keys-after SHELL-READY $extra "$trace" --expect turbo-interactive-complete --quit-after turbo-interactive-complete --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
+ setup media_run "$emulator" "build/factory/${emulator}_harness" --keys-after SHELL-READY $extra "$trace" --expect turbo-interactive-complete --quit-after turbo-interactive-complete --timeout-ms 300000 --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"
  setup tr -d '\r' < "$dir/run.serial" > "$dir/serial.txt"
  setup test "$(grep -c '^KBD-RING-DROP' "$dir/serial.txt")" -eq 0
  assert "$emulator:actual child ran" grep -Fx 'exit seven' "$dir/serial.txt"
  assert_not "$emulator:no lexer dump in ordinary IDE" grep -F TURBO-LEX-BEGIN "$dir/serial.txt"
+ setup media_readback "$emulator" "$dir/report"
+ disk=$media_volume
  setup mcopy -o -i "$disk" ::TP55/EXIT7.PAS ::TP55/EXIT7.BAK "$dir/"
  assert "$emulator:edited source has exact saved bytes" cmp "$out/expected" "$dir/EXIT7.PAS"
  assert "$emulator:backup retains original source" cmp "$corpus/mint/src/MINT07/EXIT7.PAS" "$dir/EXIT7.BAK"
  setup mcopy -o -i "$disk" ::TP55/UNNAMED.PAS "$dir/UNNAMED.PAS"
-  assert "$emulator:unnamed save and Quit preserve typed bytes" cmp "$out/unnamed.expected" "$dir/UNNAMED.PAS"
+ assert "$emulator:unnamed save and Quit preserve typed bytes" cmp "$out/unnamed.expected" "$dir/UNNAMED.PAS"
  setup mdir -b -i "$disk" ::TP55/ > "$dir/files"
  assert_not "$emulator:private files removed at quit" grep -Ei 'TURBO[0-9]{3}[.](PAS|\$0[01])|COMPI[0-9]{3}[.]' "$dir/files"
 }

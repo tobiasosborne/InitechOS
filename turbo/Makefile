@@ -8,9 +8,9 @@ all test mutants:
 smoke:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) smoke-on-image
-.PHONY: smoke-on-image smoke-execution smoke-ide smoke-native smoke-interactive
-smoke-on-image: smoke-execution smoke-ide smoke-native smoke-interactive
-smoke-execution smoke-ide smoke-native smoke-interactive: all $(OUT)/smoke/TIMER.COM
+.PHONY: smoke-on-image smoke-execution smoke-ide smoke-native smoke-interactive smoke-runtime
+smoke-on-image: smoke-execution smoke-ide smoke-native smoke-interactive smoke-runtime
+smoke-execution smoke-ide smoke-native smoke-interactive smoke-runtime: all $(OUT)/smoke/TIMER.COM
 smoke-execution:
 	sh tests/execution/run.sh
 smoke-ide:
@@ -19,6 +19,8 @@ smoke-native:
 	sh tests/ide/native.sh
 smoke-interactive:
 	sh tests/ide/interactive.sh
+smoke-runtime:
+	sh tests/ide/runtime.sh
 $(OUT)/smoke/timer.o: tests/smoke/timer.c
 	@mkdir -p $(@D)
 	$(TARGET_CC) $(TARGET_CFLAGS) -c $< -o $@

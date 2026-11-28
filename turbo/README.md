@@ -227,11 +227,12 @@ The editor, chrome and paged buffer are in `ide/` (its README): tier 0
 compares 47 screens with MINT06 and five unnamed-save screens with repeated
 MINT08, plus the saved bytes with TP 5.5's; `make
 smoke` repeats both journeys with the Turbo-compiled IDE in the booted
-image on QEMU and Bochs. The single-program native journey also reads the
+installed C: image on QEMU and Bochs. The single-program native journey also reads the
 actual DOS screen page through a separately compiled C reader: an authored
 full-page pattern and cursor, three MINT06 compile/error screens, and six
 MINT07 Run/User screens. A keyboard journey drives the real no-argument
-TURBO.COM and reads its saved source and backup from disk independently.
+TURBO.COM and reads its saved source and backup from C: independently, with
+a different source of the same name present on A:.
 
 ### Packaging
 
@@ -257,10 +258,10 @@ original placement evidence and its successful repeat.
 Both compilers implement ParamCount/ParamStr from the DOS PSP, GetDir through
 AH=19h/47h, Execute through AH=4Bh/4Dh, Halt through AH=4Ch and ScreenPage
 through the published AH=FBh packet. ScreenPage marshals Pascal character
-array slots to the packed DOS page. The independent raw-PSP runtime probe
-currently exposes a kernel gap (initech-311t2): the executable-name trailer
-needed by ParamStr(0) is absent. Tail arguments, quoting, current directory,
-child exit status and load errors match the captured or published DOS values.
+array slots to the packed DOS page. The raw-PSP runtime probe reads the DOS
+executable-name trailer that supplies ParamStr(0) (initech-311t2). Paths,
+tail arguments, quoting, current directory, child exit status and load
+errors match the captured or published DOS values on the installed volume.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate

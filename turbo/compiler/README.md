@@ -68,9 +68,9 @@ Neither proof writes factory trace dumps or assembly listings.
 The loader supplies a separate 65536-byte stack and 4096-byte guard. Native
 module/reserve limits are checked mechanically; this is not a measured
 worst-case stack bound. Runtime-encoder authorship remains initech-cd2yi.
-ParamStr(0) additionally needs the published DOS executable-name environment
-trailer from the kernel (initech-311t2); the standalone raw-PSP probe records
-that external gap without inventing a path.
+ParamStr(0) reads the DOS executable-name environment trailer supplied by the
+kernel (initech-311t2). The raw-PSP probe and the generated flat and extended
+executables check this name on installed C:.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate
