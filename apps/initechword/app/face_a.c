@@ -266,7 +266,10 @@ static const tbx_menubar_t mbar = { menus, 1, 1, 0 };
 #define ROOM_PIECES 32u
 #define ROOM_ADD    256u
 #endif
-static uint8_t       g_bank[2][BANK];
+/* The inactive bank also holds the transient List Files DOS records. */
+#define LF_SCAN_BYTES (TBX_FIND_MAX_RECS * TBX_FIND_REC_BYTES)
+#define BANK_STORAGE ((BANK) < LF_SCAN_BYTES ? LF_SCAN_BYTES : (BANK))
+static uint8_t       g_bank[2][BANK_STORAGE];
 static uint32_t      g_live;                /* the bank holding the original */
 static uint8_t       g_add[ADD_CAP];
 static iw_piece_t    g_pc[PIECES];
@@ -1381,8 +1384,9 @@ static void retrieve_named(void)
  *                 document shows its text lines (LF04_06 README.TXT).
  * Hidden entries are listed (LF11_06 HIDDEN.SYS); the find attribute is
  * hidden + system + directory. */
-#define LF_MAX 256u
-static uint8_t     g_lf_recs[LF_MAX * TBX_FIND_REC_BYTES];
+/* FILE_FIND returns the number written, so leave one record to detect a
+ * full result. The limit counts DOS entries, including "." and "..". */
+#define LF_MAX (TBX_FIND_MAX_RECS - 1u)
 static iw_lf_ent_t g_lf_ent[LF_MAX];
 static uint32_t    g_lf_n, g_lf_sel, g_lf_top, g_lf_used, g_lf_files, g_lf_doc, g_lf_free;
 static char        g_lf_dir[TBX_FILE_PATH_MAX];    /* "" = the root, or "DOCS\"   */
@@ -1451,12 +1455,17 @@ static int32_t lf_open(const char *dir, uint32_t sel)
 {
     /* static: the gate refuses automatic buffers (tbx.h, spec Sec 10) */
     static char pat[TBX_FILE_PATH_MAX];
+    uint8_t *records = g_bank[1u - g_live];
     int32_t n, fr;
     if (!lf_cat(pat, dir, IW_LF_ALL)) { error("ERROR: File Not Found", M_EDIT); return TBX_ERR_BADARG; }
-    n = tbx_file_find(pat, IW_LF_FIND_ATTR, g_lf_recs, LF_MAX);
+    n = tbx_file_find(pat, IW_LF_FIND_ATTR, records, LF_MAX + 1u);
     /* authored: WP's message for a bad directory was not minted */
     if (n < 0) { error("ERROR: File Not Found", M_EDIT); return n; }
-    g_lf_n = iw_lf_load(g_lf_recs, (uint32_t)n, g_lf_ent, LF_MAX, &g_lf_used, &g_lf_files);
+    if ((uint32_t)n > LF_MAX) {
+        error("ERROR: Too many directory entries (511 maximum)", M_EDIT);
+        return TBX_ERR_NOMEM;
+    }
+    g_lf_n = iw_lf_load(records, (uint32_t)n, g_lf_ent, LF_MAX, &g_lf_used, &g_lf_files);
     fr = tbx_disk_free();
     g_lf_free = fr > 0 ? (uint32_t)fr : 0u;
     if (tbx_get_clock(&g_lf_clock) != TBX_OK) { g_lf_clock.year = 1980; g_lf_clock.month = 1; g_lf_clock.day = 1;

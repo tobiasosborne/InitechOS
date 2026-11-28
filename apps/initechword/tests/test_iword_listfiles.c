@@ -42,6 +42,7 @@
  * Mutants: IWORD_MUT_LF_COLUMN (every right-aligned figure one
  * column right), IWORD_MUT_LF_ZERO_DATE (a zero DOS date printed as a stamp). ASCII-clean. Deterministic.
  */
+#define IWORD_LIST_STRESS
 #define main iword_p12_main
 #include "test_iword_face.c"
 #undef main
@@ -309,6 +310,68 @@ static void listfiles_test(void)
     printf("listfiles: %d mint screens compared\n", LF14_KEYS + 3);
 }
 
+/* The Toolbox clips its output to the requested capacity. Generate the
+ * audit directory (342 bytes per file) without the host fake's file limit. */
+static unsigned stress_files, stress_dots;
+static int32_t stress_find(const char *pattern, uint32_t attr, void *buf, uint32_t max)
+{
+    tbx_find_rec_t *records = buf;
+    const char *want = stress_dots ? "BULK\\*.*" : "*.*";
+    if (strcmp(pattern, want) || attr != 0x16u) return TBX_ERR_DOS(3);
+    unsigned n = stress_files + stress_dots;
+    if (n > max) n = max;
+    for (unsigned i = 0; i < n; i++) {
+        tbx_find_rec_t *rec = &records[i];
+        memset(rec, 0, sizeof *rec);
+        if (i < stress_dots) {
+            rec->attr = 0x10u;
+            strcpy(rec->name, i ? ".." : ".");
+        } else {
+            rec->attr = 0x20u;
+            rec->size = 342u;
+            snprintf(rec->name, sizeof rec->name, "F%03u.TXT", i - stress_dots);
+        }
+    }
+    return (int32_t)n;
+}
+
+static void listfiles_large_test(void)
+{
+    const struct {
+        unsigned files, dots;
+        int complete;
+    } cases[] = {
+        {254, 2, 1}, {255, 2, 1}, {256, 0, 1}, {270, 2, 1},
+        {509, 2, 1}, {511, 0, 1}, {510, 2, 0}, {513, 0, 0}
+    };
+    uint8_t document[4096], after[sizeof document];
+    uint32_t length = iw_doc_read(&g_ed.doc, 0, document, sizeof document);
+    m_list_find = stress_find;
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        stress_files = cases[i].files;
+        stress_dots = cases[i].dots;
+        int32_t rc = lf_open(stress_dots ? "BULK\\" : "", 0);
+        paint_all();
+        if (cases[i].complete) {
+            char last[13];
+            snprintf(last, sizeof last, "F%03u.TXT", stress_files - 1u);
+            CHECK(rc == TBX_OK && g_mode == M_LIST &&
+                  g_lf_n == stress_files && g_lf_files == stress_files &&
+                  g_lf_used == 342u * stress_files &&
+                  !strcmp(g_lf_ent[g_lf_n - 1u].name, last), last,
+                  "complete listing, exact totals and last filename");
+        } else {
+            CHECK(rc < 0 && g_mode == M_ERROR &&
+                  strstr(m_scr[LINE_STATUS], "Too many directory entries"),
+                  "large-list", "show a refusal instead of incomplete totals");
+        }
+    }
+    m_list_find = NULL;
+    CHECK(length > 0 && iw_doc_read(&g_ed.doc, 0, after, sizeof after) == length &&
+          !memcmp(document, after, length) && g_ed.dirty,
+          "large-list", "listing leaves the live document and its edits intact");
+}
+
 /* ---- the emulator leg ---------------------------------------------------- */
 typedef struct snap {
     char scr[SCR_H][SCR_W + 1], inv[SCR_H][SCR_W];
@@ -393,6 +456,7 @@ int main(int argc, char **argv)
     if (tbx_app_main()) return 2;
     paint_all();
     listfiles_test();
+    listfiles_large_test();
     printf("test-iword-listfiles: %d checks, %d failures\n", counters[0], counters[1]);
     if (counters[1]) fprintf(stderr, "RED-REASON listfiles: the real WP 5.1 List Files screens (mint 005)\n");
     return counters[1] ? 1 : 0;
