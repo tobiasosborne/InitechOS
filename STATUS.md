@@ -1,11 +1,31 @@
 # Status
 
-Rewritten 2026-11-28 at midday of phase 4 day 3, on Spiral (WSL2, 64
+Rewritten 2026-11-28 at 18:00, phase 4 day 3, on Spiral (WSL2, 64
 cores, home /home/tobiasosborne; `-j16` is the normal figure). Setup:
 `docs/SETUP.md`. Reports and handoffs live in the private repository
 cloned at `/home/tobiasosborne/Projects/InitechOS-reports/`; today's
 running log is `phase4/PROGRESS.md` there and the next session's start
 is `phase4/BRIEFING.md`.
+
+## InitechDOS release candidate
+
+**a8524f8e** is the InitechDOS release candidate (GOLDEN-MASTER items 1
+and 2): no tier A issue open in the DOS scope, and the strict
+certificate on that head is green on every stage (clean-test,
+image-smoke, repro, selfhost-ddc, status, mutants with every patch
+killed, bigkernel, tracked-files; 2,548 s). Evidence:
+~/w/cert-evidence/2026-11-28T161455Z-a8524f8e/.
+
+Known, not in this candidate:
+- initech-loy1q (a timestamp write can fail after the file's bytes
+  commit): queued by the operator behind the C: switch.
+- initech-q9p80 (four interface crossings outside CLAUDE.md's list,
+  including InitechBase's private INT 39h): the apps' turn.
+
+Two earlier certificates today (756c057a, eaae640e) were red only in
+mutations: a Bochs ALSA abort in the Turbo harness (j9qde) and two
+patches that applied but no longer built (165dz, fuqw0). All check
+faults; initech-bs9mk files the gap.
 
 ## Goal this week
 
@@ -49,7 +69,7 @@ legs in parallel since 522a6186 (910 s to 245 s); the mutation sweep
 and certificate stages run in parallel since 61b83be5. Tier-0 budgets
 charge CPU time since 542a38ef, so machine load no longer fails them.
 
-## Landed on 2026-11-28 (by midday)
+## Landed on 2026-11-28 (by midday; the afternoon is in git log)
 
 - dos shell: SHIFT beyond %9 (tyvt); batch ends at Ctrl-Z; repeated
   output redirection refused; DEL with extra operands refused;
@@ -117,5 +137,8 @@ lists; the rest is filed or dropped as tier C.
   108 characters); clean worktrees go under ~/w/.
 - Known tier B gap: FLAIR halts in the VGA13 fallback without VBE
   (initech-hwks7, for FLAIR's turn; default profiles have VBE).
-- No certificate has run since 964fa280; one strict run before today's
-  stop.
+- After the candidate: dos tier B (9hlg8 parked on
+  initech-9hlg8-park, needs its smoke landing) and FLAIR's C: switch
+  plan steps 11-13 (flair/desktop/, step 11 landed eac21cf3).
+- Rule (2026-11-28): a child that changes a function a mutation patch
+  touches runs that component's make mutants once before landing.
