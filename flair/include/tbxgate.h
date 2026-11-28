@@ -75,9 +75,10 @@ void tbx_preferences_tick(void);
 void tbx_bind(const tbx_host_t *host);
 
 /* Launch the disk tenant `name83` from the directory whose first cluster is
- * `dir_start` (0 == root): slot check (TENANT-SLOT-BUSY, nothing changes),
- * load (TENANT-LOAD / TENANT-LOAD-FAIL), run the entry. Returns TBX_OK or a
- * negative TBX_ERR_*. The caller then runs tbx_take_affirm + tbx_reap. */
+ * `dir_start` (0 == root) on the system volume. If the same executable is
+ * resident, request foreground affirmation. Another resident executable
+ * returns TBX_ERR_BUSY. Otherwise load (TENANT-LOAD / TENANT-LOAD-FAIL)
+ * and run the entry. The caller then runs tbx_take_affirm + tbx_reap. */
 int tbx_launch(const char *name83, uint16_t dir_start);
 
 /* disk tenant lifecycle: the tenant's first NEWWINDOW asks for foreground affirmation.
