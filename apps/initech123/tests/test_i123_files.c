@@ -1,13 +1,17 @@
 /* R2.2 Reference 5-13..18 and fixtures/files; literal DOS directory entries,
  * raw captured metadata, and complete worksheet bytes are the independent oracle. */
 #include "tbx.h"
-static int listing_fixture;
+static int listing_fixture, drive_fixture;
+static void fixture_reset(void);
 int32_t fixture_find(const char *,uint32_t,void *,uint32_t);
 #define tbx_file_find fixture_find
+#define tbx_host_reset fixture_reset
 #define main i123_quit_oracle_main
 #include "test_i123_quit.c"
 #undef main
 #undef tbx_file_find
+#undef tbx_host_reset
+extern void tbx_host_reset(void);
 #include <sys/stat.h>
 int32_t fixture_find(const char *path,uint32_t attr,void *records,uint32_t max)
 {
@@ -23,6 +27,21 @@ int32_t fixture_find(const char *path,uint32_t attr,void *records,uint32_t max)
         memcpy((char *)records+i*sizeof r,&r,sizeof r);
     }
     return (int32_t)(count<max?count:max);
+}
+static void fixture_reset(void)
+{
+    tbx_host_reset();
+    if (!drive_fixture) return;
+    if (!tbx_host_mount('C', 1) || !tbx_host_bind_system('C')) _exit(2);
+    if (drive_fixture == 2) {
+        if (!tbx_host_mount('A', 0)) _exit(2);
+        return;
+    }
+    const char *dirs[] = {"LOTUS", "LOTUS\\FILES"};
+    for (unsigned i = 0; i < 2; i++) {
+        if (!tbx_host_put_file(dirs[i], NULL, 0)) _exit(2);
+        ((tbx_host_file_t *)tbx_host_file(dirs[i]))->attr = 16;
+    }
 }
 static unsigned category;
 static void fixture(void)
@@ -142,6 +161,41 @@ static void directory_io(void)
     CHECK(!open,"FILES","read-error import closes its handle");
     tbx_host.file_error[TBX_FILE_READ]=0;tk(3);tks("/fsREADAFT\r");
 }
+static void installed_capture(void)
+{
+    char value[80];
+    load_fixture("tests/fixtures/fill/basic/RESULT.WK1", "C:\\LOTUS\\CURRENT.WK1");
+    load_fixture("tests/fixtures/zero/left/BEFORE.WK1", "A:\\CURRENT.WK1");
+    tks("/frCURRENT\r");
+    cell(0, 0, value, sizeof value);
+    CHECK(!strcmp(value, "10"), "FILES", "C session retrieves C LOTUS, not A root");
+    tks("/fdFILES\r/fs");
+    CHECK(line_has(1, "C:\\LOTUS\\CURRENT.wk1"), "FILES", "captured saved name retains the old path after Directory");
+    tk('\r');
+    CHECK(g_mode == M_REPLACE, "FILES", "the saved-name fallback sees the same C predecessor");
+    tk(3); tks("/fr");
+    CHECK(line_has(1, "C:\\LOTUS\\FILES\\*.wk?"), "FILES", "captured retrieve pattern uses the new Directory");
+    tks("A:\\CURRENT\r");
+    cell(0, 0, value, sizeof value);
+    CHECK(!strcmp(value, "0"), "FILES", "explicit A retrieves different worksheet bytes");
+    tks("/fsC:\\LOTUS\\FILES\\FROMA\r");
+    CHECK(file_exists("C:\\LOTUS\\FILES\\FROMA.WK1") && !file_exists("A:\\FROMA.WK1"),
+          "FILES", "an explicit C save writes only C");
+    tks("/fdA:\\\r/fsTOA\r");
+    CHECK(file_exists("A:\\TOA.WK1") && !file_exists("C:\\TOA.WK1"),
+          "FILES", "Directory can bind typed names to mounted A");
+}
+static void installed_c_only(void)
+{
+    tks("/fd");
+    CHECK(line_has(1, "C:\\"), "FILES", "C-only session shows mounted C root when LOTUS is absent");
+    tk(3); tks("/fdA:\\\r");
+    CHECK(g_mode == M_NOTICE && g_notice && !strcmp(g_notice, "Directory does not exist"),
+          "FILES", "missing A: root is refused");
+    tk(3); tks("'C only\r/fsSLICE\r");
+    CHECK(file_exists("C:\\SLICE.WK1") && !file_exists("A:\\SLICE.WK1"),
+          "FILES", "C-only default uses C root");
+}
 int main(int argc,char **argv)
 {
     if(argc!=2)return 2;
@@ -157,5 +211,9 @@ int main(int argc,char **argv)
     launch("complete pages and native limit",pages);
     snprintf(dir,sizeof dir,"%s/routing",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
     launch("Directory routes all file operations",directory_io);
+    snprintf(dir,sizeof dir,"%s/installed",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
+    drive_fixture=1; launch("captured C default and explicit A",installed_capture);
+    snprintf(dir,sizeof dir,"%s/c-only",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
+    drive_fixture=2; launch("C alone without LOTUS",installed_c_only);
     printf("Initech 123 files: %d checks, %d failures\n",g_ctr[0],g_ctr[1]);return g_ctr[1]?1:0;
 }

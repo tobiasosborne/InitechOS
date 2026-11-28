@@ -20,8 +20,10 @@ category extension. Read-only and absent deletions are refused with the exact
 captured messages. No/Cancel preserve files and worksheet. Empty folders leave
 an editable filename field without a fabricated entry. Relative/parent and
 absolute Directory paths work; bad paths/drives say Directory does not exist.
-Native drive A substitutes for reference C; the prefix is session state over
-root-resolved SDK paths, never a kernel chdir or persisted default.
+The C: session replays the captured directory names with C:\LOTUS present.
+The A: fixture checks the older layout separately. The selected prefix is
+session state over root-resolved SDK paths, with no kernel chdir or persisted
+default.
 
 import/ contains literal INPUT.PRN and independently saved RESULT.WK1 for each
 probe. Seed is Fill A1:A20 with 99, Fixed2. CR separates rows, LF and NUL are

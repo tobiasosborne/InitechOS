@@ -194,8 +194,8 @@ static uint32_t     g_bank;
 static uint8_t      g_wk[65536];
 static uint32_t     g_wk_len;
 static char         g_name[TBX_FILE_PATH_MAX], g_path[TBX_FILE_PATH_MAX], g_current[TBX_FILE_PATH_MAX];
-static char g_directory[TBX_FILE_PATH_MAX] TBX_IN_IMAGE = "A:\\";
-static int resolve_path(const char *input,char *out);
+static char g_directory[TBX_FILE_PATH_MAX];
+static int resolve_path(const char *input, const char *base, char *out);
 static void file_front_paint(void);
 static void file_front_key(char ch,uint8_t vk);
 static void file_front_start(unsigned op,unsigned category);
@@ -432,10 +432,19 @@ static void paint_command(void)
             "Update the file on disk with the current file");
     } else if (g_mode == M_GET || g_mode == M_SAVE) {
         const char *prompt = g_mode == M_GET ? "Name of file to retrieve: " : "Enter name of file to save: ";
-        const char *name = g_nlen ? g_name : g_mode == M_SAVE && g_current[0] ? g_current : "A:\\*.wk1";
+        const char *name = g_name, *pattern = "";
+        if (!g_nlen) {
+            if (g_mode == M_SAVE && g_current[0]) name = g_current;
+            else {
+                name = g_directory;
+                pattern = g_mode == M_GET ? "*.wk?" : "*.wk1";
+            }
+        }
         char tmp[SCR_COLS + 1]; uint32_t n = 0;
         for (uint32_t i = 0; prompt[i] && n < SCR_COLS; i++) tmp[n++] = prompt[i];
         for (uint32_t i = 0; name[i] && n < SCR_COLS; i++) tmp[n++] = name[i];
+        if (*pattern && n < SCR_COLS && n && tmp[n - 1u] != '\\') tmp[n++] = '\\';
+        for (uint32_t i = 0; pattern[i] && n < SCR_COLS; i++) tmp[n++] = pattern[i];
         if (g_nlen && n < SCR_COLS) tmp[n++] = '_';
         tmp[n] = 0; panel_line(LINE_PANEL2, tmp);
         panel_line(LINE_PANEL3, "Type a file name; Enter accepts, Esc backs up");
@@ -731,21 +740,25 @@ static void file_status(const char *verb)
 }
 static int file_name(void)
 {
-    const char *s = g_nlen ? g_name : g_current;
+    const char *s = g_nlen ? g_name : g_mode == M_SAVE ? g_current : "";
     uint32_t n = 0, dot = 0;
     if (!s[0]) { notice("Enter a file name"); return 0; }
     while (s[n]) {
-        if(n>=sizeof g_path-5u){notice("File name too long");return 0;}
+        if(n>=sizeof g_path-1u){notice("File name too long");return 0;}
         if (s[n] == '*' || s[n] == '?' || s[n] == ' ') { notice("Invalid file name"); return 0; }
         if (s[n] == '\\' || s[n] == '/' || s[n] == ':') dot = 0;
         if (s[n] == '.') dot = 1;
         g_path[n] = s[n]; n++;
     }
     /* Ref: Reference Manual p. 5-21 (default .WK1 extension). */
-    if (!dot) { const char *ext = ".wk1"; for (uint32_t i = 0; i < 4; i++) g_path[n++] = ext[i]; }
+    if (!dot) {
+        if (n + 4u >= sizeof g_path) { notice("File name too long"); return 0; }
+        const char *ext = ".wk1";
+        for (uint32_t i = 0; i < 4; i++) g_path[n++] = ext[i];
+    }
     g_path[n] = 0;
     /* Session Directory is a prefix over the public root-resolved file gate. */
-    if(!resolve_path(g_path,g_path)){notice("Invalid file name");return 0;}
+    if(!resolve_path(g_path,g_directory,g_path)){notice("Invalid file name");return 0;}
     return 1;
 }
 static void retrieve(void)
@@ -1538,7 +1551,8 @@ static void quit_answer(int32_t item)
 int tbx_app_main(void)
 {
     if (tbx_register() != TBX_OK) return 1;
-    if (i123_sheet_init(&g_sheet, g_mem[0], (uint32_t)sizeof g_mem[0], SHEET_CELLS) != I123_OK ||
+    if (!file_session_start() ||
+        i123_sheet_init(&g_sheet, g_mem[0], (uint32_t)sizeof g_mem[0], SHEET_CELLS) != I123_OK ||
         i123_calc_init(&g_cx_nest, g_nest_mem, (uint32_t)sizeof g_nest_mem, 16u, (i123_calc_t *)0) != I123_OK ||
         i123_calc_init(&g_cx, g_calc_mem, (uint32_t)sizeof g_calc_mem, SHEET_CELLS, &g_cx_nest) != I123_OK) {
         (void)tbx_exit(1);

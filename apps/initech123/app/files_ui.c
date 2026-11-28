@@ -9,15 +9,22 @@ static unsigned g_file_count,g_file_sel,g_file_op,g_file_category;
 static int g_file_full,g_file_confirm;
 static const char *const FILE_FILTERS[]={"*.WK?","*.PRN","*.PIC","*.*"};
 static char upper(char c){return c>='a'&&c<='z'?(char)(c-32):c;}
-static int resolve_path(const char *input,char *out)
+static int resolve_path(const char *input, const char *base, char *out)
 {
     char source[TBX_FILE_PATH_MAX],result[TBX_FILE_PATH_MAX];
     uint32_t n=0,at=0;
     while(input[n]){if(n>=sizeof source-1)return 0;source[n]=input[n];n++;}source[n]=0;
-    if(source[0]&&source[1]==':'){if(upper(source[0])!='A')return 0;at=2;}
-    uint32_t len=3;result[0]='A';result[1]=':';result[2]='\\';result[3]=0;
-    if(source[at]!='\\'&&source[at]!='/') {
-        len=slen(g_directory);for(uint32_t i=0;i<=len;i++)result[i]=g_directory[i];
+    char drive = base[0];
+    if (source[0] && source[1] == ':') {
+        drive = upper(source[0]);
+        if (drive < 'A' || drive > 'Z') return 0;
+        at = 2;
+    }
+    uint32_t len = 3;
+    result[0] = drive; result[1] = ':'; result[2] = '\\'; result[3] = 0;
+    if (source[at] != '\\' && source[at] != '/' && drive == base[0]) {
+        len = slen(base);
+        copy_text(result, base);
     }
     while(source[at]) {
         while(source[at]=='\\'||source[at]=='/')at++;
@@ -39,11 +46,28 @@ static int resolve_path(const char *input,char *out)
 }
 static int directory_exists(const char *path)
 {
-    if(same(path,"A:\\"))return 1;
+    if (path[0] && path[1] == ':' && path[2] == '\\' && !path[3]) {
+        copy_text(g_probe, path);
+        copy_text(g_probe + 3, "*.*");
+        return tbx_file_find(g_probe,16,&g_probe_rec,1) >= 0;
+    }
     for(uint32_t i=0;path[i];i++)if(path[i]=='*'||path[i]=='?')return 0;
     copy_text(g_probe,path);
     return tbx_file_find(g_probe,16,&g_probe_rec,1)==1&&(g_probe_rec.attr&16);
 }
+static int file_session_start(void)
+{
+    int32_t drive = tbx_file_drive();
+    if (drive < 0 || drive >= 26) return 0;
+    copy_text(g_directory, "A:\\");
+    g_directory[0] = (char)('A' + drive);
+    /* The captured Lotus installation starts in C:\LOTUS. The product
+     * also supports a C: disk without that directory and legacy A:. */
+    if (g_directory[0] == 'C' && directory_exists("C:\\LOTUS"))
+        copy_text(g_directory, "C:\\LOTUS");
+    return 1;
+}
+
 static int join_path(const char *folder,const char *name,char *out)
 {
     uint32_t n=slen(folder),m=slen(name),slash=n&&folder[n-1]!='\\';
@@ -207,22 +231,14 @@ static void file_input_accept(void)
 {
     if(g_mode==M_DIRECTORY) {
         if(!g_nlen){ready();paint_all();return;}
-        if(!resolve_path(g_name,g_selected)||!directory_exists(g_selected)){notice("Directory does not exist");return;}
+        if(!resolve_path(g_name,g_directory,g_selected)||!directory_exists(g_selected)){notice("Directory does not exist");return;}
         for(uint32_t i=0;g_selected[i];i++)g_selected[i]=upper(g_selected[i]);
         copy_text(g_directory,g_selected);ready();paint_all();return;
     }
     if(!g_nlen) {if(g_file_count)(void)file_choose(g_files[g_file_sel].name);return;}
     /* Resolve typed paths relative to the browser, without changing the
      * session directory. This prefix is private; no global chdir occurs. */
-    char saved[TBX_FILE_PATH_MAX];copy_text(saved,g_directory);copy_text(g_directory,g_folder);
-    int ok=resolve_path(g_name,g_selected);copy_text(g_directory,saved);
-    if(!ok) {
-        /* R2.2 asks No/Yes even for an explicit name on a missing drive;
-         * only Yes attempts deletion and reports File does not exist. */
-        if(g_file_op==0&&g_name[0]&&g_name[1]==':'&&upper(g_name[0])!='A') {
-            int wild=0;for(unsigned i=0;g_name[i];i++)if(g_name[i]=='*'||g_name[i]=='?')wild=1;
-            if(!wild){copy_text(g_selected,g_name);g_file_confirm=0;g_mode=M_FILE_ERASE;paint_all();return;}
-        }
+    if (!resolve_path(g_name,g_folder,g_selected)) {
         notice("Invalid file name");return;
     }
     if(directory_exists(g_selected)){copy_text(g_folder,g_selected);g_nlen=0;g_name[0]=0;if(file_scan())paint_all();return;}

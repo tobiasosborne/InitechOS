@@ -77,6 +77,12 @@ smoke:
 	done; \
 	echo "Initech 123 smoke: both booted menu resources green ($$evidence)"
 
+.PHONY: smoke-session-drive
+smoke-session-drive:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
+	cd $(TOP) && sh apps/initech123/tests/smoke/session-drive.sh
+
 .PHONY: sdk-host
 sdk-host:
 	+$(MAKE) -C $(TOP)/sdk host

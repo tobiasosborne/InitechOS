@@ -106,6 +106,13 @@ is measured separately. The shared runner preserves fresh scratch, file-reader
 post-checks, timeouts and the precision-negative control. Import audit builds
 all target artifacts and checks source/include/build boundaries in `make test`.
 
+The file chooser takes its default drive from the registered Toolbox
+session. When C:\LOTUS exists, it uses the captured Lotus starting
+directory (tests/fixtures/files/default-path). Other layouts start at
+the session root. Save offers the path of the last saved or retrieved
+worksheet. Retrieve's pattern follows the current Directory. An explicit
+mounted drive selects that disk.
+
 ## Present depth
 
 The GOLDEN-MASTER.md "present depth" inventory is frozen here. Worksheet
