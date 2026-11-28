@@ -8,6 +8,7 @@ sha256sum turbo/compiler/turbo.pas > "$out/source.sha256"
 cmp build/turbo/ddc/source.sha256 "$out/source.sha256"
 cmp build/turbo/selfhost/bochs/source.sha256 "$out/source.sha256"
 sh turbo/tests/smoke/compile.sh build/turbo/ddc/D1.COM turbo/compiler/turbo.pas "$out/D2" bochs
+cmp build/turbo/ddc/boot.sha256 "$out/D2/boot.sha256"
 cp "$out/D2/program.COM" "$out/D2.COM"
 build/turbo/smoke/compare build/turbo/selfhost/bochs/K2.COM "$out/D2.COM"
 build/turbo/smoke/compare build/turbo/selfhost/bochs/K3.COM "$out/D2.COM"

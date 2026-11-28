@@ -54,11 +54,12 @@ No test material is placed on the product boot disk. Images/logs remain under
 build/turbo/smoke. The old placement-only check is tests/smoke/placement.sh.
 
 `make selfhost` builds K1 on the host, then performs K1(S) -> K2 and
-K2(S) -> K3 on both QEMU and Bochs at 8 MiB. Every compilation uses a fresh
-TEST disk and the ordinary product boot image; identical source/input names
-are reset each time. The QEMU invocation is unchanged. mtools extracts whole
-containers; K2==K3 must hold on each emulator, and both emulator results must
-agree. QEMU artifacts remain under build/turbo/selfhost; Bochs artifacts,
+K2(S) -> K3 on both QEMU and Bochs at 8 MiB. Each leg boots a private copy of
+the same installed C: image and stages its supplied compiler and source in
+`C:\PROOF`. The attached A: disk carries a different source of the same name.
+mtools extracts the inputs and the complete output from the written C:
+partition. K2==K3 must hold on each emulator and both results must agree.
+QEMU artifacts remain under build/turbo/selfhost. Bochs artifacts,
 configuration, boot-image identity and timing are under its bochs/ subdirectory.
 
 Factory gives emulator runs independent resources. Bochs uses an explicit
@@ -75,14 +76,15 @@ a real guest boot, and an impossible one-millisecond Bochs deadline. The Bochs
 corruption preserves MZ/tag but changes the descriptor version, so its red is
 a clean loader refusal rather than raw-COM execution or a timeout.
 
-`make ddc` requires that seed-path certificate, then uses the same
+`make ddc` requires that seed-path certificate for the same C: image, then uses the same
 compiler source built with Free Pascal as the independent host bootstrap.
 That compiler emits D1 directly; D1(S) runs in the OS on both emulators to
 produce D2. Each D2 must equal its K2/K3 and the other emulator's D2.
 Contamination and changed-source controls must fail. Evidence, FPC version
 and bootstrap hashes remain under build/turbo/ddc, with a separate bochs/ tree.
 
-The current proved fixed point is K2==K3==D2 on QEMU and Bochs: 241239 whole
+The fixed point previously measured on the split disk layout was K2==K3==D2
+on QEMU and Bochs: 241239 whole
 container bytes, SHA-256
 63abb2ce0325e3048f5146da294bc855ae997def5fda78bb8bff149475a57726.
 The exact compiler-plus-IDE source has SHA-256
