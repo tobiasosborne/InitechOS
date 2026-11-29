@@ -13,10 +13,12 @@ cmp "$out/boot.sha256" build/turbo/selfhost/boot.sha256
 fpc -iV > "$out/fpc-version.txt"
 sha256sum build/turbo/compiler/turbo_fpc build/turbo/compiler/TURBO.COM > "$out/bootstraps.sha256"
 cp turbo/compiler/turbo.pas "$out/host/TURBOIN.PAS"
+rm -f "$out/host/TURBOOUT.EXE"
 (cd "$out/host" && "$root/build/turbo/compiler/turbo_fpc" TURBOIN.PAS > transcript)
 tr -d '\r' < "$out/host/transcript" > "$out/host/normalized"
 grep -Fx TURBOIN.PAS "$out/host/normalized"
 if grep -E '^TURBO-.*(ERROR|SKIP)' "$out/host/normalized"; then exit 1; fi
+test -s "$out/host/TURBOOUT.EXE" || { echo 'DDC: FPC bootstrap produced no executable' >&2; exit 1; }
 cp "$out/host/TURBOOUT.EXE" "$out/D1.COM"
 build/factory/mz/mzcheck "$out/D1.COM" > "$out/D1.mzcheck"
 sh turbo/tests/smoke/compile.sh "$out/D1.COM" turbo/compiler/turbo.pas "$out/D2"
@@ -33,8 +35,10 @@ if build/turbo/smoke/compare "$out/contaminated.COM" "$out/D2.COM" > "$out/conta
 # keeping this program and compiler source within both capacities.
 sed 's/SourceMax = 294912;/SourceMax = 294911;/' turbo/compiler/turbo.pas > "$out/changed/TURBOIN.PAS"
 if cmp -s turbo/compiler/turbo.pas "$out/changed/TURBOIN.PAS"; then exit 1; fi
+rm -f "$out/changed/TURBOOUT.EXE"
 (cd "$out/changed" && "$root/build/turbo/compiler/turbo_fpc" TURBOIN.PAS > transcript)
 grep -Fx TURBOIN.PAS "$out/changed/transcript"
+test -s "$out/changed/TURBOOUT.EXE" || { echo 'DDC: changed source produced no executable' >&2; exit 1; }
 build/factory/mz/mzcheck "$out/changed/TURBOOUT.EXE" > "$out/changed/mzcheck.log"
 if build/turbo/smoke/compare "$out/D1.COM" "$out/changed/TURBOOUT.EXE" > "$out/changed-source.log" 2>&1; then exit 1; fi
 cat "$out/contaminated.log" "$out/changed-source.log"
