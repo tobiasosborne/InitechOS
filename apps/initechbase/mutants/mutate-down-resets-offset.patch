@@ -8,6 +8,6 @@
              cur++;g=&ctx->gets[cur];
 -            if(k==QK_ENTER)pos=0; else if(pos>g->width-1)pos=g->width-1;
 +            pos=0; /* MUTANT */
-             q_get_cursor(ip,g->row,g->col+pos);continue;
+             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
          }
          if(k==QK_UP||k==5) {

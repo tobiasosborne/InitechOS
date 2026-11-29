@@ -1007,40 +1007,46 @@ static void q_bell(xb_interp *ip)
      * speaker itself is graded from port programming on the image. */
     if(ss&&ss->bell&&pal&&pal->conout)pal->conout(pal,"\a",1);
 }
-static void q_get_paint(xb_interp *ip,const xb_get *g)
+/* III+ F16 and F25 continue a GET at its starting column on each row. */
+static unsigned q_get_cell(const xb_get *g,unsigned offset)
+{
+    if(g->col>=80)return 25u*80;
+    unsigned width=80u-g->col;
+    return (g->row+offset/width)*80u+g->col+offset%width;
+}
+static void q_get_paint_span(xb_interp *ip,const xb_get *g,unsigned first,unsigned end)
 {
     ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);
-    uint8_t std=ss?(uint8_t)ss->color_standard:(uint8_t)0x07;
-    /* SET INTENSITY OFF: fields paint in the standard attribute (F06b). */
-    uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:(uint8_t)0x70);
-    uint32_t n=g->width;
+    uint8_t std=ss?(uint8_t)ss->color_standard:0x07;
+    uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:0x70);
     if(!pal||!pal->paint)return;
-    if(g->col>=80||g->row>=25)return;
-    if(n>80u-g->col)n=80u-g->col;
+    int logical_blank=g->type==XB_L&&g->buf[0]==' ';
+    if(logical_blank)end=first+1;
     if(pal->set_attr)pal->set_attr(pal,enh);
-    if(g->type==XB_L&&g->buf[0]==' ') (void)pal->paint(pal,g->row,g->col,"?",1); /* forms-f20m, f20i */
-    else (void)pal->paint(pal,g->row,g->col,g->buf,n);
+    while(first<end) {
+        unsigned cell=q_get_cell(g,first),col=cell%80u,n=80u-col;
+        if(cell>=25u*80)break;
+        if(n>end-first)n=end-first;
+        const char *text=logical_blank?"?":g->buf+first;
+        (void)pal->paint(pal,(uint8_t)(cell/80u),(uint8_t)col,text,n);
+        first+=n;
+    }
     if(pal->set_attr)pal->set_attr(pal,std);
+}
+static void q_get_paint(xb_interp *ip,const xb_get *g)
+{
+    q_get_paint_span(ip,g,0,g->width);
 }
 /* Repaint only the cells a key changed: real III+ forms-f20n shows ZBCD
  * after Z is typed into a GET whose buffer READ reloaded as WXYZ. */
 static void q_get_paint_changed(xb_interp *ip,const xb_get *g,const char *before)
 {
-    ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);
-    uint8_t std=ss?(uint8_t)ss->color_standard:(uint8_t)0x07;
-    uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:(uint8_t)0x70);
-    uint32_t i,n=g->width;
-    if(!pal||!pal->paint||g->col>=80||g->row>=25)return;
-    if(n>80u-g->col)n=80u-g->col;
-    for(i=0;i<n;i++) {
-        uint32_t j=i;
-        if(g->buf[i]==before[i])continue;
-        while(j<n&&g->buf[j]!=before[j])j++;
-        if(pal->set_attr)pal->set_attr(pal,enh);
-        if(g->type==XB_L&&g->buf[0]==' ')(void)pal->paint(pal,g->row,g->col,"?",1);
-        else (void)pal->paint(pal,g->row,(uint8_t)(g->col+i),g->buf+i,j-i);
-        if(pal->set_attr)pal->set_attr(pal,std);
-        i=j;
+    unsigned i=0;
+    while(i<g->width) {
+        if(g->buf[i]==before[i]) { i++;continue; }
+        unsigned first=i++;
+        while(i<g->width&&g->buf[i]!=before[i])i++;
+        q_get_paint_span(ip,g,first,i);
     }
 }
 static void q_get_cursor(xb_interp *ip,int row,int col)
@@ -1048,6 +1054,11 @@ static void q_get_cursor(xb_interp *ip,int row,int col)
     xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
     ctx->screen_row=(uint16_t)row;ctx->screen_col=(uint16_t)col;
     if(pal&&pal->paint)(void)pal->paint(pal,(uint8_t)row,(uint8_t)(col<79?col:79),"",0);
+}
+static void q_get_edit_cursor(xb_interp *ip,const xb_get *g,unsigned pos)
+{
+    unsigned cell=q_get_cell(g,pos);
+    if(cell<25u*80)q_get_cursor(ip,(int)(cell/80u),(int)(cell%80u));
 }
 /* Identifier token (dBASE name start/next characters) or digit-led alias. */
 static int q_get_ident(const char *p,char *out,int *len,int first_digit_ok)
@@ -1681,7 +1692,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
              * cell 2 of D and back with Ctrl-E). */
             cur++;g=&ctx->gets[cur];
             if(k==QK_ENTER)pos=0; else if(pos>g->width-1)pos=g->width-1;
-            q_get_cursor(ip,g->row,g->col+pos);continue;
+            q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_UP||k==5) {
             /* Up and a second Home on an invalid date: real III+ never
@@ -1693,7 +1704,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
             if(w==-2)return -INTERP_ERR_EVAL;
             if(cur==0) { code=4;done=1;break; }
             cur--;g=&ctx->gets[cur];if(pos>g->width-1)pos=g->width-1;
-            q_get_cursor(ip,g->row,g->col+pos);continue;
+            q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_HOME||k==1) {
             /* Home chain (F02/F02c/F18a): to the field start; at the start
@@ -1710,7 +1721,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
                     while(p2>0&&g->buf[p2-1]!=' ')p2--;
                     pos=p2>0?p2:0;
                 }
-                q_get_cursor(ip,g->row,g->col+pos);continue;
+                q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
             {
                 int w=q_get_write(ip,g,ec);
@@ -1720,7 +1731,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
                 /* Previous field, at its last cell even when blank
                  * (F19 h2 CURSOR 05 13 on a SPACE(4) field). */
                 cur--;g=&ctx->gets[cur];pos=g->width-1;
-                q_get_cursor(ip,g->row,g->col+pos);continue;
+                q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
         }
         if(k==QK_END||k==6) {
@@ -1735,9 +1746,9 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
                 int p2=pos;
                 while(p2<g->width&&g->buf[p2]!=' ')p2++;
                 while(p2<g->width&&g->buf[p2]==' ')p2++;
-                if(p2<g->width){pos=p2;q_get_cursor(ip,g->row,g->col+pos);continue;}
+                if(p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
             }
-            if(pos<epos){pos=epos;q_get_cursor(ip,g->row,g->col+pos);continue;}
+            if(pos<epos){pos=epos;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
             {
                 int w=q_get_write(ip,g,ec);
                 if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
@@ -1746,7 +1757,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
                 cur++;g=&ctx->gets[cur];
                 e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
                 pos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
-                q_get_cursor(ip,g->row,g->col+pos);continue;
+                q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
         }
         if(k==QK_LEFT||k==19) { if(pos>0)pos--; }
@@ -1887,7 +1898,7 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
         if(rt_memcmp(before,g->buf,g->width))g->changed=1;
         if(g->changed)any_change=1;
         q_get_paint_changed(ip,g,paintref);
-        q_get_cursor(ip,g->row,g->col+pos);
+        q_get_edit_cursor(ip,g,(unsigned)pos);
     }
     if(ctx->ngets&&save_cur) {
         int w=q_get_write(ip,&ctx->gets[cur],ec);

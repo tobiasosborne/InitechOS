@@ -70,6 +70,7 @@ case forms-f22h-dbfname
 case forms-f22i-numedit
 case forms-f23-installed
 case forms-f24-saycoords
+case forms-f25-getwrap
 
 # Known disagreements, each with its cause.
 
@@ -99,10 +100,6 @@ differs forms-f15d-memorange dump:memo-enter rows:5+rows:7+rows:22+rows:24+curso
 differs forms-f15d-memorange dump:range-42 rows:3+rows:5+rows:19+rows:21-24+cursor frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f15d-memorange export:RESULT.TXT absent frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f15d-memorange export:RESULT2.TXT absent frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f16-edges dump:declared rows:24 a GET past column 79 continues on the next row in real III+ (initech-k4h9w)
-differs forms-f16-edges dump:active rows:24 a GET past column 79 continues on the next row in real III+ (initech-k4h9w)
-differs forms-f16-edges dump:in-b rows:24 a GET past column 79 continues on the next row in real III+ (initech-k4h9w)
-differs forms-f16-edges dump:in-c rows:24 a GET past column 79 continues on the next row in real III+ (initech-k4h9w)
 differs forms-f18a-keys dump:r4-end1 cursor End at the dot prompt moves the cursor to column 78 in real III+ (initech-a6hr9)
 differs forms-f19-lifetime dump:badcombo rows:1+rows:3-4+rows:6+rows:18-23 dot-prompt error display (initech-bgtl1)
 differs forms-f20c-eof dump:entered rows:1+rows:5+rows:20-24+cursor the program-error dialog and traceback are absent (README omissions); #4 itself and the files agree

@@ -6,8 +6,8 @@
                  int p2=pos;
                  while(p2<g->width&&g->buf[p2]!=' ')p2++;
                  while(p2<g->width&&g->buf[p2]==' ')p2++;
--                if(p2<g->width){pos=p2;q_get_cursor(ip,g->row,g->col+pos);continue;}
-+                if(0&&p2<g->width){pos=p2;q_get_cursor(ip,g->row,g->col+pos);continue;} /* MUTANT */
+-                if(p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
++                if(0&&p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;} /* MUTANT */
              }
-             if(pos<epos){pos=epos;q_get_cursor(ip,g->row,g->col+pos);continue;}
+             if(pos<epos){pos=epos;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
              {
