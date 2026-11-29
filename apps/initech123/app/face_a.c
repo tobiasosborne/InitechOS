@@ -450,7 +450,7 @@ static void paint_command(void)
         panel_line(LINE_PANEL3, "Type a file name; Enter accepts, Esc backs up");
     } else {
         panel_line(LINE_PANEL2, g_notice);
-        panel_line(LINE_PANEL3, "Press Esc to return to the worksheet");
+        panel_line(LINE_PANEL3, "Press Enter or Esc to return to the worksheet");
     }
 }
 
@@ -1182,11 +1182,13 @@ static void command_key(char ch, uint8_t vk)
         if(g_mode==M_RANGE&&!g_rlen&&g_anchor) {g_anchor=0;i123_set_cursor(&g_sheet,g_ac,g_ar);follow_pointer();paint_all();return;}
         if(g_mode==M_MAIN||g_mode==M_FILE||g_mode==M_QUIT){menu_back();return;}
         if(g_mode==M_SAVE&&g_quit_after_save){ready();return;}
+        if(g_mode==M_RANGE && g_action==A_GOTO){ready();return;}
         if(g_mode==M_GET||g_mode==M_SAVE||g_mode==M_RANGE){menu_mode();command_paint();return;}
         if(g_mode==M_REPLACE){g_mode=M_SAVE;g_nlen=0;command_paint();return;}
         ready();return;
     }
-    if(g_mode==M_NOTICE){if(g_error&&(vk==VK_ENTER||ch=='\r'))ready();return;}
+    /* R2.2 Reference p. 1-5: Enter or Esc clears a diagnostic. */
+    if(g_mode==M_NOTICE){if(vk==VK_ENTER||ch=='\r')ready();return;}
     if(g_mode==M_RANGE) {
         if(vk==VK_ENTER||ch=='\r'){range_accept();return;}
         if(vk==VK_BSPC||ch==8){if(g_rlen)g_rlen--;else if(pointable()) {g_anchor=0;i123_set_cursor(&g_sheet,g_pc,g_pr);follow_pointer();}}

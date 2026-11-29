@@ -190,6 +190,27 @@ static void t_goto(void)
     CHECK(at(0, 8191, 0, 8189), "K16", "PgDn on row 8192 stays");
 }
 
+static void t_prompt_return(void)
+{
+    /* R2.2 QEMU emptygotoesc and the 29 Nov audit's gotoesc and
+     * missingreturn captures. Manual p. 1-5 permits either key. */
+    tks("'Keep\r/fr");
+    tk(27); tk(27); tk(27);
+    go("B2");
+    f5(); tk(27);
+    CHECK(mode_is("READY") && !line_has(1, "Enter address") &&
+          at(1, 1, 0, 0) && label_is(0, 0, "'Keep"),
+          "GOTO Escape", "cancel returns straight to the worksheet");
+
+    tks("/frMISSING\r");
+    CHECK(mode_is("ERROR") && line_has(1, "File not found"),
+          "Notice Return", "missing file displays its ordinary diagnostic");
+    tk('\r');
+    CHECK(mode_is("READY") && !line_has(1, "File not found") &&
+          at(1, 1, 0, 0) && label_is(0, 0, "'Keep"),
+          "Notice Return", "dismiss the message without changing the worksheet");
+}
+
 /* ---- PGDN / PGUP ------------------------------------------------------------ */
 static void t_page(void)
 {
@@ -267,6 +288,7 @@ int main(int argc, char **argv)
     launch("EDIT", t_edit);
     launch("EDIT 240", t_edit240);
     launch("GOTO", t_goto);
+    launch("Return to worksheet", t_prompt_return);
     launch("PGDN/PGUP", t_page);
     launch("TAB", t_tab);
     printf("i123-keys: %d checks, %d failures\n", g_ctr[0], g_ctr[1]);
