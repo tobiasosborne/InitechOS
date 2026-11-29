@@ -2,7 +2,7 @@
 # A normal product boot; the independent capture mask is the visual verdict.
 set -eu
 cd "$(dirname "$0")/../.."
-out=build/desktop-capture
+out=${1:-build/desktop-capture}
 mkdir -p "$out"
 cp build/image/data.img "$out/data.img"
 INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 build/factory/qemu_harness \

@@ -210,11 +210,12 @@ has a resource lock; it cannot block ordinary smoke.
 Whole-desktop comparison is strict by default over every RGB pixel (or every
 pixel of an explicit binary reference mask). pixels-check.sh enforces 1578
 opaque icon pixels recovered from hash-pinned genuine Mac OS 8.1 captures on
-four composed QEMU screens, in smoke and therefore cert. The live legacy
-whole-screen comparison explicitly requests informational mode. It shares
-ancestral rendering code and is not independent fidelity evidence. Exact
-screen-by-screen coverage and the absent-reference reasons are recorded in
-PIXEL-REFERENCES.md. No current-renderer output is used to mint references.
+four composed QEMU screens, in smoke and therefore cert.
+`make -C factory desktop-parity` boots the already built product and the
+legacy checkout for an informational whole-screen comparison. The renderers
+share ancestral code. Evidence is under `build/desktop-parity/`.
+PIXEL-REFERENCES.md records exact screen-by-screen coverage and the
+absent-reference reasons. The independent masks come from retained captures.
 
 The DOS session retains both a copied file and a renamed file for mtools byte
 comparison, establishes the rename source is gone via a successful directory
@@ -246,8 +247,9 @@ DESKTOP_RENEW_MS (default 30000), up to three times the configured session
 timeout, so a loaded host slows a session instead of failing it; without
 progress it is not renewed. The driver rechecks the (renewed) deadline after
 a frontend wait/capture, so late completion never passes the session.
-LEGACY_SMOKE_TIMEOUT_MS controls the diagnostic legacy boot (default 15000);
-when only DESKTOP_SMOKE_TIMEOUT_MS is supplied it applies to that boot too.
+For desktop parity, LEGACY_TREE selects the built legacy checkout
+(default ~/Projects/InitechOS-legacy). LEGACY_SMOKE_TIMEOUT_MS bounds its
+boot, with DESKTOP_SMOKE_TIMEOUT_MS or 15000 ms as the fallback.
 
 QEMU's ready/ack/completion waits use the absolute wall deadline computed from
 its caller's timeout_ms. There is no separate 120-second ceiling. Existing

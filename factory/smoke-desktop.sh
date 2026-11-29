@@ -105,14 +105,7 @@ smoke_emulators qemu bochs
 if [ "${INITECH_FULL_SMOKE:-0}" = 1 ]; then
  for emulator in qemu bochs; do verify_emulator "$emulator"; done
 fi
-legacy=${LEGACY_TREE:-$HOME/Projects/InitechOS-legacy}
-cp "$legacy/build/flair_data.img" "$out/legacy-data.img"
-build/factory/qemu_harness --disk "$legacy/build/flair_tenants_interactive.img" \
- --disk2 "$out/legacy-data.img" --expect FLAIR-LIVE-READY --quit-after 'FLAIR-CLOCK 9:00 am' \
- --screendump --screendump-after 'FLAIR-CLOCK 9:00 am' --timeout-ms "${LEGACY_SMOKE_TIMEOUT_MS:-${DESKTOP_SMOKE_TIMEOUT_MS:-15000}}" \
- --name legacy --out "$out" > "$out/legacy.stdout" 2> "$out/legacy.report" || fail 'legacy reference capture'
 sh factory/pixels-check.sh "$out" > "$out/pixels.txt" || { cat "$out/pixels.txt"; fail 'independent desktop pixels'; }
-build/factory/pixels-desktop --informational "$out/legacy.ppm" "$out/desktop.ppm" >> "$out/pixels.txt"
 cat "$out/pixels.txt"
 checks=$((checks+1))
 elapsed=$(($(date +%s)-start))

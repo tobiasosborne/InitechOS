@@ -21,6 +21,9 @@ smoke-first-start:
 	+$(MAKE) -C $(TOP)/apps/notepad $(TOP)/build/apps/notepad/host/readback
 	SYSTEM_IMAGE=$(TOP)/build/system/INITDOS$(if $(BIG_KERNEL),-big).SYS sh image/tests/payload-corruption.sh
 	sh image/tests/first-start.sh
+.PHONY: desktop-parity
+desktop-parity:
+	sh desktop-parity.sh
 smoke:
 	+@set -e; \
 	sh smoke.sh; $(MAKE) smoke-programs; sh smoke-desktop.sh
