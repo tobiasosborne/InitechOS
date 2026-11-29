@@ -92,6 +92,7 @@ int i123_calc_init(i123_calc_t *cx, void *mem, uint32_t len, uint32_t cell_cap,
     cx->have_now = 0;
     cx->now = 0.0;
     cx->work = 0;
+    cx->filename = 0;
     cx->nested = nested;
     return I123_OK;
 }

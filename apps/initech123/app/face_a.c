@@ -787,6 +787,20 @@ static void retrieve(void)
     if (rc != I123_OK) { notice(rc == I123_E_FULL ? "Not enough worksheet memory" :
                                rc == I123_E_FORMULA_LONG ? "Formula too long" :
                                rc == I123_E_MISSING ? "Part of file is missing" : "Not a valid WK1 file"); return; }
+    /* R2.2 FIRST capture: automatic Retrieve evaluates against the new
+     * path even when the saved string cache is still empty. */
+    if (next.calcmode == WK1_DEF_CALCMODE) {
+        uint32_t seed = g_cx.rand_state;
+        g_cx.filename = g_path;
+        refresh_clock();
+        rc = i123_recalc(&g_cx, &next);
+        g_cx.filename = g_current;
+        if (rc != I123_OK) {
+            g_cx.rand_state = seed;
+            notice("Not enough worksheet memory");
+            return;
+        }
+    }
     /* Manual p. 5-19: retrieved data/window settings replace the worksheet.
      * Authored transaction: failures above leave the old bank intact. */
     g_sheet = next; g_bank = 1-g_bank;
@@ -1065,7 +1079,14 @@ static void menu_select(void)
         }
         if(g_depth==2&&g_actions[1]==MI_WS_ERASE) {
             if(pick==0){ready();return;}
-            i123_sheet_t next;if(!i123_sheet_init(&next,g_mem[1-g_bank],sizeof g_mem[0],SHEET_CELLS)){reset_fill_defaults();g_zero_len=0;g_zero[0]=0;changed(&next);}return;
+            i123_sheet_t next;
+            if (!i123_sheet_init(&next, g_mem[1-g_bank], sizeof g_mem[0], SHEET_CELLS)) {
+                reset_fill_defaults();
+                g_zero_len=0;g_zero[0]=0;
+                g_current[0] = 0;
+                changed(&next);
+            }
+            return;
         }
         if(g_depth==2&&g_actions[1]==MI_WS_COLUMN) {
             if(pick==0){prompt(A_WIDTH,"Enter column width (1..240): ");return;}
@@ -1558,6 +1579,7 @@ int tbx_app_main(void)
         (void)tbx_exit(1);
         return 1;
     }
+    g_cx.filename = g_current;
     {
         /* The x87 control word Initech 123 computes under (ADR-0009
          * Amendment DEC-01a Sec 4, settled by test-i123-formula): 0x037F,

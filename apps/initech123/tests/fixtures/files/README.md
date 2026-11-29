@@ -25,6 +25,13 @@ The A: fixture checks the older layout separately. The selected prefix is
 session state over root-resolved SDK paths, with no kernel chdir or persisted
 default.
 
+cell-filename.txt contains the first worksheet row at six points in an R2.2
+session. Enter 1 in A1 and @CELL("filename",A1) in B1. Save FIRST, press F9,
+save SECOND, press F9, then retrieve FIRST. FIRST.WK1 was extracted after
+shutdown with mtools. Its STRING record at B1 is empty, as verified with
+lotus123-decomp/tools/wk1_ref.py. The screens show that a Save changes the
+path for the next recalculation and an automatic Retrieve refreshes the cache.
+
 import/ contains literal INPUT.PRN and independently saved RESULT.WK1 for each
 probe. Seed is Fill A1:A20 with 99, Fixed2. CR separates rows, LF and NUL are
 ignored, Ctrl-Z ends input; final unterminated data commits. Blank lines advance

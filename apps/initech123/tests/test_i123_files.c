@@ -196,6 +196,40 @@ static void installed_c_only(void)
     CHECK(file_exists("C:\\SLICE.WK1") && !file_exists("A:\\SLICE.WK1"),
           "FILES", "C-only default uses C root");
 }
+static void check_filename(FILE *capture, const char *shot)
+{
+    char name[32], row[81];
+    if (!fgets(name, sizeof name, capture) || !fgets(row, sizeof row, capture)) _exit(2);
+    name[strcspn(name, "\n")] = 0;
+    row[strcspn(row, "\n")] = 0;
+    if (strcmp(name, shot) || strncmp(row, "1          1", 12)) _exit(2);
+    const char *expected = row[12] ? row + 13 : "";
+    i123_val_t value;
+    i123_cell_value(&g_sheet, 1, 0, &value);
+    CHECK(value.t == I123_V_STR && value.slen == strlen(expected) &&
+          !memcmp(value.s, expected, value.slen), "CELL filename", shot);
+}
+static void filename_context(void)
+{
+    FILE *capture = fopen("tests/fixtures/files/cell-filename.txt", "r");
+    if (!capture) _exit(2);
+    tks("1\r"); right(); tks("@CELL(\"filename\",A1)\r");
+    check_filename(capture, "unsaved");
+    tks("/fsfirst\r");
+    check_filename(capture, "first");
+    ev(keyDown, VK_F9 << 8);
+    check_filename(capture, "firstcalc");
+    tks("/fssecond\r");
+    check_filename(capture, "second");
+    ev(keyDown, VK_F9 << 8);
+    check_filename(capture, "secondcalc");
+
+    /* Real FIRST has an empty cache because Save preceded F9. */
+    load_fixture("tests/fixtures/files/FIRST.WK1", "C:\\LOTUS\\FIRST.WK1");
+    tks("/frfirst\r");
+    check_filename(capture, "retrieved");
+    fclose(capture);
+}
 int main(int argc,char **argv)
 {
     if(argc!=2)return 2;
@@ -215,5 +249,7 @@ int main(int argc,char **argv)
     drive_fixture=1; launch("captured C default and explicit A",installed_capture);
     snprintf(dir,sizeof dir,"%s/c-only",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
     drive_fixture=2; launch("C alone without LOTUS",installed_c_only);
+    snprintf(dir,sizeof dir,"%s/filename",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
+    drive_fixture=1; launch("captured CELL filename",filename_context);
     printf("Initech 123 files: %d checks, %d failures\n",g_ctr[0],g_ctr[1]);return g_ctr[1]?1:0;
 }

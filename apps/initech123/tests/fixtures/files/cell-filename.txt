@@ -1,0 +1,12 @@
+unsaved
+1          1
+first
+1          1
+firstcalc
+1          1 C:\LOTUS\FIRST.WK1
+second
+1          1 C:\LOTUS\FIRST.WK1
+secondcalc
+1          1 C:\LOTUS\SECOND.WK1
+retrieved
+1          1 C:\LOTUS\FIRST.WK1

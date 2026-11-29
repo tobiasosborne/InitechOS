@@ -298,6 +298,7 @@ typedef struct i123_calc {
     double        now;           /* the clock's date+time serial          */
     uint16_t      home_col, home_row;   /* the formula being evaluated    */
     uint32_t      work;          /* natural-order work budget counter     */
+    const char   *filename;     /* optional caller-owned DOS worksheet path */
     struct i123_calc *nested;    /* spare context for @D* criteria formulas
                                   * (NULL: such criteria evaluate to ERR)  */
 } i123_calc_t;

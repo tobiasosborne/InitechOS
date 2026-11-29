@@ -502,6 +502,7 @@ static int db_match_cell(const ev_t *e, const i123_cell_t *cc, const i123_val_t 
         if (sub == (i123_calc_t *)0 || hr < 0 || hr >= (int32_t)I123_MAX_ROWS) return -1;
         sub->nested = (i123_calc_t *)0;
         sub->have_now = e->cx->have_now; sub->now = e->cx->now;
+        sub->filename = e->cx->filename;
         if (i123_eval(sub, e->sh, cc->col, (uint16_t)hr, e->sh->pool + cc->off, cc->len, &r) != I123_OK)
             return -1;
         return truth(&r);
@@ -867,7 +868,19 @@ static void fn_cell(const ev_t *e, const i123_val_t *attr, uint16_t c, uint16_t 
     }
     case 1: set_num(out, (double)c + 1.0); return;
     case 2: cell_result(e, c, r, out); return;
-    case 3: set_str(e->cx, out, buf, 0); return;            /* no file name in the core */
+    case 3: {
+        const char *path = e->cx->filename;
+        uint8_t filename[I123_STR_MAX];
+        if (path) {
+            while (n < sizeof filename && path[n]) {
+                filename[n] = up((uint8_t)path[n]);
+                n++;
+            }
+        }
+        if (path && path[n]) set_err(out);
+        else set_str(e->cx, out, filename, n);
+        return;
+    }
     case 4: {
         uint8_t f = cell ? cell->fmt : (uint8_t)WK1_FMT_FRESH_CELL;
         uint32_t ty = WK1_FMT_TYPE(f), d = WK1_FMT_LOW(f);

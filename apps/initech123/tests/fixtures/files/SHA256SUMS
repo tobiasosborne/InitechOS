@@ -1,4 +1,4 @@
-4ab69277d57f03230bf9c165e5bd64529aecd22c2a1b2e2fa039e53d8b73638e  ./README.md
+c1e0cff0dc597c13627599eec30e46b0d9d6ae473f82564bbe5659e40e3117e0  ./README.md
 a8056aaa964acdb7afb1097d05fa996d38937c5160007a7dcad81447c7fe3299  ./attributes/after.mdir
 d5c02f519b96b40f27dd70c7b7b947d9d6f0569ba880c2add4a2b5dc557df09c  ./attributes/erase_bad_drive.txt
 d2ffd0e5e381b3032039bbeed99ce4ea439435c98c5ed97ea4c6ee90e4f487b8  ./attributes/erase_bad_drive.vga
@@ -233,3 +233,5 @@ d2ffd0e5e381b3032039bbeed99ce4ea439435c98c5ed97ea4c6ee90e4f487b8  ./steady3/read
 c54672050ae09faaddae6c7883c8e001992e64722f43c5c75d9b70bbdf3d6abe  ./steady3/readonly_error.vga
 6d03ea8b05d1d8ba3a99e75bb3c459a0278e54624cab93da8ff6e48d256d1d6b  ./steady3/readonly_typed.txt
 0083dd9c141150dfaa1ad762ac041224af6204c435d4f18e5782b79fc417faf1  ./steady3/readonly_typed.vga
+7df9bdf8059707183420053948d0d7370339fda4fcbd65cae576f6ce178d443c  FIRST.WK1
+2355bf25125acbbe53c3e682b93b78f697459185bf342cfd2395d331c3b1a011  cell-filename.txt
