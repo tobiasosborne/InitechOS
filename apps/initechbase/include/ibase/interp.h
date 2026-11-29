@@ -365,6 +365,10 @@ typedef int (*xb_cmd_hook)(void *user, xb_interp *ip,
  */
 int xb_interp_add_cmd_hook(xb_interp *ip, xb_cmd_hook hook, void *user);
 
+/* Optional ON KEY polling before the ordinary ESCAPE-only check. A handler
+ * can return CMD_UNKNOWN to let the ESCAPE check proceed. */
+void xb_interp_key_handler(xb_interp *, int (*handler)(xb_interp *, int *));
+
 /*
  * xb_interp_set_cmd_hook: CLEAR the chain, then register (hook,user) as its sole
  * entry. Passing NULL just clears the chain (the spine-only set remains).

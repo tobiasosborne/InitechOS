@@ -8,5 +8,5 @@
 +            /* MUTANT: real ndx/GOLD.OUT R5-NESTED installs at depth 2. */
 +            && ps->do_depth == 1
              ;
-     }
-     /* ON KEY: parsed + accepted; the ON KEY trap is not modelled.
+     } else {
+         rt_memcpy(ps->onkey, p, rt_strlen(p) + 1u);

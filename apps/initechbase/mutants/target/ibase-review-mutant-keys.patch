@@ -10,5 +10,5 @@
 -         * This line editor appends/erases; it has no interior insertion point. */
 -        if(c==0) { if(dos_conin_char(p)<0)return -1;continue; }
          if(c=='\r' || c=='\n') break;
-         if(c=='\b') { if(n) { n--; if(echo) dos_conout(p,"\b \b",3); } continue; }
-         if(c<32 || c>126) continue;
+         if(c=='\b') {
+             if(overflow) overflow--;

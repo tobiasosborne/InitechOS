@@ -1,9 +1,9 @@
 # test: test_ibase_input
 --- a/pal/line_input.h
 +++ b/pal/line_input.h
-@@ -17,6 +17,12 @@
- static int32_t ibase_line_read(ibase_line_state *st, ibase_input_read read,
-                               void *user, char *buf, uint32_t cap)
+@@ -18,6 +18,12 @@
+                                           void *user, char *buf, uint32_t cap,
+                                           int overlong)
  {
 +    /* Ref: pal.h conin_line; audit K13's USE/LIST/QUIT input. Drop the
 +     * unread suffix between calls: LIST and QUIT must not disappear after

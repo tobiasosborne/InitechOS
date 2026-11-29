@@ -14,8 +14,9 @@ typedef struct {
     int skip_lf;
 } ibase_line_state;
 typedef int32_t (*ibase_input_read)(void *, void *, uint32_t);
-static int32_t ibase_line_read(ibase_line_state *st, ibase_input_read read,
-                              void *user, char *buf, uint32_t cap)
+static inline int32_t ibase_line_read_limit(ibase_line_state *st, ibase_input_read read,
+                                          void *user, char *buf, uint32_t cap,
+                                          int overlong)
 {
     uint32_t used=0;
     int overflow=0;
@@ -28,7 +29,7 @@ static int32_t ibase_line_read(ibase_line_state *st, ibase_input_read read,
             st->pos=st->len=0;
             if(got<0) return got;
             if(!got) {
-                if(overflow) return -PAL_EACCES;
+                if(overflow) return overlong;
                 buf[used]='\0';
                 return used ? (int32_t)used : -1;
             }
@@ -43,10 +44,15 @@ static int32_t ibase_line_read(ibase_line_state *st, ibase_input_read read,
         if(ch=='\r' || ch=='\n') {
             st->skip_lf=ch=='\r';
             buf[used]='\0';
-            return overflow ? -PAL_EACCES : (int32_t)used;
+            return overflow ? overlong : (int32_t)used;
         }
         if(used+1u<cap) buf[used++]=(char)ch;
         else overflow=1; /* Drain this line; never return a partial command. */
     }
+}
+static inline int32_t ibase_line_read(ibase_line_state *st, ibase_input_read read,
+                                      void *user, char *buf, uint32_t cap)
+{
+    return ibase_line_read_limit(st, read, user, buf, cap, -PAL_EACCES);
 }
 #endif

@@ -199,6 +199,7 @@ typedef struct {
     uint8_t      ta_head, ta_n;
     int8_t       con_in;    /* stdin is CON: -1 unknown, 0 no, 1 yes */
     uint8_t      poll_extended; /* An INKEY poll consumed a DOS 00 prefix. */
+    uint8_t      program_scan;  /* A program poll is waiting for the scan byte. */
 } pal_dos_state_t;
 
 /* Recover the state block from the vtable pointer (vtable is first). */
@@ -749,7 +750,7 @@ static void dos_status(ibase_pal_t *p,int on,const char *path,uint32_t rec,uint3
 static int32_t dos_conin_char(ibase_pal_t *p);
 static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
 {
-    uint32_t n=0;int overflow=0;int32_t c;
+    uint32_t n=0, overflow=0;int32_t c;
     if(cap<2) return -1;
     for(;;) {
         c=dos_conin_char(p);
@@ -759,14 +760,18 @@ static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
          * This line editor appends/erases; it has no interior insertion point. */
         if(c==0) { if(dos_conin_char(p)<0)return -1;continue; }
         if(c=='\r' || c=='\n') break;
-        if(c=='\b') { if(n) { n--; if(echo) dos_conout(p,"\b \b",3); } continue; }
+        if(c=='\b') {
+            if(overflow) overflow--;
+            else if(n) { n--; if(echo) dos_conout(p,"\b \b",3); }
+            continue;
+        }
         if(c<32 || c>126) continue;
         if(n+1<cap) { buf[n++]=(char)c; if(echo) { char ch=(char)c;dos_conout(p,&ch,1); } }
-        else overflow=1;
+        else if(overflow<UINT32_MAX) overflow++;
     }
     if(echo) dos_conout(p,echo==2?"\r":"\n",1);
     buf[n]=0;
-    return overflow?-1:(int32_t)n;
+    return overflow ? -PAL_ELONG : (int32_t)n;
 }
 static void dos_prompt(ibase_pal_t *p,int scoreboard,int cleared)
 {
@@ -828,10 +833,12 @@ static int32_t dos_conin_line_noecho(ibase_pal_t *p,char *buf,uint32_t cap)
 }
 static int32_t dos_conin_command(ibase_pal_t *p,char *buf,uint32_t cap)
 {
-    if(dos_is_console(0)) {
-        return dos_terminal_line(p,buf,cap,2);
-    }
-    return ibase_line_read(&state_of(p)->input,dos_input_read,p,buf,cap);
+    /* Using III+ U7, error 18, and the phase 4 length capture. Consume the
+     * complete rejected line before returning control to the dot prompt. */
+    if (cap > 255u) cap = 255u;
+    if (dos_is_console(0)) return dos_terminal_line(p, buf, cap, 2);
+    return ibase_line_read_limit(&state_of(p)->input, dos_input_read, p,
+                                 buf, cap, -PAL_ELONG);
 }
 
 /* ---- Terminal extension stubs (S8.4) -------------------------------------- */
@@ -854,6 +861,10 @@ static int32_t dos_conin_char(ibase_pal_t *p)
         st->ta_head = (uint8_t)((st->ta_head + 1u) % sizeof st->ta);
         st->ta_n--;
         return (int32_t)c;
+    }
+    if (st->program_scan) {
+        st->program_scan = 0;
+        return 0;
     }
     result = int21(0x07u, 0x00u, 0u, 0u, 0u, 0u, &cf);
     if (cf) {
@@ -901,6 +912,14 @@ static int32_t dos_conin_poll(ibase_pal_t *p)
  * ordinary key here: III+ binds it to PgDn (Using III+ U6-40 INKEY table:
  * Ctrl-C = PgDn = 3), not
  * to an interrupt. A redirected stdin is never read (it carries commands). */
+static void dos_typeahead_push(pal_dos_state_t *st, uint8_t key)
+{
+    if (st->ta_n < sizeof(st->ta)) {
+        st->ta[(st->ta_head + st->ta_n) % sizeof(st->ta)] = key;
+        st->ta_n++;
+    }
+}
+
 static int dos_conin_escape(ibase_pal_t *p)
 {
     pal_dos_state_t *st = state_of(p);
@@ -911,12 +930,38 @@ static int dos_conin_escape(ibase_pal_t *p)
         uint32_t k = int21(0x07u, 0x00u, 0u, 0u, 0u, 0u, &cf) & 0xFFu;
         if (cf) return 0;
         if (k == 0x1Bu) return 1;
-        if (st->ta_n < sizeof st->ta) {
-            st->ta[(st->ta_head + st->ta_n) % sizeof st->ta] = (uint8_t)k;
-            st->ta_n++;
-        }                               /* else: full, the key is dropped */
+        dos_typeahead_push(st, (uint8_t)k);
     }
     return 0;
+}
+
+/* ON KEY signals one newly arrived key. DOS extended keys enter the FIFO
+ * as a pair, so a split 00,scan can never block the statement executor. */
+static int dos_program_key(ibase_pal_t *p, int escape)
+{
+    pal_dos_state_t *st = state_of(p);
+    int cf = 0;
+    uint32_t key;
+
+    if (st->con_in < 0) st->con_in = (int8_t)dos_is_console(0);
+    if (!st->con_in || st->ta_n + 2u > sizeof(st->ta)) return PAL_KEY_NONE;
+    while ((int21(0x0Bu, 0, 0, 0, 0, 0, &cf) & 255u) && !cf) {
+        key = int21(0x07u, 0, 0, 0, 0, 0, &cf) & 255u;
+        if (cf) break;
+        if (st->program_scan) {
+            st->program_scan = 0;
+            dos_typeahead_push(st, 0);
+        } else {
+            if (escape && key == 27u) return PAL_KEY_ESCAPE;
+            if (key == 0u) {
+                st->program_scan = 1;
+                continue;
+            }
+        }
+        dos_typeahead_push(st, (uint8_t)key);
+        return PAL_KEY_QUEUED;
+    }
+    return PAL_KEY_NONE;
 }
 
 /* pal.h curdrive: AH=19h GET DEFAULT DRIVE (AL=0 for A:). */
@@ -1350,6 +1395,8 @@ ibase_pal_t *pal_dos_make(void)
     st->vtable.conin_poll = dos_conin_poll;
     st->poll_extended = 0;
     st->vtable.conin_escape = dos_conin_escape;
+    st->vtable.program_key = dos_program_key;
+    st->program_scan = 0;
     dos_guard_set();
     st->vtable.curdrive   = dos_curdrive;
     st->vtable.diskspace  = dos_diskspace;

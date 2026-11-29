@@ -1,12 +1,12 @@
 # target: native-enter
 --- a/pal/pal_dos.c
 +++ b/pal/pal_dos.c
-@@ -823,7 +823,7 @@
- static int32_t dos_conin_command(ibase_pal_t *p,char *buf,uint32_t cap)
- {
-     if(dos_is_console(0)) {
--        return dos_terminal_line(p,buf,cap,2);
-+        return dos_terminal_line(p,buf,cap,1);
-     }
-     return ibase_line_read(&state_of(p)->input,dos_input_read,p,buf,cap);
+@@ -833,7 +833,7 @@ static int32_t dos_conin_command(ibase_pal_t *p,char *buf,uint32_t cap)
+     /* Using III+ U7, error 18, and the phase 4 length capture. Consume the
+      * complete rejected line before returning control to the dot prompt. */
+     if (cap > 255u) cap = 255u;
+-    if (dos_is_console(0)) return dos_terminal_line(p, buf, cap, 2);
++    if (dos_is_console(0)) return dos_terminal_line(p, buf, cap, 1);
+     return ibase_line_read_limit(&state_of(p)->input, dos_input_read, p,
+                                  buf, cap, -PAL_ELONG);
  }

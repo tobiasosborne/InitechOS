@@ -84,6 +84,7 @@
 #include "ibase/value.h"
 #include "ibase/rt.h"
 #include "ibase/pal.h"
+#include "ibase/set.h"
 
 /* ===================================================================== */
 /* Tunables (bounded -- CLAUDE.md, The constitution fail-loud on overflow, never UB)            */
@@ -169,6 +170,8 @@ typedef struct {
     char        onesc[P_MAX_ONERR + 1]; /* installed ON ESCAPE command */
     int         has_onesc;
     int         in_esc;          /* running the ON ESCAPE trap (no re-entry) */
+    char        onkey[P_MAX_ONERR + 1];
+    int         in_key;
     int         do_depth;        /* active DO levels (top program = 1) */
     int         master_depth;    /* do_depth of the highest-level program */
     int         handler_depth;   /* do_depth when the ON ERROR trap fired */
@@ -991,6 +994,8 @@ static int p_do(xb_interp *ip, proc_state *ps, const char *args, int *ec)
 /* ON ERROR <command> | ON ERROR (clear)                                  */
 /* ===================================================================== */
 
+static int proc_program_key(xb_interp *ip, int *ec);
+
 static int p_on(xb_interp *ip, proc_state *ps, const char *args, int *ec)
 {
     const char *p = p_skip_ws(args);
@@ -999,8 +1004,7 @@ static int p_on(xb_interp *ip, proc_state *ps, const char *args, int *ec)
     int k;
     (void)ip;
 
-    /* the ON option keyword: ERROR / ESCAPE / KEY. We implement ERROR; ESCAPE /
-     * KEY parse-and-store as no-op traps (they never fire in the host oracle). */
+    /* The ON option keyword: ERROR / ESCAPE / KEY. */
     while (p[n] != '\0' && !p_isspace(p[n]) && n < (uint32_t)(sizeof(w) - 1)) {
         w[n] = p_up1(p[n]); n++;
     }
@@ -1024,9 +1028,10 @@ static int p_on(xb_interp *ip, proc_state *ps, const char *args, int *ec)
         if (!k) xb_interp_ctx(ip)->on_error_procedure =
             rt_kw_word(p, "DO\0", (int *)0) == 0
             ;
+    } else {
+        rt_memcpy(ps->onkey, p, rt_strlen(p) + 1u);
+        xb_interp_key_handler(ip, *p ? proc_program_key : 0);
     }
-    /* ON KEY: parsed + accepted; the ON KEY trap is not modelled.
-     * (programming-and-io.md sec 14 -- precedence ERROR>ESCAPE>KEY.) */
     return INTERP_OK;
 }
 
@@ -1285,6 +1290,28 @@ static int proc_escape(void *vip)
             return ps->suspend(ip);         /* RESUME -> OK; CANCEL/QUIT unwind */
         }
     }
+}
+
+/* HELP.DBS ON KEY and the phase 4 capture: the trigger remains in the
+ * FIFO, where the handler can consume it with INKEY(). */
+static int proc_program_key(xb_interp *ip, int *ec)
+{
+    proc_state *ps = proc_state_for(ip);
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int event, rc;
+    char command[P_MAX_ONERR + 1];
+
+    if (!ps || ps->in_key || !pal->program_key) return CMD_UNKNOWN;
+    event = pal->program_key(pal, set_get_escape(ip));
+    if (event == PAL_KEY_ESCAPE) return proc_escape(ip);
+    if (event != PAL_KEY_QUEUED) return INTERP_OK;
+
+    rt_memcpy(command, ps->onkey, rt_strlen(ps->onkey) + 1u);
+    ps->in_key = 1;
+    rc = ibase_do(ip, command);
+    ps->in_key = 0;
+    if (rc && ec) *ec = ibase_last_error(ip);
+    return rc;
 }
 
 void proc_set_suspend(xb_interp *ip, int (*fn)(xb_interp *))

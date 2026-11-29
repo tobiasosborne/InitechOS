@@ -87,8 +87,11 @@ typedef enum {
 	PAL_ENOENT = 2,    /* no such file / path not found */
 	PAL_EACCES = 5,    /* access denied / bad handle */
 	PAL_ENOSPC = 28,   /* device full (no free space) */
-	PAL_EIO    = 29    /* I/O error (short read/write, device fault) */
+	PAL_EIO    = 29,   /* I/O error (short read/write, device fault) */
+	PAL_ELONG  = 34    /* command line consumed but too long */
 } pal_err;
+
+enum { PAL_KEY_NONE, PAL_KEY_ESCAPE, PAL_KEY_QUEUED };
 
 /*
  * The PAL vtable. An engine routine receives a ibase_pal_t* and calls only
@@ -199,7 +202,8 @@ struct ibase_pal {
     int32_t (*conin_line_noecho)(ibase_pal_t *,char *,uint32_t);
     /* Real III+ at-dot/at-enter: prepare the bottom-row dot prompt; command
      * input echoes CR only, leaving LF/scroll to the next prompt. Optional
-     * on stream PALs, where conin_line retains the transcript contract. */
+     * on stream PALs, where conin_line retains the transcript contract.
+     * -PAL_ELONG means the limit was exceeded and the line was consumed. */
     void (*prompt)(ibase_pal_t *,int scoreboard,int cleared);
     int32_t (*conin_command)(ibase_pal_t *,char *,uint32_t);
 
@@ -287,6 +291,9 @@ struct ibase_pal {
      * CON with ANSI.SYS ESC[=7l (IBM DOS 3.30 TR 80X0945 p. 3-16, Reset Mode).
      * Host: discarded deterministically. */
     int (*paint)(ibase_pal_t *,uint8_t,uint8_t,const char *,uint32_t);
+    /* Nonblocking poll for a new program key. With escape enabled, Esc
+     * is consumed. Other keys stay queued for conin_poll and conin_char. */
+    int (*program_key)(ibase_pal_t *, int escape);
 };
 
 /* Owned buffer chains: reclaim ONLY this codec's allocations. */

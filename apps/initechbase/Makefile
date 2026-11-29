@@ -59,6 +59,10 @@ target-mutant-controls:
 native-tools: $(HOST_OUT)/screen_capture $(HOST_OUT)/test_console_review $(HOST_OUT)/screen_tool
 native-prepare: package native-tools
 	+$(MAKE) -C $(TOP) image
+.PHONY: audit-native
+audit-native: native-prepare
+	sh tests/audit-captures/initech-s872.sh "$(TOP)" "$(OUT)/native/s872"
+	sh tests/audit-captures/initech-miu6.sh "$(TOP)" "$(OUT)/native/miu6"
 target-mutant-controls: native-prepare
 NATIVE_MODES ?= $(shell cat tests/native/cases)
 native-check: native-prepare

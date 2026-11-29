@@ -509,6 +509,10 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
 
         n = pal->conin_command ? pal->conin_command(pal,line,(uint32_t)REPL_LINE_CAP) :
                                 pal->conin_line(pal,line,(uint32_t)REPL_LINE_CAP);
+        if (n == -PAL_ELONG || n > REPL_LINE_CAP - 2) {
+            repl_render_error(pal, 18);
+            continue;
+        }
         if (n < 0)                            /* EOF / keyboard error -> stop */
             return nested ? INTERP_RC_QUIT : INTERP_OK;
         line[(uint32_t)n < (uint32_t)REPL_LINE_CAP ? (uint32_t)n : REPL_LINE_CAP - 1u] = '\0';

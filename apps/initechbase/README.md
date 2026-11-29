@@ -74,11 +74,14 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
   REINDEX, REPLACE, APPEND (BLANK/FROM), DELETE, RECALL, PACK, ZAP.
 - Variables/areas: SAVE, RESTORE, STORE, SELECT, RELEASE; USE, CLOSE.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
-  QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE); SET, REPORT,
-  LABEL. ON KEY is accepted but inert, a known defect.
+  QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
+  REPORT, LABEL.
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
+Commands through 254 characters fit the dot prompt. A longer line is
+consumed and reports #18 before the next prompt. During a running program,
+ON KEY runs its command and leaves the triggering key available to INKEY().
 
 Assignments, macro substitution, comments, IF/ELSE/ENDIF, DO WHILE/ENDDO,
 DO CASE/CASE/OTHERWISE/ENDCASE, LOOP and EXIT are structural program syntax.

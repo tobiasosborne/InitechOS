@@ -126,6 +126,7 @@ typedef struct {
     xb_cmd_hook hooks[INTERP_MAX_CMD_HOOKS];
     void       *hook_users[INTERP_MAX_CMD_HOOKS];
     int         nhooks;
+    int       (*key_handler)(xb_interp *, int *);
 
     /* composed resolver bookkeeping: the saved work-area resolver */
     int  (*saved_resolve)(void *user, const char *name, uint16_t len, xb_val *out);
@@ -158,6 +159,7 @@ static void flow_reset(flow_state *fs)
     fs->arena_cap    = FLOW_MEMVAR_ARENA;
     fs->arena_used   = 0u;
     fs->nhooks       = 0;
+    fs->key_handler  = 0;
     for (i = 0; i < INTERP_MAX_CMD_HOOKS; i++) {
         fs->hooks[i]      = (xb_cmd_hook)0;
         fs->hook_users[i] = (void *)0;
@@ -1566,6 +1568,10 @@ static int fl_escape(flow_prog *fp, int *ec)
     ibase_pal_t *pal;
     if (!c->on_escape || c->dot_command)
         return INTERP_OK;
+    if (fp->fs->key_handler) {
+        int rc = fp->fs->key_handler(fp->ip, ec);
+        if (rc != CMD_UNKNOWN) return rc;
+    }
     pal = xb_interp_pal(fp->ip);
     if (!pal || !pal->conin_escape || !set_get_escape(fp->ip))
         return INTERP_OK;
@@ -1726,6 +1732,13 @@ int xb_interp_add_cmd_hook(xb_interp *ip, xb_cmd_hook hook, void *user)
     fs->hook_users[fs->nhooks] = user;
     fs->nhooks++;
     return INTERP_OK;
+}
+
+void xb_interp_key_handler(xb_interp *ip, int (*handler)(xb_interp *, int *))
+{
+    flow_state *fs = flow_lookup(ip);
+    IBASE_RETAIN(handler);
+    if (fs) fs->key_handler = handler;
 }
 
 int xb_interp_store(xb_interp *ip, const char *name, const xb_val *v)
