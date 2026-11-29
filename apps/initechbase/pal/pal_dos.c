@@ -98,6 +98,7 @@
 #include "ibase/ovl_format.h"
 #include "ibase/memory_contract.h"
 #include "memory_map.h"     /* PROGRAM_STACK_BOT: the stack guard below */
+#include "dos_oem.h"
 
 /* ---- Arena sizing constants ----------------------------------------------- *
  *
@@ -676,12 +677,11 @@ static void dos_draw(void *user,uint8_t row,uint8_t col,uint8_t attr,const char 
  * The 4002-byte temporary lives on the guarded 64 KiB application stack. */
 static void dos_page(uint8_t *page,uint32_t operation)
 {
-    uint8_t failed;
+    int failed;
     /* UPDATE uses the existing page format without repainting unchanged
      * cells. The console is visible throughout native command output. */
     if(operation==1)operation=2;
-    __asm__ __volatile__("int $0x39; setc %0"
-        : "=qm"(failed), "+a"(operation) : "d"(page) : "cc", "memory");
+    (void)int21(DOS_OEM_PAGE,(uint8_t)operation,(uint32_t)(uintptr_t)page,0,0,0,&failed);
     if(failed) dos_panic();
 }
 static void dos_scroll(void *user,uint8_t top,uint8_t bottom)

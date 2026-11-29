@@ -27,11 +27,9 @@ on two runs. Crashes, timeouts and missing fixtures are test errors. Recursive
 source growth is measured after normal completion, without counting a crash.
 
 Core, command and codec sources include only this component's headers. The
-PAL vtable is the platform interface; pal_dos uses INT 21h and CF/error returns
-for DOS services. Its console-page binding still uses private INT 39h; issue
-initech-qu7rx tracks its replacement when the kernel's public INT 21h service
-is available. The migration preserves the 4002-byte page payload and exact
-screen behavior.
+PAL vtable is the platform interface. pal_dos uses INT 21h and CF/error returns
+for DOS services, including the public AH=FBh console-page service declared in
+`kernel/include/dos_oem.h`. Its payload is 4002 bytes.
 Pure libraries linked into INITBASE.EXE or INITBASE.OVL: none.
 The host binding is never linked into the product. Dependencies:
 kernel/include/memory_map.h and initechmz_extended.h for the DOS PAL and
@@ -361,9 +359,8 @@ on caller-owned data; resident bindings are unavailable to disk applications.
 Records grant type/layout access only. The audit checks the target make graph,
 compiled includes, external symbols and interrupt vectors against these lines.
 Interface role: dos
-Interface migration: base-console39 initech-qu7rx
-Pure libraries: none. The PAL console-page INT 39h site alone is pending the
-published INT 21h replacement, preserving the 4002-byte payload.
+Pure libraries: none.
+Interface use-records: kernel/include/dos_oem.h
 Interface use-records: kernel/include/initechmz_extended.h
 Interface use-records: kernel/include/memory_map.h
 Interface compiler-runtime: __divdi3
