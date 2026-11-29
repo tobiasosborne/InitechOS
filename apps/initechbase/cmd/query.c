@@ -1905,6 +1905,16 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
     if(ec)*ec=0;
     return INTERP_OK;
 }
+/* Real III+ (forms-f24-saycoords, at-large LA/LB/LC): truncate to a
+ * signed long, then interpret its low word as signed. A value outside
+ * the long range behaves like coordinate zero. Check before casting. */
+static int q_coordinate(double value)
+{
+    if (!(value > -2147483648.0 && value < 2147483648.0)) return 0;
+    int low = (uint16_t)(int32_t)value;
+    return low >= 32768 ? low - 65536 : low;
+}
+
 /* A READ that fails, for whatever reason, leaves no pending GET: a kept,
  * changed GET would be rebound to the record current at the next READ and
  * written there untouched (initech-xvko6: a 2002 date became 1902). */
@@ -1920,7 +1930,7 @@ static int q_say(xb_interp *ip,const char *args,int *ec)
 {
     const char *p=args,*comma=0,*say=0,*get=0,*bound;
     char quote=0,prev=' ',expr[Q_MAX_EXPR+1],line[Q_LINEBUF];
-    int depth=0,rc,j;uint32_t n=0;xb_val v;double coordinate[2];
+    int depth=0,rc,j;uint32_t n=0;xb_val v;int coordinate[2];
     xb_get pending;int have_pending=0;
     xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
     for(;*p;p++) {
@@ -1947,13 +1957,13 @@ static int q_say(xb_interp *ip,const char *args,int *ec)
         rt_memcpy(expr,start,n);expr[n]=0;
         rc=xb_interp_eval(ip,expr,&v,ec);if(rc)return rc;
         if(v.t!=XB_N) { if(ec)*ec=27;return -INTERP_ERR_EVAL; }
-        coordinate[j]=v.u.n;
+        coordinate[j]=q_coordinate(v.u.n);
         /* No printed-page limits are established by the local spec. Fail
          * loud outside the specified grid rather than invent page geometry. */
-        if(!(v.u.n>-1 && v.u.n<(j?80:25))) { if(ec)*ec=30;return -INTERP_ERR_EVAL; }
+        if(coordinate[j]<0 || coordinate[j]>=(j?80:25)) { if(ec)*ec=30;return -INTERP_ERR_EVAL; }
     }
     if(!say) /* bare @ r,c GET */
-        return q_get_declare(ip,(int)coordinate[0],(int)coordinate[1],get+3,ec);
+        return q_get_declare(ip,coordinate[0],coordinate[1],get+3,ec);
     p=q_skip_ws(say+3);
     {
         /* SAY operand ends at its PICTURE/FUNCTION clause or at GET. */
@@ -2015,7 +2025,7 @@ say_paint:
         }
         if(ctx->device_print) {
             int count=(int)n;
-            if(IBASE_OVL_CALL(IBASE_OVL_FORMS,forms_ovl_entry,2|((int)coordinate[0]<<8)|((int)coordinate[1]<<16),ip,line,&count))goto io_error;
+            if(IBASE_OVL_CALL(IBASE_OVL_FORMS,forms_ovl_entry,2|(coordinate[0]<<8)|(coordinate[1]<<16),ip,line,&count))goto io_error;
         } else {
             if(!pal->say_screen || pal->say_screen(pal,(uint8_t)coordinate[0],(uint8_t)coordinate[1],line,n))goto io_error;
             ctx->screen_row=(uint16_t)coordinate[0];ctx->screen_col=(uint16_t)coordinate[1];
@@ -2723,11 +2733,7 @@ static IBASE_OVL_TEXT(forms) int qf_num(xb_interp *ip,const char *s,const char *
         return rc;
     }
     if(v.t!=XB_N)return qf_fail(ec,27);
-    /* at-large LA/LB/LC, at-to-b TG 19,20: III+ truncates, keeps the low 16 bits
-     * as a signed value (65546 -> 10, 65535 -> -1), and a value beyond 32 bits
-     * becomes 0 (9999999999, 1E20). Range-check BEFORE the cast: out-of-range
-     * double to int is undefined in C. */
-    *out=(v.u.n>-2147483648.0 && v.u.n<2147483648.0)?(int)(int16_t)(uint16_t)(uint32_t)(int32_t)v.u.n:0;
+    *out=q_coordinate(v.u.n);
     if(*out<0||*out>=limit)*raw_ok=0;
     return INTERP_OK;
 }

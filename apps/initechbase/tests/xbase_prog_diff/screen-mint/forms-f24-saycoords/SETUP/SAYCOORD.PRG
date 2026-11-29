@@ -1,0 +1,18 @@
+CLEAR
+BAD=""
+ON ERROR BAD=BAD+STR(ERROR(),3)
+@ 65538.9,-65532.9 SAY "Positive row"
+@ -65533,65541.9 SAY "Negative row"
+@ 2147483648,9999999999 SAY "Out of long"
+@ -0.9,65575.4 SAY "Fractional"
+@ 65535,0 SAY "BAD row"
+@ 1,32768 SAY "BAD column"
+@ 65561,0 SAY "BAD row 25"
+@ 1,65616 SAY "BAD column 80"
+ON ERROR
+@ 22,0 SAY BAD
+H=0
+DO WHILE H=0
+H=INKEY()
+ENDDO
+RETURN
