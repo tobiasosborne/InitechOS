@@ -6,6 +6,7 @@ mkdir -p "$root/build/apps/initechbase/smoke"
 out=${IBASE_SMOKE_OUT:-$(mktemp -d "$root/build/apps/initechbase/smoke/run.XXXXXX")}
 src=$root/apps/initechbase
 mkdir -p "$out"
+out=$(CDPATH= cd -- "$out" && pwd)
 echo "InitechBase smoke evidence: $out"
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 MTOOLS_SKIP_CHECK=1
 checks=0
@@ -15,6 +16,7 @@ cpus=${IBASE_SMOKE_CPUS-qemu bochs}
 sh factory/smoke-selection.sh InitechBase-emulators "$cpus" 'qemu bochs'
 . factory/smoke-emulators.sh
 . factory/image/test-media.sh
+. "$src/tests/forms-smoke.sh"
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
@@ -39,35 +41,40 @@ run_emulator() {
  cp "$src/tests/conformance/cases/C21/OLD.NDX" "$dir/STALE.NDX"
  tr -d '\r' < "$src/tests/conformance/cases/C21/MINT.PRG" |
   sed 's/USE BASE INDEX OLD/USE SHORT INDEX STALE/; s/COPY FILE BASE.DBF TO SAVED.DBF/COPY FILE SHORT.DBF TO REPAIRED.DBF/; s/RESULT.OUT/C21.OUT/; /^QUIT$/d' > "$dir/C21TEST.PRG"
+ # Close the serial line after C21 has closed its captured output.
+ printf '%s\r\n' '?? CHR(13)+CHR(10)+"FORMS-READY"+CHR(13)+CHR(10)' >> "$dir/C21TEST.PRG"
  for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG \
              SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT RUNCHECK.PRG RUNCHECK.IN; do
   mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
+ forms_prepare
+ forms_keys=$(forms_trace) || fail "invalid forms key script"
  session=$src/tests/smoke/session.txt
  if [ "$emulator" = qemu ]; then
   # PROMPT $p$g$_ ends the visible DOS prompt with CRLF for QEMU's
-  # line-based trace wait. Only a prompt after END C21 counts.
+  # line-based trace wait. The forms trace starts after C21 closes its output.
   {
    sed '/^initbase$/,$d' "$session" | build/factory/keys
    printf '%s\n' 'p,r,o,m,p,t,spc,shift-4,p,shift-4,g,shift-4,shift-minus,ret'
-   sed -n '/^initbase$/,/^quit$/p' "$session" | build/factory/keys
+   sed -n '/^quit$/q; /^initbase$/,$p' "$session" | build/factory/keys
   } > "$dir/key-stages"
   paste -sd , "$dir/key-stages" > "$dir/keys"
   sed '1,/^quit$/d' "$session" | build/factory/keys > "$dir/return-keys"
   return_trace=$(sed 's/^/k/; s/,/,k/g' "$dir/return-keys")
-  printf '%s,%s\n' 'WEND C21.,WC:\APPS>' "$return_trace" > "$dir/trace"
+  printf '%s,%s,%s\n' 'WFORMS-READY' "$forms_keys" "kq,ku,ki,kt,kret,WC:\APPS>,$return_trace" > "$dir/trace"
   set -- --mouse "$(cat "$dir/trace")"
  else
-  build/factory/keys < "$session" > "$dir/keys"
-  set -- --vga-ext none --rtc-time0 699440400
+  sed '/^quit$/,$d' "$session" | build/factory/keys > "$dir/pre-forms"
+  set -- --rtc-time0 699440400
   # Pace commands, but leave the final completion command terminal. The
   # driver correctly rejects any trace step after its quit marker is seen.
   pause=${IBASE_SMOKE_WAIT_MS:-1000}
-  sed -i "s/ret/ret,w$pause/g; s/,w$pause\$//" "$dir/keys"
+  sed -i "s/ret/ret,w$pause/g" "$dir/pre-forms"
   # Child teardown can outlast the ordinary command gap on Bochs.
   exit_pause=5000
   if [ "$pause" -gt "$exit_pause" ]; then exit_pause=$pause; fi
-  sed -i "s/q,u,i,t,ret,w$pause,/q,u,i,t,ret,w$exit_pause,/" "$dir/keys"
+  sed -n '1,/^quit$/d;p' "$session" | build/factory/keys > "$dir/return-keys"
+  printf '%s,%s,kq,ku,ki,kt,kret,w%s,%s\n' "$(cat "$dir/pre-forms")" "$forms_keys" "$exit_pause" "$(cat "$dir/return-keys")" > "$dir/keys"
  fi
  marker=initechbasesmokecomplete
  if [ "$emulator" = qemu ]; then marker=$(printf '\ninitechbasesmokecomplete\r'); fi
@@ -132,6 +139,7 @@ run_emulator() {
  cmp "$dir/stale.want" "$dir/stale.txt" || fail 'C21 stale index entries after REINDEX'
  checks=$((checks+3))
  echo "ok $emulator: C21 transcript, repaired DBF and rebuilt NDX match real III+"
+ forms_readback
  echo "$emulator: InitechBase smoke GREEN (8 MiB)"
 }
 smoke_emulators $cpus

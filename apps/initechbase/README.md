@@ -121,11 +121,11 @@ Omissions and current refusals (the catalogue text is retained verbatim):
 - Unhandled program errors return to the dot prompt; the real III+ traceback
   and Cancel/Ignore/Suspend recovery dialog are absent.
 
-### Full-screen forms: frozen surface (initech-p3nn0, landing)
+### Full-screen forms (initech-p3nn0)
 
 GOLDEN-MASTER item 5 adds `@...SAY/GET` and `READ`. The surface below is
 frozen: every behaviour is pinned by a twice-minted real III+ capture in
-`tests/xbase_prog_diff/screen-mint/forms-f01-*/` … `forms-f22i-*/` (design
+`tests/xbase_prog_diff/screen-mint/forms-f01-*/` … `forms-f24-*/` (design
 cases C01-C18, renamed F because conformance C01-C38 own C-numbers;
 whole 80x25 text/attribute pages plus cursor, RESULT transcripts and
 DBF/DBT/NDX/MEM readbacks; mint with `make mint-forms`). Declaration,
@@ -138,10 +138,15 @@ entry on numeric GETs, functions `! B C X (` (in the picture or as a
 separate FUNCTION clause) on SAY and GET through the shared TRANSFORM
 engine, and SET BELL/INTENSITY/DELIMITERS. The F18 probes added the
 Home/End exit chains (READKEY 2 and 3), logical `L`/`Y` pictures and
-date SAY pictures. Still to land: a PICTURE on a date GET (refuses
-#36; uncaptured), entry editing for `,`/`$`/`*` numeric pictures
-beyond the captured slot cases, and the both-emulator product-image
-replay (factory stage).
+date SAY pictures. A PICTURE on a date GET refuses #36. Numeric entry
+with `,`/`$`/`*` pictures is limited to the captured slot cases.
+
+Installed C: smoke replays F23 on QEMU and Bochs at 8 MiB. It compares
+seven complete text pages with attributes and cursor, the exported values
+and READKEY codes, the DBF records and the memo bytes against genuine
+III+. Genuine III+ also reopens both written tables and verifies that
+entering `01/31/00` stored the year 1900. F24 pins signed low-word
+narrowing for positioned SAY before the row and column bounds check.
 
 `test-ibase-forms-replay` replays every pinned case on the host: the
 captured program and keys run through the dot prompt, and every dump is
@@ -213,10 +218,9 @@ with the real behaviour pinned in the case named:
 - GET of an undefined name: #12, `Variable not found.`; GET of an expression: #10, `Syntax error.`; non-numeric @ coordinate: #27, `Not a numeric expression.`; non-character PICTURE: #45, `Not a Character expression.`; duplicate GET clause: #36. (All real III+ at the dot prompt, F15a/F15b.)
 - No installed or bundled program uses GET/READ today (working-volume and the Y2K/SALAMI accounting programs checked), so no shipping program needs a feature beyond this floor.
 
-Bell note: F14 pins the screens for a refused key under SET BELL ON;
-the speaker is graded from PC-speaker port programming on the product
-image (factory stage), not from recorded audio. InitechBase emits BEL
-through INT 21h output.
+F14 pins the screens for a refused key under SET BELL ON. InitechBase
+emits BEL through INT 21h output. PC-speaker capture and bounded screen
+settling remain tracked in initech-5beoa.
 
 ### Data captures (base-owner-4)
 
@@ -318,10 +322,11 @@ blocked by kernel initech-kyrcw (CLOSE of standard JFT slot 3 falsely succeeds);
 its genuine PSP/JFT capture and app checkpoint are recorded in the phase report.
 Its expected limit is not changed to fit the kernel defect.
 
-The genuine-III+ leg of smoke reopens target DBF/NDX, C21's repaired pair, a
-host-written memo pair and the +2 table preserved by an injected flush failure.
+The genuine-III+ leg of smoke reopens target DBF/NDX, C21's repaired pair,
+the edited forms table, a host-written memo pair and the +2 table
+preserved by an injected flush failure.
 It checks exact values, counts and seeks. W4 editor/file comparators remain
-self-tests, not qualification of unimplemented editors or GET/READ.
+self-tests for the Release 2 editors.
 
 Native console checks compare all 4002 character/attribute/cursor bytes against
 real supported TE/Enter screens and grade literal redirected SAY cells. The

@@ -1,5 +1,6 @@
 cd apps
 initbase
+set scoreboard off
 use parts
 list
 do values

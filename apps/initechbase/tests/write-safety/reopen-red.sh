@@ -4,7 +4,7 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/../../../.." && pwd)
 out=${1:?fresh directory}; product=${2:?intact smoke files}; core=${3:?core fixtures}
 mkdir -p "$out/product"
-cp "$product"/*.DBF "$product/NAMES.NDX" "$product/STALE.NDX" "$out/product/"
+cp "$product"/*.DBF "$product/NAMES.NDX" "$product/STALE.NDX" "$product/FIELDS.DBT" "$out/product/"
 # PARTS has three descriptors: header 32 + 3*32 + 1 = 129; code at 130.
 case ${4:-records} in
  records) file=RESULT.DBF;offset=130;rejected=RECORDS-OK;;
@@ -21,6 +21,7 @@ grep -F REOPEN-DONE "$out/reference/result.txt"
 grep -Fx INDEX-OK "$out/reference/trace.txt"
 grep -Fx MEMO-OK "$out/reference/trace.txt"
 grep -Fx PRESERVED-OK "$out/reference/trace.txt"
+grep -Fx FORMS-OK "$out/reference/trace.txt"
 if grep -F REOPEN-ERROR "$out/reference/trace.txt"; then exit 1; fi
 case ${4:-records} in
  records)

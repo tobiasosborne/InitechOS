@@ -68,6 +68,7 @@ case forms-f22e-badexits2
 case forms-f22g-badend
 case forms-f22h-dbfname
 case forms-f22i-numedit
+case forms-f23-installed
 case forms-f24-saycoords
 
 # Known disagreements, each with its cause.
