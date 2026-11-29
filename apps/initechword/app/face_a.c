@@ -2624,33 +2624,34 @@ static void query_insert(const uint8_t *s, uint32_t n)
 }
 
 /* One complete span. The old P2 model remains the sole byte-format writer:
- * reflow and fixup recompute position-bearing codes (MINT09..32). Lowercase
- * replacement preserves the found word's case (Reference p. 552). */
+ * reflow and fixup recompute position-bearing codes (MINT09..32).
+ * Reference p. 552 and the WP5.1 phase 4 Replace capture: with lowercase
+ * query and replacement, a capital initial in the match gives Cat for
+ * both Dog and DOG. */
 static int replace_match(void)
 {
     uint8_t r[QUERY_CAP];
-    uint32_t letters = 0, capitals = 0, first = 0, lower = 1;
+    int first_upper = 0, lower = 1;
     for (uint32_t i = 0; i < g_find_n; i++)
         if (g_find[i] >= 'A' && g_find[i] <= 'Z') lower = 0;
     for (uint32_t i = 0; i < g_replacement_n; i++) {
         r[i] = g_replacement[i];
         if (r[i] >= 'A' && r[i] <= 'Z') lower = 0;
     }
-    for (uint32_t p = g_rs; p < g_re; p = iw_unit_next(&g_ed.doc, p)) {
+    for (uint32_t p = g_rs; lower && p < g_re; p = iw_unit_next(&g_ed.doc, p)) {
         int c = iw_doc_byte(&g_ed.doc, p);
         if (iw_unit_kind(&g_ed.doc, p) == IW_U_TEXT &&
             ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
-            if (!letters) first = c >= 'A' && c <= 'Z';
-            letters++; capitals += c >= 'A' && c <= 'Z';
+            first_upper = c >= 'A' && c <= 'Z';
+            break;
         }
     }
-    if (lower && letters) {
-        int initial = 1;
+    if (first_upper) {
         for (uint32_t p = 0; p < g_replacement_n; ) {
             uint32_t n = iw_unit_len(r, g_replacement_n, p);
             if (n == 1 && r[p] >= 'a' && r[p] <= 'z') {
-                if (capitals == letters || (initial && first)) r[p] -= 32;
-                initial = 0;
+                r[p] -= 'a' - 'A';
+                break;
             }
             p += n;
         }

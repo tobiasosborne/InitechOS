@@ -163,7 +163,14 @@ case "$name" in
     ;;
  test_iword_replace|test_iword_undo)
     mode=${name#test_iword_}
-    "$bin" "$mode"
+    if [ "$mode" = replace ]; then
+        rc=0
+        "$bin" "$mode" "$dir" || rc=$?
+        read_text "$dir/CASE.WP5" 'Cat cat Cat'
+        test "$rc" -eq 0
+    else
+        "$bin" "$mode"
+    fi
     sh tests/diff/replace.sh "$root" "$dir" "$bin" "$mode-corpus"
     ;;
  test_iword_setup)

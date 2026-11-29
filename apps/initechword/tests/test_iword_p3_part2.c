@@ -30,8 +30,12 @@ static void replace_test(void)
     tks("dog"); fkey(0x3C, 0);
     CHECK(row_is(23, "Replace with:"), "replace", "replacement prompt");
     tks("cat"); fkey(0x3C, 0);
-    CHECK(body_is((const uint8_t *)"Cat cat CAT", 11), "replace", "case-preserving replace all");
+    /* WP5.1 03-09-92, phase 4 audit: wp-EDIT/FIRST.WP5 readback. */
+    CHECK(body_is((const uint8_t *)"Cat cat Cat", 11), "replace", "uppercase match capitalizes the initial");
     CHECK(g_ed.dirty, "replace", "replacement marks document dirty");
+    if (m_dir) {
+        fkey(F1, 0); fkey(F10, 0); tks("CASE.WP5\r");
+    }
     reset_face(); tks("dog dog dog"); g_ed.cur = 0;
     replace_start(1, "dog", "fox"); tks("n"); tks("y"); fkey(0x3B, 0);
     CHECK(body_is((const uint8_t *)"dog fox dog", 11), "replace", "confirm No Yes Cancel affect only accepted match");
@@ -287,7 +291,7 @@ int main(int argc, char **argv)
 {
     static int ctr[2]; g_ctr = ctr;
     if (argc < 2) return 2;
-    if (!strcmp(argv[1], "setup") && argc == 3) m_dir = argv[2];
+    if ((!strcmp(argv[1], "setup") || !strcmp(argv[1], "replace")) && argc == 3) m_dir = argv[2];
     if (tbx_app_main()) return 2;
     if (!strcmp(argv[1], "replace")) replace_test();
     else if (!strcmp(argv[1], "replace-corpus") && argc == 4) replace_corpus(argv[2], argv[3]);
