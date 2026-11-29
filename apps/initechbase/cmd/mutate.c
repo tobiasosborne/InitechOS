@@ -787,6 +787,9 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
                     replaced++;
                 }
             }
+            /* III+ phase 4 cursor capture: NEXT n stops on its nth row.
+             * A larger bound still advances until it reaches EOF. */
+            if (kind == MS_NEXT && visited == limit) break;
             rc=wa_nav_skip(env, area, 1);
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
         }
@@ -981,12 +984,18 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
                     if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
                 }
             }
+            if (kind == MS_NEXT && visited == limit) break;
             rc=wa_nav_skip(env, area, 1);
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
         }
         rc = dbf_flush(tbl);
         if (rc != DBF_OK) { if (ec) *ec = m_write_error(rc); return -INTERP_ERR_EVAL; }
-        (void)wa_refresh(env, area, 0u);
+        {
+            int eof = wa_eof(env, area), bof = wa_bof(env, area);
+            (void)wa_refresh(env, area, 0u);
+            wa_nav_set_eof(env, area, eof);
+            wa_nav_set_bof(env, area, bof);
+        }
     }
     if (ec) *ec = 0;
     return INTERP_OK;

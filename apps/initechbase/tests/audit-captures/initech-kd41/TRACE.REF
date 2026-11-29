@@ -1,0 +1,12 @@
+
+REPL-MID          3 .F. .F.
+REPL-END          5 .T. .F.
+DEL-END          5 .T. .F. .F.
+REC-END          5 .T. .F. .F.
+Record#  CODE   QTY
+      1  AAA    100
+      2  BBB    777
+      3  CCC    999
+      4  DDD    999
+
+CAP-END
