@@ -3603,6 +3603,36 @@ static int fat12_is_dot_entry(const dir_entry_t *e)
 	return (e->filename[1] == 0x2Eu && e->filename[2] == 0x20u) ? 1 : 0;
 }
 
+/* A move's metadata write (initech-9vq4r). An I/O error is not proof that
+ * the sector stayed unchanged: read the slot back. FAT12_OK when the entry
+ * is on disk, the write's error when the old entry provably remains, and
+ * FAT12_ERR_MOVE_UNCERTAIN when the slot cannot be read. */
+static int fat12_move_write(const fat12_volume_t *vol, const void *fat,
+                            uint32_t fat_len, int is_root,
+                            uint16_t start_cluster, uint32_t slot,
+                            const dir_entry_t *e, void *sector_buf)
+{
+	int rc = fat12_write_dirent_in_dir(vol, fat, fat_len, is_root,
+	                                   start_cluster, slot, e, sector_buf);
+	if (rc == FAT12_OK) {
+		return FAT12_OK;
+	}
+	for (unsigned attempt = 0u; attempt < 3u; attempt++) {
+		dir_entry_t observed;
+		if (fat12_read_dirent_in_dir(vol, fat, fat_len, is_root,
+		                             start_cluster, slot, &observed,
+		                             sector_buf) != FAT12_OK) {
+			continue;
+		}
+		const uint8_t *a = (const uint8_t *)&observed;
+		const uint8_t *b = (const uint8_t *)e;
+		uint32_t k = 0u;
+		while (k < sizeof observed && a[k] == b[k]) k++;
+		return k == sizeof observed ? FAT12_OK : rc;
+	}
+	return FAT12_ERR_MOVE_UNCERTAIN;
+}
+
 /* Read the '..' entry of the directory whose first data cluster is `dir_cluster`
  * (slot 1 of its first cluster -- the canonical layout fat12_mkdir writes) into
  * *out. Fails FAT12_ERR_CHAIN if the slot does not actually hold '..' (a
@@ -3643,8 +3673,45 @@ static int fat12_set_dotdot(const fat12_volume_t *vol, const void *fat,
 		return rc;
 	}
 	dd.start_cluster = new_parent;
-	return fat12_write_dirent_in_dir(vol, fat, fat_len, 0, dir_cluster, 1u,
-	                                 &dd, sector_buf);
+	return fat12_move_write(vol, fat, fat_len, 0, dir_cluster, 1u, &dd,
+	                        sector_buf);
+}
+
+/* Undo the committed steps of a failed move in reverse (initech-9vq4r).
+ * `dest` and `dotdot` are set when that write landed or may have landed. The
+ * destination is only ever re-marked deleted, never unlinked: it shares the
+ * source's chain. Returns FAT12_OK when the volume is back to its old state,
+ * FAT12_ERR_MOVE_UNCERTAIN when that cannot be confirmed. */
+static int fat12_move_undo(const fat12_volume_t *vol, void *fat,
+                           uint32_t fat_len, int dest, int dst_is_root,
+                           uint16_t dst_dir_start, uint32_t free_slot,
+                           const dir_entry_t *moved, int dotdot,
+                           uint16_t moved_start, uint16_t src_dir_start,
+                           int dst_grew, uint16_t dst_newc, void *sector_buf)
+{
+	if (dest) {
+		dir_entry_t undo = *moved;
+		undo.filename[0] = DIR_NAME_DELETED;
+		if (fat12_move_write(vol, fat, fat_len, dst_is_root, dst_dir_start,
+		                     free_slot, &undo, sector_buf) != FAT12_OK) {
+			return FAT12_ERR_MOVE_UNCERTAIN;
+		}
+	}
+	if (dotdot && fat12_set_dotdot(vol, fat, fat_len, moved_start,
+	                               src_dir_start, sector_buf) != FAT12_OK) {
+		return FAT12_ERR_MOVE_UNCERTAIN;
+	}
+	if (dst_grew) {
+		fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
+	}
+	return FAT12_OK;
+}
+
+/* The refusal a failed move reports once its undo is confirmed. */
+static int fat12_move_refusal(int rc, int undo)
+{
+	if (undo != FAT12_OK) return FAT12_ERR_MOVE_UNCERTAIN;
+	return rc == FAT12_ERR_MOVE_UNCERTAIN ? FAT12_ERR_WRITE : rc;
 }
 
 /* CYCLE GUARD: would moving the directory at `moved_cluster` into the directory
@@ -3832,11 +3899,10 @@ int fat12_move_dirent(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 		rc = fat12_set_dotdot(vol, fat, fat_len, moved_start, dst_dir_start,
 		                      sector_buf);
 		if (rc != FAT12_OK) {
-			if (dst_grew) {
-				fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start,
-				                      dst_newc);
-			}
-			return rc;
+			return fat12_move_refusal(rc, fat12_move_undo(vol, fat, fat_len,
+			    0, dst_is_root, dst_dir_start, free_slot, &match,
+			    rc == FAT12_ERR_MOVE_UNCERTAIN, moved_start, src_dir_start,
+			    dst_grew, dst_newc, sector_buf));
 		}
 		dotdot_set = 1;
 	}
@@ -3853,43 +3919,31 @@ int fat12_move_dirent(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	for (k = 0u; k < 3u; k++) {
 		moved.extension[k] = dst11[8u + k];
 	}
-	rc = fat12_write_dirent_in_dir(vol, fat, fat_len, dst_is_root, dst_dir_start,
-	                               free_slot, &moved, sector_buf);
+	rc = fat12_move_write(vol, fat, fat_len, dst_is_root, dst_dir_start,
+	                      free_slot, &moved, sector_buf);
 	if (rc != FAT12_OK) {
-		/* Nothing of the entry landed. Undo the '..' patch and the grow. */
-		if (dotdot_set) {
-			(void)fat12_set_dotdot(vol, fat, fat_len, moved_start,
-			                       src_dir_start, sector_buf);
-		}
-		if (dst_grew) {
-			fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
-		}
-		return rc;
+		/* The entry is not on disk, or may be: the source is untouched. */
+		return fat12_move_refusal(rc, fat12_move_undo(vol, fat, fat_len,
+		    rc == FAT12_ERR_MOVE_UNCERTAIN, dst_is_root, dst_dir_start,
+		    free_slot, &moved, dotdot_set, moved_start, src_dir_start,
+		    dst_grew, dst_newc, sector_buf));
 	}
 
 	/* ---- 7. mark the SOURCE slot deleted -- the LAST failable step ---- */
 	match.filename[0] = DIR_NAME_DELETED;
-	rc = fat12_write_dirent_in_dir(vol, fat, fat_len, src_is_root, src_dir_start,
-	                               match_slot, &match, sector_buf);
-	if (rc != FAT12_OK) {
-		/* The destination entry IS on disk but the source could not be released:
-		 * the entry would exist TWICE, two directories pointing at one chain --
-		 * far worse than a failed move. Undo in reverse: delete the destination
-		 * entry we just wrote, restore '..', shrink the grow (best-effort; the
-		 * caller's original error is what we report). the repository contract/the repository contract. */
-		dir_entry_t undo = moved;
-		undo.filename[0] = DIR_NAME_DELETED;
-		(void)fat12_write_dirent_in_dir(vol, fat, fat_len, dst_is_root,
-		                                dst_dir_start, free_slot, &undo,
-		                                sector_buf);
-		if (dotdot_set) {
-			(void)fat12_set_dotdot(vol, fat, fat_len, moved_start,
-			                       src_dir_start, sector_buf);
-		}
-		if (dst_grew) {
-			fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
-		}
+	rc = fat12_move_write(vol, fat, fat_len, src_is_root, src_dir_start,
+	                      match_slot, &match, sector_buf);
+	if (rc == FAT12_ERR_MOVE_UNCERTAIN) {
+		/* The source may already be gone: removing the destination could
+		 * lose the file. Keep it and let the caller rescan both. */
 		return rc;
+	}
+	if (rc != FAT12_OK) {
+		/* The source provably remains, so the destination is a duplicate on
+		 * the same chain: re-mark it deleted and restore '..' and the grow. */
+		return fat12_move_refusal(rc, fat12_move_undo(vol, fat, fat_len, 1,
+		    dst_is_root, dst_dir_start, free_slot, &moved, dotdot_set,
+		    moved_start, src_dir_start, dst_grew, dst_newc, sector_buf));
 	}
 	return FAT12_OK;
 }

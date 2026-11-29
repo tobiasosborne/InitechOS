@@ -930,6 +930,10 @@ int fat12_rename(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
  *     into itself), which would orphan the whole subtree from the root. */
 #define FAT12_ERR_SAME_DIR (-17)
 #define FAT12_ERR_CYCLE    (-18)
+/* fat12_move_dirent could not confirm either outcome after a write error:
+ * the entry may be in both directories, never in neither (initech-9vq4r).
+ * The caller warns and rescans both directories. */
+#define FAT12_ERR_MOVE_UNCERTAIN (-22)
 
 /*
  * fat12_move_dirent: transplant the 8.3 entry `src_name83` from the directory at
@@ -965,11 +969,15 @@ int fat12_rename(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
  *      wrongly. The OLD value is remembered for rollback.
  *   6. write the (name-patched) 32-byte entry into the destination free slot;
  *   7. mark the SOURCE slot deleted (0xE5) -- the LAST failable step.
- * Rollback: a failure at 5/6/7 undoes every committed step in reverse -- the
- * destination slot is re-marked deleted, the '..' patch is restored to the old
- * parent, and a destination GROW is undone with its exact inverse
- * (fat12_shrink_dir_tail), exactly the discipline fat12_mkdir demonstrates. A
- * failed move therefore leaks NOTHING and leaves the source entry intact.
+ * Rollback: a write error at 5/6/7 is not proof the sector is unchanged, so
+ * each slot is read back first (initech-9vq4r). A write that landed counts as
+ * done. A failure undoes every committed step in reverse -- the destination
+ * slot is re-marked deleted, the '..' patch is restored to the old parent,
+ * and a destination GROW is undone with its exact inverse
+ * (fat12_shrink_dir_tail). An ordinary refusal therefore leaves the source
+ * intact, the new name absent and the old parent restored. When neither
+ * outcome can be confirmed the move returns FAT12_ERR_MOVE_UNCERTAIN; the
+ * destination is never removed unless the source is known to be intact.
  *
  * PRESERVED BIT-FOR-BIT (the load-bearing contract, The constitution): start_cluster
  * (0x1A), file_size (0x1C), attribute (0x0B), mtime (0x16) and mdate (0x18)

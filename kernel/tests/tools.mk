@@ -155,6 +155,10 @@ tool_test_fat12_move_SRCS := tests/test_fat12_move.c tests/disk/blockdev_file.c
 tool_test_fat12_move_OBJS := $(OUT)/host-objects/fat12-141c06111b76.o
 tool_test_fat12_move_CFLAGS := -D_POSIX_C_SOURCE=200809L
 tool_test_fat12_move_DEPS := $(TOP)/build/kernel/dos_messages.h
+EXTRA_HOST_TESTS += tool_test_fat12_move_late
+tool_test_fat12_move_late_SRCS := tests/test_fat12_move_late.c tests/disk/blockdev_file.c
+tool_test_fat12_move_late_OBJS := $(tool_test_fat12_move_OBJS)
+tool_test_fat12_move_late_DEPS := $(TOP)/build/kernel/dos_messages.h
 EXTRA_HOST_TESTS += tool_test_fat12_partial
 tool_test_fat12_partial_SRCS := tests/test_fat12_partial.c tests/disk/blockdev_file.c
 tool_test_fat12_partial_OBJS := $(OUT)/host-objects/fat12-141c06111b76.o

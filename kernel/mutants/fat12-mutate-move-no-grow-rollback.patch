@@ -2,29 +2,18 @@
 # test: test-fat-move
 --- a/fat12.c
 +++ b/fat12.c
-@@ -3555,9 +3555,12 @@
- 			(void)fat12_set_dotdot(vol, fat, fat_len, moved_start,
- 			                       src_dir_start, sector_buf);
- 		}
--		if (dst_grew) {
--			fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
--		}
-+		/* MUTANT (the repository contract; make test-fat-move-mutant only): SKIP the destination-
-+		 * grow rollback on the failed transplant. The cluster the grow appended
-+		 * to the destination directory LEAKS while the move reports failure --
-+		 * exactly the atomicity defect the fault-injection leg pins, so its
-+		 * chain-length / free-count assertion goes RED. NEVER in a real build. */
-+		(void)dst_grew;
- 		return rc;
+@@ -3701,9 +3701,11 @@
+ 	                               src_dir_start, sector_buf) != FAT12_OK) {
+ 		return FAT12_ERR_MOVE_UNCERTAIN;
  	}
+-	if (dst_grew) {
+-		fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
+-	}
++	/* MUTANT (make test-fat-move-mutant only): SKIP the destination-grow
++	 * rollback; the appended cluster LEAKS while the move reports failure.
++	 * NEVER define in a real build. */
++	(void)dst_grew;
++	(void)dst_newc;
+ 	return FAT12_OK;
+ }
  
-@@ -3579,9 +3582,6 @@
- 		if (dotdot_set) {
- 			(void)fat12_set_dotdot(vol, fat, fat_len, moved_start,
- 			                       src_dir_start, sector_buf);
--		}
--		if (dst_grew) {
--			fat12_shrink_dir_tail(vol, fat, fat_len, dst_dir_start, dst_newc);
- 		}
- 		return rc;
- 	}
