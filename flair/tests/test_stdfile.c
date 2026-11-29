@@ -63,6 +63,7 @@
 #include <string.h>
 
 #include "stdfile.h"      /* FlairStandardFile, FlairSF* API   (-Ios/flair)     */
+#include "event_model.h"
 #include "test_assert.h"  /* TEST_HARNESS / CHECK / TEST_SUMMARY (-Iseed)       */
 
 TEST_HARNESS();
@@ -175,6 +176,32 @@ static void test_large_directory(FlairStandardFile *sf, Cell cs, rgn_rect_t rv)
     FlairSF_doOpen(sf, &reply);
     CHECK(reply.good && strcmp(reply.fName, "F001.TXT") == 0,
           "overflow also preserves the parent's selection");
+}
+
+static void test_filename(void)
+{
+    FlairSFName field;
+    const FlairTE *edit = &field.edit;
+    FlairSFName_init(&field, "untitled");
+    CHECK(strcmp(edit->text, "UNTITLED") == 0 &&
+          edit->selStart == 0 && edit->selEnd == 8,
+          "the whole suggested name is selected");
+    CHECK(FlairSFName_key(&field, 'w', 0) && strcmp(edit->text, "W") == 0,
+          "typing replaces the suggestion");
+    FlairSFName_init(&field, "ABCD.TXT");
+    FlairSFName_click(&field, -5, 0);
+    CHECK(edit->selStart == 0 && edit->selEnd == 0, "click positions the caret");
+    FlairSFName_key(&field, 0x4D00u, FLAIR_EVT_MOD_SHIFT_KEY);
+    FlairSFName_key(&field, 'z', 0);
+    CHECK(strcmp(edit->text, "ZBCD.TXT") == 0, "typing replaces the shifted range");
+    FlairSFName_key(&field, 0x5300u, 0);
+    CHECK(strcmp(edit->text, "ZCD.TXT") == 0, "Delete removes the next character");
+    FlairSFName_key(&field, 'a', FLAIR_EVT_MOD_CONTROL_KEY);
+    CHECK(edit->selStart == 0 && edit->selEnd == 7 &&
+          strcmp(edit->text, "ZCD.TXT") == 0, "Ctrl-A selects the current name");
+    FlairSFName_key(&field, 0x08u, 0);
+    CHECK(edit->teLength == 0 && edit->text[0] == '\0',
+          "Backspace deletes the selection and terminates the DOS name");
 }
 
 int main(void)
@@ -338,5 +365,6 @@ int main(void)
     CHECK(FlairSF_count(&sf) == 3 && row_equals(&sf, 0, "REPORT.DBF"),
           "q9cr rejected descent preserves parent list");
     test_large_directory(&sf, cs, rv);
+    test_filename();
     return TEST_SUMMARY("test-stdfile");
 }

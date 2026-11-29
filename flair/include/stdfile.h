@@ -73,6 +73,7 @@
 #include <stddef.h>
 
 #include "list.h"   /* FlairList, Cell, rgn_rect_t, FlairL* API (-Ios/flair) */
+#include "textedit.h"
 
 /* ==========================================================================
  * First-cut reduction caps (LOCKED spec-data; pinned inputs).
@@ -89,6 +90,17 @@
 #define FLAIR_SF_NAME_MAX     13   /* 8 + '.' + 3 + NUL (== FAT12_NAME83_MAX)   */
 #define FLAIR_SF_MAX_ENTRIES 512   /* entries per directory                    */
 #define FLAIR_SF_PATH_MAX    128   /* current-path buffer bytes (first-cut cap) */
+
+typedef struct {
+    FlairTE edit;            /* edit.text is also NUL-terminated for DOS */
+    int16_t anchor;
+} FlairSFName;
+
+void FlairSFName_init(FlairSFName *field, const char *suggested);
+/* Return 1 if the keystroke belongs to the filename field. */
+int FlairSFName_key(FlairSFName *field, uint32_t message, uint16_t modifiers);
+void FlairSFName_click(FlairSFName *field, int16_t x, int extend);
+void FlairSFName_selection(const FlairSFName *field, int16_t *left, int16_t *right);
 
 /* A formatted 8.3 name must fit in one FlairList cell. */
 _Static_assert(FLAIR_SF_NAME_MAX <= FLAIR_LIST_CELL_MAX,

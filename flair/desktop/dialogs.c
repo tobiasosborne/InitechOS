@@ -314,6 +314,39 @@ void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u)
                 (int)FLAIR_PART_TEXT, (int)FLAIR_PART_CONTENT);
 }
 
+static rgn_rect_t sf_name_rect(const sf_ui_t *u)
+{
+    return fta_rect(u->l + 18, u->t + 212, u->l + 220, u->t + 234);
+}
+
+static void sf_draw_name(flair_live_ctx_t *ctx, const sf_ui_t *u)
+{
+    const FlairTE *te = &u->name.edit;
+    rgn_rect_t r = sf_name_rect(u);
+    int x = r.left + 3, y = r.top + 3;
+    int16_t left, right;
+    FlairSFName_selection(&u->name, &left, &right);
+    int start = x + left, end = x + right;
+    sf_fill(ctx, r.left, r.top, r.right, r.bottom, FLAIR_PART_CONTENT);
+    sf_frame(ctx, r.left, r.top, r.right, r.bottom);
+    sf_text(ctx, x, y, te->text, FLAIR_PART_TEXT, FLAIR_PART_CONTENT);
+    if (te->selStart == te->selEnd) {
+        sf_fill(ctx, start, y, start + 1, r.bottom - 3, FLAIR_PART_FRAME);
+    } else {
+        /* In the native Save capture, a fully selected name highlights
+         * through the blank space at the end of the field. */
+        if (te->selStart == 0 && te->selEnd == te->teLength) {
+            start = r.left + 2;
+            end = r.right - 2;
+        }
+        text_clip_t clip = {0, 0, start, r.top + 2, end, r.bottom - 2};
+        sf_fill(ctx, clip.left, clip.top, clip.right, clip.bottom, FLAIR_PART_FRAME);
+        (void)text_draw_run(&ctx->off, x, y, te->text, FONT_CHICAGO, 0u,
+            flair_look_pixel_depth(ctx->off.bpp, FLAIR_PART_CONTENT),
+            flair_look_pixel_depth(ctx->off.bpp, FLAIR_PART_FRAME), &clip);
+    }
+}
+
 void sf_draw_dynamic(flair_live_ctx_t *ctx, sf_ui_t *u)
 {
     const sf_geom_t *g = u->g;
@@ -345,16 +378,7 @@ void sf_draw_dynamic(flair_live_ctx_t *ctx, sf_ui_t *u)
     }
     sf_text(ctx, u->l + g->btn_l, u->t + 12 + 2, sf_vol(),
             (int)FLAIR_PART_TEXT, (int)FLAIR_PART_CONTENT);
-    if (u->put) {
-        int nl = u->l + 18, nt = u->t + 212;
-        int w = text_measure(FONT_CHICAGO, u->name);
-        sf_fill(ctx, nl, nt, u->l + 220, u->t + 234,
-                (int)FLAIR_PART_CONTENT);
-        sf_frame(ctx, nl, nt, u->l + 220, u->t + 234);
-        sf_text(ctx, nl + 3, nt + 3, u->name, (int)FLAIR_PART_TEXT,
-                (int)FLAIR_PART_CONTENT);
-        sf_fill(ctx, nl + 3 + w, nt + 3, nl + 4 + w, nt + 19, (int)FLAIR_PART_FRAME);
-    }
+    if (u->put) sf_draw_name(ctx, u);
 }
 
 void sf_select(sf_ui_t *u, int i)
@@ -436,7 +460,7 @@ void sf_report(const char *what, const sf_ui_t *u)
     serial_puts(g_sf.path);
     serial_puts(" n=");
     serial_puti((int32_t)g_sf.count);
-    if (u->put) { serial_puts(" name="); serial_puts(u->name); }
+    if (u->put) { serial_puts(" name="); serial_puts(u->name.edit.text); }
     serial_putc('\n');
 }
 
@@ -471,6 +495,34 @@ static void sf_directory_error(flair_live_ctx_t *ctx, const boot_info_t *bi, int
     (void)flair_live_alert_run(ctx, bi);
 }
 
+static void sf_track_name(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                          sf_ui_t *u, const EventRecord *down)
+{
+    int x = sf_name_rect(u).left + 3;
+    uint32_t start = flair_tick_count();
+    int cancel = 0;
+    int16_t last_x = down->where.h;
+    u->sel = -1;
+    FlairSFName_click(&u->name, (int16_t)(last_x - x),
+                      (down->modifiers & FLAIR_EVT_MOD_SHIFT_KEY) != 0);
+    sf_draw_name(ctx, u);
+    flair_desktop_present(bi, &ctx->off);
+    for (;;) {
+        EventRecord ev;
+        int got = WaitNextEvent(&g_flair_kbd_ring, everyEvent, &ev, 1u);
+        flair_live_cursor_track(&ev);
+        if (got) flair_live_emit_evt(&ev);
+        if (flair_live_track_cut(start, &cancel)) break;
+        if (last_x != ev.where.h) {
+            last_x = ev.where.h;
+            FlairSFName_click(&u->name, (int16_t)(last_x - x), 1);
+            sf_draw_name(ctx, u);
+            flair_desktop_present(bi, &ctx->off);
+        }
+        if (got && ev.what == mouseUp) break;
+    }
+}
+
 int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                   char *out)
 {
@@ -478,6 +530,7 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
     uint32_t t0 = flair_tick_count(), last_click = 0u;
     int last_row = -1, cancel = 0, good = 0, k;
     int lx, ly, right;
+    const char *name = u->name.edit.text;
     u->l = (FLAIR_SCREEN_W - g->w) / 2;
     u->t = (FLAIR_SCREEN_H - g->h) / 2;
     lx = u->l + g->list_l;
@@ -529,15 +582,9 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
             if (ev.what == (uint16_t)keyDown || ev.what == (uint16_t)autoKey) {
                 uint8_t a = (uint8_t)(ev.message & 0xFFu);
                 uint8_t vk = (uint8_t)((ev.message >> 8) & 0xFFu);
-                int n = 0;
-                while (u->name[n] != '\0') n++;
                 if (vk == 0x48u && a == 0u) { sf_select(u, u->sel - 1); }
                 else if (vk == 0x50u && a == 0u) { sf_select(u, u->sel + 1); }
-                else if (u->put && a == 0x08u) { if (n > 0) u->name[n - 1] = '\0'; }
-                else if (u->put && a > 0x20u && a < 0x7Fu &&
-                         n < (int)TBX_SF_NAME_MAX - 1) {
-                    u->name[n] = (char)sf_upper(a);
-                    u->name[n + 1] = '\0';
+                else if (u->put && FlairSFName_key(&u->name, ev.message, ev.modifiers)) {
                     u->sel = -1;
                 } else if (DialogHandleEvent(&g_sf_dr, &ev, (dialog_filter_fn)0, &hit)) {
                     act = (int)hit;
@@ -547,6 +594,9 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 if (part) {
                     last_row = -1;
                     sf_track_scroll(ctx, bi, u, part, ev.where.v);
+                } else if (u->put && wscroll_pt_in(sf_name_rect(u), ev.where)) {
+                    last_row = -1;
+                    sf_track_name(ctx, bi, u, &ev);
                 } else if (ev.where.h > lx && ev.where.h < u->scroll.contrlRect.left &&
                     ev.where.v > ly && ev.where.v < ly + 1 + g->rows * 18) {
                     int row = GetControlValue(&u->scroll) + (ev.where.v - ly - 1) / 18;
@@ -590,11 +640,11 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 sf_dos_path(g_sf.entries[u->sel].name, out);
                 good = 1;
                 break;
-            } else if (u->put && sf_name_ok(u->name)) {
+            } else if (u->put && sf_name_ok(name)) {
                 /* Inside Macintosh: Files, p. 3-7 and Fig. 3-4: confirm a
                  * name conflict at the destination, independent of the
                  * displayed list. */
-                sf_dos_path(u->name, out);
+                sf_dos_path(name, out);
                 int32_t attr = tbx_sf_attributes(out);
                 if (attr < 0 && attr != TBX_ERR_DOS(INT21_ERR_FILE_NOT_FOUND)) {
                     sf_directory_error(ctx, bi, FLAIR_SF_ERR_PROVIDER);
@@ -611,12 +661,12 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                     int i = 0;
                     const char *pre = "Replace existing \"";
                     for (; pre[i] != '\0'; i++) line[i] = pre[i];
-                    for (k = 0; u->name[k] != '\0'; k++) line[i++] = u->name[k];
+                    for (k = 0; name[k] != '\0'; k++) line[i++] = name[k];
                     line[i++] = '"'; line[i++] = '?'; line[i] = '\0';
                     txt[0] = line;
                     flair_live_alert_open(ctx, bi, txt, 1, rl, 2, 1);
                     serial_puts("TENANT-SF replace ");
-                    serial_puts(u->name);
+                    serial_puts(name);
                     serial_putc('\n');
                     k = (int)flair_live_alert_run(ctx, bi);
                     sf_draw_static(ctx, u);
@@ -634,7 +684,7 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 static const char *const ok[1] = { "OK" };
                 flair_live_alert_open(ctx, bi, nl, 2, ok, 1, 1);
                 serial_puts("TENANT-SF badname ");
-                serial_puts(u->name);
+                serial_puts(name);
                 serial_putc('\n');
                 (void)flair_live_alert_run(ctx, bi);
                 sf_draw_static(ctx, u);
@@ -661,15 +711,14 @@ void flair_live_tenant_sf(flair_live_ctx_t *ctx, const boot_info_t *bi)
     static sf_ui_t u;
     static char out[TBX_SF_REPLY_BYTES];
     const char *prompt, *name;
-    int put, good = 0, k, rc;
+    int put, good = 0, rc;
     Cell cs;
     rgn_rect_t rv;
     if (!tbx_take_sf(&put, &prompt, &name)) return;
     u.put = put;
     u.prompt = prompt;
     u.g = &g_sf_geom[put ? 1 : 0];
-    for (k = 0; name[k] != '\0' && k < (int)TBX_SF_NAME_MAX - 1; k++) u.name[k] = (char)sf_upper(name[k]);
-    u.name[k] = '\0';
+    FlairSFName_init(&u.name, name);
     out[0] = '\0';
     cs.h = 218; cs.v = 18;
     rv = fta_rect(0, 0, 218, 18 * u.g->rows);

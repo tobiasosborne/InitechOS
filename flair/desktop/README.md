@@ -400,6 +400,7 @@ Interface use-pure: flair/include/heap.h
 Interface use-pure: flair/include/scrap.h
 Interface use-pure: flair/include/surface.h
 Interface use-pure: flair/include/text.h
+Interface use-pure: flair/include/textedit.h
 Interface use-pure: flair/region/include/region.h
 Interface use-pure: flair/region/include/region_algebra.h
 Interface use-records: build/flair/generated/asset_lz_data.h

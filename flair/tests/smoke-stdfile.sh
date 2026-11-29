@@ -36,6 +36,7 @@ case $scenario in
         mattrib -i "$data" +h ::UNTITLED
         ;;
     scroll) mcopy -i "$data" "$out/child" ::LAST.TXT ;;
+    editname) ;;
     *) fail 'unknown fixture' ;;
 esac
 
@@ -108,8 +109,20 @@ trace=$(
             await_marker 'TENANT-SF-REPLY good=1 path='
             inject w500
             ;;
+        editname)
+            inject 'ke,kd,ki,kt,kctrl-s'
+            await_marker 'TENANT-SF put up'
+            capture name-selected
+            inject 'kw,kdot,kt,kx,kt,kret'
+            await_marker 'new="W.TXT" -> 0'
+            inject 'kctrl-n,ke,kd,ki,kt,kctrl-s'
+            await_marker 'TENANT-SF put up'
+            inject 'kend,kctrl-a,ka,kb,kc,kdot,kt,kx,kt'
+            inject 'khome,kdelete,ka,kshift-right,kz,kend,kshift-left,kg,kret'
+            await_marker 'new="AZC.TXG" -> 0'
+            ;;
     esac
-    case $scenario in child|root|scroll) inject kctrl-w ;; esac
+    case $scenario in child|root|scroll|editname) inject kctrl-w ;; esac
 )
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.serial"
 case $emulator in
@@ -147,6 +160,10 @@ case $scenario in
         last=$(mdir -b -i "$data" ::/ | tail -n 1)
         grep -Fxq "TENANT-SF-REPLY good=1 path=${last#::/}" "$DESKTOP_SERIAL" ||
             fail "drag did not reach ${last#::/}"
+        ;;
+    editname)
+        check_file W.TXT edit
+        check_file AZC.TXG edit
         ;;
 esac
 printf 'ok Standard File %s %s (%s)\n' "$emulator" "$scenario" "$out"

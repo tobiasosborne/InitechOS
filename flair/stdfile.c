@@ -41,6 +41,7 @@
 #include <stddef.h>
 
 #include "stdfile.h"
+#include "event_model.h"
 
 /* --------------------------------------------------------------------------
  * Freestanding byte helpers -- no libc, no string.h.
@@ -444,4 +445,93 @@ void FlairSF_doCancel(FlairStandardFile *sf, FlairSFReply *reply)
     reply->good = 0;                 /* SFReply.good = FALSE on Cancel (IM-I)    */
     reply->fName[0] = '\0';
     reply->is_dir = 0;
+}
+
+/* Inside Macintosh: Files p. 3-6 uses TextEdit in StandardPutFile.
+ * Mac OS 8.1 s8_sf_saveas_default.png shows the selected suggestion. */
+static char sf_name_upper(uint8_t ch)
+{
+    return (char)(ch >= 'a' && ch <= 'z' ? ch - 'a' + 'A' : ch);
+}
+
+void FlairSFName_init(FlairSFName *field, const char *suggested)
+{
+    char name[FLAIR_SF_NAME_MAX];
+    int16_t len = sf_strlen(suggested, FLAIR_SF_NAME_MAX - 1);
+    for (int16_t i = 0; i < len; i++)
+        name[i] = sf_name_upper((uint8_t)suggested[i]);
+    FlairTE_init(&field->edit, 0, FLAIR_TE_JUST_LEFT);
+    field->edit.crOnly = -1;
+    FlairTESetText(&field->edit, name, len);
+    field->edit.text[len] = '\0';
+    field->anchor = 0;
+    FlairTESetSelect(&field->edit, 0, len);
+}
+
+static void sf_name_move(FlairSFName *field, int16_t cursor, int extend)
+{
+    if (!extend) field->anchor = cursor;
+    FlairTESetSelect(&field->edit, field->anchor, cursor);
+}
+
+void FlairSFName_click(FlairSFName *field, int16_t x, int extend)
+{
+    sf_name_move(field, FlairTEGetOffset(&field->edit, x, 0), extend);
+}
+
+void FlairSFName_selection(const FlairSFName *field, int16_t *left, int16_t *right)
+{
+    int16_t y;
+    FlairTEGetPoint(&field->edit, field->edit.selStart, left, &y);
+    FlairTEGetPoint(&field->edit, field->edit.selEnd, right, &y);
+}
+
+int FlairSFName_key(FlairSFName *field, uint32_t message, uint16_t modifiers)
+{
+    FlairTE *te = &field->edit;
+    uint8_t ch = (uint8_t)message, key = (uint8_t)(message >> 8);
+    int extend = (modifiers & FLAIR_EVT_MOD_SHIFT_KEY) != 0;
+    int16_t cursor = field->anchor == te->selStart ? te->selEnd : te->selStart;
+
+    if (modifiers & (FLAIR_EVT_MOD_CONTROL_KEY | FLAIR_EVT_MOD_CMD_KEY)) {
+        if (sf_name_upper(ch) != 'A') return 0;
+        field->anchor = 0;
+        FlairTESetSelect(te, 0, te->teLength);
+        return 1;
+    }
+
+    if (ch == 0 && key != 0x53u) {
+        switch (key) {
+        case 0x47: cursor = 0; break;                     /* Home */
+        case 0x4F: cursor = te->teLength; break;          /* End */
+        case 0x4B:
+            if (!extend && te->selStart != te->selEnd) cursor = te->selStart;
+            else if (cursor > 0) cursor--;
+            break;
+        case 0x4D:
+            if (!extend && te->selStart != te->selEnd) cursor = te->selEnd;
+            else if (cursor < te->teLength) cursor++;
+            break;
+        default: return 0;
+        }
+        sf_name_move(field, cursor, extend);
+        return 1;
+    }
+
+    if (key == 0x53u && (ch == 0 || ch == 0x7fu)) {        /* Delete */
+        if (te->selStart == te->selEnd && cursor < te->teLength)
+            FlairTESetSelect(te, cursor, (int16_t)(cursor + 1));
+        FlairTEDelete(te);
+    } else if (ch == 0x08u) {
+        FlairTEKey(te, (char)ch);
+    } else if (ch > 0x20u && ch < 0x7Fu) {
+        int unselected = te->teLength - (te->selEnd - te->selStart);
+        if (unselected >= FLAIR_SF_NAME_MAX - 1) return 1;
+        FlairTEKey(te, sf_name_upper(ch));
+    } else {
+        return 0;
+    }
+    field->anchor = te->selStart;
+    te->text[te->teLength] = '\0';
+    return 1;
 }

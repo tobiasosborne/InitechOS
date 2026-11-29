@@ -80,7 +80,7 @@ typedef struct sf_ui {
     int put, sel, l, t;
     const sf_geom_t *g;
     ControlRecord scroll;
-    char name[TBX_SF_NAME_MAX];
+    FlairSFName name;
     const char *prompt;
 } sf_ui_t;
 extern unsigned g_vga_dac_shift;

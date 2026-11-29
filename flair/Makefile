@@ -148,7 +148,7 @@ test_scrap_CFLAGS := -D_POSIX_C_SOURCE=200809L
 test_scrollbar_look_SRCS := tests/test_scrollbar_look.c control.c blitter.c text.c surface.c $(TOP)/flair/region/region.c tests/render/render.c heap.c chrome.c flair_look.c
 test_scrollbar_look_CFLAGS := -D_POSIX_C_SOURCE=200809L
 test_scrollbar_look_LIBS := -lpng
-test_stdfile_SRCS := tests/test_stdfile.c stdfile.c list.c heap.c $(TOP)/flair/region/region.c
+test_stdfile_SRCS := tests/test_stdfile.c stdfile.c list.c textedit.c scrap.c heap.c $(TOP)/flair/region/region.c
 test_stdfile_CFLAGS := -D_POSIX_C_SOURCE=200809L
 test_tbx_menu_SRCS := tests/test_tbx_menu.c menu.c text.c blitter.c surface.c $(TOP)/flair/region/region.c tests/render/render.c heap.c flair_look.c
 test_tbx_menu_CFLAGS := -D_POSIX_C_SOURCE=200809L
@@ -239,7 +239,7 @@ smoke-stdfile:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk desktop-bochs
 	cd $(TOP) && for emulator in qemu bochs; do \
-	    for scenario in child root hidden scroll; do \
+	    for scenario in child root hidden scroll editname; do \
 	        sh flair/tests/smoke-stdfile.sh "$$emulator" "$$scenario" || exit; \
 	    done; \
 	done
