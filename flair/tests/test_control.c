@@ -1234,13 +1234,103 @@ static void test_hardening(void)
     EXPECT_ABORT((void)TrackControl(NULL, &pt, 1), "gxo2 TrackControl NULL panics");
 }
 
+/* Mac OS 8.1 Appearance (checkbox at 228,109) and Memory (RAM Disk
+ * On at 167,145), captured while holding the mouse over the label. */
+static void test_pressed_choices(void)
+{
+    render_ctx_t ctx;
+    int rc = render_one(&ctx, 32u);
+    CHECK(rc == 0, "render pressed choices");
+    if (rc != 0) return;
+    rgn_rect_t bounds = {.left = 20, .top = 30, .right = 100, .bottom = 42};
+    ControlRecord ctrl;
+    control_init(&ctrl, checkBox, bounds, 0, 0, 1, 1, "");
+    ctrl.contrlHilite = inCheckBox;
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 21, 31) == 0x777777u &&
+          render_pixel_rgb(&ctx, 23, 33) == 0x969696u &&
+          render_pixel_rgb(&ctx, 30, 33) == 0xB3B3B3u,
+          "held checkbox shows the Appearance sunken bevel and face");
+    SetControlValue(&ctrl, 1);
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 23, 32) == 0 &&
+          render_pixel_rgb(&ctx, 21, 31) == 0x777777u,
+          "held checked box keeps its mark over the sunken tile");
+
+    control_init(&ctrl, radioButton, bounds, 0, 0, 1, 1, "");
+    ctrl.contrlHilite = inCheckBox;
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 23, 35) == 0x878787u &&
+          render_pixel_rgb(&ctx, 21, 36) == 0x666666u &&
+          render_pixel_rgb(&ctx, 25, 35) == 0x969696u,
+          "held radio shows the Memory sunken face and rim");
+    SetControlValue(&ctrl, 1);
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 25, 35) == 0 &&
+          render_pixel_rgb(&ctx, 21, 36) == 0x666666u,
+          "held selected radio keeps its dot over the sunken circle");
+    render_ctx_free(&ctx);
+}
+
+/* Mac OS 8.1 StandardPutFile Eject at (399,99), inactive Appearance
+ * checkbox (228,109), and inactive General Controls radio (429,85). */
+static void test_disabled_controls(void)
+{
+    render_ctx_t ctx;
+    int rc = render_one(&ctx, 32u);
+    CHECK(rc == 0, "render disabled controls");
+    if (rc != 0) return;
+    ControlRecord ctrl;
+    rgn_rect_t bounds = {.left = 20, .top = 30, .right = 100, .bottom = 50};
+    control_init(&ctrl, pushButton, bounds, 0, 0, 1, 1, "Eject");
+    ctrl.contrlHilite = 255;
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 60, 30) == 0xA5A5A5u &&
+          render_pixel_rgb(&ctx, 35, 32) == 0xE7E7E7u,
+          "disabled push button has the flat grey Eject outline");
+    unsigned label = 0, black = 0;
+    for (int y = 33; y < 47; y++) {
+        for (int x = 42; x < 78; x++) {
+            uint32_t rgb = render_pixel_rgb(&ctx, (uint32_t)x, (uint32_t)y);
+            label += rgb == 0xA5A5A5u;
+            black += rgb == 0;
+        }
+    }
+    CHECK(label > 0 && black == 0, "disabled push button label is grey");
+
+    bounds.bottom = 42;
+    control_init(&ctrl, checkBox, bounds, 1, 0, 1, 1, "");
+    ctrl.contrlHilite = 255;
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 20, 35) == 0xA5A5A5u &&
+          render_pixel_rgb(&ctx, 25, 36) == 0xA5A5A5u &&
+          render_pixel_rgb(&ctx, 21, 31) == 0xE7E7E7u,
+          "disabled checkbox keeps a grey mark in a flat tile");
+    SetControlValue(&ctrl, 0);
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 25, 36) == 0xE7E7E7u,
+          "disabled unchecked box has no mark");
+
+    control_init(&ctrl, radioButton, bounds, 1, 0, 1, 1, "");
+    ctrl.contrlHilite = 255;
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 25, 30) == 0xA5A5A5u &&
+          render_pixel_rgb(&ctx, 25, 36) == 0xA5A5A5u &&
+          render_pixel_rgb(&ctx, 21, 34) == 0xE7E7E7u,
+          "disabled radio keeps a grey dot in a flat circle");
+    SetControlValue(&ctrl, 0);
+    DrawControl(&ctx.port, &ctrl);
+    CHECK(render_pixel_rgb(&ctx, 25, 36) == 0xE7E7E7u,
+          "disabled unselected radio has no dot");
+    render_ctx_free(&ctx);
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 2 && strcmp(argv[1], "--hardening-captures") == 0) {
         /* No fabricated pixels. controls.md Sec 5/8 explicitly records these
          * as missing. This leg remains RED until independent captures exist. */
-        fprintf(stderr, "FAIL qg22: missing Mac OS 8.1 disabled checkbox/radio/progress captures\n");
-        fprintf(stderr, "FAIL ucch: missing Mac OS 8.1 pressed checkbox/radio captures\n");
+        fprintf(stderr, "FAIL: missing Mac OS 8.1 disabled progress capture\n");
         fprintf(stderr, "FAIL whs3: missing Mac OS 8.1 pressed push-button corners and radio label capture\n");
         return 1;
     }
@@ -1257,6 +1347,8 @@ int main(int argc, char **argv)
     test_progress_platinum_golden();
     test_capture_button();
     test_capture_pressed();
+    test_pressed_choices();
+    test_disabled_controls();
     test_capture_ring_corners();
     test_scrollbar_draw_vs_math();
     test_scrollbar_thumb_anatomy();

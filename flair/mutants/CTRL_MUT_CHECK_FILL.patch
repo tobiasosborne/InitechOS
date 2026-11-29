@@ -2,10 +2,10 @@
 # test: test_control
 --- a/control.c
 +++ b/control.c
-@@ -594,25 +594,11 @@
+@@ -595,29 +595,11 @@
      }
  
-     if (ctrl->contrlValue != 0) {
+     if (ctrl->contrlValue != 0 || pressed) {
 -        static const char profile[BOX_SZ * BOX_SZ + 1] =
 -            "KKKKKKKKKKKK"
 -            "KWWWWWWWWWeK"
@@ -21,8 +21,12 @@
 -            "KKKKKKKKKKKK";
 -        for (int y = 0; y < BOX_SZ; y++) {
 -            for (int x = 0; x < BOX_SZ; x++) {
+-                char cell = profile[y * BOX_SZ + x];
+-                if (ctrl->contrlValue == 0 && x > 0 && y > 0 &&
+-                    x < BOX_SZ - 1 && y < BOX_SZ - 1 && cell != 'W' && cell != 'a')
+-                    cell = 'e';
 -                cfill_ctrl(port, x0 + x, box_y + y, 1,
--                           checked_box_part(profile[y * BOX_SZ + x]));
+-                           checked_box_part(cell, pressed, disabled));
 -            }
 -        }
 +        /* NAMED regression patches: relapse to the old solid accent-fill interior. */
@@ -31,5 +35,5 @@
 +        crect_ctrl(port, x0 + 2, box_y + 2, x0 + BOX_SZ - 2,
 +                   box_y + BOX_SZ - 2, CTRL_ACCENT);
      } else {
-         /* Unchecked Platinum art is a golden GAP: preserve heritage output. */
-         crect_ctrl(port,  x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ, CTRL_WHITE);
+         crect_ctrl(port, x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ,
+                    disabled ? CTRL_PLAT_FACE : CTRL_WHITE);

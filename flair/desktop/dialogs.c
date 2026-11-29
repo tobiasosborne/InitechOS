@@ -285,15 +285,6 @@ const char *sf_vol(void)
     return g_finder_vol_label[0] ? g_finder_vol_label : "INITECH";
 }
 
-void sf_dim_button(flair_live_ctx_t *ctx, ControlRecord *c)
-{
-    rgn_rect_t r = c->contrlRect;
-    DrawControl(&g_sf_dr.window.port, c);
-    sf_text(ctx, r.left + (80 - text_measure(FONT_CHICAGO, c->contrlTitle)) / 2,
-            r.top + 2, c->contrlTitle, (int)FLAIR_PART_MENU_DISABLED_INK,
-            (int)FLAIR_PART_PLAT_FACE);
-}
-
 void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u)
 {
     const sf_geom_t *g = u->g;
@@ -304,8 +295,8 @@ void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u)
         if (k == 0) DrawControlDefaultRing(&g_sf_dr.window.port, &g_sf_btn[k]);
         DrawControl(&g_sf_dr.window.port, &g_sf_btn[k]);
     }
-    sf_dim_button(ctx, &g_sf_btn[3]);
-    if (u->put) sf_dim_button(ctx, &g_sf_btn[4]);
+    DrawControl(&g_sf_dr.window.port, &g_sf_btn[3]);
+    if (u->put) DrawControl(&g_sf_dr.window.port, &g_sf_btn[4]);
     if (!u->put)
         for (int x = u->l + g->btn_l; x < u->l + g->btn_l + 80; x += 2)
             sf_fill(ctx, x, u->t + 97, x + 1, u->t + 98, (int)FLAIR_PART_PLAT_INACTIVE_FRAME);
@@ -545,6 +536,8 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
     sf_button(&g_sf_btn[2], u, g->desk_y, "Desktop");
     sf_button(&g_sf_btn[3], u, g->eject_y, "Eject");
     sf_button(&g_sf_btn[4], u, g->new_y, "New");
+    g_sf_btn[3].contrlHilite = 255;
+    g_sf_btn[4].contrlHilite = 255;
     for (k = 0; k < 3; k++) {
         g_sf_it[k].type = ctrlItem;
         g_sf_it[k].ctrl = &g_sf_btn[k];

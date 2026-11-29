@@ -455,9 +455,23 @@ static void draw_push_button(GrafPort *port, const ControlRecord *ctrl)
     }
 
     int hilited = (ctrl->contrlHilite == inButton);
+    int disabled = ctrl->contrlHilite == 255;
     int face_part = hilited ? CTRL_PRESS_FACE : CTRL_PLAT_FACE;
 
-    {
+    if (disabled) {
+        /* Mac OS 8.1 StandardPutFile's Eject button has a flat E7 face and
+         * an A5 frame, with two pixels clipped from each end of the cap. */
+        int ink = CTRL_PLAT_WIDGET_EDGE;
+        crect_ctrl(port, x0 + 1, y0 + 1, x1 - 1, y1 - 1, CTRL_PLAT_FACE);
+        cfill_ctrl(port, x0 + 2, y0, w - 4, ink);
+        cfill_ctrl(port, x0 + 2, y1 - 1, w - 4, ink);
+        cfill_ctrl(port, x0 + 1, y0 + 1, 1, ink);
+        cfill_ctrl(port, x1 - 2, y0 + 1, 1, ink);
+        cfill_ctrl(port, x0 + 1, y1 - 2, 1, ink);
+        cfill_ctrl(port, x1 - 2, y1 - 2, 1, ink);
+        crect_ctrl(port, x0, y0 + 2, x0 + 1, y1 - 2, ink);
+        crect_ctrl(port, x1 - 1, y0 + 2, x1, y1 - 2, ink);
+    } else {
         crect_ctrl(port, x0, y0, x1, y1, CTRL_PLAT_FACE);
         /* The anatomy as run tables (kernel size, drawing tables): one row code,
          * a start (>= 0: x0 + n; < 0: x1 + n), a length (> 0: n px;
@@ -535,7 +549,8 @@ static void draw_push_button(GrafPort *port, const ControlRecord *ctrl)
     }
 
     /* Chicago label, centered. */
-    uint32_t fg = ctrl_px(port, hilited ? CTRL_WHITE : CTRL_BLACK);
+    int ink_part = disabled ? CTRL_PLAT_WIDGET_EDGE : (hilited ? CTRL_WHITE : CTRL_BLACK);
+    uint32_t fg = ctrl_px(port, ink_part);
     uint32_t bg = ctrl_px(port, face_part);
     int label_w = text_measure(FONT_CHICAGO, ctrl->contrlTitle);
     int label_h = text_cell_height(FONT_CHICAGO);
@@ -559,16 +574,18 @@ static void draw_push_button(GrafPort *port, const ControlRecord *ctrl)
     }
 }
 
-static int checked_box_part(char cell) __attribute__((unused));
-static int checked_box_part(char cell)
+static int checked_box_part(char cell, int pressed, int disabled) __attribute__((unused));
+static int checked_box_part(char cell, int pressed, int disabled)
 {
+    if (disabled)
+        return cell == 'K' ? CTRL_PLAT_WIDGET_EDGE : CTRL_PLAT_FACE;
     switch (cell) {
     case 'K': return CTRL_BLACK;
-    case 'W': return CTRL_WHITE;
-    case 'a': return CTRL_PLAT_WIDGET_EDGE;
-    case 'e': return CTRL_PLAT_FACE;
-    case 'g': return CTRL_PLAT_DARK_SHADOW;
-    case 'c': return CTRL_PLAT_SHADOW;
+    case 'W': return pressed ? CTRL_PRESS_LIGHT : CTRL_WHITE;
+    case 'a': return pressed ? FLAIR_PART_PLAT_FRAME_SHADOW : CTRL_PLAT_WIDGET_EDGE;
+    case 'e': return pressed ? CTRL_PLAT_DARK_SHADOW : CTRL_PLAT_FACE;
+    case 'g': return pressed ? CTRL_PRESS_RIM : CTRL_PLAT_DARK_SHADOW;
+    case 'c': return pressed ? CTRL_PRESS_LIGHT : CTRL_PLAT_SHADOW;
     default:  return CTRL_BLACK;
     }
 }
@@ -577,8 +594,8 @@ static int checked_box_part(char cell)
  *
  * The checked branch is the 12x12 controls.md Sec 2 transcription: black
  * outline, raised 10x10 E7 tile, and black X with 96/C0 shade. Every available
- * capture is checked. The unchecked branch therefore remains the pre-existing
- * heritage empty box and is not claimed as Platinum (Sec 2/Sec 8 GAP). */
+ * Checked and unchecked holds from the Mac OS 8.1 Appearance control panel
+ * give the pressed palette. The unchecked idle branch keeps its older art. */
 static void draw_check_box(GrafPort *port, const ControlRecord *ctrl)
 {
     int x0 = (int)ctrl->contrlRect.left;
@@ -589,11 +606,13 @@ static void draw_check_box(GrafPort *port, const ControlRecord *ctrl)
 
     enum { BOX_SZ = 12 };   /* controls.md Sec 2: sampled 12 px footprint     */
     int box_y = y0 + (h - BOX_SZ) / 2;
+    int pressed = ctrl->contrlHilite == inCheckBox;
+    int disabled = ctrl->contrlHilite == 255;
     if (box_y < y0) {
         box_y = y0;
     }
 
-    if (ctrl->contrlValue != 0) {
+    if (ctrl->contrlValue != 0 || pressed) {
         static const char profile[BOX_SZ * BOX_SZ + 1] =
             "KKKKKKKKKKKK"
             "KWWWWWWWWWeK"
@@ -609,14 +628,19 @@ static void draw_check_box(GrafPort *port, const ControlRecord *ctrl)
             "KKKKKKKKKKKK";
         for (int y = 0; y < BOX_SZ; y++) {
             for (int x = 0; x < BOX_SZ; x++) {
+                char cell = profile[y * BOX_SZ + x];
+                if (ctrl->contrlValue == 0 && x > 0 && y > 0 &&
+                    x < BOX_SZ - 1 && y < BOX_SZ - 1 && cell != 'W' && cell != 'a')
+                    cell = 'e';
                 cfill_ctrl(port, x0 + x, box_y + y, 1,
-                           checked_box_part(profile[y * BOX_SZ + x]));
+                           checked_box_part(cell, pressed, disabled));
             }
         }
     } else {
-        /* Unchecked Platinum art is a golden GAP: preserve heritage output. */
-        crect_ctrl(port,  x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ, CTRL_WHITE);
-        cframe_ctrl(port, x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ, CTRL_BLACK);
+        crect_ctrl(port, x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ,
+                   disabled ? CTRL_PLAT_FACE : CTRL_WHITE);
+        cframe_ctrl(port, x0, box_y, x0 + BOX_SZ, box_y + BOX_SZ,
+                    disabled ? CTRL_PLAT_WIDGET_EDGE : CTRL_BLACK);
     }
 
     /* Title to the right of the box. */
@@ -626,11 +650,38 @@ static void draw_check_box(GrafPort *port, const ControlRecord *ctrl)
         if (ly < y0) {
             ly = y0;
         }
-        uint32_t fg = ctrl_px(port, CTRL_BLACK);
+        uint32_t fg = ctrl_px(port, disabled ? CTRL_PLAT_WIDGET_EDGE : CTRL_BLACK);
         uint32_t bg = ctrl_px(port, CTRL_PLAT_FACE);
         ctrl_text(port, x0 + BOX_SZ + 4, ly, ctrl->contrlTitle, fg, bg);
     }
     (void)x1;  /* suppress unused-variable warning (x1 not needed past box) */
+}
+
+static void draw_radio_profile(GrafPort *port, int x, int y, const char *profile,
+                               int background, int mark)
+{
+    static const uint8_t parts[] = {
+        ['K'] = CTRL_BLACK,
+        ['a'] = CTRL_PLAT_WIDGET_EDGE,
+        ['b'] = FLAIR_PART_PLAT_FRAME_SHADOW,
+        ['c'] = CTRL_PLAT_CORNER,
+        ['d'] = CTRL_PLAT_DARK_RING,
+        ['e'] = CTRL_PLAT_FACE,
+        ['g'] = CTRL_PLAT_DARK_SHADOW,
+        ['m'] = CTRL_PRESS_FACE,
+        ['s'] = CTRL_PRESS_LIGHT,
+        ['x'] = CTRL_PRESS_RIM,
+    };
+    for (int row = 0; row < 12; row++) {
+        for (int col = 0; col < 12; col++) {
+            unsigned char cell = (unsigned char)profile[row * 12 + col];
+            cfill_ctrl(port, x + col, y + row, 1, cell == '.' ? background : parts[cell]);
+        }
+    }
+    if (mark >= 0) {
+        crect_ctrl(port, x + 3, y + 4, x + 9, y + 8, mark);
+        crect_ctrl(port, x + 4, y + 3, x + 8, y + 9, mark);
+    }
 }
 
 /* draw_radio_button -- System-7 radio button.
@@ -651,23 +702,58 @@ static void draw_radio_button(GrafPort *port, const ControlRecord *ctrl)
 
     enum { RADIO_SZ = 12 };
     int box_y = y0 + (h - RADIO_SZ) / 2;
+    int disabled = ctrl->contrlHilite == 255;
     if (box_y < y0) {
         box_y = y0;
     }
 
-    /* White fill + black frame; clear corners for "circle" effect. */
-    crect_ctrl(port,  x0, box_y, x0 + RADIO_SZ, box_y + RADIO_SZ, CTRL_WHITE);
-    cframe_ctrl(port, x0, box_y, x0 + RADIO_SZ, box_y + RADIO_SZ, CTRL_BLACK);
-    /* clear 4 corners */
-    cfill_ctrl(port, x0,              box_y,              1, background);
-    cfill_ctrl(port, x0 + RADIO_SZ-1, box_y,              1, background);
-    cfill_ctrl(port, x0,              box_y + RADIO_SZ-1, 1, background);
-    cfill_ctrl(port, x0 + RADIO_SZ-1, box_y + RADIO_SZ-1, 1, background);
-
-    /* Dot if selected. */
-    if (ctrl->contrlValue != 0) {
-        crect_ctrl(port, x0 + 3, box_y + 3,
-                   x0 + RADIO_SZ - 3, box_y + RADIO_SZ - 3, CTRL_BLACK);
+    if (disabled) {
+        /* Mac OS 8.1 General Controls, Insertion Point Blinking, when
+         * Appearance is frontmost. The outline and dot use the same ink. */
+        static const char inactive[] =
+            "....aaaa...."
+            "..aaeeeeaa.."
+            ".aeeeeeeeea."
+            ".aeeeeeeeea."
+            "aeeeeeeeeeea"
+            "aeeeeeeeeeea"
+            "aeeeeeeeeeea"
+            "aeeeeeeeeeea"
+            ".aeeeeeeeea."
+            ".aeeeeeeeea."
+            "..aaeeeeaa.."
+            "....aaaa....";
+        draw_radio_profile(port, x0, box_y, inactive, background,
+                           ctrl->contrlValue != 0 ? CTRL_PLAT_WIDGET_EDGE : -1);
+    } else if (ctrl->contrlHilite == inCheckBox) {
+        /* Mac OS 8.1 Memory, RAM Disk On at (167,145), held with both
+         * values. Use the dialog face wherever the strike is transparent. */
+        static const char pressed[] =
+            "....dKKd...."
+            "..dKxxxxxK.."
+            ".dxxssmmmgK."
+            ".Kxssmmgggx."
+            "dxssmmgggabx"
+            "KxsmmgggaabK"
+            "KxmmgggaabbK"
+            "dxmgggaabbcx"
+            ".dmggaabbcs."
+            ".xggaabbccK."
+            "..dxbbbcsK.."
+            "....xKKx....";
+        draw_radio_profile(port, x0, box_y, pressed, background,
+                           ctrl->contrlValue != 0 ? CTRL_BLACK : -1);
+    } else {
+        /* White fill + black frame with cleared corner pixels. */
+        crect_ctrl(port, x0, box_y, x0 + RADIO_SZ, box_y + RADIO_SZ, CTRL_WHITE);
+        cframe_ctrl(port, x0, box_y, x0 + RADIO_SZ, box_y + RADIO_SZ, CTRL_BLACK);
+        cfill_ctrl(port, x0,              box_y,              1, background);
+        cfill_ctrl(port, x0 + RADIO_SZ-1, box_y,              1, background);
+        cfill_ctrl(port, x0,              box_y + RADIO_SZ-1, 1, background);
+        cfill_ctrl(port, x0 + RADIO_SZ-1, box_y + RADIO_SZ-1, 1, background);
+        if (ctrl->contrlValue != 0)
+            crect_ctrl(port, x0 + 3, box_y + 3,
+                       x0 + RADIO_SZ - 3, box_y + RADIO_SZ - 3, CTRL_BLACK);
     }
 
     /* Title to the right. */
@@ -677,7 +763,7 @@ static void draw_radio_button(GrafPort *port, const ControlRecord *ctrl)
         if (ly < y0) {
             ly = y0;
         }
-        uint32_t fg = ctrl_px(port, CTRL_BLACK);
+        uint32_t fg = ctrl_px(port, disabled ? CTRL_PLAT_WIDGET_EDGE : CTRL_BLACK);
         uint32_t bg = ctrl_px(port, background);
         ctrl_text(port, x0 + RADIO_SZ + 4, ly, ctrl->contrlTitle, fg, bg);
     }

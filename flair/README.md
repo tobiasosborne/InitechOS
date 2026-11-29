@@ -234,7 +234,10 @@ kernel's host binding when that binding is published. The diagnostic catalog
 in tests/platform is a frozen legacy fixture, not product code or an oracle.
 
 The target platform binding and INT 81h assembly are integrated in desktop/.
-Disabled and pressed CDEF capture gaps remain explicit. tests/SMOKES.md indexes
+test_control samples pressed checkboxes and radios from Mac OS 8.1 Appearance
+and Memory. The inactive controls follow Standard File's Eject button and
+the dimmed Appearance and General Controls panels. Disabled progress art
+still lacks a capture. tests/SMOKES.md indexes
 250 legacy emulator gates and their traces/checkers; those individual checks
 remain with the factory and desktop owners. The product smoke exercises the
 current booted pump, rather than certifying every historical scenario.

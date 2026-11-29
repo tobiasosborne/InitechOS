@@ -3,8 +3,8 @@
 --- a/control.c
 +++ b/control.c
 @@ -459,79 +459,8 @@
- 
-     {
+         crect_ctrl(port, x1 - 1, y0 + 2, x1, y1 - 2, ink);
+     } else {
          crect_ctrl(port, x0, y0, x1, y1, CTRL_PLAT_FACE);
 -        /* The anatomy as run tables (kernel size, drawing tables): one row code,
 -         * a start (>= 0: x0 + n; < 0: x1 + n), a length (> 0: n px;
