@@ -820,6 +820,7 @@ static int p_call(xb_interp *ip, proc_state *ps, const char *name,
         ps->do_depth++;
         { uint8_t dot=xb_interp_ctx(ip)->dot_command;
           xb_interp_ctx(ip)->dot_command=0;
+          if(dot)ibase_status_refresh(ip);
           rc = ibase_do_n(ip, body, p_body_len(body));
           xb_interp_ctx(ip)->dot_command=dot; }
         ps->do_depth = depth_before;

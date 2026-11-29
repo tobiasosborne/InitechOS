@@ -1,11 +1,17 @@
 # test: test_ibase_forms
 --- a/core/screen.c
 +++ b/core/screen.c
-@@ -79,6 +79 @@
--    if(s->row>=24) { s->row=24;next_row(s); }
+@@ -97,12 +97,7 @@
+         put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
+         s->draw(s->user,24,24,0x07,guidance,sizeof guidance);
+     }
+-    if(s->row>=bottom) { s->row=bottom;next_row(s); }
 -    else {
--        rt_memset(s->text[24],' ',n);
--        if(s->draw) s->draw(s->user,24,0,0x07,s->text[24],n);
+-        rt_memset(s->text[bottom],' ',79);
+-        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
 -    }
--    s->row=24;s->col=0;
-+    (void)n;
+-    s->row=bottom;s->col=0;
++    (void)bottom;
+ }
+ void ibase_screen_write(ibase_screen *s,const char *text,uint32_t len)
+ {

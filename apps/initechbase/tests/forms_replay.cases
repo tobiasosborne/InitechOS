@@ -74,6 +74,7 @@ case forms-f24-saycoords
 case forms-f25-getwrap
 case forms-f26-exponents
 case forms-f27-prompthelp
+case forms-f28-status
 
 # Known disagreements, each with its cause.
 

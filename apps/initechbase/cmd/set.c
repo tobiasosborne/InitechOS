@@ -1035,7 +1035,12 @@ static IBASE_OVL_TEXT(set) int set_opt_heading(xb_interp *ip, set_state *ss, con
 static IBASE_OVL_TEXT(set) int set_opt_console(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 { (void)ss; return set_opt_onoff_ctx(ip,s,err_code,1); }
 static IBASE_OVL_TEXT(set) int set_opt_status(xb_interp *ip, set_state *ss, const char *s, int *err_code)
-{ (void)ss; return set_opt_onoff_ctx(ip,s,err_code,2); }
+{
+    (void)ss;
+    int rc=set_opt_onoff_ctx(ip,s,err_code,2);
+    if(rc==CMD_OK)ibase_status_refresh(ip);
+    return rc;
+}
 static IBASE_OVL_TEXT(set) int set_opt_help(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     int on;

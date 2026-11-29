@@ -1,16 +1,16 @@
 /* IBASE text screen, Using III+ U5-16/PDF 128, Fig 5-17 U5-259/PDF 371.
- * Manual-derived cells, no real STATUS capture. No palette policy here.
  * Normal/reverse attributes are PAL values; terminal transport belongs to PAL.
  */
 #ifndef IBASE_SCREEN_H
 #define IBASE_SCREEN_H
 #include <stdint.h>
 typedef void (*ibase_screen_draw)(void *,uint8_t,uint8_t,uint8_t,const char *,uint32_t);
+enum { IBASE_STATUS_OFF, IBASE_STATUS_DOT, IBASE_STATUS_PROGRAM, IBASE_STATUS_REPAINT = 4 };
 typedef struct {
     /* at-dot/at-dot-c: STATUS OFF uses all 25 rows; SCOREBOARD ON
      * preserves row 0. Positioned output always addresses the whole page. */
     char text[25][80];
-    char status[80], guidance[80];
+    char status[80];
     uint8_t row,col,active,scoreboard,attr;
     ibase_screen_draw draw;
     void (*scroll)(void *,uint8_t,uint8_t);

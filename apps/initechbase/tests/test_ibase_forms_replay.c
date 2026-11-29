@@ -94,7 +94,19 @@ static void h_conout(ibase_pal_t *p, const char *s, uint32_t n)
 static void h_prompt(ibase_pal_t *p, int scoreboard, int cleared)
 { (void)p; ibase_screen_prompt(&model, scoreboard, cleared); }
 static void h_status(ibase_pal_t *p, int on, const char *path, uint32_t rec, uint32_t count)
-{ (void)p; (void)on; (void)path; (void)rec; (void)count; }
+{
+    const char *base = path;
+    char name[24];
+    unsigned n = 0;
+    for (const char *s = path; *s; s++)
+        if (*s == ':' || *s == '/' || *s == '\\') base = s + 1;
+    while (base[n] && base[n] != '.' && n < sizeof name - 1) {
+        name[n] = (char)toupper((unsigned char)base[n]);
+        n++;
+    }
+    name[n] = 0;
+    ibase_screen_status(&model, on, p->curdrive(p), name, rec, count);
+}
 
 /* ---- the key stream ---- */
 enum { EV_BYTE, EV_DUMP, EV_RELEASE };

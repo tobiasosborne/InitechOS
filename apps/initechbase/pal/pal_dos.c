@@ -734,15 +734,7 @@ static void dos_status(ibase_pal_t *p,int on,const char *path,uint32_t rec,uint3
     for(t=path;*t;t++) if(*t=='/' || *t=='\\' || *t==':') base=t+1;
     while(base[i] && base[i]!='.' && i<23) { db[i]=base[i]; if(db[i]>='a' && db[i]<='z') db[i]-=32; i++; }
     db[i]=0;
-    if(on && !screen->active) {
-        /* Start a fresh command page with a bounded 22-row viewport. */
-        uint8_t attr=screen->attr;
-        ibase_screen_init(screen,dos_draw,p);
-        screen->attr=attr;
-        screen->scroll=dos_scroll;
-        dos_rawout(p,"\033[2J",4);
-    }
-    if(on || screen->active) {
+    if((on&~IBASE_STATUS_REPAINT) || screen->active) {
         ibase_screen_status(screen,on,drive,db,rec,count);
         dos_cursor(p,screen->row,screen->col);
     }

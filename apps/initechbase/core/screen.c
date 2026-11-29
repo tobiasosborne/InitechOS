@@ -22,25 +22,43 @@ void ibase_screen_init(ibase_screen *s,ibase_screen_draw draw,void *user)
     s->draw=draw;s->user=user;
     s->scoreboard=1;s->attr=7;
 }
-void ibase_screen_status(ibase_screen *s,int on,char drive,const char *db,uint32_t rec,uint32_t count)
+static void clear_page(ibase_screen *s)
 {
-    char value[24];uint32_t n;uint8_t attr=on?0x70:0x07;
-    rt_memset(s->status,' ',80);rt_memset(s->guidance,' ',80);
-    if(on) {
-        put(s->status,0,16,"Command Line");
-        s->status[16]=s->status[22]=s->status[45]=s->status[65]=s->status[72]='|';
-        s->status[17]='(';s->status[18]=drive;s->status[19]=':';s->status[20]='>';s->status[21]=')';
-        put(s->status,23,45,db);
-        put(s->status,46,65,"Rec: ");
-        n=number(value,rec);value[n++]='/';n+=number(value+n,count);value[n]=0;
-        put(s->status,51,65,value);
-        put(s->guidance,24,80,"Enter a dBASE III PLUS command.");
+    rt_memset(s->text,' ',sizeof s->text);
+    if(s->draw) for(uint8_t r=0;r<25;r++) s->draw(s->user,r,0,0x07,s->text[r],80);
+    s->row=s->col=0;
+}
+
+/* at-status, at-status-real and F28: the bar occupies row 22; dot guidance
+ * is on row 24. A program changes only the mode suffix, leaving positioned
+ * output over the rest of the bar until the corresponding status data changes. */
+void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint32_t rec,uint32_t count)
+{
+    char row[80],value[24];
+    int repaint=mode&IBASE_STATUS_REPAINT;
+    mode&=~IBASE_STATUS_REPAINT;
+    if((mode==IBASE_STATUS_OFF)!=(s->active==IBASE_STATUS_OFF)) { clear_page(s);repaint=1; }
+    s->active=(uint8_t)mode;
+    if(!mode || !s->draw)return;
+
+    rt_memset(row,' ',sizeof row);
+    put(row,0,16,mode==IBASE_STATUS_DOT?"Command Line":"Command");
+    row[16]=row[21]=row[45]=row[65]=row[72]=(char)0xba;
+    row[17]='<';row[18]=drive;row[19]=':';row[20]='>';
+    put(row,22,45,db);
+    if(*db) {
+        put(row,46,65,"Rec: ");
+        uint32_t n=number(value,rec);value[n++]='/';n+=number(value+n,count);value[n]=0;
+        put(row,51,65,value);
     }
-    if(on || s->active) {
-        s->draw(s->user,22,0,attr,s->status,80);
-        s->draw(s->user,23,0,0x07,s->guidance,80);
+    if(repaint) s->draw(s->user,22,0,0x70,row,80);
+    else for(uint8_t i=0;i<80;) {
+        if(s->status[i]==row[i]) { i++;continue; }
+        uint8_t start=i++;
+        while(i<80 && s->status[i]!=row[i])i++;
+        s->draw(s->user,22,start,0x70,row+start,i-start);
     }
-    s->active=(uint8_t)(on!=0);
+    rt_memcpy(s->status,row,sizeof row);
 }
 static void scroll(ibase_screen *s,uint8_t bottom)
 {
@@ -63,25 +81,28 @@ static void next_row(ibase_screen *s)
  * CLEAR's scoreboard cleanup is deferred until here, once per CLEAR. */
 void ibase_screen_prompt(ibase_screen *s,int scoreboard,int cleared)
 {
-    uint32_t n=79;
+    uint8_t bottom=s->active?21:24;
     if(s->scoreboard!=(uint8_t)scoreboard) {
-        uint32_t r;
-        rt_memset(s->text,' ',sizeof s->text);
-        if(s->draw) for(r=0;r<25;r++) s->draw(s->user,(uint8_t)r,0,0x07,s->text[r],80);
-        s->row=s->col=0;
+        clear_page(s);
+        if(s->active && s->draw)s->draw(s->user,22,0,0x70,s->status,80);
     }
     s->scoreboard=(uint8_t)scoreboard;
     if(cleared && scoreboard) {
         rt_memset(s->text[0]+39,' ',41);
         if(s->draw) s->draw(s->user,0,39,0x07,s->text[0]+39,41);
     }
-    if(s->active) return;
-    if(s->row>=24) { s->row=24;next_row(s); }
-    else {
-        rt_memset(s->text[24],' ',n);
-        if(s->draw) s->draw(s->user,24,0,0x07,s->text[24],n);
+    if(s->active && s->draw) {
+        char guidance[56];
+        rt_memset(guidance,' ',sizeof guidance);
+        put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
+        s->draw(s->user,24,24,0x07,guidance,sizeof guidance);
     }
-    s->row=24;s->col=0;
+    if(s->row>=bottom) { s->row=bottom;next_row(s); }
+    else {
+        rt_memset(s->text[bottom],' ',79);
+        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
+    }
+    s->row=bottom;s->col=0;
 }
 void ibase_screen_write(ibase_screen *s,const char *text,uint32_t len)
 {
@@ -110,8 +131,8 @@ void ibase_screen_write(ibase_screen *s,const char *text,uint32_t len)
  * Ref: ../dbase3-decomp/specs/full-screen/say-get-read.md sections 1, 2.2:
  * @SAY addresses all 25 rows and leaves the cursor after its value. The
  * row-23 golden and test_ibase_say require cells beyond the 22-row viewport.
- * Using III+ U5-16/PDF128 reserves the status rows for normal output: neither
- * next_row nor ibase_screen_write changes policy after this operation. */
+ * With STATUS ON, F28 positions the visible cursor within the command
+ * viewport after painting its cells on the status row. */
 static void say_next_row(ibase_screen *s)
 {
     s->col=0;
@@ -137,4 +158,5 @@ void ibase_screen_at(ibase_screen *s,uint8_t row,uint8_t col,const char *text,ui
             if(s->col==80)say_next_row(s);
         }
     }
+    if(s->active && s->row>21)s->row=21;
 }

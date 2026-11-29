@@ -196,8 +196,9 @@ struct ibase_pal {
      * policy, no local reference; ten independent work areas are III+ canon. */
     void *(*acquire)(ibase_pal_t *, uint32_t n);
     void (*release)(ibase_pal_t *, void *memory);
-    /* Optional text-terminal bindings. STATUS reserves row 22 and guidance 23
-     * (Using III+ U5-16/259). NULL on stream-only PALs; never write ANSI to files.
+    /* Optional text-terminal bindings. STATUS mode uses IBASE_STATUS_* from
+     * screen.h. The bar is on row 22 and guidance on row 24 (III+ F28).
+     * NULL on stream-only PALs; never write ANSI to files.
      * Hidden cooked input implements CONSOLE OFF's no-echo program input. */
     void (*status)(ibase_pal_t *,int,const char *,uint32_t,uint32_t);
     int32_t (*conin_line_noecho)(ibase_pal_t *,char *,uint32_t);

@@ -41,6 +41,7 @@
 #include "ibase/value.h"
 #include "ibase/rt.h"
 #include "ibase/pal.h"
+#include "ibase/screen.h"
 #include "ibase/ovl.h"
 
 /* ===================================================================== */
@@ -1772,14 +1773,21 @@ void xb_interp_output(xb_interp *ip,const char *s,uint32_t n)
     if(ip && ip->pal->conout && n) ip->pal->conout(ip->pal,s,n);
 }
 
-void ibase_status_refresh(xb_interp *ip)
+
+static void status_refresh(xb_interp *ip,int repaint)
 {
     wa_env *env;dbf_table *tbl;int area;
     if(!ip || !ip->pal->status) return;
     env=ip->env;area=wa_selected(env);tbl=wa_table(env,area);
-    ip->pal->status(ip->pal,ip->ctx.set_status,tbl?dbf_name(tbl):"",
+    int mode=ip->ctx.dot_command?IBASE_STATUS_DOT:IBASE_STATUS_PROGRAM;
+    if(!ip->ctx.set_status)mode=IBASE_STATUS_OFF;
+    ip->pal->status(ip->pal,mode|repaint,tbl?dbf_name(tbl):"",
                     wa_recno(env,area),wa_nrec(env,area));
 }
+void ibase_status_refresh(xb_interp *ip)
+{ status_refresh(ip,0); }
+void ibase_status_repaint(xb_interp *ip)
+{ status_refresh(ip,IBASE_STATUS_REPAINT); }
 
 /* The phase 4 error captures place the question mark after the
  * offending command, and repeat the command on the following line. */

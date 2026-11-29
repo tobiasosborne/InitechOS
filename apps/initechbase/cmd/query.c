@@ -2892,7 +2892,7 @@ static IBASE_OVL_TEXT(forms) int qf_clear(xb_interp *ip,const char *args,int *ec
     x->screen_row=0;x->screen_col=0;
     x->screen_cleared=1;
     if(qf_cursor(ip))return qf_fail(ec,29);
-    ibase_status_refresh(ip);
+    ibase_status_repaint(ip);
     if(ec)*ec=0;
     return INTERP_OK;
 }

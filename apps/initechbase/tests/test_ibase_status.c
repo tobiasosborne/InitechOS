@@ -1,29 +1,29 @@
-/* Independent literal screen expectations: Using III+ Fig 5-17 U5-259/PDF 371,
- * reserved row 22 U5-16/PDF 128. Manual-derived, no local STATUS golden. */
+/* Using III+ Fig 5-17 U5-259/PDF 371 and the genuine at-status-real page. */
 #include <stdio.h>
 #include <string.h>
 #include "test_assert.h"
+#include "screen_file.h"
 #include "ibase/screen.h"
 #include "ibase/interp.h"
 #include "ibase/workarea.h"
 TEST_HARNESS();
-static char cells[24][81];static uint8_t attrs[24][80];
+static char cells[25][81];static uint8_t attrs[25][80];
 static void draw(void *u,uint8_t r,uint8_t col,uint8_t attr,const char *s,uint32_t n)
 {
     (void)u;
-    CHECK(r<24 && col+n<=80,"bounded screen paint");
-    if(r<24 && col+n<=80) { memcpy(cells[r]+col,s,n);memset(attrs[r]+col,attr,n);cells[r][80]=0; }
+    CHECK(r<25 && col+n<=80,"bounded screen paint");
+    if(r<25 && col+n<=80) { memcpy(cells[r]+col,s,n);memset(attrs[r]+col,attr,n);cells[r][80]=0; }
 }
-static void status_check(const char *db,const char *rec)
+static void status_check(void)
 {
-    CHECK(!memcmp(cells[22],"Command Line",12),"status: Command Line at col 0");
-    CHECK(!memcmp(cells[22]+17,"(C:>)",5),"status: drive at col 17");
-    CHECK(!memcmp(cells[22]+23,db,strlen(db)),"status: database at col 23");
-    CHECK(!memcmp(cells[22]+46,"Rec: ",5),"status: Rec label at col 46");
-    CHECK(!memcmp(cells[22]+51,rec,strlen(rec)),"status: record position/count at col 51");
-    CHECK(!memcmp(cells[23]+24,"Enter a dBASE III PLUS command.",30),"status: guidance at col 24");
-    CHECK(attrs[22][0]==0x70 && attrs[22][79]==0x70,"status: full reverse band");
-    CHECK(attrs[23][24]==0x07,"status: normal guidance");
+    screen_file capture;
+    int equal=1;
+    screen_read("tests/xbase_prog_diff/screen-mint/at-status-real/status.screen",&capture);
+    for(unsigned r=22;r<25;r++) for(unsigned c=0;c<80;c++) {
+        unsigned i=(r*80+c)*2;
+        equal &= (uint8_t)cells[r][c]==capture.bytes[i] && attrs[r][c]==capture.bytes[i+1];
+    }
+    CHECK(equal,"status and guidance match the captured III+ cells and attributes");
 }
 struct pal_host_cfg { uint8_t yy,mm,dd;uint32_t heap; };
 ibase_pal_t *pal_host_make(struct pal_host_cfg);
@@ -62,17 +62,16 @@ int main(int argc,char **argv)
     memset(cells,' ',sizeof(cells));
     ibase_screen_init(&s,draw,NULL);
     CHECK(!s.active,"default STATUS OFF without CONFIG.DB");
-    ibase_screen_status(&s,1,'C',"CLIENTS",1,49);status_check("CLIENTS","1/49");
+    ibase_screen_status(&s,IBASE_STATUS_DOT,'C',"CLIENTS",2,3);
+    ibase_screen_prompt(&s,1,0);status_check();
     memcpy(saved,cells[22],81);
     for(i=0;i<100;i++) ibase_screen_write(&s,"record output\n",14);
     CHECK(!memcmp(saved,cells[22],80),"scroll cannot overwrite reserved status");
     CHECK(s.row==21,"command viewport stops above row 22");
-    ibase_screen_status(&s,1,'C',"TOURS",30,30);status_check("TOURS","30/30");
-    ibase_screen_status(&s,1,'C',"",0,0);status_check("","0/0");
-    ibase_screen_status(&s,0,'C',"",0,0);
+    ibase_screen_status(&s,IBASE_STATUS_OFF,'C',"",0,0);
     CHECK(!s.active,"SET STATUS OFF releases viewport");
     CHECK(!memcmp(cells[22],"                                                                                ",80),"OFF erases band");
-    CHECK(!memcmp(cells[23],"                                                                                ",80),"OFF erases guidance");
+    CHECK(!memcmp(cells[24],"                                                                                ",80),"OFF erases guidance");
     CHECK(attrs[22][0]==0x07,"OFF clears reverse attribute");
     if(argc!=2) return 2;
     integration(argv[1]);

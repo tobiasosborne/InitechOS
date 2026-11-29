@@ -1,11 +1,12 @@
 # test: test_ibase_status
 --- a/core/screen.c
 +++ b/core/screen.c
-@@ -36,6 +36,7 @@
-         put(s->status,51,65,value);
-         put(s->guidance,24,80,"Enter a dBASE III PLUS command.");
+@@ -51,7 +51,7 @@
+         uint32_t n=number(value,rec);value[n++]='/';n+=number(value+n,count);value[n]=0;
+         put(row,51,65,value);
      }
-+    rt_memset(s->status,' ',80);rt_memset(s->guidance,' ',80);attr=0x07;
-     if(on || s->active) {
-         s->draw(s->user,22,0,attr,s->status,80);
-         s->draw(s->user,23,0,0x07,s->guidance,80);
+-    if(repaint) s->draw(s->user,22,0,0x70,row,80);
++    if(repaint) { rt_memset(row,' ',80);s->draw(s->user,22,0,0x07,row,80); }
+     else for(uint8_t i=0;i<80;) {
+         if(s->status[i]==row[i]) { i++;continue; }
+         uint8_t start=i++;

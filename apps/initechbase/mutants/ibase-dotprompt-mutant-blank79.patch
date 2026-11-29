@@ -1,11 +1,14 @@
 # test: test_ibase_forms
 --- a/core/screen.c
 +++ b/core/screen.c
-@@ -78,6 +78,7 @@
-     if(s->active) return;
-     if(s->row>=24) { s->row=24;next_row(s); }
-     else {
-+        n=80;
-         rt_memset(s->text[24],' ',n);
-         if(s->draw) s->draw(s->user,24,0,0x07,s->text[24],n);
+@@ -99,8 +99,8 @@
      }
+     if(s->row>=bottom) { s->row=bottom;next_row(s); }
+     else {
+-        rt_memset(s->text[bottom],' ',79);
+-        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
++        rt_memset(s->text[bottom],' ',80);
++        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],80);
+     }
+     s->row=bottom;s->col=0;
+ }

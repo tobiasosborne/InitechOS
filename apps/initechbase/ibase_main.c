@@ -479,8 +479,9 @@ static int repl_register_modules(xb_interp *ip)
 
 /* F27: the ordinary dot-prompt help offer, including the acknowledgement
  * when the running installation has no HELP text. */
-static void repl_error_help(ibase_pal_t *pal, xb_ctx *ctx)
+static void repl_error_help(ibase_pal_t *pal, xb_interp *ip)
 {
+    xb_ctx *ctx=xb_interp_ctx(ip);
     char blank[80];
     int32_t key;
     repl_puts(pal,"\r\nDo you want some help? (Y/N) ");
@@ -497,6 +498,7 @@ static void repl_error_help(ibase_pal_t *pal, xb_ctx *ctx)
     (void)pal->paint(pal,0,0,"",0);
     ctx->screen_row=ctx->screen_col=0;
     ctx->screen_cleared=1;
+    ibase_status_repaint(ip);
 }
 
 /* F15/F19/F27: display the catalogue text on its own row, point into the
@@ -529,7 +531,7 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     repl_puts(pal,"\r\n");
     pal->conout(pal,marker,col);
     repl_puts(pal,line);
-    if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ctx);
+    if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip);
 }
 
 /*
