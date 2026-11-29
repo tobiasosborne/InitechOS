@@ -325,7 +325,8 @@ typedef struct finder_fs {
      * renaming it to `dst_name83` in the same step (NULL or "" keeps the name)
      * -- fat12_move_dirent. Returns FINDER_WIN_OK, or ERR_SAMEDIR / ERR_CYCLE /
      * ERR_EXISTS for the three named refusals, or ERR_MOVE for any other
-     * backend failure (dir full, chain, device). */
+     * backend refusal. ERR_MOVE_UNCERTAIN means the move may have taken
+     * effect and the window listings must be reread. */
     int (*move)(void *fs_user, const char *src_name83, finder_dir_id_t src_dir,
                 const char *dst_name83, finder_dir_id_t dst_dir);
 
@@ -430,7 +431,8 @@ typedef enum finder_win_status {
     FINDER_WIN_ERR_STORAGE   = -20,
     FINDER_WIN_ERR_WRITEPROTECT = -21, /* the volume cannot be modified */
     FINDER_WIN_ERR_COPY_EXISTS = -22,  /* copy: the name is taken at the dest */
-    FINDER_WIN_ERR_APPBUSY = -23
+    FINDER_WIN_ERR_APPBUSY = -23,
+    FINDER_WIN_ERR_MOVE_UNCERTAIN = -24 /* on-disk move outcome unconfirmed */
 } finder_win_status_t;
 
 /* ===========================================================================

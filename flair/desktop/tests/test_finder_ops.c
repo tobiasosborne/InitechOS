@@ -520,6 +520,9 @@ static void leg_ladder(void)
     /* err: the backend fails for any other reason */
     S.mock.force_move_rc = (int)FINDER_WIN_ERR_MOVE;
     refused(&t, ROOT, 0, FINDER_WIN_ERR_MOVE, "err", "O5 any other backend refusal is ERR");
+    S.mock.force_move_rc = (int)FINDER_WIN_ERR_MOVE_UNCERTAIN;
+    refused(&t, ROOT, 0, FINDER_WIN_ERR_MOVE_UNCERTAIN, "uncertain",
+            "O5 an unconfirmed move reaches the caller as uncertain");
     S.mock.force_move_rc = 0;
 
     /* notrash: a volume with no \TRASH refuses the Trash drop loudly, AS

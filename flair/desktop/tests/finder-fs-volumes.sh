@@ -67,6 +67,15 @@ cmp "$w/c.before" "$w/c-cold.img"
 mtype -i "$w/a-cold.img" ::SUB/SAME.TXT | cmp "$w/a-same" -
 mtype -i "$w/a-cold.img" ::TRASH/SAME.TXT | cmp "$w/a-file.txt" -
 absent "$w/a-cold.img" DATAIN/SAME.TXT
+# initech-9vq4r: the source deletion lands but reports an error and the
+# readback fails. The file must be in exactly one place, intact.
+cp "$w/c.img" "$w/c-late.img"
+cp "$w/a.img" "$w/a-late.img"
+"$bin" "$w/c-late.img" "$w/a-late.img" --late-write
+cmp "$w/c.before" "$w/c-late.img"
+mtype -i "$w/a-late.img" ::SUB/SAME.TXT | cmp "$w/a-same" -
+absent "$w/a-late.img" DATAIN/SAME.TXT
+fsck.fat -n "$w/a-late.img" >/dev/null
 "$bin" "$w/c.img" "$w/a.img"
 # A: received every A: operation.
 mdir -i "$w/a.img" ::NEWA >/dev/null

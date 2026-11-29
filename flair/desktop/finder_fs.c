@@ -85,6 +85,8 @@ static int finder_fat_map(int rc)
     if (rc == FAT12_ERR_EXISTS)    return (int)FINDER_WIN_ERR_EXISTS;
     if (rc == FAT12_ERR_NOT_EMPTY) return (int)FINDER_WIN_ERR_NOTEMPTY;
     if (rc == FAT12_ERR_NO_SPACE)  return (int)FINDER_WIN_ERR_DISKFULL;
+    if (rc == FAT12_ERR_MOVE_UNCERTAIN)
+        return (int)FINDER_WIN_ERR_MOVE_UNCERTAIN;
     return (int)FINDER_WIN_ERR_MOVE;
 }
 

@@ -27,7 +27,8 @@ uint8_t g_finder_clusbuf[FINDER_FS_MAX_SPC*512];
 void serial_puts(const char *s){(void)s;}
 void serial_puti(int32_t n){(void)n;}
 void serial_putc(char c){(void)c;}
-typedef struct disk { uint8_t *bytes; size_t len; unsigned writes; int fail_reads; } disk_t;
+typedef struct disk { uint8_t *bytes; size_t len; unsigned writes; int fail_reads;
+                      unsigned late_write; } disk_t;
 static disk_t disks[2]; /* 0 = A, 1 = C */
 static fat12_volume_t vols[2];
 static uint8_t fats[2][16384],sector[512];
@@ -41,7 +42,13 @@ static int wr(void *ctx,uint32_t lba,uint32_t n,const void *in)
 {
     disk_t *d=ctx; d->writes++;
     if((uint64_t)(lba+n)*512>d->len) return -1;
-    memcpy(d->bytes+(size_t)lba*512,in,(size_t)n*512); return 0;
+    memcpy(d->bytes+(size_t)lba*512,in,(size_t)n*512);
+    if(d->late_write && d->writes==d->late_write){
+        /* The sector reached the medium but the drive reports an error and
+         * then stops answering reads: the move cannot be confirmed. */
+        d->late_write=0; d->fail_reads=1; return -1;
+    }
+    return 0;
 }
 static blockdev_t devs[2]={{&disks[0],rd,wr},{&disks[1],rd,wr}};
 static uint32_t fat_bytes(int i){return (uint32_t)vols[i].bpb.sectors_per_fat*512u;}
@@ -186,6 +193,43 @@ static void check_cold_replace(const finder_fs_t *fs)
           sh->origins[0].dir_start == destination, "first Replace saves the predecessor's origin");
 }
 
+/* initech-9vq4r: drop A:\DATAIN\SAME.TXT on A:\SUB. The source deletion
+ * (the move's second write) lands but reports an error, and the readback
+ * fails. The kernel cannot prove either outcome; the Finder must say so
+ * rather than report an ordinary refusal over a file that has moved. */
+static void check_late_write(const finder_fs_t *fs)
+{
+    static scene_t scene;
+    finder_shell_t *sh = &scene.sh;
+    finder_dir_id_t root = finder_dir_make(0, 0), source = 0, sub = 0;
+    seen_t entries = {0};
+    finder_move_result_t move;
+    int slot = -1;
+
+    trash_scene(&scene, fs);
+    CHECK(fs->enumerate(NULL, root, collect, &entries) == 0 &&
+          has(&entries, "DATAIN", &source) && has(&entries, "SUB", &sub),
+          "find both DATA folders");
+    CHECK(finder_win_open(sh, root, source, "DATAIN", 0, &slot, NULL) ==
+          FINDER_WIN_OK, "open the source folder");
+    if (slot < 0) return;
+    int idx = named_item(&sh->windows[slot], "SAME.TXT", 17);
+    finder_tgt_t target = {.kind = FINDER_TGT_FOLDER, .slot = -1, .dir = sub};
+    disks[0].late_write = disks[0].writes + 2;
+    finder_win_status_t st = idx < 0 ? FINDER_WIN_ERR_MOVE :
+        finder_ops_drop(sh, slot, idx, &target, 0, 0, &move);
+    disks[0].fail_reads = 0;
+    CHECK(st == FINDER_WIN_ERR_MOVE_UNCERTAIN &&
+          !strcmp(finder_ops_reason(st), "uncertain"),
+          "an unconfirmed source deletion reaches the Finder as uncertain");
+    char lines[FINDER_ALERT_LINES][FINDER_ALERT_LINE_MAX];
+    int n = finder_error_alert_text(st, "SAME.TXT", lines);
+    int warned = 0;
+    for (int i = 0; i < n; i++)
+        if (strstr(lines[i], "may have been moved")) warned = 1;
+    CHECK(warned, "the alert says the item may have been moved");
+}
+
 static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
                             finder_dir_id_t asub)
 {
@@ -283,10 +327,16 @@ int main(int argc,char **argv)
     seen_t s;
     uint8_t buf[64]; uint32_t got=0,slot=0,put=0;
     char trash[13];
-    if(argc!=3 && (argc!=4 || strcmp(argv[3],"--cold-replace"))) return 2;
+    if(argc!=3 && (argc!=4 || (strcmp(argv[3],"--cold-replace") &&
+                               strcmp(argv[3],"--late-write")))) return 2;
     load(1,argv[1]); load(0,argv[2]);
     g_finder_vol=&vols[1]; g_finder_fat=fats[1]; g_finder_fat_len=fat_bytes(1);
     g_finder_secbuf=sector;
+    if(argc==4 && !strcmp(argv[3],"--late-write")) {
+        check_late_write(fs);
+        store(1,argv[1]); store(0,argv[2]);
+        return TEST_SUMMARY("test-finder-fs-late-write");
+    }
     if(argc==4) {
         check_cold_replace(fs);
         store(1,argv[1]); store(0,argv[2]);

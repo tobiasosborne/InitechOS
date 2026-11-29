@@ -161,6 +161,11 @@ int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         if (dirty) finder_desk_repaint(ctx, bi);
         finder_zoom_back(ctx, bi, out_rect,
                          finder_desk_cell_rect(s->fd, idx));
+        if (status == FINDER_WIN_ERR_MOVE_UNCERTAIN) {
+            finder_shell_refresh_windows(g_finder_shell);
+            (void)finder_shell_recount_trash(g_finder_shell);
+            finder_desk_repaint(ctx, bi);
+        }
         serial_puts("FINDER-MOVE-REFUSED reason=");
         serial_puts(finder_ops_reason(r.status));
         serial_puts(" name=");
@@ -657,7 +662,7 @@ static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
     }
 
     uint16_t done = 0;
-    int canceled = 0, undo_failed = 0;
+    int canceled = 0, undo_failed = 0, uncertain = 0;
     finder_win_status_t status = FINDER_WIN_OK;
     for (int i = 0; i < s->fd->n; i++) {
         if (!s->fd->icons[i].selected) continue;
@@ -671,13 +676,16 @@ static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
     if (status != FINDER_WIN_OK) {
         /* On refusal, undo changes in reverse write order. The original
          * view and origin records are intact until the outcome is known. */
+        uncertain = status == FINDER_WIN_ERR_MOVE_UNCERTAIN;
         for (int i = done - 1; i >= 0; i--) {
             finder_move_result_t *r = &items[i].move;
             int rc = r->op == FINDER_OP_COPY ?
                 sh->fs.unlink(sh->fs.user, r->name, r->to_dir) :
                 sh->fs.move(sh->fs.user, r->as, r->to_dir, r->name, r->from_dir);
-            if (rc == FINDER_WIN_OK) items[i].written = 0;
-            else undo_failed = 1;
+            if (rc != FINDER_WIN_OK) undo_failed = 1;
+            if (rc == FINDER_WIN_ERR_MOVE_UNCERTAIN) uncertain = 1;
+            if (rc == FINDER_WIN_OK || rc == FINDER_WIN_ERR_MOVE_UNCERTAIN)
+                items[i].written = 0;
         }
     }
 
@@ -698,7 +706,10 @@ static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         }
     }
     finder_refresh_copy(copy_slot);
-    if (removed) (void)finder_shell_recount_trash(sh);
+    /* In the uncertain case the reported result cannot place an icon in
+     * either directory. Rebuild the affected listings from the volume. */
+    if (uncertain) finder_shell_refresh_windows(sh);
+    if (removed || uncertain) (void)finder_shell_recount_trash(sh);
     finder_desk_repaint(ctx, bi);
     if (db_dirty) {
         g_finder_db_dirty = 1;
@@ -708,7 +719,8 @@ static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         for (uint16_t i = 0; i < done; i++) finder_report_move(&items[i].move);
     } else {
         finder_zoom_back(ctx, bi, outline, home);
-        if (!canceled || undo_failed) finder_group_refused(ctx, bi, status, undo_failed);
+        if (!canceled || undo_failed)
+            finder_group_refused(ctx, bi, status, undo_failed || uncertain);
     }
     flair_free(sh->icon_heap, FLAIR_CLASS_GENERAL, items);
 }
