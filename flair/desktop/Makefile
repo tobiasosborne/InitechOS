@@ -111,6 +111,10 @@ smoke-display:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP)/boot smoke-build
 	cd $(TOP) && sh flair/desktop/tests/smoke-display.sh
+.PHONY: smoke-keyboard
+smoke-keyboard:
+	+$(MAKE) -C $(TOP) image
+	cd $(TOP) && sh flair/desktop/tests/smoke-keyboard.sh
 TARGET_ARTIFACTS := $(OUT)/libdesktop.a
 include $(TOP)/mk/import-check.mk
 include $(TOP)/mk/mutants.mk

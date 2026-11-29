@@ -318,7 +318,9 @@ static __attribute__((noinline)) int fw_sync_list(finder_window_t *w, rgn_rect_t
         wscroll_set_extent(&w->scroll.axis[WSCROLL_V], (int)w->view.n*19,
                             c.bottom-c.top-(small?0:20));
         wscroll_set_extent(&w->scroll.axis[WSCROLL_H],width,c.right-c.left);
-        if (vm!=w->scroll.axis[WSCROLL_V].max || hm!=w->scroll.axis[WSCROLL_H].max)
+        if (vm!=w->scroll.axis[WSCROLL_V].max || hm!=w->scroll.axis[WSCROLL_H].max ||
+            w->applied_sx!=w->scroll.axis[WSCROLL_H].value ||
+            w->applied_sy!=w->scroll.axis[WSCROLL_V].value)
             ret |= FINDER_SYNC_SCROLL;
         w->applied_sx=w->scroll.axis[WSCROLL_H].value;
         w->applied_sy=w->scroll.axis[WSCROLL_V].value;
@@ -816,7 +818,9 @@ int finder_win_sync_geometry(finder_window_t *w)
         (void)wscroll_set_extent(&ws->axis[WSCROLL_H], ext_x,
                                  (int)c.right - (int)c.left);
         if (ws->axis[WSCROLL_V].value != v0 || ws->axis[WSCROLL_V].max != m0 ||
-            ws->axis[WSCROLL_H].value != h0 || ws->axis[WSCROLL_H].max != n0)
+            ws->axis[WSCROLL_H].value != h0 || ws->axis[WSCROLL_H].max != n0 ||
+            ws->axis[WSCROLL_V].value != w->applied_sy ||
+            ws->axis[WSCROLL_H].value != w->applied_sx)
             ret |= FINDER_SYNC_SCROLL;
     }
 
@@ -1942,6 +1946,39 @@ static int finder_shell_open(FlairApp *self, const FlairLaunchParams *lp)
     return 0;
 }
 
+/* Audit L003: scroll the whole selected cell into view when it fits. In
+ * a narrower view prioritize the sprite, leaving the label to its clip. */
+static void fw_reveal_axis(WindowScrollAxis *axis, int low, int high,
+                           int near, int far)
+{
+    if (low < near || high - low > far - near)
+        wscroll_set_value(axis, axis->value + low - near);
+    else if (high > far)
+        wscroll_set_value(axis, axis->value + high - far);
+}
+
+static void fw_reveal_key_selection(finder_window_t *w, int chosen)
+{
+    rgn_rect_t c = w->view.bounds;
+    unsigned mode = w->view_bits & FINDER_VIEW_MASK;
+    if (mode == FINDER_VIEW_ICONS) {
+        rgn_rect_t cell = finder_desk_cell_rect(&w->view, chosen);
+        rgn_rect_t sprite = finder_desk_sprite_rect(&w->view, chosen);
+        if (cell.right - cell.left > c.right - c.left) {
+            cell.left = sprite.left;
+            cell.right = sprite.right;
+        }
+        if (cell.bottom - cell.top > c.bottom - c.top)
+            cell.bottom = sprite.bottom;
+        fw_reveal_axis(&w->scroll.axis[WSCROLL_H],cell.left,cell.right,c.left,c.right);
+        fw_reveal_axis(&w->scroll.axis[WSCROLL_V],cell.top,cell.bottom,c.top,c.bottom);
+    } else {
+        int y = w->view.icons[chosen].y;
+        if (mode & 1u) c.top += 20;  /* list column headings stay above the rows */
+        fw_reveal_axis(&w->scroll.axis[WSCROLL_V],y-1,y+18,c.top,c.bottom);
+    }
+}
+
 /* tdnl.64: Finder keyboard focus is the front window. Arrows follow the
  * icon geometry; a timed name prefix selects the first matching item. Ref:
  * issue G07 and MTE Event Manager keyDown/autoKey. The one-second prefix
@@ -1988,16 +2025,7 @@ static void fw_key(finder_shell_t *sh, const EventRecord *ev)
     sh->desktop_selection = 0u;
     if (!(ev->modifiers & FLAIR_EVT_MOD_SHIFT_KEY)) finder_desk_deselect_all(v);
     v->icons[chosen].selected=1u;
-    /* Scroll the chosen cell into view through the existing range owner. */
-    {
-        rgn_rect_t c=region_get_bbox(w->rec.contRgn);
-        int dy=v->icons[chosen].y-c.top;
-        int value=w->scroll.axis[WSCROLL_V].value;
-        if(dy<0) value+=dy;
-        else if(v->icons[chosen].y+FINDER_CELL_H>c.bottom)
-            value+=v->icons[chosen].y+FINDER_CELL_H-c.bottom;
-        wscroll_set_value(&w->scroll.axis[WSCROLL_V],value);
-    }
+    fw_reveal_key_selection(w, chosen);
     finder_win_invalidate_all(sh,slot);
     finder_shell_sync_ctx(sh);
     /* Acknowledge selection after the model/context agree. The driver waits

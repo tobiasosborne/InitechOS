@@ -224,6 +224,15 @@ void kernel_graphical_environment(void)
             flair_app_dispatch(&ten_plist, ctx.wm, &ev);
             flair_live_finish_tenant_switch(&ctx, &b, &ten_plist,
                                             ten_prev_fg, &ten_barport);
+            /* Audit L002: present Finder key damage before the next input
+             * (Window Manager damage/update contract, MTE). */
+            if ((ev.what == keyDown || ev.what == autoKey) &&
+                flair_live_finder_is_foreground()) {
+                int slot = finder_win_front_slot(g_finder_shell);
+                if (slot >= 0 &&
+                    !region_is_empty(g_finder_shell->windows[slot].rec.updateRgn))
+                    flair_live_repaint_present(&ctx, &b);
+            }
             if (ev.what == (uint16_t)mouseDown) {
                 if (chrome_pc == inDrag && chrome_w != (WindowPtr)0) {
                     flair_live_do_drag(&ctx, &b, chrome_w, ev.where);
