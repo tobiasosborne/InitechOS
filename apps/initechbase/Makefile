@@ -63,6 +63,7 @@ native-prepare: package native-tools
 audit-native: native-prepare
 	sh tests/audit-captures/initech-s872.sh "$(TOP)" "$(OUT)/native/s872"
 	sh tests/audit-captures/initech-miu6.sh "$(TOP)" "$(OUT)/native/miu6"
+	sh tests/audit-captures/initech-diagnostics.sh "$(TOP)" "$(OUT)/native/diagnostics"
 target-mutant-controls: native-prepare
 NATIVE_MODES ?= $(shell cat tests/native/cases)
 native-check: native-prepare

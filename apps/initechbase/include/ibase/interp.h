@@ -368,6 +368,9 @@ int xb_interp_add_cmd_hook(xb_interp *ip, xb_cmd_hook hook, void *user);
 /* Optional ON KEY polling before the ordinary ESCAPE-only check. A handler
  * can return CMD_UNKNOWN to let the ESCAPE check proceed. */
 void xb_interp_key_handler(xb_interp *, int (*handler)(xb_interp *, int *));
+/* Report an unhandled error before unwinding its program. */
+void xb_interp_program_error(xb_interp *, int (*handler)(xb_interp *, int, const char *));
+void xb_interp_show_command(xb_interp *, const char *, uint32_t prompt_width);
 
 /*
  * xb_interp_set_cmd_hook: CLEAR the chain, then register (hook,user) as its sole

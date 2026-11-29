@@ -1227,6 +1227,55 @@ static void p_out(xb_interp *ip, const char *s)
     xb_interp_output(ip, s, n);
 }
 
+static void p_call_trace(xb_interp *ip, proc_state *ps, int lowercase)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int lvl;
+    char name[P_MAX_PRGNAME];
+    uint32_t i = 0;
+
+    while (ps->prgname[i]) {
+        char ch = ps->prgname[i];
+        name[i++] = lowercase && ch >= 'A' && ch <= 'Z' ? (char)(ch + 'a' - 'A') : ch;
+    }
+    name[i] = '\0';
+    for (lvl = ps->do_depth; lvl > 0 && name[0]; lvl--) {
+        char d[3];
+        int drv = (pal && pal->curdrive) ? pal->curdrive(pal) : -1;
+        p_out(ip, "Called from - ");
+        if (drv >= 'A' && drv <= 'Z') {
+            d[0] = (char)drv; d[1] = ':'; d[2] = '\0';
+            p_out(ip, d);
+        }
+        p_out(ip, name);
+        p_out(ip, ".prg\r\n");
+    }
+}
+
+static int p_recover(xb_interp *ip, proc_state *ps)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    p_out(ip, "Cancel, Ignore, or Suspend? (C, I, or S) ");
+    for (;;) {
+        int32_t k = (pal && pal->conin_char) ? pal->conin_char(pal) : -1;
+        char c = (char)p_up1((char)k);
+        if (k < 0 || c == 'C') {
+            p_out(ip, "Cancel\r\nDo cancelled\r\n");
+            return INTERP_RC_CANCEL;
+        }
+        if (c == 'I') {
+            p_out(ip, "Ignore\r\n");
+            return INTERP_OK;
+        }
+        if (c == 'S') {
+            p_out(ip, "Suspend\r\nDo suspended\r\n");
+            if (!ps->suspend)
+                return INTERP_OK;
+            return ps->suspend(ip);
+        }
+    }
+}
+
 /*
  * proc_escape: the xb_ctx.on_escape hook (Esc seen between two program
  * statements, SET ESCAPE ON). With an ON ESCAPE trap installed, run it and
@@ -1245,8 +1294,7 @@ static int proc_escape(void *vip)
 {
     xb_interp *ip = (xb_interp *)vip;
     proc_state *ps = proc_state_for(ip);
-    ibase_pal_t *pal = xb_interp_pal(ip);
-    int rc, lvl;
+    int rc;
     if (!ps)
         return INTERP_OK;
     if (ps->has_onesc) {
@@ -1260,36 +1308,27 @@ static int proc_escape(void *vip)
         return INTERP_OK;                   /* the trap ran; resume */
     }
     p_out(ip, "*** INTERRUPTED ***\r\n");
-    for (lvl = ps->do_depth; lvl > 0 && ps->prgname[0]; lvl--) {
-        char d[3];
-        int drv = (pal && pal->curdrive) ? pal->curdrive(pal) : -1;
-        p_out(ip, "Called from - ");
-        if (drv >= 'A' && drv <= 'Z') {
-            d[0] = (char)drv; d[1] = ':'; d[2] = '\0';
-            p_out(ip, d);
-        }
-        p_out(ip, ps->prgname);
-        p_out(ip, ".prg\r\n");
-    }
-    p_out(ip, "Cancel, Ignore, or Suspend? (C, I, or S) ");
-    for (;;) {
-        int32_t k = (pal && pal->conin_char) ? pal->conin_char(pal) : -1;
-        char c = (char)p_up1((char)k);
-        if (k < 0 || c == 'C') {            /* no keyboard left: cancel */
-            p_out(ip, "Cancel\r\nDo cancelled\r\n");
-            return INTERP_RC_CANCEL;
-        }
-        if (c == 'I') {
-            p_out(ip, "Ignore\r\n");
-            return INTERP_OK;
-        }
-        if (c == 'S') {
-            p_out(ip, "Suspend\r\nDo suspended\r\n");
-            if (!ps->suspend)
-                return INTERP_OK;           /* no dot prompt bound: resume */
-            return ps->suspend(ip);         /* RESUME -> OK; CANCEL/QUIT unwind */
-        }
-    }
+    p_call_trace(ip, ps, 0);
+    return p_recover(ip, ps);
+}
+
+/* Phase 4 III+ DO BAD capture. Pause while the command and its active
+ * frame are still available, so Ignore can continue in that program. */
+static int proc_program_error(xb_interp *ip, int code, const char *line)
+{
+    proc_state *ps = proc_state_for(ip);
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    char message[128];
+
+    if (!ps || !ps->do_depth || ps->in_handler || !pal_console_attached(xb_interp_pal(ip)) ||
+        !ctx->message || !ctx->message((unsigned)code, message, sizeof(message)))
+        return CMD_UNKNOWN;
+    p_out(ip, "\r\n");
+    p_out(ip, message);
+    p_out(ip, "\r\n");
+    if (line) xb_interp_show_command(ip, line, 1u);
+    p_call_trace(ip, ps, 1);
+    return p_recover(ip, ps);
 }
 
 /* HELP.DBS ON KEY and the phase 4 capture: the trigger remains in the
@@ -1324,6 +1363,7 @@ void proc_set_suspend(xb_interp *ip, int (*fn)(xb_interp *))
 int proc_register(xb_interp *ip)
 {
     proc_state *ps = proc_state_for(ip);
+    int rc;
     /* Registration is per-interpreter construction: drop any state a freed
      * interpreter at the same (reused-arena) address left behind -- its ON
      * ERROR trap must not fire in the new one (initech-x5cc). */
@@ -1335,7 +1375,9 @@ int proc_register(xb_interp *ip)
     xb_interp_ctx(ip)->on_error_procedure = 0;
     xb_interp_ctx(ip)->program_name = ps->prgname;
 
-    return xb_interp_add_cmd_hook(ip, proc_cmd_hook, (void *)0);
+    rc = xb_interp_add_cmd_hook(ip, proc_cmd_hook, (void *)0);
+    if (!rc) xb_interp_program_error(ip, proc_program_error);
+    return rc;
 }
 
 /*

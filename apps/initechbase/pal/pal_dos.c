@@ -943,6 +943,8 @@ static int dos_program_key(ibase_pal_t *p, int escape)
     int cf = 0;
     uint32_t key;
 
+    if (escape == PAL_KEY_QUERY)
+        return dos_is_console(0) && dos_is_console(1) ? PAL_KEY_CONSOLE : PAL_KEY_NONE;
     if (st->con_in < 0) st->con_in = (int8_t)dos_is_console(0);
     if (!st->con_in || st->ta_n + 2u > sizeof(st->ta)) return PAL_KEY_NONE;
     while ((int21(0x0Bu, 0, 0, 0, 0, 0, &cf) & 255u) && !cf) {

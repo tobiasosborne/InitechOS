@@ -127,6 +127,7 @@ typedef struct {
     void       *hook_users[INTERP_MAX_CMD_HOOKS];
     int         nhooks;
     int       (*key_handler)(xb_interp *, int *);
+    int       (*program_error)(xb_interp *, int, const char *);
 
     /* composed resolver bookkeeping: the saved work-area resolver */
     int  (*saved_resolve)(void *user, const char *name, uint16_t len, xb_val *out);
@@ -160,6 +161,7 @@ static void flow_reset(flow_state *fs)
     fs->arena_used   = 0u;
     fs->nhooks       = 0;
     fs->key_handler  = 0;
+    fs->program_error = 0;
     for (i = 0; i < INTERP_MAX_CMD_HOOKS; i++) {
         fs->hooks[i]      = (xb_cmd_hook)0;
         fs->hook_users[i] = (void *)0;
@@ -896,6 +898,7 @@ typedef struct {
 static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec);
 static int fl_escape(flow_prog *fp, int *ec);
 static int fl_trap(xb_interp *ip, int rc, int *ec);
+static int fl_catalog(xb_interp *ip, int rc, int ec);
 
 /*
  * match_block_end: given an opener at index `start`, return the index of its
@@ -1307,7 +1310,8 @@ int ibase_finish_transfer(xb_interp *ip, int *ec)
 /* One completion path for ordinary statements and structured guards.
  * Ref: real III+ ndx/GOLD.OUT IF-BODY/IF-AFTER, CASE-BODY/CASE-AFTER,
  * WHILE-BODY and the *-RETRY-* captures. Never re-raise a handled code. */
-static int fl_handle_statement(flow_prog *fp, int rc, int *ec, int *retry)
+static int fl_handle_statement(flow_prog *fp, int rc, int *ec, int *retry,
+                               const char *line)
 {
     int t;
     *retry = 0;
@@ -1319,7 +1323,19 @@ static int fl_handle_statement(flow_prog *fp, int rc, int *ec, int *retry)
     }
     if (rc == INTERP_OK) return rc;
     t = fl_trap(fp->ip, rc, ec);
-    if (!t) return rc;
+    if (!t) {
+        if (rc < 0 && rc >= -INTERP_ERR_DEPTH && fp->fs->program_error &&
+            !xb_interp_ctx(fp->ip)->dot_command) {
+            int handled = fp->fs->program_error(fp->ip,
+                                                fl_catalog(fp->ip, rc, ec ? *ec : 0),
+                                                line);
+            if (handled != CMD_UNKNOWN) {
+                if (ec) *ec = 0;
+                return handled;
+            }
+        }
+        return rc;
+    }
     if (t < 0) return t;
     if (t == 2) *retry = 1;
     return INTERP_OK;
@@ -1357,7 +1373,7 @@ static int fl_guard(flow_prog *fp, const char *expr, int *truth, int *ec)
         *truth = 1;
         rc = eval_guard(fp->ip, expr, truth, ec);
         fl_guard_value(fp->ip, rc, truth);
-        rc = fl_handle_statement(fp, rc, ec, &retry);
+        rc = fl_handle_statement(fp, rc, ec, &retry, 0);
         if (rc != INTERP_OK) return rc;
     } while (retry);
     return INTERP_OK;
@@ -1440,7 +1456,7 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
              * The real CASE-RETRY-AFTER probe pins RETRY as leaving this
              * selection without executing any CASE/OTHERWISE body. */
             if (rc != INTERP_OK || truth) {
-                rc = fl_handle_statement(fp, rc, ec, &retry);
+                rc = fl_handle_statement(fp, rc, ec, &retry, 0);
                 if (rc != INTERP_OK) return rc;
                 if (retry) { *next = endcase + 1; return INTERP_OK; }
             }
@@ -1454,7 +1470,7 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
 
     if (xb_interp_ctx(fp->ip)->deferred_error) {
         int retry;
-        rc = fl_handle_statement(fp, INTERP_OK, ec, &retry);
+        rc = fl_handle_statement(fp, INTERP_OK, ec, &retry, 0);
         if (rc != INTERP_OK) return rc;
         if (retry) { *next = endcase + 1; return INTERP_OK; }
     }
@@ -1662,7 +1678,7 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
                 rc = flow_expand(fp->ip, buf, ec);
             if (rc == INTERP_OK)
                 rc = exec_command(fp, buf, ec);
-            rc = fl_handle_statement(fp, rc, ec, &retry);
+            rc = fl_handle_statement(fp, rc, ec, &retry, buf);
             if (rc != INTERP_OK) return rc;
             if (retry) break;
             i++;
@@ -1739,6 +1755,13 @@ void xb_interp_key_handler(xb_interp *ip, int (*handler)(xb_interp *, int *))
     flow_state *fs = flow_lookup(ip);
     IBASE_RETAIN(handler);
     if (fs) fs->key_handler = handler;
+}
+
+void xb_interp_program_error(xb_interp *ip, int (*handler)(xb_interp *, int, const char *))
+{
+    flow_state *fs = flow_lookup(ip);
+    IBASE_RETAIN(handler);
+    if (fs) fs->program_error = handler;
 }
 
 int xb_interp_store(xb_interp *ip, const char *name, const xb_val *v)

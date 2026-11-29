@@ -91,7 +91,8 @@ typedef enum {
 	PAL_ELONG  = 34    /* command line consumed but too long */
 } pal_err;
 
-enum { PAL_KEY_NONE, PAL_KEY_ESCAPE, PAL_KEY_QUEUED };
+enum { PAL_KEY_NONE, PAL_KEY_ESCAPE, PAL_KEY_QUEUED, PAL_KEY_CONSOLE };
+enum { PAL_KEY_QUERY = 2 };  /* query the console without reading a key */
 
 /*
  * The PAL vtable. An engine routine receives a ibase_pal_t* and calls only
@@ -292,9 +293,15 @@ struct ibase_pal {
      * Host: discarded deterministically. */
     int (*paint)(ibase_pal_t *,uint8_t,uint8_t,const char *,uint32_t);
     /* Nonblocking poll for a new program key. With escape enabled, Esc
-     * is consumed. Other keys stay queued for conin_poll and conin_char. */
+     * is consumed. Other keys stay queued for conin_poll and conin_char.
+     * PAL_KEY_QUERY reports whether an interactive console is attached. */
     int (*program_key)(ibase_pal_t *, int escape);
 };
+
+static inline int pal_console_attached(ibase_pal_t *pal)
+{
+    return pal->program_key && pal->program_key(pal, PAL_KEY_QUERY) == PAL_KEY_CONSOLE;
+}
 
 /* Owned buffer chains: reclaim ONLY this codec's allocations. */
 void *pal_owned_alloc(ibase_pal_t *pal, void **owner, uint32_t n);

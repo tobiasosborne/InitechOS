@@ -1780,6 +1780,24 @@ void ibase_status_refresh(xb_interp *ip)
     ip->pal->status(ip->pal,ip->ctx.set_status,tbl?dbf_name(tbl):"",
                     wa_recno(env,area),wa_nrec(env,area));
 }
+
+/* The phase 4 error captures place the question mark after the
+ * offending command, and repeat the command on the following line. */
+void xb_interp_show_command(xb_interp *ip, const char *line, uint32_t prompt_width)
+{
+    static const char spaces[] = "                ";
+    uint32_t n = rt_strlen(line);
+    uint32_t left = n + prompt_width;
+
+    while (left) {
+        uint32_t count = left > sizeof(spaces) - 1u ? sizeof(spaces) - 1u : left;
+        xb_interp_output(ip, spaces, count);
+        left -= count;
+    }
+    xb_interp_output(ip, "?\r\n", 3);
+    xb_interp_output(ip, line, n);
+    xb_interp_output(ip, "\r\n", 2);
+}
 int32_t xb_interp_read_line(xb_interp *ip,char *buf,uint32_t cap)
 {
     ibase_pal_t *p=xb_interp_pal(ip);

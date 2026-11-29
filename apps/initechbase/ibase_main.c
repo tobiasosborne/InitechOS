@@ -554,7 +554,16 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
         }
         if (rc != INTERP_OK) {
             int code = ibase_last_error(ip);
-            repl_mutation_error(pal, ip, code != 0 ? code : 16);
+            if (code == 16 && pal_console_attached(pal)) {
+                char message[128];
+                unsigned len = ibase_message(16, message, sizeof(message));
+                xb_interp_output(ip, "\r\n", 2);
+                xb_interp_output(ip, message, len);
+                xb_interp_output(ip, "\r\n", 2);
+                xb_interp_show_command(ip, s, 2u);
+            } else {
+                repl_mutation_error(pal, ip, code != 0 ? code : 16);
+            }
             /* continue the loop -- a bad line never aborts the session. */
         }
     }
