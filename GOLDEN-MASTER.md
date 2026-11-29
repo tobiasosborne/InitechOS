@@ -133,6 +133,11 @@ legacy tree to find more is not.
   because the system is delivered as a ready-made disk; and a BASIC
   interpreter, because Turbo Initech is the language product.
 - Writing to FAT16 volumes.
+- The InitechDOS prompt in real VGA text mode (operator, 2026-11-29). In
+  this master the prompt is drawn on the 640x480 graphics display, 25
+  rows of 19 scanlines. A trial on 2026-11-29 showed the switch to text
+  mode and back works on QEMU and Bochs; it is parked on the branch
+  `textmode-spike-park`.
 - `COMMAND.COM` as a separately loaded program; in this master the
   command processor is resident in `INITDOS.SYS`.
 - Routing the Finder's file operations through DOS; in this master the
