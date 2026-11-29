@@ -6,7 +6,7 @@
       * ERRORLEVEL 0 and returns 0 even if its command ran a nonzero child. */
      g_errorlevel=0u;
      depth++;
--    if (tail) run_with_redirect(tail);
+-    if (tail) run_prompt_line(tail, run_with_redirect);
 +    if (tail) (void)tail;
  #ifndef COMMAND_BATCH_HOST
      else {

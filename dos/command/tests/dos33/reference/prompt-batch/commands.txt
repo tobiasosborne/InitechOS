@@ -1,0 +1,9 @@
+echo pipe-begin
+tchain | echo pipe-consumer >pipe.out
+echo redir-begin
+tchain >trace.out
+echo for-begin
+for %f in (one two) do visit %f
+echo more-begin
+tchain | more >more.out
+echo prompt-batch-done

@@ -1,0 +1,25 @@
+P>tchain | echo pipe-consumer >pipe.out
+OUTER
+END
+P>echo redir-begin
+redir-begin
+
+P>tchain >trace.out
+OUTER
+END
+P>echo for-begin
+for-begin
+
+P>for %f in (one two) do visit %f
+
+P>visit one
+P>echo more-begin
+more-begin
+
+P>tchain | more >more.out
+OUTER
+END
+P>echo prompt-batch-done
+prompt-batch-done
+
+P>

@@ -1,0 +1,8 @@
+Independent Packard Bell OEM MS-DOS 3.30 on QEMU 486, 8 MiB.
+Media sha256 3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+Recipe ../../capture-prompt-batch.sh. Completion is prompt-batch-done.
+At the prompt, entering a bare batch abandons the rest of a pipe or FOR.
+Both pipeline consumers leave their existing output files intact.
+The direct redirect creates TRACE.OUT empty; the batch writes to the screen.
+VISIT.OUT records only the first FOR item and its chained callee.
+The target host replay uses the ECHO consumer; the installed replay also runs MORE.

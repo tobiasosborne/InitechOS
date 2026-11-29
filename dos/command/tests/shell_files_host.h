@@ -34,10 +34,17 @@ static int call_host(unsigned a,unsigned b,unsigned c,uintptr_t d,uintptr_t di)
     if(f.eflags&1) return -(int)(f.eax&65535);
     return (int)f.eax;
 }
-static void dos_print(const char *s) { while(*s && *s!='$') putchar(*s++); }
-static void dos_write(const char *s,uint32_t n) { fwrite(s,1,n,stdout); }
+static void dos_write(const char *s,uint32_t n)
+{
+#ifdef COMMAND_BATCH_FAT_HOST
+    call_host(0x4000,1,n,(uintptr_t)s,0);
+#else
+    fwrite(s,1,n,stdout);
+#endif
+}
+static void dos_print(const char *s) { dos_write(s,(uint32_t)strcspn(s,"$")); }
 static uint32_t str_len(const char *s) { return (uint32_t)strlen(s); }
-static void dos_puts_raw(const char *s) { fputs(s,stdout); }
+static void dos_puts_raw(const char *s) { dos_write(s,str_len(s)); }
 static int dos_open(const char *s) { return call_host(0x3d00,0,0,(uintptr_t)s,0); }
 static int dos_open_mode(const char *s,uint8_t m) { return call_host(0x3d00|m,0,0,(uintptr_t)s,0); }
 static int dos_creat(const char *s) { return call_host(0x3c00,0,0,(uintptr_t)s,0); }

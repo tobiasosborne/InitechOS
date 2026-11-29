@@ -4005,6 +4005,8 @@ static int dispatch_line(const char *line)
     return 0;
 }
 
+#endif /* kernel-only command dispatch */
+#if !defined(COMMAND_FILE_HOST) && (!defined(COMMAND_BATCH_HOST) || defined(COMMAND_BATCH_FAT_HOST))
 /* ---- OUTPUT redirect + dispatch (beads initech-hsct) ---------------------
  * run_output_and_dispatch owns the `>`/`>>` half: it opens the OUTPUT target,
  * DUP2's it onto stdout (handle 1), dispatches the CLEAN line, then RESTORES
@@ -4432,7 +4434,7 @@ static int run_pipeline_or_redirect(const char *line)
     return run_pipeline(&pl);
 }
 
-#endif /* kernel-only command I/O */
+#endif /* command I/O */
 #ifndef COMMAND_FILE_HOST
 /* ---- the .BAT interpreter (beads initech-xw1) ----------------------------
  * run_batch reads a whole .BAT file into a buffer, splits it on CR/LF, and
@@ -4666,12 +4668,14 @@ typedef struct batch_frame {
     struct batch_frame *previous;
 } batch_frame_t;
 static batch_frame_t *g_batch_frame;
+static batch_frame_t *g_prompt_batch;
 static int g_prompt_echo_on = 1;
 static batch_frame_t *g_batch_buffer_owner;
 
 static int batch_transfer_pending(void)
 {
-    return g_batch_frame && g_batch_frame->transfer_pending;
+    batch_frame_t *frame = g_batch_frame ? g_batch_frame : g_prompt_batch;
+    return frame && frame->transfer_pending;
 }
 
 static unsigned g_body_depth;
@@ -4745,7 +4749,7 @@ static void control_for(const char *args)
             char cmd[BATCH_LINE_MAX];
             if (batch_for_subst(tmpl,var,g_for_names+p,cmd,sizeof(cmd)) >= 0)
                 control_body(cmd);
-            if (frame && frame->branch != branch) break; /* GOTO leaves FOR */
+            if (batch_transfer_pending() || (frame && frame->branch != branch)) break;
         }
     }
 done:
@@ -4901,12 +4905,12 @@ static void batch_set_invocation(batch_frame_t *frame, const char *path,
     }
 }
 
-/* DOS 3.30 reference/batch-transfer: only CALL saves a return point. A
- * bare transfer replaces the active invocation. Load its file after the
- * current line's dispatch, FOR and redirection scopes have unwound. */
+/* DOS 3.30 reference/batch-transfer and reference/prompt-batch: a bare
+ * batch starts after the current line's FOR, pipe and redirection scopes
+ * unwind. Within an active batch it replaces the frame's invocation. */
 static void run_batch_external(const char *path, const char *tail, const char *name)
 {
-    batch_frame_t *frame = g_batch_frame;
+    batch_frame_t *frame = g_batch_frame ? g_batch_frame : g_prompt_batch;
     if (!frame) {
         run_batch(path, tail, name);
         return;
@@ -4916,24 +4920,22 @@ static void run_batch_external(const char *path, const char *tail, const char *n
     frame->branch++;
 }
 
-static void run_batch(const char *path, const char *tail, const char *name)
+static void run_batch_frame(batch_frame_t *frame)
 {
-    batch_frame_t frame;
     if (g_batch_depth >= BATCH_NEST_MAX) {
         dos_print(MSG_DOS_0037 "\r\n$"); return;
     }
-    batch_set_invocation(&frame, path, tail, name);
-    frame.branch=0; frame.cancelled=0; frame.transfer_pending=1;
-    frame.previous=g_batch_frame;
-    frame.echo_on=frame.previous ? frame.previous->echo_on : g_prompt_echo_on;
-    g_batch_frame=&frame;
+    frame->branch=0; frame->cancelled=0; frame->transfer_pending=1;
+    frame->previous=g_batch_frame;
+    frame->echo_on=frame->previous ? frame->previous->echo_on : g_prompt_echo_on;
+    g_batch_frame=frame;
     g_batch_depth++;
-    while (!g_shell_exit && !frame.cancelled) {
-        if (frame.transfer_pending) {
-            frame.transfer_pending = 0;
-            frame.pos = 0;
-            frame.len = batch_load_file(frame.path, g_batch_buf);
-            g_batch_buffer_owner = &frame;
+    while (!g_shell_exit && !frame->cancelled) {
+        if (frame->transfer_pending) {
+            frame->transfer_pending = 0;
+            frame->pos = 0;
+            frame->len = batch_load_file(frame->path, g_batch_buf);
+            g_batch_buffer_owner = frame;
         }
         /* ECHO/GOTO need a checkpoint even with BREAK OFF; neither buffered
          * GOTO nor redirected ECHO necessarily reads the keyboard. Poll only
@@ -4941,7 +4943,7 @@ static void run_batch(const char *path, const char *tail, const char *name)
         int21_batch_checkpoint();
         if (g_shell_break.interrupted) {
             if (batch_terminate_question()) {
-                for (batch_frame_t *f=&frame; f; f=f->previous) {
+                for (batch_frame_t *f=frame; f; f=f->previous) {
                     f->cancelled=1; f->branch++;
                 }
                 /* Keep cleanup protected until the outermost CALL/redirect
@@ -4951,11 +4953,11 @@ static void run_batch(const char *path, const char *tail, const char *name)
         }
         /* A frame's saved byte offset is meaningful only in its own file.
          * A missing reload must never dispatch fragments of another file. */
-        if (g_batch_buffer_owner!=&frame) break;
-        if (frame.cancelled || frame.pos>=frame.len) break;
+        if (g_batch_buffer_owner!=frame) break;
+        if (frame->cancelled || frame->pos>=frame->len) break;
         char line[BATCH_LINE_MAX], expanded[BATCH_LINE_MAX];
         batch_parsed_t bp;
-        if (!batch_next_line(g_batch_buf,frame.len,&frame.pos,line)) break;
+        if (!batch_next_line(g_batch_buf,frame->len,&frame->pos,line)) break;
         batch_classify(line,&bp);
         if (bp.kind==BL_BLANK || bp.kind==BL_REM || bp.kind==BL_LABEL) continue;
         const char *raw=line;
@@ -4966,17 +4968,24 @@ static void run_batch(const char *path, const char *tail, const char *name)
          * mid-parameter, then SHIFT and the next ECHO run). batch_expand
          * leaves that truncated prefix in `expanded` when it returns -1;
          * an empty result has nothing to execute. */
-        if (batch_expand(raw,frame.view,frame.count,batch_env_cb,&g_master_env,
+        if (batch_expand(raw,frame->view,frame->count,batch_env_cb,&g_master_env,
                          expanded,sizeof(expanded))<0 && !expanded[0]) continue;
         /* Preserve the established batch line-echo policy. Control bodies
          * execute after this single physical-line parameter expansion. */
-        if (frame.echo_on && !bp.at_suppressed && bp.kind==BL_COMMAND)
+        if (frame->echo_on && !bp.at_suppressed && bp.kind==BL_COMMAND)
             batch_echo_line(expanded);
         (void)run_pipeline_or_redirect(expanded);
     }
     g_batch_depth--;
-    g_batch_frame=frame.previous;
+    g_batch_frame=frame->previous;
     g_batch_buffer_owner=0;
+}
+
+static void run_batch(const char *path, const char *tail, const char *name)
+{
+    batch_frame_t frame;
+    batch_set_invocation(&frame, path, tail, name);
+    run_batch_frame(&frame);
 }
 
 /* Startup supplies an explicit script path rather than a command word. */
@@ -4991,6 +5000,20 @@ static void command_prompt_loop(void);
 #endif
 
 #if !defined(COMMAND_BATCH_HOST) || defined(COMMAND_BATCH_FAT_HOST)
+/* The prompt and each secondary command tail own their deferred batch. */
+static int run_prompt_line(const char *line, int (*dispatch)(const char *))
+{
+    batch_frame_t frame;
+    frame.transfer_pending = 0;
+    frame.branch = 0;
+    batch_frame_t *previous = g_prompt_batch;
+    g_prompt_batch = &frame;
+    int rc = dispatch(line);
+    g_prompt_batch = previous;
+    if (frame.transfer_pending) run_batch_frame(&frame);
+    return rc;
+}
+
 /* MS-DOS 3.3 Reference p.47: COMMAND /E:nnnnn ranges from 160 to 32768. */
 #define COMMAND_ENV_OPTION_MAX 32768
 #define COMMAND_DEPTH_MAX 8u
@@ -5088,7 +5111,7 @@ static void builtin_command(const char *arg)
      * ERRORLEVEL 0 and returns 0 even if its command ran a nonzero child. */
     g_errorlevel=0u;
     depth++;
-    if (tail) run_with_redirect(tail);
+    if (tail) run_prompt_line(tail, run_with_redirect);
 #ifndef COMMAND_BATCH_HOST
     else {
         /* DOS 3.30 secondary-processor capture: /P reruns AUTOEXEC
@@ -5261,7 +5284,7 @@ static void command_prompt_loop(void)
          * line with neither passes straight through to dispatch_line.  A return
          * value of 1 means EXIT was issued (print already emitted); tear the REPL
          * down. */
-        if (run_pipeline_or_redirect(line)) return;
+        if (run_prompt_line(line, run_pipeline_or_redirect)) return;
     }
 }
 
