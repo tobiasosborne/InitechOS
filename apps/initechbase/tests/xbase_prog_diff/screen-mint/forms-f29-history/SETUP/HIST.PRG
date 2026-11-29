@@ -1,0 +1,35 @@
+SET HISTORY TO 0
+SET HISTORY TO 80
+SET DOHISTORY ON
+  NOTE Mixed Case Note
+  * Star comment
+  && ampersand comment
+  X = 0  && Leading blanks and comment
+IF .T.
+  X = X+1
+ELSE
+  X = 99
+ENDIF
+IF .F.
+  X = 98
+ELSE
+  X = X+2
+ENDIF
+DO WHILE X < 5
+  X = X+1
+ENDDO
+DO CASE
+CASE X = 4
+  X = 97
+CASE X = 5
+  X = X+10
+OTHERWISE
+  X = 96
+ENDCASE
+SET DOHISTORY OFF
+SET ALTERNATE TO RESULT.TXT
+SET ALTERNATE ON
+LIST HISTORY
+SET ALTERNATE OFF
+SET ALTERNATE TO
+RETURN

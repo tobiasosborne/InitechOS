@@ -1,0 +1,22 @@
+
+  NOTE Mixed Case Note
+  && ampersand comment
+  X = 0  && Leading blanks and comment
+IF .T.
+  X = X+1
+ELSE
+IF .F.
+  X = X+2
+ENDIF
+DO WHILE X < 5
+  X = X+1
+ENDDO
+  X = X+1
+ENDDO
+DO CASE
+CASE X = 4
+CASE X = 5
+  X = X+10
+OTHERWISE
+SET DOHISTORY OFF
+

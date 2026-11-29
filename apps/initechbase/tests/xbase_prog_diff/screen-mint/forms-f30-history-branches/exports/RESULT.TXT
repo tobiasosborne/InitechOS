@@ -1,0 +1,27 @@
+
+  NOTE  Preserve  spaces
+  X=0
+IF .F.
+IF .T.
+  X=1
+ENDIF
+DO WHILE .F.
+DO WHILE .T.
+  EXIT
+DO WHILE X<3
+  X=X+1
+  LOOP
+  X=X+1
+  LOOP
+DO CASE
+CASE .F.
+  X=4
+ENDCASE
+DO CASE
+CASE .F.
+DO CASE
+CASE .T.
+  X=5
+ENDCASE
+SET DOHISTORY OFF
+

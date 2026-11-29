@@ -75,6 +75,8 @@ case forms-f25-getwrap
 case forms-f26-exponents
 case forms-f27-prompthelp
 case forms-f28-status
+case forms-f29-history
+case forms-f30-history-branches
 
 # Known disagreements, each with its cause.
 

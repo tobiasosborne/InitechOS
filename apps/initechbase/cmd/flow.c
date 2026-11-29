@@ -539,6 +539,8 @@ static int eval_guard(xb_interp *ip, const char *expr, int *truth, int *ec)
 typedef struct {
     const char *p;     /* start of the trimmed line content (into source) */
     uint32_t    len;   /* trimmed byte length (no leading/trailing blanks) */
+    const char *source;
+    uint32_t    source_len; /* original spelling for LIST HISTORY */
 } flow_line;
 
 /*
@@ -559,10 +561,10 @@ static int is_comment_line(const char *p, uint32_t len)
 }
 
 /*
- * split_lines: fill `lines[]` with the program's non-blank, non-comment logical
- * lines. Inline "&&" comments are dropped; surrounding blanks are trimmed; '&&'
- * inside a string literal is preserved. Returns the line count, or -1 if the
- * supplied count bound is exceeded (fail loud).
+ * split_lines: keep the source span for history and the trimmed command for
+ * execution. III+ F29 retains NOTE and && statements and omits * and blank
+ * lines. Inline && comments outside literals are dropped for execution.
+ * Returns the line count, or -1 if the supplied count bound is exceeded.
  */
 static int split_lines(const char *prg, uint32_t plen, flow_line *lines, int cap)
 {
@@ -588,6 +590,8 @@ static int split_lines(const char *prg, uint32_t plen, flow_line *lines, int cap
             }
             i++;
         }
+        uint32_t source_end = i;
+        while(source_end>start && (prg[source_end-1]=='\r' || fl_isspace(prg[source_end-1])))source_end--;
         end = saw_comment ? content_end : i;
         if (i < plen && prg[i] == '\n')
             i++;                        /* consume the LF */
@@ -601,14 +605,15 @@ static int split_lines(const char *prg, uint32_t plen, flow_line *lines, int cap
         while (j < end && fl_isspace(prg[j]))
             j++;
 
-        if (is_comment_line(prg + j, end - j))
-            continue;                   /* blank or comment: skip */
+        if((j==end && !saw_comment) || (j<end && prg[j]=='*'))continue;
 
         if (n >= cap)
             return -1;                  /* program too large: fail loud */
         if (lines) {                    /* NULL lines = count-only pass */
             lines[n].p   = prg + j;
-            lines[n].len = end - j;
+            lines[n].len = is_comment_line(prg+j,end-j)?0:end-j;
+            lines[n].source = prg + start;
+            lines[n].source_len = source_end - start;
         }
         n++;
     }
@@ -834,6 +839,7 @@ static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 /* Line-keyword classification (the leading verb of a trimmed line). */
 typedef enum {
     LK_OTHER = 0,
+    LK_COMMENT,
     LK_IF, LK_ELSE, LK_ENDIF,
     LK_DOWHILE, LK_ENDDO,
     LK_DOCASE, LK_CASE, LK_OTHERWISE, LK_ENDCASE,
@@ -901,6 +907,12 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
 static int fl_escape(flow_prog *fp, int *ec);
 static int fl_trap(xb_interp *ip, int rc, int *ec);
 static int fl_catalog(xb_interp *ip, int rc, int ec);
+
+static int fl_history(flow_prog *fp,int line,int *ec)
+{
+    const flow_line *source=&fp->lines[line];
+    return set_history_record(fp->ip,source->source,source->source_len,ec);
+}
 
 /*
  * match_block_end: given an opener at index `start`, return the index of its
@@ -1416,8 +1428,10 @@ static int run_if(flow_prog *fp, int start, int endif, int *next,
     if (truth) {
         int body_to = (else_at >= 0) ? else_at : endif;
         rc = run_block(fp, start + 1, body_to, sig, ec);
+        if(rc==INTERP_OK && *sig==SIG_NONE)rc=fl_history(fp,body_to,ec);
     } else if (else_at >= 0) {
         rc = run_block(fp, else_at + 1, endif, sig, ec);
+        if(rc==INTERP_OK && *sig==SIG_NONE)rc=fl_history(fp,endif,ec);
     } else {
         rc = INTERP_OK;            /* false, no ELSE: do nothing */
     }
@@ -1456,6 +1470,8 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
             char buf[FLOW_MAX_LINELEN + 1];
             const char *rest;
             int truth = 1, retry;
+            rc=fl_history(fp,i,ec);
+            if(rc!=INTERP_OK)return rc;
             if (copy_line(&fp->lines[i], buf, sizeof(buf)) != 0)
                 return -INTERP_ERR_DEPTH;
             (void)line_classify(buf, &rest);
@@ -1497,6 +1513,10 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
         rc = run_block(fp, chosen + 1, body_end, sig, ec);
         if (rc != INTERP_OK)
             return rc;
+        if(*sig==SIG_NONE) {
+            rc=fl_history(fp,body_end,ec);
+            if(rc!=INTERP_OK)return rc;
+        }
     }
     *next = endcase + 1;
     return INTERP_OK;
@@ -1533,6 +1553,10 @@ static int run_dowhile(flow_prog *fp, int start, int enddo, int *next, int *ec)
             return rc;
         if (sig == SIG_EXIT)
             break;
+        if(sig==SIG_NONE) {
+            rc=fl_history(fp,enddo,ec);
+            if(rc!=INTERP_OK)return rc;
+        }
         /* SIG_LOOP or SIG_NONE: re-test the guard and continue. */
     }
     *next = enddo + 1;
@@ -1629,8 +1653,19 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
         rc = fl_escape(fp, ec);
         if (rc != INTERP_OK) return rc;
         xb_interp_ctx(fp->ip)->deferred_error = 0;
+        rc=fl_history(fp,i,ec);
+        if(rc!=INTERP_OK) {
+            (void)copy_line(&fp->lines[i],buf,sizeof buf);
+            rc=fl_handle_statement(fp,rc,ec,&retry,buf);
+            if(rc!=INTERP_OK)return rc;
+            if(!retry)i++;
+            continue;
+        }
 
         switch (k) {
+        case LK_COMMENT:
+            i++;
+            break;
         case LK_IF: {
             int endif = match_block_end(fp, i);
             int next = i + 1;
@@ -1688,9 +1723,7 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
         default:
             if (copy_line(&fp->lines[i], buf, sizeof(buf)) != 0)
                 return -INTERP_ERR_DEPTH;
-            rc = set_history_record(fp->ip, buf, ec);   /* SET DOHISTORY; pre-expansion */
-            if (rc == INTERP_OK)
-                rc = flow_expand(fp->ip, buf, ec);
+            rc = flow_expand(fp->ip, buf, ec);
             if (rc == INTERP_OK)
                 rc = exec_command(fp, buf, ec);
             rc = fl_handle_statement(fp, rc, ec, &retry, buf);
@@ -2194,6 +2227,7 @@ static int flow_exec_lines(xb_interp *ip, flow_state *fs, const char *prg,
     for (i = 0; i < n; i++) {
         char buf[FLOW_MAX_LINELEN + 1];
         const char *rest;
+        if(!s_lines[i].len) { s_kind[i]=LK_COMMENT;continue; }
         if (copy_line(&s_lines[i], buf, sizeof(buf)) != 0) {
             fs->last_error = 18;            /* Line exceeds maximum of 254 */
             return -INTERP_ERR_DEPTH;
