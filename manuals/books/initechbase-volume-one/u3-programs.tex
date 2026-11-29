@@ -41,6 +41,20 @@ condition they test must be a logical expression.  \cmd{ACCEPT}, \cmd{INPUT}
 and \cmd{WAIT} ask the user for information while the program runs; \cmd{?}
 and \cmd{??} display results.
 
+\section{Correcting a Date on a Form}
+\index{forms!correcting a date}
+\index{READ!correcting dates}
+A program can use \texttt{@...SAY/GET} to place labels and fields on
+the screen. When it reaches \cmd{READ}, type your answers in those
+fields. Press \key{Enter} to accept a completed field.
+
+If you type an invalid date and press \key{Up}, or press \key{Home}
+again at the beginning of the field, the date field stays active.
+With \cmd{SET BELL ON}, InitechBase sends the bell signal. The
+InitechDOS console supplied with this edition handles it silently.
+Correct the date in that field, using the order shown on the form,
+then press \key{Enter} to continue.
+
 \section{Running a Program}
 Type \cmd{DO} and the name of the program file; the extension \file{.PRG} may
 be left out:
