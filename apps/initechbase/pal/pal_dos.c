@@ -1094,16 +1094,18 @@ static int dos_paint(ibase_pal_t *p,uint8_t row,uint8_t col,const char *text,uin
     }
     return result;
 }
-/* DOS 3.3 AH=05h, DL=byte: os/dos/int21.c do_prn_output.
- * Its unbound sink discards immediately; never poll absent printer hardware. */
+/* DOS 3.3 PRN opened by name. The handle-write path reports an unbound
+ * printer or a short write, unlike AH=05h (int21.c sft_write). */
 static int dos_printout(ibase_pal_t *p,const char *text,uint32_t n)
 {
-    uint32_t i;int cf=0;(void)p;
-    for(i=0;i<n;i++) {
-        (void)int21(0x05u,0,(uint8_t)text[i],0,0,0,&cf);
-        if(cf)return -PAL_EIO;
-    }
-    return 0;
+    pal_fd fd = dos_open(p, "PRN", PAL_WR);
+    uint32_t written;
+    int cf = 0, closed;
+
+    if (fd < 0) return -PAL_EIO;
+    written = int21(0x40u, 0, (uint32_t)(uintptr_t)text, (uint32_t)fd, n, 0, &cf);
+    closed = dos_close(p, fd);
+    return cf || written != n || closed ? -PAL_EIO : 0;
 }
 
 static void dos_set_attr(ibase_pal_t *p,uint8_t attr)

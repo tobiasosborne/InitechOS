@@ -1,6 +1,10 @@
 # test: test_ibase_use
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -878,2 +877,0 @@
+@@ -925,6 +925,4 @@
+              * window that runs off the end reaches EOF (mint 005 M005N
+              * [N1]..[N8], mint-results-005.md; initech-5vmn). */
 -            if (kind == QS_NEXT && visited >= limit)
 -                break;
+             rc=wa_nav_skip(env, area, 1);
+             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }   /* advance in the active order */

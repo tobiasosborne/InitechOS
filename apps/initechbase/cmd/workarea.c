@@ -1752,19 +1752,27 @@ void xb_interp_output(xb_interp *ip,const char *s,uint32_t n)
      * CONSOLE OFF. SET MARGIN: real III+ writes the margin spaces after every
      * LF (not CR, not FF, not at the start of a ?? line); PCOL excludes them
      * (set-mint/margin PRINTER.OUT). */
-    if(ip && ip->ctx.set_print && n && ip->pal->printout) {
+    if(ip && ip->ctx.set_print && n) {
         static const char sp[16]="                ";
         uint32_t i,from=0u,m;
-        for(i=0u;i<n;i++) {
+        int failed = !ip->pal->printout;
+        for(i=0u;i<n && !failed;i++) {
             if(s[i]!='\n') continue;
-            ip->pal->printout(ip->pal,s+from,i+1u-from);from=i+1u;
-            for(m=ip->ctx.set_margin;m;) {
+            failed = ip->pal->printout(ip->pal,s+from,i+1u-from);
+            from=i+1u;
+            for(m=ip->ctx.set_margin;m && !failed;) {
                 uint32_t k=m>16u?16u:m;
-                ip->pal->printout(ip->pal,sp,k);m-=k;
+                failed = ip->pal->printout(ip->pal,sp,k);
+                m-=k;
             }
         }
-        if(from<n) ip->pal->printout(ip->pal,s+from,n-from);
-        rt_cursor_advance(&ip->ctx.printer_row,&ip->ctx.printer_col,s,n,0);
+        if(!failed && from<n) failed = ip->pal->printout(ip->pal,s+from,n-from);
+        if (failed) {
+            ip->ctx.set_print = 0;
+            ip->ctx.deferred_error = 126;
+        } else {
+            rt_cursor_advance(&ip->ctx.printer_row,&ip->ctx.printer_col,s,n,0);
+        }
     }
     if(!xb_interp_console_visible(ip)) return;
     /* system-and-database-functions.md ROW/COL: ? and ?? advance the screen.

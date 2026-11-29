@@ -284,8 +284,8 @@ struct ibase_pal {
      * BIOS INT 10h cannot be used in InitechDOS protected mode (idt.c).
      * Host: deterministic memory cursor and discarded screen bytes. */
     int (*say_screen)(ibase_pal_t *,uint8_t,uint8_t,const char *,uint32_t);
-    /* Printer bytes: InitechDOS INT 21h AH=05h, DL=byte (int21.c do_aux_prn).
-     * No busy wait when unbound. Host discards deterministically. */
+    /* Printer bytes through DOS PRN, including device errors. A zero-length
+     * write checks availability without printing. */
     int (*printout)(ibase_pal_t *,const char *,uint32_t);
     /* Screen cells for @...TO / @...CLEAR / CLEAR: n bytes at (row,col), never
      * wrapping or scrolling, so (24,79) is writable; ends with the cursor at

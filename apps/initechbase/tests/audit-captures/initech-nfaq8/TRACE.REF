@@ -1,0 +1,11 @@
+
+Record#  CODE   QTY
+      1  AAA    100
+      3  CCC    100
+
+AFTER-FOR          5 .T.
+Record#  CODE   QTY
+      2  BBB    200
+      3  CCC    100
+
+AFTER-WHILE          4 .F.

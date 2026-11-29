@@ -1121,9 +1121,14 @@ static IBASE_OVL_TEXT(set) int set_opt_margin(xb_interp *ip, set_state *ss, cons
 }
 static IBASE_OVL_TEXT(set) int set_opt_print(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
+    ibase_pal_t *pal = xb_interp_pal(ip);
     int on;
     (void)ss;
     if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
+    if (on && (!pal->printout || pal->printout(pal, "", 0))) {
+        if (err_code) *err_code = 126;
+        return -INTERP_ERR_EVAL;
+    }
     xb_interp_ctx(ip)->set_print=(uint8_t)on;
     return CMD_OK;
 }

@@ -1,8 +1,8 @@
 # test: test_ibase_dml
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1566,6 +1566,7 @@
-     qi_line(q);
+@@ -2603,6 +2603,7 @@
+     while(last_area>0 && !wa_is_open(env,last_area)) last_area--;
      for(int a=1;a<=WA_NAREAS;a++)if(wa_is_open(env,a)) {
          const char *filter=wa_filter_text(env,a),*rel=wa_relation_text(env,a);
 +        if(a==2)continue; /* omit one real open work area */

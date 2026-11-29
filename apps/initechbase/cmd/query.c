@@ -262,6 +262,39 @@ static void q_memo_line(char *buf, uint32_t *pos, uint32_t cap,
     for (; n < w && *pos < cap; n++) buf[(*pos)++] = ' ';
 }
 
+/* The III+ phase 4 memo listings preserve hard CR/LF, including empty
+ * lines, and rewrap across the soft 8D/LF marks from the memo editor. */
+static void q_listing_memo_line(char *buf, uint32_t *pos, uint32_t cap,
+                               const char *t, uint32_t len, uint32_t *off, uint32_t w)
+{
+    char window[256];               /* maximum SET MEMOWIDTH plus lookahead */
+    uint32_t cursor = *off, count = 0u, used = 0u;
+
+    if (w == 0u) { *off = len + 1u; return; }
+    while (count <= w && cursor < len) {
+        if (cursor + 1u < len && t[cursor + 1u] == '\n') {
+            if (t[cursor] == '\r') break;
+            if ((uint8_t)t[cursor] == 0x8du) { cursor += 2u; continue; }
+        }
+        window[count++] = t[cursor++];
+    }
+    q_memo_line(buf, pos, cap, count ? window : "", count, &used, w);
+    if (used == count) {
+        if (cursor == len) cursor++;
+        else if (cursor + 1u < len && t[cursor] == '\r' && t[cursor + 1u] == '\n')
+            cursor += 2u;
+    } else {
+        /* Translate the wrap point in the logical window back to DBT bytes. */
+        cursor = *off;
+        while (used) {
+            if (cursor + 1u < len && (uint8_t)t[cursor] == 0x8du &&
+                t[cursor + 1u] == '\n') cursor += 2u;
+            else { cursor++; used--; }
+        }
+    }
+    *off = cursor;
+}
+
 /* Shared value printer. Using III+ U5-15 and real PROG-01..07/DML
  * transcripts: numeric widths/decimals are carried with values; fields use
  * their descriptors in q_render_field. Character bytes, date formats and
@@ -568,11 +601,11 @@ static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
     if(v->t==XB_M) {
         uint32_t off=0u,len=v->u.c.len;
         const char *t=v->u.c.p?v->u.c.p:"";
-        q_memo_line(buf,pos,cap,t,len,&off,width);
-        if(off<len && mc && mc->n<Q_MEMO_CELLS) {
+        q_listing_memo_line(buf,pos,cap,t,len,&off,width);
+        if(off<=len && mc && mc->n<Q_MEMO_CELLS) {
             uint32_t i=mc->n++;
             mc->col[i]=start;mc->len[i]=len;mc->off[i]=off;mc->w[i]=width;mc->t[i]=t;
-        } else if(off<len) mc->overflow=1u; /* fail loud at the row (CLAUDE.md, The constitution) */
+        } else if(off<=len) mc->overflow=1u; /* fail loud at the row (CLAUDE.md, The constitution) */
         return;
     }
     if(f && f->type=='N' && v->t==XB_N) {
@@ -676,21 +709,22 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
     char line[Q_LINEBUF];
     uint32_t pos = 0u;
     int rc;
+    const char *marker;
     q_memocells mc;
     mc.n = 0u;
     mc.overflow = 0u;
 
-    /* Ref: Using dBase III Plus.pdf U2-26: asterisk before a deleted record.
-     * Exact marker column is authored, no local reference golden. */
+    /* Phase 4 III+ LIST: the mark occupies the last column of the
+     * record-number prefix. Live and deleted records align. */
     rc=wa_record_deleted(env,area);
     if(rc<0) { if(ec) *ec=29; return -INTERP_ERR_EVAL; }
-    if(rc) q_append_cstr(line,&pos,sizeof(line),"*");
+    marker = rc ? "*" : " ";
     if (!qc->off) {
         q_append_uint_rj(line, &pos, sizeof(line), wa_recno(env, area), 7);
-        q_append_cstr(line, &pos, sizeof(line), "  ");
+        q_append_cstr(line, &pos, sizeof(line), " ");
     }
     /* OFF keeps the one-column deletion field: real SF-listoff/SF-numlist. */
-    else if(!pos) q_append_cstr(line,&pos,sizeof(line)," ");
+    q_append_cstr(line, &pos, sizeof(line), marker);
 
     if (qc->has_exprlist) {
         const char *p = qc->exprlist;
@@ -740,13 +774,14 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
      * its own column (real III+ set-mint/memowidth, two-memo-column probe). */
     for (;;) {
         uint32_t i, any = 0u;
-        for (i = 0u; i < mc.n; i++) any |= mc.off[i] < mc.len[i];
+        for (i = 0u; i < mc.n; i++) any |= mc.off[i] <= mc.len[i];
         if (!any) break;
         pos = 0u;
         for (i = 0u; i < mc.n; i++) {
-            if (mc.off[i] >= mc.len[i]) continue;
+            if (mc.off[i] > mc.len[i]) continue;
             while (pos < mc.col[i] && pos < sizeof(line)) line[pos++] = ' ';
-            q_memo_line(line, &pos, sizeof(line), mc.t[i], mc.len[i], &mc.off[i], mc.w[i]);
+            q_listing_memo_line(line, &pos, sizeof(line), mc.t[i], mc.len[i],
+                                &mc.off[i], mc.w[i]);
         }
         q_append_cstr(line, &pos, sizeof(line), "\r\n");
         q_putn(ip, line, pos);
@@ -783,8 +818,12 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
     int kind = qc->scope_kind;
     int rc;
 
-    if (kind == QS_DEFAULT)
-        kind = is_display_default ? QS_RECORD /* current */ : QS_ALL;
+    if (kind == QS_DEFAULT) {
+        /* Phase 4 III+ DISPLAY from record 2: FOR scans from TOP,
+         * WHILE starts at the current record, and bare DISPLAY stays there. */
+        if (!is_display_default || qc->has_for) kind = QS_ALL;
+        else kind = qc->has_while ? QS_REST : QS_RECORD;
+    }
 
     if(!wa_is_open(env,area)) { if(ec) *ec=3; return -INTERP_ERR_EVAL; }
 
@@ -2596,10 +2635,12 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
         "CONFIRM\0ESCAPE\0MENU\0TITLE\0CONSOLE\0EXACT\0PRINT\0UNIQUE\0DEBUG\0FIELDS\0";
     const char *name=names;
     unsigned areas=0;
+    int last_area=WA_NAREAS;
     int values[30]={ss?ss->alternate_on:0,wa_get_deleted(env),ctx->set_fixed,set_get_safety(ip),
         0,0,ctx->set_heading,1,0,0,1,ctx->set_status,0,0,1,0,ctx->set_century,0,1,
         set_get_talk(ip),0,set_get_escape(ip),1,1,ctx->set_console,ctx->set_exact,0,ss?ss->unique:0,0,0};
     qi_line(q);
+    while(last_area>0 && !wa_is_open(env,last_area)) last_area--;
     for(int a=1;a<=WA_NAREAS;a++)if(wa_is_open(env,a)) {
         const char *filter=wa_filter_text(env,a),*rel=wa_relation_text(env,a);
         if(a==wa_selected(env)) { qi_text(q,"Currently Selected Database: ");qi_line(q); }
@@ -2633,7 +2674,7 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
                 q_append(q->line,&q->n,sizeof q->line,rel,(uint32_t)(into-rel));qi_line(q);
             }
         }
-        if(++areas%2==0)qi_pause(q,1);
+        if(++areas%2==0 && a<last_area)qi_pause(q,1);
         qi_line(q);
     }
     if(ss && ss->alternate>=0) { qi_text(q,"Alternate file: ");qi_file(q,ss->alternate_name,(const char *)0,0);qi_line(q); }
@@ -2906,7 +2947,7 @@ IBASE_OVL_HEADER(forms, IBASE_OVL_FORMS, forms_ovl_entry);
 /* Verb handlers, one per row of query_verbs.def (initech-1x6x2.4); a handler is called as
  * fn(ip, [state,] [verb,] args, err_code) from the row-driven switch in the hook. Each returns
  * the hook's final code (CMD_OK == INTERP_OK == 0, so no mapping is needed). */
-static __attribute__((noinline)) int qv_listing(xb_interp *ip, const char *args, int is_display, int *err_code)
+static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, int is_display, int *err_code)
 {
     query_clauses qc;
     wa_env *env = xb_interp_env(ip);
@@ -2919,6 +2960,46 @@ static __attribute__((noinline)) int qv_listing(xb_interp *ip, const char *args,
     }
     if (q_split_clauses(args, &qc) != 0) { if (err_code) *err_code = 0; return -INTERP_ERR_SYNTAX; }
     return q_walk(ip, area, &qc, /*is_display_default=*/is_display, err_code);
+}
+
+/* HELP.DBS LIST/DISPLAY and the real phase 4 parallel-port capture:
+ * TO PRINT echoes this listing while leaving later output routing alone. */
+static int qv_listing(xb_interp *ip, const char *args, int is_display, int *ec)
+{
+    const char *p;
+    char quote = 0;
+    unsigned depth = 0;
+
+    for (p = args; *p; p++) {
+        if (rt_literal_byte(*p, &quote)) continue;
+        if (*p == '(') depth++;
+        if (*p == ')' && depth) depth--;
+        if (!depth && (p == args || q_isspace(p[-1])) &&
+            q_match_kw(p, "TO")) {
+            const char *print = q_skip_ws(p + 2);
+            int len = q_match_kw(print, "PRINT");
+            if (len && !*q_skip_ws(print + len)) break;
+        }
+    }
+    if (*p) {
+        char listing[Q_MAX_EXPR + 1];
+        xb_ctx *ctx = xb_interp_ctx(ip);
+        ibase_pal_t *pal = xb_interp_pal(ip);
+        int saved = ctx->set_print, rc;
+        if (rt_copy_span(listing, Q_MAX_EXPR, args, p) < 0) {
+            if (ec) *ec = 18;
+            return -INTERP_ERR_SYNTAX;
+        }
+        if (!pal->printout || pal->printout(pal, "", 0)) {
+            if (ec) *ec = 126;
+            return -INTERP_ERR_EVAL;
+        }
+        ctx->set_print = 1;
+        rc = q_listing(ip, listing, is_display, ec);
+        if (ctx->set_print) ctx->set_print = (uint8_t)saved;
+        return rc;
+    }
+    return q_listing(ip, args, is_display, ec);
 }
 static inline __attribute__((always_inline)) int qv_list(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 { (void)qs; (void)verb; return qv_listing(ip, args, 0, ec); }

@@ -617,7 +617,7 @@ int main(int argc,char **argv)
     }
     {
         const char *s[]={"use build/ibase.audit/CLIENTS.DBF","go 2","delete","display","list","set deleted on","list off name","go 2","display","set deleted off","recall","display"};
-        RUN(s,"*      2  WADDAMS","K06 marker precedes deleted record");
+        RUN(s,"      2 *WADDAMS","K06 marker follows the record number");
         CHECK(!cap_has("File already exists"),"K06 SET DELETED recognized");
         /* initech-31d1: M005U/M005N real III+ transcripts use 7 record-number
          * columns + TWO spaces. Deleted-marker placement remains authored:
@@ -679,7 +679,7 @@ int main(int argc,char **argv)
         const char *on[]={"use build/ibase.audit/CLIENTS.DBF","set deleted on","go top"};
         const char *fresh[]={"use build/ibase.audit/CLIENTS.DBF","go top","delete","list"};
         RUN(on,". ","K06 first session enables DELETED");
-        RUN(fresh,"*      1  PESTON","K06 new interpreter defaults DELETED OFF on reused arena");
+        RUN(fresh,"      1 *PESTON","K06 new interpreter defaults DELETED OFF on reused arena");
         CHECK(cap_has("1234.50"),"K06 fresh view renders numeric fields after arena reuse");
     }
     {

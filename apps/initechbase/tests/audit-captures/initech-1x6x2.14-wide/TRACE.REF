@@ -1,0 +1,32 @@
+
+MW10
+Record#  FIRSTNAME            NOTES                                              AGENT
+      1  Claire                                                                  MM
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Rick                                                                    JT
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+
+CAP-ERROR         46 Illegal value.
+MW1
+Record#  FIRSTNAME            NOTES                                              AGENT
+      1  Claire                                                                  MM
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+
+CAP-END

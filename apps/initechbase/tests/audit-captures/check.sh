@@ -14,12 +14,18 @@ for directory in tests/audit-captures/initech-*/; do
     mkdir -p "$case_dir"
     rm -f "$case_dir"/*
     cp "$fixture"/* "$case_dir/"
-    "$bins/conformance_host" "$case_dir" > "$case_dir/console.txt" 2>&1
+    set -- "$case_dir"
+    if [ -f "$fixture/PRINTER.REF" ]; then set -- "$@" printer; fi
+    if [ "$id" = initech-60hn-unavailable ]; then set -- "$@" no-printer; fi
+    keys=/dev/null
+    if [ -f "$fixture/KEYS.BIN" ]; then keys=$fixture/KEYS.BIN; fi
+    "$bins/conformance_host" "$@" < "$keys" > "$case_dir/console.txt" 2>&1
     count=$((count + 1))
-    if cmp "$fixture/TRACE.REF" "$case_dir/TRACE.TXT"; then
-        printf 'GREEN %s genuine III+ transcript\n' "$id"
+    if cmp "$fixture/TRACE.REF" "$case_dir/TRACE.TXT" &&
+        { [ ! -f "$fixture/PRINTER.REF" ] || cmp "$fixture/PRINTER.REF" "$case_dir/PRINTER.OUT"; }; then
+        printf 'GREEN %s reference transcript\n' "$id"
     else
-        printf 'FAIL %s genuine III+ transcript\n' "$id"
+        printf 'FAIL %s reference transcript\n' "$id"
         fail=$((fail + 1))
     fi
 done

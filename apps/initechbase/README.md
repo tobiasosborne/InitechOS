@@ -14,7 +14,9 @@ Each run adds fixtures to a private C: disk, reads results from the written
 system volume with mtools and independent readers, and reopens them with
 genuine III+. The optional A: data volume is checked byte for byte.
 `make native-check` runs the DOS console, file, program-return and overlay
-oracles. `make mutants` runs 294 host patches and 21 target patches, including
+oracles. `make audit-native` replays the phase 4 command input, ON KEY,
+diagnostics and PRN cases on the installed DOS application.
+`make mutants` runs 294 host patches and 21 target patches, including
 three static semantic rejections. All 28 original pending faults are qualified.
 Both runners print the factory's standard count line, so the sweep reports
 all 315 patches it inventories. The target grader's three negative controls
@@ -107,8 +109,8 @@ UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS.
 
 RELATION follows one child per work area by index key or record number.
-TALK controls REPLACE counts. Pending history, numeric formatting and memo
-layout cases limit parity.
+TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
+the DOS PRN device and report #126 if it is unavailable.
 
 Omissions and current refusals (the catalogue text is retained verbatim):
 
@@ -121,8 +123,9 @@ Omissions and current refusals (the catalogue text is retained verbatim):
 - COPY TO is outside the COPY FILE subset; unrecognised supported-verb
   clauses use #36, `Unrecognized phrase/keyword in command.`, or #10 depending
   on the parser. Interactive table/schema editors do not exist.
-- Unhandled program errors return to the dot prompt; the real III+ traceback
-  and Cancel/Ignore/Suspend recovery dialog are absent.
+- Unhandled errors in an interactive program show the active program and
+  offer Cancel, Ignore or Suspend. Mistyped dot-prompt verbs repeat the
+  command under a question mark.
 
 ### Full-screen forms (initech-p3nn0)
 
@@ -270,12 +273,11 @@ the mint's DOS clock modelled in the test PAL (`RUN DATE mm-dd-yyyy` sets
 it); pal_dos's INT 21h AH=2Ah year transport is graded only on the product
 image (factory stage 2).
 
-Known parity limits, not silently promoted pending captures: STR scientific
-fallback/range/precision and rounding, exponent pictures, HISTORY growth and
-recording/paging, MEMOWIDTH wrapping/column padding, multi-area DISPLAY pauses,
-error routing, ROUND() widths and 10^400 ordering. SET INDEX preconditions,
-mutation NEXT scopes and bounded LOCATE misses still need independent capture
-qualification. Accepted captures stay unchanged. The smoke's LIST and INDEX/
+Known parity limits include STR precision at some scientific boundaries,
+exponent pictures, HISTORY growth and recording/paging, precise token
+locations for some dot-prompt errors, ROUND() widths and 10^400 ordering.
+Bounded LOCATE misses still need independent capture qualification.
+The smoke's LIST and INDEX/
 SEEK lines match real III+; its Y2K report uses the authored canon golden:
 CTOD('01/31/00') is 1900, A1001 ages -36477 days, and overdue total is 0.00.
 The period rollover bug is enforced.
