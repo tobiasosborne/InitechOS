@@ -34,7 +34,8 @@ PRG
   oracle=$src/tests/prompt-tail/entered.screen
   spec="$launch,w300,$(keys 'do probe'),w500,kshift-x,kequal,k1,kret,w500,D$out/page.ppm" ;;
  keys)
-  spec="$launch,w300,kleft,w150,D$out/page.ppm" ;;
+  # Let INITBASE finish opening the dot prompt under concurrent emulators.
+  spec="$launch,w1000,kleft,w400,D$out/page.ppm" ;;
  color|color-state|controls|continuation)
   printf 'SET TALK OFF\nSET STATUS OFF\nCLEAR\n' > "$out/PROBE.PRG"
   case $mode in

@@ -13,8 +13,8 @@ cp tests/audit-captures/miu6/*.PRG "$out/"
 printf '@echo off\r\necho AUDITFINISHED\r\n' > "$out/DONE.BAT"
 mcopy -o -i "$media_work" "$out/"*.PRG "$out/DONE.BAT" ::APPS/
 keys() { printf '%s\n' "$1" | "$root/build/factory/keys" | sed 's/\(^\|,\)/\1k/g'; }
-spec="$(keys 'cd apps'),w300,$(keys initbase),w1500,$(keys 'do cap'),WLOOPSTART,kx,w3000"
-spec="$spec,kret,w500,$(keys quit),w3500,$(keys done),w600"
+spec="$(keys 'cd apps'),w300,$(keys initbase),w1500,$(keys 'do cap'),WLOOPSTART,kx,WLOOPEND"
+spec="$spec,w300,kret,w500,$(keys quit),w1200,$(keys done),w600"
 media_run qemu "$root/build/factory/qemu_harness" --name run --out "$out" \
     --timeout-ms 30000 --mouse "$spec" --keys-after SHELL-READY \
     --expect AUDITFINISHED --legacy-quit > "$out/stdout" 2> "$out/report" ||

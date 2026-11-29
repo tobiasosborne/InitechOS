@@ -921,6 +921,14 @@ static int dos_conin_escape(ibase_pal_t *p)
     while ((int21(0x0Bu, 0x00u, 0u, 0u, 0u, 0u, &cf) & 0xFFu) != 0u) {
         uint32_t k = int21(0x07u, 0x00u, 0u, 0u, 0u, 0u, &cf) & 0xFFu;
         if (cf) return 0;
+        if (st->program_scan) {
+            st->program_scan = 0;
+            if (st->ta_n + 2u <= sizeof(st->ta)) {
+                dos_typeahead_push(st, 0);
+                dos_typeahead_push(st, (uint8_t)k);
+            }
+            continue;
+        }
         if (k == 0x1Bu) return 1;
         dos_typeahead_push(st, (uint8_t)k);
     }
@@ -938,12 +946,13 @@ static int dos_program_key(ibase_pal_t *p, int escape)
     if (escape == PAL_KEY_QUERY)
         return dos_is_console(0) && dos_is_console(1) ? PAL_KEY_CONSOLE : PAL_KEY_NONE;
     if (st->con_in < 0) st->con_in = (int8_t)dos_is_console(0);
-    if (!st->con_in || st->ta_n + 2u > sizeof(st->ta)) return PAL_KEY_NONE;
+    if (!st->con_in) return PAL_KEY_NONE;
     while ((int21(0x0Bu, 0, 0, 0, 0, 0, &cf) & 255u) && !cf) {
         key = int21(0x07u, 0, 0, 0, 0, 0, &cf) & 255u;
         if (cf) break;
         if (st->program_scan) {
             st->program_scan = 0;
+            if (st->ta_n + 2u > sizeof(st->ta)) continue;
             dos_typeahead_push(st, 0);
         } else {
             if (escape && key == 27u) return PAL_KEY_ESCAPE;
@@ -952,6 +961,7 @@ static int dos_program_key(ibase_pal_t *p, int escape)
                 continue;
             }
         }
+        if (st->ta_n == sizeof(st->ta)) continue;
         dos_typeahead_push(st, (uint8_t)key);
         return PAL_KEY_QUEUED;
     }
