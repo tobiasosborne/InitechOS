@@ -23,6 +23,9 @@ begin
   ShotName := BuildBase + '.S'; WriteTo(ShotName, FileExists(ShotName));
   if (FilePath <> ShotName) or EdModified then
   begin Writeln('FAIL ownership setup save'); Halt(2) end;
-  Writeln('OWNERSHIP ', ShotName); DoNew(); ProductCleanup();
+  Writeln('OWNERSHIP ', ShotName); DoNew();
+  ShotName := 'TYPOS.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
+  ProductCleanup();
   Writeln('PASS compiler, real Error 85, Compile/Make and fresh output')
 end.

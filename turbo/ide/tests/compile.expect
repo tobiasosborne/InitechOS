@@ -37,3 +37,5 @@ cursor hidden
 shot after_compile 09_fixed
 use chrome
 fill 1 57 57 0x17
+shot unknown +unknown
+use chromebar

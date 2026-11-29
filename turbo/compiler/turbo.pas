@@ -53,6 +53,7 @@ const
   TeBoundForm = 5;
   TeFileAssign = 6;
   TeRule = 7;
+  TeUnknownIdentifier = 8;
 
   TkNone = -1;
   TkEof = 0;
@@ -2144,6 +2145,11 @@ begin
       Write('unknown type: ');
       WriteNameAt(NameOffset, NameLength)
     end
+    else if Code = TeUnknownIdentifier then
+    begin
+      Write('unknown identifier: ');
+      WriteNameAt(NameOffset, NameLength)
+    end
     else if Code = TeAssignMismatch then
     begin
       Write('type mismatch in assignment: expected ');
@@ -2691,7 +2697,7 @@ begin
   begin
     RoutineIndex := FindRoutine(PendingIdentOffset, PendingIdentLength);
     if RoutineIndex = 0 then
-      FailType(TeRule, PendingIdentLine, PendingIdentCol,
+      FailType(TeUnknownIdentifier, PendingIdentLine, PendingIdentCol,
                PendingIdentOffset, PendingIdentLength, 0, 0)
     else
     begin
@@ -3967,7 +3973,7 @@ begin
         begin
           Found := ResolveName(PendingIdentOffset, PendingIdentLength);
           if Found = 0 then
-            FailType(TeRule, PendingIdentLine, PendingIdentCol,
+            FailType(TeUnknownIdentifier, PendingIdentLine, PendingIdentCol,
                      PendingIdentOffset, PendingIdentLength, 0, 0)
           else
           begin
@@ -4459,7 +4465,7 @@ begin
   begin
     TargetSym := ResolveName(PendingIdentOffset, PendingIdentLength);
     if TargetSym = 0 then
-      FailType(TeRule, PendingIdentLine, PendingIdentCol,
+      FailType(TeUnknownIdentifier, PendingIdentLine, PendingIdentCol,
                PendingIdentOffset, PendingIdentLength, 0, 0)
     else
     begin
@@ -8327,6 +8333,8 @@ var N: string;
 begin
   if (FirstKind = 2) and (FirstExpected = TkSemi) then
     Msg := 'Error 85: ";" expected'
+  else if (FirstKind = 3) and (FirstDetail = TeUnknownIdentifier) then
+    Msg := 'Error 3: Unknown identifier'
   else if (FirstKind = 1) and (FirstDetail = ErrSourceFull) then
     Msg := 'Source exceeds compiler capacity.'
   else

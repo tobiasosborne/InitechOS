@@ -16,6 +16,8 @@ scratch=$out/runs/compile
 setup rm -rf "$scratch"
 setup mkdir -p "$scratch"
 setup cp "$corpus/goldens/minted/MINT06/disk/DEMO.BAK" "$scratch/DEMO.PAS"
+setup sh -c 'cd tests/unknown && sha256sum --quiet -c SHA256SUMS'
+setup cp tests/unknown/TYPOS.PAS "$scratch/"
 compile_model() {
   model_rc=0
   (cd "$scratch" && "$out/compile-host") > "$scratch/stdout" 2>&1 || model_rc=$?
@@ -23,8 +25,8 @@ compile_model() {
   return "$model_rc"
 }
 assert 'compiler record, Compile/Make and stale-output refusal' compile_model
-printf 'error85\ncompile\nafter_compile\n' > "$scratch/shots.list"
-assert 'real TP Error85 and compile-box screens' "$out/screens" "$corpus/goldens/minted/MINT06" "$scratch" tests/compile.expect
+printf 'error85\ncompile\nafter_compile\nunknown\n' > "$scratch/shots.list"
+assert 'real TP compiler error and compile-box screens' "$out/screens" "$corpus/goldens/minted/MINT06" "$scratch" tests/compile.expect tests/unknown
 assert 'saved old executable exists' test -s "$scratch/BEFORE.COM"
 assert 'old executable retained after error' test -s "$scratch/DEMO.COM"
 assert 'compiler error leaves previous executable bytes' cmp "$scratch/BEFORE.COM" "$scratch/DEMO.COM"
