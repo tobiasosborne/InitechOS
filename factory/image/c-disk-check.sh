@@ -47,8 +47,9 @@ sort "$work/c.list" > "$work/c.tree"
 diff -u "$work/c.want" "$work/c.tree" || fail "c-disk: C: inventory"; ok
 while read -r source destination rest; do
  case $source in ""|\#*) continue;; esac
- mcopy -o -i "$c@@32256" "::/$destination" "$work/file" || fail "c-disk: cannot read $destination"
+ mcopy -i "$c@@32256" "::/$destination" "$work/file" || fail "c-disk: cannot read $destination"
  cmp -s "$source" "$work/file" || fail "c-disk: C:$destination differs from $source"
+ rm "$work/file"
 done < system/working-volume.list; ok
 # A: holds exactly the data manifest, with its attributes.
 mdir -/ -b -a -i "$a" ::/ > "$work/data.list"
@@ -57,8 +58,9 @@ awk '!/^#/ && NF==3 {print "::/" toupper($2)}' system/data-volume.list | sort > 
 cmp -s "$work/data.tree" "$work/data.want" || { diff "$work/data.want" "$work/data.tree"; fail "c-disk: A: content differs from system/data-volume.list"; }; ok
 while read -r source destination attributes; do
  case "$source" in ""|\#*) continue;; esac
- mcopy -o -i "$a" "::/$destination" "$work/file"
+ mcopy -i "$a" "::/$destination" "$work/file"
  cmp -s "$source" "$work/file" || fail "c-disk: A:$destination bytes"
+ rm "$work/file"
  actual=$(mattrib -i "$a" "::/$destination" | awk '{$NF="";gsub(/ /,"");print}')
  case "$attributes:$actual" in H:AH|A:A) ;; *) fail "c-disk: A:$destination attributes [$actual]";; esac
 done < system/data-volume.list; ok
