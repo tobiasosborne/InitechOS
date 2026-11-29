@@ -332,7 +332,9 @@ int finder_rect_intersects(rgn_rect_t a, rgn_rect_t b)
 
 int finder_desk_hit(const finder_desk_t *fd, int16_t h, int16_t v)
 {
-    if (fd == (const finder_desk_t *)0 || fd->icons == (finder_desk_icon_t *)0)
+    /* As with the clipped painter, only the visible portion is a target. */
+    if (fd == (const finder_desk_t *)0 || fd->icons == (finder_desk_icon_t *)0 ||
+        !finder_rect_contains(fd->bounds, h, v))
         return -1;
     /* TOPMOST WINS: later record == drawn later == on top.
      * The target is the sprite rect UNION the label rect -- NOT their bounding

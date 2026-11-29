@@ -110,10 +110,63 @@ static void list_names(void)
     CHECK(unchanged,"list names that fit stay complete");
     CHECK(middle,"only list overflow omits the middle and preserves both ends");
 }
+
+static void wide_dos_names(void)
+{
+    finder_desk_t fd;
+    finder_desk_icon_t icons[2];
+    char label[FINDER_ICON_NAME_MAX];
+
+    finder_desk_init(&fd, icons, 2, (rgn_rect_t){20,0,300,345});
+    finder_desk_add(&fd, FINDER_ICON_FILE, "WWWWWWWW.WWW", 0, 0, 1);
+    finder_desk_add(&fd, FINDER_ICON_FILE, "MMMMMMMM.MMM", 0, 0, 1);
+    finder_win_layout_icons(&fd, fd.bounds);
+    finder_desk_label_name(&fd, 0, label);
+    CHECK(!strcmp(label, "WWWWWWWW.WWW"), "wide legal W name stays complete");
+    finder_desk_label_name(&fd, 1, label);
+    CHECK(!strcmp(label, "MMMMMMMM.MMM"), "wide legal M name stays complete");
+    rgn_rect_t a = finder_desk_label_rect(&fd, 0), b = finder_desk_label_rect(&fd, 1);
+    CHECK(a.top == b.top && a.right < b.left, "adjacent wide DOS names have a gutter");
+}
+
+/* A horizontal scroll translates document geometry. The viewport clips
+ * pixels and hits without moving any part of the selected label back in. */
+static void clipped_label(void)
+{
+    finder_desk_t fd;
+    finder_desk_icon_t icon;
+    unsigned char pixels[128 * 80];
+    bitmap_t bm = {.base=pixels,.width=128,.height=80,.pitch=128,
+                   .bpp=8,.bytes_per_pixel=1};
+    rgn_row_t rows[8];
+    int16_t pool[16];
+    region_t clip = {.rows=rows,.cap_rows=8,.x_pool=pool,.x_pool_cap=16};
+    rgn_rect_t viewport = {20,30,80,100};
+
+    finder_desk_init(&fd, &icon, 1, viewport);
+    finder_desk_add(&fd, FINDER_ICON_FILE, "README.TXT", 22, 22, 1);
+    finder_desk_select_only(&fd, 0);
+    region_set_rect(&clip, viewport);
+    memset(pixels, 0x7e, sizeof pixels);
+    finder_desk_paint(&fd, &bm, &clip);
+    CHECK(pixels[56 * 128 + 30] == 0 && pixels[56 * 128 + 29] == 0x7e,
+          "the selected label is clipped at the left edge");
+    CHECK(finder_desk_hit(&fd, 30, 58) == 0 && finder_desk_hit(&fd, 29, 58) == -1,
+          "only the visible portion of a label is clickable");
+
+    icon.x -= 60;
+    memset(pixels, 0x7e, sizeof pixels);
+    finder_desk_paint(&fd, &bm, &clip);
+    CHECK(pixels[56 * 128 + 30] == 0x7e && finder_desk_hit(&fd, 30, 58) == -1,
+          "a fully scrolled-out label leaves no ink or hit at the edge");
+}
+
 int main(void)
 {
     full_names();
     layout_properties();
     list_names();
+    wide_dos_names();
+    clipped_label();
     return TEST_SUMMARY("test_finder_labels");
 }
