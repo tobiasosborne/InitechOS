@@ -230,6 +230,53 @@ static void filename_context(void)
     check_filename(capture, "retrieved");
     fclose(capture);
 }
+static void save_diagnostics(void)
+{
+    /* R2.2 123.RI offsets 25151 and 24356. The latter also appears when
+     * saving a new file on the reference runtime with zero free clusters. */
+    static const char *const bad[] = {
+        "TOOLONGNAME", "12345678.1234", "BAD+NAME", "BAD NAME", "BAD?NAME",
+        "C:\\LOTUS\\FILES\\BAD..WK1"
+    };
+    tks("1\r");
+    for (unsigned i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        unsigned deleted = tbx_host.ndeleted;
+        tks("/fs"); tks(bad[i]); tk('\r');
+        CHECK(line_has(1, "Invalid character in file name") && g_dirty &&
+              !g_current[0] && tbx_host.ndeleted == deleted,
+              "Save name", bad[i]);
+        tk(27);
+    }
+    tks("/fsC:\\LOTUS\\FILES\\VALID123.WK1\r");
+    const char *path = "C:\\LOTUS\\FILES\\VALID123.WK1";
+    const tbx_host_file_t *saved = tbx_host_file(path);
+    CHECK(saved && !g_dirty, "Save name", "qualified 8.3 name saves normally");
+    if (!saved) return;
+    unsigned char original[4096];
+    uint32_t size = saved->size;
+    if (size > sizeof original) _exit(2);
+    memcpy(original, saved->data, size);
+    tks("2\r");
+    tbx_host.write_budget = 5;
+    tks("/fsC:\\LOTUS\\FILES\\VALID123.WK1\rr");
+    saved = tbx_host_file(path);
+    CHECK(line_has(1, "Disk full") && g_dirty && saved && saved->size == size &&
+          !memcmp(saved->data, original, size), "Save disk", "short Replace preserves the original");
+    tk(27);
+    tbx_host.write_budget = 0;
+    tks("/fsNEW\r");
+    CHECK(line_has(1, "Disk full") && g_dirty && !file_exists("C:\\LOTUS\\NEW.WK1"),
+          "Save disk", "zero WRITE on full volume leaves no partial file");
+    tk(27);
+    tbx_host.write_budget = -1;
+    tbx_host.file_error[TBX_FILE_WRITE] = 39;
+    tks("/fsNEW\r");
+    CHECK(line_has(1, "Disk full") && g_dirty, "Save disk", "explicit DOS disk-full error");
+    tk(27);
+    tbx_host.file_error[TBX_FILE_WRITE] = 5;
+    tks("/fsNEW\r");
+    CHECK(line_has(1, "File I/O error") && g_dirty, "Save disk", "access failure retains its diagnosis");
+}
 int main(int argc,char **argv)
 {
     if(argc!=2)return 2;
@@ -251,5 +298,7 @@ int main(int argc,char **argv)
     drive_fixture=2; launch("C alone without LOTUS",installed_c_only);
     snprintf(dir,sizeof dir,"%s/filename",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
     drive_fixture=1; launch("captured CELL filename",filename_context);
+    snprintf(dir,sizeof dir,"%s/save",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
+    launch("Save diagnostics",save_diagnostics);
     printf("Initech 123 files: %d checks, %d failures\n",g_ctr[0],g_ctr[1]);return g_ctr[1]?1:0;
 }

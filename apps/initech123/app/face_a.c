@@ -738,14 +738,40 @@ static void file_status(const char *verb)
     for (uint32_t i = 0; g_path[i] && n < SCR_COLS; i++) g_status[n++] = g_path[i];
     g_status[n] = 0;
 }
+/* Match the DOS 8.3 fields after resolving directory separators and dot
+ * segments. DOS 3.30 Guide p. 17 and Reference pp. 9-10. */
+static int valid_save_path(const char *path)
+{
+    uint32_t len = 0, limit = 8;
+    for (const char *part = path + 3; ; part++) {
+        char c = *part;
+        if (!c || c == '\\') {
+            if (!len && limit == 8) return 0;
+            if (!c) return 1;
+            len = 0;
+            limit = 8;
+        } else if (c == '.') {
+            if (!len || limit == 3) return 0;
+            len = 0;
+            limit = 3;
+        } else if (++len > limit || (uint8_t)c < '!' || c == '"' ||
+                   c == '*' || c == '+' || c == ',' || c == ':' ||
+                   c == ';' || c == '<' || c == '=' || c == '>' ||
+                   c == '?' || c == '[' || c == ']' || c == '|') {
+            return 0;
+        }
+    }
+}
 static int file_name(void)
 {
     const char *s = g_nlen ? g_name : g_mode == M_SAVE ? g_current : "";
+    /* R2.2 123.RI offset 25151. Retrieve retains its own error wording. */
+    const char *invalid = g_mode == M_SAVE ? "Invalid character in file name" : "Invalid file name";
     uint32_t n = 0, dot = 0;
     if (!s[0]) { notice("Enter a file name"); return 0; }
     while (s[n]) {
         if(n>=sizeof g_path-1u){notice("File name too long");return 0;}
-        if (s[n] == '*' || s[n] == '?' || s[n] == ' ') { notice("Invalid file name"); return 0; }
+        if (s[n] == '*' || s[n] == '?' || s[n] == ' ') { notice(invalid); return 0; }
         if (s[n] == '\\' || s[n] == '/' || s[n] == ':') dot = 0;
         if (s[n] == '.') dot = 1;
         g_path[n] = s[n]; n++;
@@ -758,7 +784,11 @@ static int file_name(void)
     }
     g_path[n] = 0;
     /* Session Directory is a prefix over the public root-resolved file gate. */
-    if(!resolve_path(g_path,g_directory,g_path)){notice("Invalid file name");return 0;}
+    if (!resolve_path(g_path, g_directory, g_path) ||
+        (g_mode == M_SAVE && !valid_save_path(g_path))) {
+        notice(invalid);
+        return 0;
+    }
     return 1;
 }
 static void retrieve(void)
@@ -814,7 +844,13 @@ static void write_sheet(void)
      * requires the previous worksheet under its own name on reported errors;
      * this app has no separate replacement path. */
     int32_t rc = tbx_file_save(g_path, g_wk, g_wk_len);
-    if (rc != (int32_t)g_wk_len) { file_error(rc < 0 ? rc : 0); return; }
+    if (rc != (int32_t)g_wk_len) {
+        /* The staged-save contract returns a short count on a full disk.
+         * R2.2 full-volume Save capture and 123.RI offset 24356. */
+        if (rc >= 0 || rc == TBX_ERR_DOS(39)) notice("Disk full");
+        else file_error(rc);
+        return;
+    }
     copy_text(g_current, g_path); file_status("Saved ");
     g_dirty = 0;   /* initech-fvnj: only a successful Save (or Retrieve) cleans */
     if (g_quit_after_save) { g_quit_pending = 0; (void)tbx_exit(0); return; }   /* the alert's Save; EXIT accepts */
