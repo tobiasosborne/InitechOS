@@ -155,7 +155,9 @@ void iw_lf_row_header1(char *row, uint32_t docsize, uint32_t free_bytes, uint32_
 {
     iw_lf_blank(row);
     put(row, IW_LF_DOCSIZE_COL, IW_LF_DOCSIZE_LABEL); put_right(row, IW_LF_DOCSIZE_END, docsize);
-    put(row, IW_LF_FREE_COL, IW_LF_FREE_LABEL);       put_right(row, IW_LF_FREE_END, free_bytes);
+    put(row, IW_LF_FREE_COL, IW_LF_FREE_LABEL);
+    if (free_bytes == IW_LF_FREE_UNKNOWN) put(row, IW_LF_FREE_END - 2u, "--");
+    else put_right(row, IW_LF_FREE_END, free_bytes);
     put(row, IW_LF_USED_COL, IW_LF_USED_LABEL);       put_right(row, IW_LF_USED_END, used);
     put(row, IW_LF_FILES_COL, IW_LF_FILES_LABEL);     put_right(row, IW_LF_FILES_END, files);
 }

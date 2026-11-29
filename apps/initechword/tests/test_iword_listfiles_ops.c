@@ -170,7 +170,7 @@ static void tests(void)
     strcat(dir,"XY");host_name(dir,hp);mkdir(hp,0700);strcat(dir,"\\");
     strcpy(source,dir);strcat(source,"FILELONG.TXT");
     strcpy(dest,dir);strcat(dest,"NEW.TXT");seed(source,"LONG PATH KEEP");
-    lf_open(dir,2u);paint_all();select_file("FILELONG.TXT");tk('3');
+    lf_open(dir,"*.*",2u);paint_all();select_file("FILELONG.TXT");tk('3');
     CHECK(g_nlen==130&&g_nlen<sizeof g_name&&g_fresh,"ops-long-path","whole absolute offered name fits without corrupting prompt state");
     tks("NEW.TXT");fkey(ENTER,0);
     CHECK(!exists(source)&&content(dest,"LONG PATH KEEP"),"ops-long-path","maximum-length source renames safely");active();

@@ -66,6 +66,7 @@
 #define IW_LF_FREE_LABEL     "Free:"
 #define IW_LF_FREE_COL       26u
 #define IW_LF_FREE_END       41u
+#define IW_LF_FREE_UNKNOWN   UINT32_MAX   /* Toolbox reports free bytes for its session drive only */
 #define IW_LF_USED_LABEL     "Used:"
 #define IW_LF_USED_COL       43u
 #define IW_LF_USED_END       58u

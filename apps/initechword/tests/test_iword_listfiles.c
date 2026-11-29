@@ -60,6 +60,8 @@ static const m_dirent_t k_dir[] = {
     { "", "DOCS",         0x10, TT(8, 0), DD(1992, 2, 29), 0 },
     { "", "DESKTOP.DB",   0x22, 0,       0,              8 },
     { "", "TRASH",        0x12, 0,       0,              0 },
+    { "APPS\\", "MARKER.TXT", 0x20, 0, DD(1992, 3, 2), 41 },
+    { "APPS\\", "OTHER.BIN",  0x20, 0, DD(1992, 3, 2), 41 },
     /* DOCS, in its directory order; "." and ".." as DOS returns them */
     { "DOCS\\", ".",          0x10, TT(8, 0),   DD(1992, 2, 29), 0 },
     { "DOCS\\", "..",         0x10, TT(8, 0),   DD(1992, 2, 29), 0 },
@@ -228,6 +230,8 @@ static void cmp_doc(const char *shot, int prompt_kind, int status_attrs)
     wp_screen_t s;
     if (!load(shot, &s)) { CHECK(0, shot, "mint grid readable"); return; }
     for (int w = 0; w <= 22; w++) cmp_row(shot, &s, w, w, K_PLAIN, 0, 0);
+    /* InitechWord's frozen choices omit WP's default-directory editor. */
+    if (prompt_kind == K_PROMPT) memset(s.t[24] + 49, ' ', 31);
     if (prompt_kind >= 0) cmp_row(shot, &s, 23, 24, prompt_kind, status_attrs, 0);
 }
 
@@ -310,6 +314,44 @@ static void listfiles_test(void)
     printf("listfiles: %d mint screens compared\n", LF14_KEYS + 3);
 }
 
+/* WordPerfect 5.1 phase 4 captures: APPS lists its files, *.TXT selects
+ * MARKER.TXT alone, and Parent offers the root's *.* again. */
+static void listfiles_typed_test(void)
+{
+    doc_reset();
+    tks("Keep active.");
+    fkey(F5, 0); tks("\\APPS");
+    CHECK(row_is(23, "Dir \\APPS"), "typed-dir", "typing replaces the offered path");
+    tk('\r');
+    CHECK(strstr(m_scr[0], "Directory A:\\APPS\\*.*") &&
+          strstr(m_scr[4], "MARKER") && strstr(m_scr[4], "OTHER"),
+          "typed-dir", "the subdirectory and its entries appear");
+    fkey(F7, 0); fkey(F5, 0); tks("a:/apps/*.txt\r");
+    CHECK(strstr(m_scr[0], "Directory A:\\APPS\\*.TXT") &&
+          strstr(m_scr[4], "MARKER") && !strstr(m_scr[4], "OTHER"),
+          "typed-dir", "a wildcard selects only the matching files");
+    fkey(RIGHT, 0); tk('\r'); tk('\r');
+    CHECK(strstr(m_scr[0], "Directory A:\\*.*"), "typed-dir", "Parent offers the root");
+    fkey(F7, 0); fkey(F5, 0); tks("\\APPS"); fkey(F1, 0);
+    CHECK(g_mode == M_EDIT && row_is(0, "Keep active."), "typed-dir", "Cancel returns to the document");
+    fkey(F5, 0);
+    tbx_host.file_error[TBX_FILE_FIND] = 3;
+    tks("\\MISSING\\\r");
+    tbx_host.file_error[TBX_FILE_FIND] = 0;
+    CHECK(row_is(23, "ERROR: Invalid drive/path specification") && g_ed.cur == 12,
+          "typed-dir", "an invalid directory leaves the document and cursor intact");
+    fkey(F1, 0);
+    CHECK(tbx_host_mount('C', 1) && tbx_host_put_file("C:\\APPS\\DRIVE.TXT", "X", 1),
+          "typed-dir", "alternate volume fixture");
+    fkey(F5, 0); tks("c:\\apps\\*.txt\r");
+    CHECK(strstr(m_scr[0], "Directory C:\\APPS\\*.TXT") &&
+          strstr(m_scr[4], "DRIVE") && strstr(m_scr[1], "--"),
+          "typed-dir", "an explicit drive lists its own files");
+    fkey(RIGHT, 0); tk('\r'); tk('\r');
+    CHECK(strstr(m_scr[0], "Directory C:\\*.*"), "typed-dir", "Parent stays on the selected drive");
+    fkey(F7, 0);
+}
+
 /* The Toolbox clips its output to the requested capacity. Generate the
  * audit directory (342 bytes per file) without the host fake's file limit. */
 static unsigned stress_files, stress_dots;
@@ -350,7 +392,7 @@ static void listfiles_large_test(void)
     for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         stress_files = cases[i].files;
         stress_dots = cases[i].dots;
-        int32_t rc = lf_open(stress_dots ? "BULK\\" : "", 0);
+        int32_t rc = lf_open(stress_dots ? "BULK\\" : "", "*.*", 0);
         paint_all();
         if (cases[i].complete) {
             char last[13];
@@ -456,6 +498,7 @@ int main(int argc, char **argv)
     if (tbx_app_main()) return 2;
     paint_all();
     listfiles_test();
+    listfiles_typed_test();
     listfiles_large_test();
     printf("test-iword-listfiles: %d checks, %d failures\n", counters[0], counters[1]);
     if (counters[1]) fprintf(stderr, "RED-REASON listfiles: the real WP 5.1 List Files screens (mint 005)\n");

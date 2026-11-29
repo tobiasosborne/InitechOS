@@ -41,12 +41,8 @@ static void template_test(void)
             if (m == 1 && k == 0) ok = row_is(0, "Setup");
             if (m == 2 && k == 1) ok = row_is(23, "w/Confirm? No (Yes)");
             if (m == 0 && k == 3) ok = g_ed.doc.len == 11;
-            /* F5 List (initech-qvgd, 2026-10-20): the real WP 5.1's prompt,
-             * ../wordperfect51-decomp mint/work/LISTF grids/LF11_01 row 24
-             * "Dir A:\*.*" + the hint at col 49, here three blank cells
-             * nearer (the 76-cell field) */
-            if (m == 0 && k == 4) ok = !strncmp(m_scr[23], "Dir A:\\*.*", 10) &&
-                                     !strncmp(m_scr[23] + 46, "(Type = to change default Dir)", 30);
+            /* WP5.1 LF11_01 row 24, with the approved default editor omission. */
+            if (m == 0 && k == 4) ok = row_is(23, "Dir A:\\*.*");
             if (m == 0 && k == 5) ok = g_ed.doc.len == 6;
             if (m == 0 && k == 7) ok = g_ed.doc.len == 6;
             if (m == 0 && k == 6) ok = g_mode == M_SAVEQ;

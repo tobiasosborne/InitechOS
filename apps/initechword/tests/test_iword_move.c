@@ -30,7 +30,7 @@ static void seed(const char *tag,int cross,int existing)
  CHECK(tbx_host_put_file("SOURCE.WP5",source,source_n),"move","seed captured source");
  if(cross){CHECK(tbx_host_put_file("SUB",0,0),"move","seed directory");((tbx_host_file_t*)tbx_host_file("SUB"))->attr=16;}
  if(existing)CHECK(tbx_host_put_file(target,previous,previous_n),"move","seed distinct captured target");
- case_name=tag;m_dir=dir;fixture_export();lf_open("",0);g_lf_sel=0;
+ case_name=tag;m_dir=dir;fixture_export();lf_open("","*.*",0);g_lf_sel=0;
  for(uint32_t i=0;i<g_lf_n;i++)if(!strcmp(g_lf_ent[i].name,"SOURCE.WP5"))g_lf_sel=i+2;
  CHECK(g_lf_sel>=2,"move","select source");tk('3');tks(target);
  CHECK(g_mode==M_LFNAME,"move","captured Move/Rename prompt");save_call=0;

@@ -56,7 +56,10 @@ justification, line spacing and margins. .WP5 preserves captured prefixes and
 formatting streams; save publishes through the shared replacement helper and
 honors Original Document Backup (see below).
 List Files supports directory navigation, retrieve, Look, delete, move/rename
-and copy, including collision/error handling. Setup persists preferences.
+and copy, including collision/error handling. Type a DOS path or wildcard
+at F5 to list it for the current session. Enter on the offered path lists
+the session root. Free space is unavailable on an explicitly selected
+alternate drive. Setup persists preferences.
 The native face is an authored 76x24 adaptation of WP's 80x25 screen.
 
 The approved GM6 split retains Name Search and omits the following **68**
@@ -109,8 +112,7 @@ The directory and document bytes are unchanged. Unsupported number keys leave
 their current prompt unchanged. Removed function keys have no name prompt.
 Save while Block owns input is omitted from both F10 and native-menu routes.
 
-Remaining partial affordances: List Files ignores typed/default
-path changes; Look does not scroll plain text or navigate adjacent documents;
+Remaining partial affordances: Look does not scroll plain text or navigate adjacent documents;
 paragraph extension and code-search are omitted while Block owns input;
 Ctrl-arrow and Ctrl-Delete act on units; inline Center/Flush Right codes have
 no layout effect; resize can hide prompts; document clicking/scrollbars have

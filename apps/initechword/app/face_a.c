@@ -1209,6 +1209,12 @@ static void offer_name(void)
 /* WP5.1 Save p. 564 (PDF 582): 8.3 components with an optional extension.
  * Unqualified names are root-relative to the registered session; a named
  * drive remains on the operand sent to the gate when it differs. */
+static int name_character(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+           c == '_' || c == '-' || c == '!';
+}
+
 static int take_name(void)
 {
     uint32_t at = 0, dot = 0, base = 0, ext = 0, out = 0;
@@ -1234,8 +1240,7 @@ static int take_name(void)
             dot = 1;
         } else {
             /* BK! is WP's original-document backup extension. */
-            if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                  c == '_' || c == '-' || c == '!')) return 0;
+            if (!name_character(c)) return 0;
             if (dot) ext++; else base++;
         }
         g_path[out++] = c;
@@ -1365,9 +1370,8 @@ static void retrieve_named(void)
  * from include/iword/listfiles.h, then fitted to the 76 cells):
  *   F5            "Dir A:\*.*" + the hint on the status line (LF11_01); the
  *                 default directory is the data volume's root (InitechWord
- *                 has no other). Enter lists it; F1 / Esc back (authored:
- *                 the mint did not press them here). Typing a path and "="
- *                 are not performed (the keys are ignored).
+ *                 has no other). Typing replaces the offered specification
+ *                 (WP5.1 phase 4 audit); Enter lists it and F1/Esc cancels.
  *   the list      header rows, two entries per row, the menu (LF11_06);
  *                 arrows as WP moves (Right on the right entry goes to the
  *                 next row's left one, LF10 07..11); 6 / Enter on a
@@ -1395,6 +1399,7 @@ static void retrieve_named(void)
 static iw_lf_ent_t g_lf_ent[LF_MAX];
 static uint32_t    g_lf_n, g_lf_sel, g_lf_top, g_lf_used, g_lf_files, g_lf_doc, g_lf_free;
 static char        g_lf_dir[TBX_FILE_PATH_MAX];    /* "" = the root, or "DOCS\"   */
+static char        g_lf_mask[13];
 static char        g_lf_sub[TBX_FILE_PATH_MAX];    /* the directory offered       */
 static cp_time_t   g_lf_clock;
 static iw_lf_clock_t g_lf_now;
@@ -1409,7 +1414,6 @@ static uint8_t     g_lf_op;                  /* '2' Delete, '3' Move, '8' Copy *
 static uint8_t     g_lf_full;
 static const uint8_t LF_DEL_HDR1[] = IW_LF_DEL_HDR1;
 static const uint8_t LF_DEL_LIST[] = IW_LF_DEL_LIST;
-static const uint8_t LF_DEL_PROMPT[] = IW_LF_DEL_PROMPT;
 static const uint8_t LF_DEL_LOOK[] = IW_LF_DEL_LOOK;
 static uint8_t g_lf_search;
 static char g_lf_prefix[14];
@@ -1456,13 +1460,13 @@ static int lf_cat(char *d, const char *a, const char *b)
 }
 
 /* List `dir` ("" or "DOCS\"), the slot `sel` selected. */
-static int32_t lf_open(const char *dir, uint32_t sel)
+static int32_t lf_open(const char *dir, const char *mask, uint32_t sel)
 {
     /* static: the gate refuses automatic buffers (tbx.h, spec Sec 10) */
     static char pat[TBX_FILE_PATH_MAX];
     uint8_t *records = g_bank[1u - g_live];
     int32_t n, fr;
-    if (!lf_cat(pat, dir, IW_LF_ALL)) { error("ERROR: File Not Found", M_EDIT); return TBX_ERR_BADARG; }
+    if (!lf_cat(pat, dir, mask)) { error("ERROR: Invalid drive/path specification", M_EDIT); return TBX_ERR_BADARG; }
     n = tbx_file_find(pat, IW_LF_FIND_ATTR, records, LF_MAX + 1u);
     /* authored: WP's message for a bad directory was not minted */
     if (n < 0) { error("ERROR: File Not Found", M_EDIT); return n; }
@@ -1471,8 +1475,11 @@ static int32_t lf_open(const char *dir, uint32_t sel)
         return TBX_ERR_NOMEM;
     }
     g_lf_n = iw_lf_load(records, (uint32_t)n, g_lf_ent, LF_MAX, &g_lf_used, &g_lf_files);
-    fr = tbx_disk_free();
-    g_lf_free = fr > 0 ? (uint32_t)fr : 0u;
+    if (dir[0] && dir[1] == ':') g_lf_free = IW_LF_FREE_UNKNOWN;
+    else {
+        fr = tbx_disk_free();
+        g_lf_free = fr > 0 ? (uint32_t)fr : 0u;
+    }
     if (tbx_get_clock(&g_lf_clock) != TBX_OK) { g_lf_clock.year = 1980; g_lf_clock.month = 1; g_lf_clock.day = 1;
                                                g_lf_clock.hour = 0; g_lf_clock.minute = 0; }
     g_lf_now.year = g_lf_clock.year; g_lf_now.month = g_lf_clock.month; g_lf_now.day = g_lf_clock.day;
@@ -1482,20 +1489,23 @@ static int32_t lf_open(const char *dir, uint32_t sel)
     g_lf_doc = 0;
     if (g_ed.doc.len) { uint32_t fn; if (flatten(&fn) == IW_OK) g_lf_doc = fn + IW_LF_DOCSIZE_EXTRA; }
     scopy(g_lf_dir, dir);
+    scopy(g_lf_mask, mask);
     g_lf_sel = sel < lf_slots() ? sel : 0u;
     g_lf_top = 0;
+    g_lf_search = 0;
     g_mode = M_LIST;
     return TBX_OK;
 }
+
+#include "lf_query.h"
 
 /* the directory slot `slot` names: "." the listed one, ".." its parent */
 static int lf_slot_dir(uint32_t slot, char *out)
 {
     if (slot == 0u) { scopy(out, g_lf_dir); return 1; }
     if (slot == 1u) {
-        uint32_t n = slen(g_lf_dir);
         scopy(out, g_lf_dir);
-        if (n) { n--; while (n && out[n - 1u] != '\\') n--; out[n] = 0; }
+        out[lf_parent_len(out, slen(out))] = 0;
         return 1;
     }
     return lf_cat(out, g_lf_dir, g_lf_ent[slot - 2u].name) && lf_cat(out, out, "\\");
@@ -1548,7 +1558,7 @@ static int32_t lf_refresh(void)
     const char *keep = g_lf_op == '8' ? g_lf_src : g_lf_dst;
     uint32_t sel = g_lf_sel;
     scopy(dir, g_lf_dir);
-    int32_t rc=lf_open(dir, 0u);
+    int32_t rc=lf_open(dir, g_lf_mask, 0u);
     if(rc<0)return rc;
     g_lf_sel = sel < lf_slots() ? sel : lf_slots() - 1u;
     /* Real WP shots 32/33: Copy retains the source; Rename follows its
@@ -1591,7 +1601,10 @@ static void lf_perform(void)
             g_lf_notice_return=rc<0?M_EDIT:M_LIST;
             g_mode=M_LFNOTICE;
         }
-        int32_t free=tbx_disk_free();g_lf_free=free>0?(uint32_t)free:0;
+        if (g_lf_free != IW_LF_FREE_UNKNOWN) {
+            int32_t free = tbx_disk_free();
+            g_lf_free = free > 0 ? (uint32_t)free : 0u;
+        }
     }
 }
 
@@ -1620,7 +1633,8 @@ static int lf_destination(void)
     uint32_t len = g_nlen, at = 0;
     int absolute = 0, ok;
     int32_t n;
-    char drive = g_session_drive;
+    char list_drive = g_lf_dir[0] && g_lf_dir[1] == ':' ? g_lf_dir[0] : g_session_drive;
+    char drive = list_drive;
     scopy(input, g_name);
     if (input[0] && input[1] == ':') {
         drive = upper(input[0]);
@@ -1633,7 +1647,8 @@ static int lf_destination(void)
     }
     if (!input[at] && !absolute) return 0;
     char root[4] = {drive, ':', '\\', 0};
-    const char *base = drive != g_session_drive ? root : absolute ? "" : g_lf_dir;
+    const char *base = drive == list_drive && !absolute ? g_lf_dir :
+                       drive != g_session_drive ? root : "";
     if (!lf_cat(joined, base, input + at)) return 0;
     for (uint32_t i = 0; joined[i]; i++) {
         joined[i] = upper(joined[i]);
@@ -1721,6 +1736,17 @@ static void lf_look(void)
     g_mode = M_LOOK;
 }
 
+static void name_edit(char ch, uint8_t vk)
+{
+    if (vk == VK_BSPC || ch == 8) {
+        g_fresh = 0;
+        if (g_nlen) g_name[--g_nlen] = 0;
+    } else if (ch >= ' ' && ch <= '~') {
+        if (g_fresh) { g_nlen = 0; g_fresh = 0; }
+        if (g_nlen < sizeof g_name - 1u) { g_name[g_nlen++] = ch; g_name[g_nlen] = 0; }
+    }
+}
+
 static void lf_key(char ch, uint8_t vk)
 {
     uint32_t n = lf_slots();
@@ -1728,14 +1754,15 @@ static void lf_key(char ch, uint8_t vk)
     if (g_mode >= M_LFDELETE && g_mode <= M_LFNOTICE) { lf_operation_key(ch, vk); return; }
     switch (g_mode) {
     case M_LISTDIR:
-        if (vk == VK_ENTER || ch == '\r') { g_lf_dir[0] = 0; lf_open("", 0u); }
+        if (vk == VK_ENTER || ch == '\r') lf_open_query();
         else if (vk == VK_F1 || vk == VK_ESC || ch == 0x1B) g_mode = M_EDIT;
+        else name_edit(ch, vk);
         return;
     case M_LISTSUB:
         if (vk == VK_ENTER || ch == '\r') {
             char d[TBX_FILE_PATH_MAX];
             scopy(d, g_lf_sub);
-            lf_open(d, 1u);                      /* ".. Parent" selected, LF11_06 */
+            lf_open(d, IW_LF_ALL, 1u);           /* ".. Parent" selected, LF11_06 */
         } else if (vk == VK_F1 || vk == VK_ESC || ch == 0x1B) g_mode = M_LIST;
         return;
     case M_LISTRQ:
@@ -1809,21 +1836,22 @@ static void lf_band(row_t *r) { r->fg = (uint8_t)TBX_COLOR_BLACK; r->bg = (uint8
 
 /* the F5 prompt / the Dir prompt row: 'Dir' and the path bright, the cursor
  * on the path's first cell (LF11_01, LF11_05) */
-static void lf_prompt_row(row_t *r, const char *dir, int hint)
+static void lf_show_pattern(char *path, const char *dir, const char *mask)
 {
-    char row80[IW_LF_WP_COLS + 1], path[TBX_FILE_PATH_MAX + 8];
-    uint32_t i, n;
     show_file_path(path, dir);
-    n = slen(path);
-    scopy(path + n, IW_LF_ALL);
-    iw_lf_row_prompt(row80, path, hint);
-    lf_row(r, row80, LF_DEL_PROMPT, sizeof LF_DEL_PROMPT, "BBB", 0u);
-    for (i = 0; path[i] && IW_LF_PATH_COL + i < SCR_COLS; i++) r->a[IW_LF_PATH_COL + i] = (uint8_t)IW_A_BOLD;
-    if (hint) {
-        uint32_t c = iw_lf_face_col(IW_LF_HINT_COL + IW_LF_HINT_BRIGHT, LF_DEL_PROMPT, sizeof LF_DEL_PROMPT);
-        if (c < SCR_COLS) r->a[c] = (uint8_t)IW_A_BOLD;
-    }
-    r->inv_col = (uint8_t)IW_LF_PATH_COL; r->inv_len = 1;
+    scopy(path + slen(path), mask);
+}
+
+static void lf_prompt_row(row_t *r, const char *path, uint32_t cursor)
+{
+    char row80[IW_LF_WP_COLS + 1];
+    iw_lf_row_prompt(row80, path, 0);
+    lf_row(r, row80, 0, 0, "BBB", 0u);
+    for (uint32_t i = 0; path[i] && IW_LF_PATH_COL + i < SCR_COLS; i++)
+        r->a[IW_LF_PATH_COL + i] = (uint8_t)IW_A_BOLD;
+    cursor += IW_LF_PATH_COL;
+    r->inv_col = (uint8_t)(cursor < SCR_COLS ? cursor : SCR_COLS - 1u);
+    r->inv_len = 1;
 }
 
 static void paint_look(void)
@@ -1908,13 +1936,13 @@ static void paint_lf(void)
         iw_where_t w;
         iw_ed_where(&g_ed, &w);
         paint_doc(&w, EDIT_ROWS);
-        lf_prompt_row(&r, "", 1);
+        lf_show_pattern(pat, "", IW_LF_ALL);
+        lf_prompt_row(&r, g_fresh ? pat : g_name, g_fresh ? 0u : g_nlen);
         put_row(LINE_STATUS, &r);
         return;
     }
     if (g_mode == M_LOOK) { paint_look(); return; }
-    show_file_path(pat, g_lf_dir);
-    scopy(pat + slen(pat), IW_LF_ALL);
+    lf_show_pattern(pat, g_lf_dir, g_lf_mask);
     iw_lf_row_header0(row80, &g_lf_now, pat);
     lf_row(&r, row80, 0, 0, 0, 0u); lf_band(&r); put_row(0, &r);
     iw_lf_row_header1(row80, g_lf_doc, g_lf_free, g_lf_used, g_lf_files);
@@ -1973,7 +2001,11 @@ static void paint_lf(void)
     }
     if (g_mode == M_LISTSUB || g_mode == M_LISTRQ) {
         put_text_row(LINE_STATUS - 1, "");
-        if (g_mode == M_LISTSUB) { lf_prompt_row(&r, g_lf_sub, 0); put_row(LINE_STATUS, &r); }
+        if (g_mode == M_LISTSUB) {
+            lf_show_pattern(pat, g_lf_sub, IW_LF_ALL);
+            lf_prompt_row(&r, pat, 0u);
+            put_row(LINE_STATUS, &r);
+        }
         else {
             char q[IW_LF_WP_COLS + 1];
             iw_lf_blank(q);
@@ -2028,16 +2060,12 @@ static void name_key(char ch, uint8_t vk)
         if (g_mode == M_SAVE_NAME) save_named(); else retrieve_named();
         return;
     }
-    if (vk == VK_BSPC || ch == 8) { g_fresh = 0; if (g_nlen) g_name[--g_nlen] = 0; return; }
     /* A space is KEPT (bead initech-10bx): the name is judged as typed, so
      * "BAD NAME.WP5" is refused with "ERROR: Invalid file name" (the
      * InitechWord Reference, Filenames: "a name with any other character
      * ... is refused") and is never quietly saved as BADNAME.WP5 (audit
      * docs/audits/2026-10-23-iword L015). */
-    if (ch >= ' ' && ch <= '~') {
-        if (g_fresh) { g_nlen = 0; g_fresh = 0; }
-        if (g_nlen < sizeof g_name - 1u) { g_name[g_nlen++] = ch; g_name[g_nlen] = 0; }
-    }
+    name_edit(ch, vk);
 }
 
 static void prompt_key(char ch, uint8_t vk)
@@ -2441,7 +2469,10 @@ static int function_key(uint8_t vk, int32_t mods)
     case IW_FK_format:    g_mode = M_FORMAT; break;
     case IW_FK_move:      g_mode = M_MOVENB; break;
     case IW_FK_font:      g_mode = M_FONT; break;
-    case IW_FK_list:      g_mode = M_LISTDIR; break;   /* List Files (F5), mint 005 */
+    case IW_FK_list:
+        g_name[0] = 0; g_nlen = 0; g_fresh = 1;
+        g_mode = M_LISTDIR;
+        break;                                       /* List Files (F5), mint 005 */
     case IW_FK_unmapped:
         /* Reference p. 966 note 4: no command is mapped to these keys.
          * Keep the editing screen/status, rather than inventing a blank
