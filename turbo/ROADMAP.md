@@ -16,7 +16,7 @@ Mechanical checks:
   output-name alias refusal, paged I/O failures and save conservation are checked.
 - Product smoke runs 19 corpus programs plus 20 regressions through five paths
   on QEMU and Bochs: 390 executions with independent FPC stdout/file oracles.
-  IDE journeys compare 52 captured screens per emulator and exact source/backup
+  IDE journeys compare 59 captured screens per emulator and exact source/backup
   bytes. The native screen reader checks actual DOS page cells independently;
   injected keys exercise no-argument startup and the integrated commands.
   The DOS runtime journey checks executable names, tail arguments and nested

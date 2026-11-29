@@ -3,6 +3,34 @@
 shot start
 key alt-e
 shot empty
+# Real TP 5.5 Load-list capture, 29 November (file-list/).
+key f3
+key ret
+shot mask_list
+key right
+shot mask_right
+key right
+key ret
+shot mask_sub
+key right
+key ret
+shot mask_parent
+key f4
+shot mask_f4
+type L*.PAS
+key ret
+shot mask_narrow
+key f4
+type *.PAS
+key ret
+key ret
+shot mask_loaded
+key alt-f
+key n
+key f3
+key esc
+key esc
+key esc
 type program e05;
 key ret
 type begin

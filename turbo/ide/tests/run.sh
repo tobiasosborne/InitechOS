@@ -71,6 +71,9 @@ journey)
     # compared with the TP 5.5 capture it names, and the saved files with
     # the bytes TP 5.5 saved in the same journey.
     setup sh -c "cd '$mint' && sha256sum --quiet -c SHA256SUMS"
+    setup sh -c 'cd tests/file-list && sha256sum --quiet -c SHA256SUMS'
+    setup mkdir "$scratch/SUB"
+    setup cp "$corpus/mint/src/MINT06/LONG.PAS" "$scratch/SUB/INNER.PAS"
     setup cp "$out/idehost" "$scratch/"
     setup cp "$corpus/mint/src/MINT06/LONG.PAS" "$scratch/LONG.PAS"
     setup cp "$corpus/mint/src/MINT06/RO.PAS" "$scratch/RO.PAS"
@@ -78,7 +81,7 @@ journey)
     setup "$out/keys" tests/journey.steps "$scratch/IDEKEYS.BIN" "$scratch/shots.list"
     (cd "$scratch" && ./idehost > stdout)
     check completed grep -qx "IDE-HOST-END shots=$(wc -l < "$scratch/shots.list")" "$scratch/stdout"
-    check screens "$out/screens" "$mint" "$scratch" tests/journey.expect
+    check screens "$out/screens" "$mint" "$scratch" tests/journey.expect tests/file-list
     file_bytes saved-source "$mint/disk/DEMO.PAS" "$scratch/DEMO.PAS"
     file_bytes saved-backup "$mint/disk/DEMO.BAK" "$scratch/DEMO.BAK"
     file_bytes unsaved-file-unchanged "$corpus/mint/src/MINT06/LONG.PAS" "$scratch/LONG.PAS"

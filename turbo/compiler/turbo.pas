@@ -7,7 +7,7 @@
 program TurboInitech;
 
 const
-  SourceMax = 262144;
+  SourceMax = 294912;
   PoolMax = 16384;
   NameMax = 1536;
   ChunkMax = 255;
@@ -855,6 +855,7 @@ begin
     else if Text = 'rtl_halt' then N := 1235
     else if Text = 'rtl_dos_memory' then N := 1255
     else if Text = 'rtl_getdir' then N := 1295
+    else if Text = 'rtl_find_file' then N := 1410
     else if Text = 'str_bool_true' then N := Native[3] + 20
     else if Text = 'str_bool_false' then N := Native[3] + 25
     else if Text[1] = 'v' then
@@ -1183,9 +1184,15 @@ begin
   ;
   GenText := '044188470166C747023A5C8D77048B5508B800470000CD210F823FFDFFFFB903000000807C0F010074064183F94272F3'; NativeHex(GenText)
   ;
-  GenText := '880FE930FDFFFFB80F000000E91CFDFFFF'; NativeHex(GenText)
+  GenText := '880FE930FDFFFFB80F000000E91CFDFFFF5589E553565781EC000100008B75080FB60E85C974084689E7F3A4C607008B'; NativeHex(GenText)
   ;
-  while Native[2] < 1424 do NativeByte(144)
+  GenText := '75088B7D0CB8002F0000CD218D5710B8001A0000CD21803E007412C647100089E2B910000000B8004E0000EB05B8004F'; NativeHex(GenText)
+  ;
+  GenText := '0000CD21C60700721C31C98A440F2E84C0740A88440F014183F90C72EE880F0FB67725EB050FB7F0F7DE89DAB8001A00'; NativeHex(GenText)
+  ;
+  GenText := '00CD2189F081C4000100005F5E5B5DC3'; NativeHex(GenText)
+  ;
+  while Native[2] < 1568 do NativeByte(144)
 end;
 { END NASM RUNTIME TABLE }
 { BEGIN NASM RUNTIME TABLE -- tests/runtime-table.c; do not edit. }
@@ -1259,9 +1266,15 @@ begin
   ;
   GenText := '044188470166C747023A5C8D77048B5508B800470000CD210F823FFDFFFFB903000000807C0F010074064183F94272F3'; NativeHex(GenText)
   ;
-  GenText := '880FE930FDFFFFB80F000000E91CFDFFFF'; NativeHex(GenText)
+  GenText := '880FE930FDFFFFB80F000000E91CFDFFFF5589E553565781EC000100008B75080FB60E85C974084689E7F3A4C607008B'; NativeHex(GenText)
   ;
-  while Native[2] < 1424 do NativeByte(144)
+  GenText := '75088B7D0CB8002F0000CD218D5710B8001A0000CD21803E007412C647100089E2B910000000B8004E0000EB05B8004F'; NativeHex(GenText)
+  ;
+  GenText := '0000CD21C60700721C31C98A440F2E84C0740A88440F014183F90C72EE880F0FB67725EB050FB7F0F7DE89DAB8001A00'; NativeHex(GenText)
+  ;
+  GenText := '00CD2189F081C4000100005F5E5B5DC3'; NativeHex(GenText)
+  ;
+  while Native[2] < 1568 do NativeByte(144)
 end;
 { END NASM RUNTIME TABLE }
 
@@ -2284,6 +2297,7 @@ begin
   else if DumpText = 'execute' then NameIsFileBuiltin := true
   else if DumpText = 'halt' then NameIsFileBuiltin := true
   else if DumpText = 'dosmemory' then NameIsFileBuiltin := true
+  else if DumpText = 'findfile' then NameIsFileBuiltin := true
 end;
 
 function FileBuiltinId(NameOffset, NameLength: integer): integer;
@@ -2308,6 +2322,7 @@ begin
   else if DumpText = 'halt' then FileBuiltinId := 16
   else if DumpText = 'dosmemory' then FileBuiltinId := 17
   else if DumpText = 'getdir' then FileBuiltinId := 18
+  else if DumpText = 'findfile' then FileBuiltinId := 19
 end;
 
 function AddRawSymbol(NameOffset, NameLength, Kind, TypeId, Scope,
@@ -2533,11 +2548,12 @@ begin
   Builtin := FileBuiltinId(PendingIdentOffset, PendingIdentLength);
   if Builtin >= 12 then
   begin
-    if Builtin = 18 then
+    if (Builtin = 18) or (Builtin = 19) then
     begin
-      if CallWantsValue or (ArgCount <> 2) then
+      if (CallWantsValue <> (Builtin = 19)) or (ArgCount <> 2) then
         FailType(TeRule, PendingIdentLine, PendingIdentCol, 0, 0, 0, 0)
-      else if (ArgType[1] <> TyInteger) or (ArgType[2] <> TyString) or
+      else if ((Builtin = 18) and (ArgType[1] <> TyInteger)) or
+              ((Builtin = 19) and (ArgType[1] <> TyString)) or (ArgType[2] <> TyString) or
               (ArgLvalue[2] = 0) or (ArgForm[2] <> 1) or (ArgSym[2] = 0) then
         FailType(TeRule, PendingIdentLine, PendingIdentCol, 0, 0, 0, 0)
       else if SymHi[ArgSym[2]] <> 255 then
@@ -3416,6 +3432,7 @@ begin
     else if Builtin = 16 then begin GenText := '    call rtl_halt'; GenLine(GenText) end
     else if Builtin = 17 then begin GenText := '    call rtl_dos_memory'; GenLine(GenText) end
     else if Builtin = 18 then begin GenText := '    call rtl_getdir'; GenLine(GenText) end
+    else if Builtin = 19 then begin GenText := '    call rtl_find_file'; GenLine(GenText) end
     else GenFail(TokLine, TokCol, 4)
   end
   else
@@ -3644,7 +3661,7 @@ begin
           if Builtin <> 0 then
           begin
             if (I = 1) and ((Builtin <= 8) or (Builtin = 11)) then GenFlags[5] := true
-            else if ((Builtin = 14) or (Builtin = 18)) and (I = 2) then GenFlags[5] := true
+            else if ((Builtin = 14) or (Builtin = 18) or (Builtin = 19)) and (I = 2) then GenFlags[5] := true
             else if ((Builtin = 4) or (Builtin = 5)) and
                     ((I = 2) or (I = 4)) then
               GenFlags[5] := true
@@ -5897,7 +5914,8 @@ begin
           begin GenText := 'extern rtl_execute'; GenLine(GenText) end;
           begin GenText := 'extern rtl_halt'; GenLine(GenText) end;
           begin GenText := 'extern rtl_dos_memory'; GenLine(GenText) end;
-          begin GenText := 'extern rtl_getdir'; GenLine(GenText) end
+          begin GenText := 'extern rtl_getdir'; GenLine(GenText) end;
+          begin GenText := 'extern rtl_find_file'; GenLine(GenText) end
         end;
         if GenFlags[3] then GenStringIntrinsics();
         GenFlush()
@@ -6656,7 +6674,7 @@ end;
   256 + scan code for an extended key. }
 const
   KeyEnter = 13; KeyEsc = 27; KeyBack = 8; KeyTab = 9; KeyCtrlY = 25;
-  KeyF2 = 316; KeyF3 = 317; KeyF9 = 323; KeyF10 = 324;
+  KeyF2 = 316; KeyF3 = 317; KeyF4 = 318; KeyF9 = 323; KeyF10 = 324;
   KeyAltF9 = 368; KeyCtrlF9 = 358; KeyAltF5 = 364;
   KeyAltX = 301; KeyAltE = 274; KeyAltF = 289; KeyAltR = 275; KeyAltC = 302;
   KeyHome = 327; KeyUp = 328; KeyPgUp = 329; KeyLeft = 331; KeyRight = 333;
@@ -6665,12 +6683,14 @@ const
 
   ModeEditor = 0; ModeBar = 1; ModeMenu = 2; ModeName = 3; ModeVerify = 4;
   ModeQuit = 5; ModeError = 6; ModeOverwrite = 7;
-  ModeCompile = 8; ModeUser = 9;
+  ModeCompile = 8; ModeUser = 9; ModeList = 10; ModeMask = 11;
   CmdCompile = 1; CmdMake = 2; CmdRun = 3; CmdUser = 4;
   MenuFile = 1; MenuEdit = 2; MenuRun = 3; MenuCompile = 4;
   NameRename = 1; NameLoad = 2; NameWrite = 3;
   VerifyNew = 1; VerifyLoad = 2; VerifyQuit = 3;
   ViewRows = 22;
+  ListCols = 4; ListPage = 36;
+  ListLimit = 512; ListWidth = 14;
 
 var
   EdLine, EdCol, EdTop, EdLeft: integer;
@@ -6679,6 +6699,9 @@ var
   UiMode, MenuSel, LastMenu, NameKind, NameRow, NameCol, VerifyKind: integer;
   ItemSel: array[1..4] of integer;
   NameText, PendingName: string;
+  ListPath, ListMask: string;
+  ListCount, ListSelected, ListTop: integer;
+  ListEntries: array[1..7168] of char; { ListLimit * ListWidth }
   ResumeName: string;
   ResumeKind: integer;
   VerifyBar: boolean;
@@ -6834,6 +6857,8 @@ begin
     ScrText(0, Col, Tx, AtSelect)
   else if (UiMode = ModeName) and (MenuSel = Which) and ((NameKind <> NameRename) or ((ResumeKind <> 0) and VerifyBar)) then
     ScrText(0, Col, Tx, AtSelect)
+  else if ((UiMode = ModeList) or (UiMode = ModeMask)) and (MenuSel = Which) then
+    ScrText(0, Col, Tx, AtSelect)
   else if (UiMode = ModeOverwrite) and (MenuSel = Which) then
     ScrText(0, Col, Tx, AtSelect)
   else if (UiMode = ModeError) and (MenuSel = Which) and (ErrReturn = ModeMenu) then
@@ -6854,7 +6879,20 @@ end;
 procedure DrawStatus;
 begin
   ScrFill(24, 0, 79, ' ', AtMenu);
-  if (UiMode = ModeVerify) or (UiMode = ModeError) or (UiMode = ModeOverwrite) then
+  if (UiMode = ModeList) or (UiMode = ModeMask) then
+  begin
+    Tx := 'F4'; ScrText(24, 1, Tx, AtMenuKey);
+    Tx := '-New mask'; ScrText(24, 3, Tx, AtMenu);
+    ScrPut(24, 14, chr(24), AtMenuKey); ScrPut(24, 15, chr(25), AtMenuKey);
+    ScrPut(24, 16, chr(26), AtMenuKey); ScrPut(24, 17, chr(27), AtMenuKey);
+    Tx := '-Choose'; ScrText(24, 18, Tx, AtMenu);
+    ScrPut(24, 28, '<', AtMenuKey);
+    ScrPut(24, 29, chr(196), AtMenuKey); ScrPut(24, 30, chr(217), AtMenuKey);
+    Tx := '-Select'; ScrText(24, 31, Tx, AtMenu);
+    Tx := 'Esc'; ScrText(24, 40, Tx, AtMenuKey);
+    Tx := '-Abort'; ScrText(24, 43, Tx, AtMenu)
+  end
+  else if (UiMode = ModeVerify) or (UiMode = ModeError) or (UiMode = ModeOverwrite) then
   begin
     Tx := 'Esc'; ScrText(24, 1, Tx, AtMenuKey);
     Tx := '-Abort'; ScrText(24, 4, Tx, AtMenu)
@@ -6927,17 +6965,130 @@ begin
 end;
 
 procedure DrawName;
-var Len: integer;
+var Len, I: integer;
+    S, C: string;
 begin
   ScrBox(NameRow, NameCol, NameRow + 2, NameCol + 43, false, AtMenu);
   ScrFill(NameRow + 1, NameCol + 1, NameCol + 42, ' ', AtMenu);
-  if NameKind = NameRename then Tx := 'Rename NONAME'
+  if UiMode = ModeMask then Tx := 'New mask'
+  else if NameKind = NameRename then Tx := 'Rename NONAME'
   else if NameKind = NameLoad then Tx := 'Load File Name'
   else Tx := 'New Name';
   ScrTitle(NameRow, NameCol, NameCol + 43, Tx, AtMenu);
-  ScrText(NameRow + 1, NameCol + 2, NameText, AtSelect);
-  Len := Length(NameText);
+  I := Length(NameText) - 39;
+  if I < 1 then I := 1;
+  S := '';
+  while I <= Length(NameText) do
+  begin
+    C := NameText[I]; S := S + C; I := I + 1
+  end;
+  ScrText(NameRow + 1, NameCol + 2, S, AtSelect);
+  Len := Length(S);
   ScrCursor(NameRow + 1, NameCol + 2 + Len, true)
+end;
+
+procedure ListEntry(Index: integer; var S: string);
+var I, Offset: integer;
+    C: string;
+begin
+  Offset := (Index - 1) * ListWidth;
+  S := ''; I := 1;
+  while I <= ListWidth do
+  begin
+    if ListEntries[Offset + I] <> chr(0) then
+    begin
+      C := ListEntries[Offset + I];
+      S := S + C
+    end;
+    I := I + 1
+  end
+end;
+
+{ The List path stays relative to the DOS working directory when typed that
+  way. The caption shows its full path, as in the real TP 5.5 Load capture. }
+procedure ListCaption(var Caption: string);
+var Part, C: string;
+    I, J, Parent: integer;
+begin
+  Caption := FileDir; I := 1;
+  if Length(ListPath) >= 2 then
+    if ListPath[2] = ':' then
+    begin
+      if ListPath[1] <> FileDrive[1] then
+      begin
+        GetDir(ord(ListPath[1]) - ord('A') + 1, Caption); J := IOResult();
+        if J <> 0 then
+        begin C := ListPath[1]; Caption := C + ':' + chr(92) end
+      end;
+      I := 3
+    end;
+  if I <= Length(ListPath) then if ListPath[I] = chr(92) then
+  begin
+    C := Caption[1]; Caption := C + ':' + chr(92);
+    I := I + 1
+  end;
+  if Caption[Length(Caption)] <> chr(92) then Caption := Caption + chr(92);
+  Part := '';
+  while I <= Length(ListPath) do
+  begin
+    if ListPath[I] = chr(92) then
+    begin
+      if Part = '..' then
+      begin
+        J := 4; Parent := 3;
+        while J < Length(Caption) do
+        begin
+          if Caption[J] = chr(92) then Parent := J;
+          J := J + 1
+        end;
+        Part := ''; J := 1;
+        while J <= Parent do
+        begin
+          C := Caption[J]; Part := Part + C; J := J + 1
+        end;
+        Caption := Part
+      end
+      else if (Part <> '') and (Part <> '.') then Caption := Caption + Part + chr(92);
+      Part := ''
+    end
+    else
+    begin C := ListPath[I]; Part := Part + C end;
+    I := I + 1
+  end;
+  Caption := Caption + ListMask
+end;
+
+{ TP 5.5 Load list, 29 November IDE audit and tests/file-list. }
+procedure DrawList;
+var I, R, C, Attr: integer;
+    S, Ch: string;
+begin
+  ScrBox(8, 9, 18, 71, false, AtMenu);
+  I := 9;
+  while I <= 17 do begin ScrFill(I, 10, 70, ' ', AtMenu); I := I + 1 end;
+  ListCaption(S);
+  if Length(S) > 59 then
+  begin
+    Tx := '...'; I := Length(S) - 55;
+    while I <= Length(S) do
+    begin
+      Ch := S[I]; Tx := Tx + Ch;
+      I := I + 1
+    end;
+    S := Tx
+  end;
+  ScrTitle(8, 9, 71, S, AtMenu);
+  I := 0;
+  while (I < ListPage) and (ListTop + I <= ListCount) do
+  begin
+    R := 9 + I div ListCols; C := 10 + (I mod ListCols) * 15;
+    Attr := AtMenu;
+    if (UiMode = ModeList) and (ListTop + I = ListSelected) then Attr := AtSelect;
+    ScrFill(R, C, C + 13, ' ', Attr);
+    ListEntry(ListTop + I, S);
+    ScrText(R, C + 1, S, Attr);
+    I := I + 1
+  end
 end;
 
 procedure DrawVerify;
@@ -7032,11 +7183,14 @@ begin
     DrawMenu()
   else if (UiMode = ModeName) and (NameKind <> NameRename) then
     DrawMenu()
+  else if (UiMode = ModeList) or (UiMode = ModeMask) then
+    DrawMenu()
   else if UiMode = ModeOverwrite then
     DrawMenu()
   else if (UiMode = ModeError) and (ErrReturn = ModeMenu) then
     DrawMenu();
-  if UiMode = ModeName then DrawName();
+  if (UiMode = ModeList) or (UiMode = ModeMask) then DrawList();
+  if (UiMode = ModeName) or (UiMode = ModeMask) then DrawName();
   if UiMode = ModeVerify then DrawVerify();
   if UiMode = ModeOverwrite then DrawOverwrite();
   if UiMode = ModeError then DrawError();
@@ -7288,7 +7442,12 @@ begin
   begin
     NameCol := 5;
     NameRow := ItemSel[MenuFile] + 2;
-    if Kind = NameLoad then NameText := '*.PAS' else NameText := ''
+    if Kind = NameLoad then
+    begin
+      NameText := '*.PAS';
+      if Length(ListMask) > 0 then NameText := ListPath + ListMask
+    end
+    else NameText := ''
   end;
   UiMode := ModeName
 end;
@@ -7321,6 +7480,186 @@ begin
       L := L + C
     end;
     I := I + 1
+  end
+end;
+
+procedure AcceptLoad;
+begin
+  if EdModified then
+  begin
+    PendingName := NameText;
+    VerifyKind := VerifyLoad;
+    UiMode := ModeVerify
+  end
+  else DoLoad(NameText)
+end;
+
+procedure AddListEntry(var Entry: string; GroupStart: integer);
+var I, FromPos, IntoPos, J: integer;
+    Before: string;
+begin
+  ListCount := ListCount + 1;
+  I := ListCount;
+  if I > GroupStart then ListEntry(I - 1, Before) else Before := '';
+  while (I > GroupStart) and (Entry < Before) do
+  begin
+    IntoPos := (I - 1) * ListWidth;
+    FromPos := IntoPos - ListWidth;
+    J := 1;
+    while J <= ListWidth do
+    begin
+      ListEntries[IntoPos + J] := ListEntries[FromPos + J];
+      J := J + 1
+    end;
+    I := I - 1;
+    if I > GroupStart then ListEntry(I - 1, Before) else Before := ''
+  end;
+  IntoPos := (I - 1) * ListWidth; J := 1;
+  while J <= ListWidth do
+  begin
+    if J <= Length(Entry) then ListEntries[IntoPos + J] := Entry[J]
+    else ListEntries[IntoPos + J] := chr(0);
+    J := J + 1
+  end
+end;
+
+function ListScan(var Mask: string; Directories: boolean): integer;
+var Entry: string;
+    Code, GroupStart: integer;
+    IsDirectory, Parent: boolean;
+begin
+  Parent := false;
+  GroupStart := ListCount + 1;
+  Code := FindFile(Mask, Entry);
+  while Code >= 0 do
+  begin
+    IsDirectory := (Code div 16) mod 2 = 1;
+    if (IsDirectory = Directories) and (Length(Entry) <= 12) then
+    begin
+      if Entry = '..' then Parent := true
+      else if (Entry <> '.') and ((Code div 2) mod 2 = 0) then
+      begin
+        if ListCount = ListLimit then Code := -8
+        else
+        begin
+          Upper(Entry);
+          if IsDirectory then Entry := Entry + chr(92);
+          AddListEntry(Entry, GroupStart)
+        end
+      end
+    end;
+    if Code >= 0 then Code := FindFile('', Entry)
+  end;
+  if (Code = -18) or (Code = -2) then
+  begin
+    Code := 0;
+    if Parent then
+    begin
+      if ListCount = ListLimit then Code := -8
+      else
+      begin Entry := '..' + chr(92); AddListEntry(Entry, ListCount + 1) end
+    end
+  end;
+  ListScan := -Code
+end;
+
+procedure RefreshList;
+var Spec: string;
+    Code: integer;
+begin
+  ListCount := 0;
+  ListSelected := 1; ListTop := 1;
+  Spec := ListPath + ListMask;
+  Code := ListScan(Spec, false);
+  if Code = 0 then
+  begin
+    Spec := ListPath + '*.*';
+    Code := ListScan(Spec, true)
+  end;
+  if Code = 0 then UiMode := ModeList else ShowFileError(Code, ModeMenu)
+end;
+
+procedure OpenList(KeepPath: boolean);
+var I, Prefix: integer;
+    C: string;
+begin
+  LeafName(NameText, ListMask);
+  Prefix := Length(NameText) - Length(ListMask);
+  if (Prefix > 0) or (not KeepPath) then
+  begin
+    ListPath := ''; I := 1;
+    while I <= Prefix do
+    begin C := NameText[I]; ListPath := ListPath + C; I := I + 1 end
+  end;
+  RefreshList()
+end;
+
+procedure BrowseDirectory(var Entry: string);
+var I, Prefix, Last: integer;
+    Parent, C: string;
+    IsRelativeParent: boolean;
+begin
+  Last := Length(ListPath);
+  if (Entry = '..' + chr(92)) and (Last > 0) then
+  begin
+    Prefix := 0; I := 1;
+    while I < Last do
+    begin
+      if (ListPath[I] = chr(92)) or (ListPath[I] = ':') then Prefix := I;
+      I := I + 1
+    end;
+    IsRelativeParent := false;
+    if Last - Prefix = 3 then
+      IsRelativeParent := (ListPath[Last - 2] = '.') and (ListPath[Last - 1] = '.');
+    if IsRelativeParent then
+      ListPath := ListPath + Entry
+    else if ListPath[Last] <> chr(92) then ListPath := ListPath + Entry
+    else
+    begin
+      Parent := ''; I := 1;
+      while I <= Prefix do
+      begin C := ListPath[I]; Parent := Parent + C; I := I + 1 end;
+      ListPath := Parent
+    end
+  end
+  else ListPath := ListPath + Entry;
+  RefreshList()
+end;
+
+procedure ListKey(K: integer);
+var Next: integer;
+    Entry: string;
+begin
+  if K = KeyEsc then UiMode := ModeMenu
+  else if K = KeyF4 then
+  begin
+    NameRow := 11; NameCol := 14; NameFresh := true;
+    ListCaption(NameText); UiMode := ModeMask
+  end
+  else if (K = KeyEnter) and (ListSelected <= ListCount) then
+  begin
+    ListEntry(ListSelected, Entry);
+    if Entry[Length(Entry)] = chr(92) then BrowseDirectory(Entry)
+    else
+    begin
+      NameText := ListPath + Entry;
+      AcceptLoad()
+    end
+  end
+  else
+  begin
+    Next := ListSelected;
+    if K = KeyUp then Next := Next - ListCols
+    else if K = KeyDown then Next := Next + ListCols
+    else if K = KeyLeft then Next := Next - 1
+    else if K = KeyRight then Next := Next + 1;
+    if (Next >= 1) and (Next <= ListCount) then
+    begin
+      ListSelected := Next;
+      if Next < ListTop then ListTop := ((Next - 1) div ListCols) * ListCols + 1;
+      if Next >= ListTop + ListPage then
+        ListTop := ((Next - ListPage - 1) div ListCols + 1) * ListCols + 1
+    end
   end
 end;
 
@@ -7362,8 +7701,15 @@ var L: string;
     HasExtension: boolean;
 begin
   Upper(NameText);
-  if Length(NameText) = 0 then UiMode := ModeEditor
-  else if Wild(NameText) then NameFresh := false
+  if UiMode = ModeMask then
+  begin
+    if NameFresh or (Length(NameText) = 0) then UiMode := ModeList else OpenList(true)
+  end
+  else if Length(NameText) = 0 then UiMode := ModeEditor
+  else if Wild(NameText) then
+  begin
+    if NameKind = NameLoad then OpenList(false) else NameFresh := false
+  end
   else if NameKind = NameLoad then
   begin
     { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
@@ -7375,13 +7721,7 @@ begin
       I := I + 1
     end;
     if (Length(L) > 0) and (not HasExtension) then NameText := NameText + '.PAS';
-    if EdModified then
-    begin
-      PendingName := NameText;
-      VerifyKind := VerifyLoad;
-      UiMode := ModeVerify
-    end
-    else DoLoad(NameText)
+    AcceptLoad()
   end
   else
   begin
@@ -7766,12 +8106,13 @@ begin
     end
     else if IsGlobal(K) then GlobalKey(K)
   end
-  else if UiMode = ModeName then
+  else if UiMode = ModeList then ListKey(K)
+  else if (UiMode = ModeName) or (UiMode = ModeMask) then
   begin
     if K = KeyEnter then NameAccept()
     else if K = KeyEsc then
     begin
-      CancelName()
+      if UiMode = ModeMask then UiMode := ModeList else CancelName()
     end
     else if K = KeyBack then
     begin

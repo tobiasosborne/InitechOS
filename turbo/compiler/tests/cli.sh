@@ -32,7 +32,7 @@ for fixture in fixtures/type_bad_*.pas; do
  assert "$name:no executable on semantic failure" test ! -e "$dir/TURBOOUT.EXE"
 done
 setup env LC_ALL=C awk '{printf "%s\r\n",$0} END{printf "%c",26}' "$source" > "$out/dos/INPUT.PAS"
-assert 'DOS-saved proved source fits input capacity' test "$(wc -c < "$out/dos/INPUT.PAS")" -le 262144
+assert 'DOS-saved proved source fits input capacity' test "$(wc -c < "$out/dos/INPUT.PAS")" -le 294912
 assert 'DOS-saved compiler source compiles' compile_cli "$out/dos" INPUT.PAS
 assert 'DOS CRLF and EOF marker are accepted' grep -F 'TURBO-NATIVE-OK form=1 ' "$out/dos/transcript"
 assert_not 'DOS-saved source has no compile errors' grep -E 'TURBO-.*(ERROR|SKIP)' "$out/dos/transcript"

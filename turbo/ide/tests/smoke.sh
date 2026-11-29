@@ -38,11 +38,12 @@ run_emulator() {
   setup media_prepare staged alone "$dir"
   disk=$media_work
   mcopy -i "$disk" "$out/compile/TURBOOUT.EXE" ::IDE.EXE
-  mmd -i "$disk" ::J ::P ::R ::U
+  mmd -i "$disk" ::J ::J/SUB ::P ::R ::U
   mcopy -i "$disk" "$out/readkey/TURBOOUT.EXE" ::R/READKEY.EXE
   mcopy -i "$disk" "$out/iocheck/TURBOOUT.EXE" ::R/IOCHECK.EXE
   mcopy -i "$disk" "$out/JOURNEY.BIN" ::J/IDEKEYS.BIN
   mcopy -i "$disk" "$corpus/mint/src/MINT06/LONG.PAS" ::J/LONG.PAS
+  mcopy -i "$disk" "$corpus/mint/src/MINT06/LONG.PAS" ::J/SUB/INNER.PAS
   mcopy -i "$disk" "$corpus/mint/src/MINT06/RO.PAS" ::J/RO.PAS
   mattrib -i "$disk" +r ::J/RO.PAS
   mcopy -i "$disk" "$out/PAGING.BIN" ::P/IDEKEYS.BIN
@@ -69,10 +70,10 @@ run_emulator() {
   setup media_readback "$emulator" "$dir/report"
   disk=$media_volume
   mkdir -p "$dir/J" "$dir/P"
-  mcopy -n -i "$disk" '::J/*' "$dir/J/"
+  mcopy -ns -i "$disk" '::J/*' "$dir/J/"
   mcopy -n -i "$disk" '::P/*' "$dir/P/"
   cp "$out/journey.list" "$dir/J/shots.list"
-  assert "$emulator:47 real TP screens" "$build/screens" "$mint" "$dir/J" turbo/ide/tests/journey.expect > "$dir/screens.txt"
+  assert "$emulator:54 real TP screens" "$build/screens" "$mint" "$dir/J" turbo/ide/tests/journey.expect turbo/ide/tests/file-list > "$dir/screens.txt"
   tail -1 "$dir/screens.txt"
   grep FAIL "$dir/screens.txt" || :
   assert "$emulator:saved source bytes" cmp "$mint/disk/DEMO.PAS" "$dir/J/DEMO.PAS"

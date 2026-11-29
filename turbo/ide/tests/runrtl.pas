@@ -7,12 +7,15 @@ var RunTrace, RunPath: string;
 procedure ScreenPage(Op: integer; var First: char);
 function Execute(var Path: string): integer;
 function FileAttributes(var F: file): integer;
+function FindFile(Mask: string; var Entry: string): integer;
 function DosMemory(): integer;
 function ReadKey(): char;
 implementation
 uses HostRTL;
 function FileAttributes(var F: file): integer;
 begin FileAttributes := HostRTL.FileAttributes(F) end;
+function FindFile(Mask: string; var Entry: string): integer;
+begin FindFile := HostRTL.FindFile(Mask, Entry) end;
 function DosMemory(): integer;
 begin DosMemory := 500000 end;
 function ReadKey(): char;

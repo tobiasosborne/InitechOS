@@ -34,6 +34,38 @@ cursor hidden                 # 02_editor
 shot empty 53_new
 use chrome
 
+define filelist_chrome
+fill 0 34 79 0x70
+fill 1 32 37 0x17
+fill 1 48 55 0x17
+copy 19_menu_file 4 3 3 3 16
+copy 19_menu_file 5 3 4 3 16
+copy 19_menu_file 6 3 5 3 16
+copy 19_menu_file 10 3 6 3 16
+copy 19_menu_file 11 3 7 3 16
+fill 8 3 8 0x1E
+fill 9 3 8 0x1E
+fill 10 3 8 0x1E
+fill 11 3 8 0x1E
+fill 24 0 79 0x70
+copy . 24 10 24 1 48        # F1 Help is absent
+end
+
+shot mask_list +list
+use filelist_chrome
+shot mask_right +right
+use filelist_chrome
+shot mask_sub +sub
+use filelist_chrome
+shot mask_parent +list
+use filelist_chrome
+shot mask_f4 +f4
+use filelist_chrome
+shot mask_narrow +narrow
+use filelist_chrome
+shot mask_loaded 26_long_loaded
+use chrome
+
 shot typed 04_typed
 use chrome
 shot rename 05_f2_noname

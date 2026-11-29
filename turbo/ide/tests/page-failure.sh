@@ -4,8 +4,8 @@ out=$1
 . "$TOP/turbo/tests/checks.sh"
 setup cat tests/head-fpc.pas tests/faults.pas screen.pas buffer.pas editor.pas tests/page-failure.pas > "$out/page-failure.pas"
 setup cat tests/head-fpc.pas tests/faults.pas screen.pas buffer.pas editor.pas tests/page-reload.pas > "$out/page-reload.pas"
-setup fpc -B -O- -v0 -FU"$out" -FE"$out" -o"$out/page-reload" "$out/page-reload.pas" > "$out/page-reload-build.log" 2>&1
-fpc -B -O- -v0 -FU"$out" -FE"$out" -o"$out/page-failure" "$out/page-failure.pas" > "$out/page-failure-build.log" 2>&1 || { cat "$out/page-failure-build.log"; exit 2; }
+setup fpc -B -O- -v0 -Fu"$TOP/turbo/compiler" -FU"$out" -FE"$out" -o"$out/page-reload" "$out/page-reload.pas" > "$out/page-reload-build.log" 2>&1
+fpc -B -O- -v0 -Fu"$TOP/turbo/compiler" -FU"$out" -FE"$out" -o"$out/page-failure" "$out/page-failure.pas" > "$out/page-failure-build.log" 2>&1 || { cat "$out/page-failure-build.log"; exit 2; }
 scratch=$out/runs/page-failure
 setup mkdir -p "$scratch"
 setup awk 'BEGIN {for(i=1;i<=5000;i++)printf "OLD\r\n"}' > "$scratch/DOC.PAS"

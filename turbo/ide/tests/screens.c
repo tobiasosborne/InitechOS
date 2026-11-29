@@ -17,7 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *captures, *shots;
+static const char *captures, *shots, *extra_captures;
 static char base[64];
 static unsigned char want[4000];
 static unsigned char mask_char[2000];
@@ -29,11 +29,17 @@ static int block_len[16], nblocks;
 static void load_capture(const char *name, unsigned char *cells, int *col, int *row, int *on)
 {
     char p[1024];
-    snprintf(p, sizeof p, "%s/%s.vga", captures, name);
+    const char *directory = captures;
+    if (*name == '+') {
+        if (!extra_captures) { fprintf(stderr, "missing directory for %s\n", name); exit(2); }
+        directory = extra_captures;
+        name++;
+    }
+    snprintf(p, sizeof p, "%s/%s.vga", directory, name);
     FILE *f = fopen(p, "rb");
     if (!f || fread(cells, 1, 4000, f) != 4000) { fprintf(stderr, "cannot read %s\n", p); exit(2); }
     fclose(f);
-    snprintf(p, sizeof p, "%s/%s.crt", captures, name);
+    snprintf(p, sizeof p, "%s/%s.crt", directory, name);
     f = fopen(p, "r");
     unsigned loc, vis;
     char text[256];
@@ -111,8 +117,9 @@ static int compare(const char *name, int index)
 
 int main(int argc, char **argv)
 {
-    if (argc != 4) { fprintf(stderr, "screens CAPTURES SHOTS EXPECT\n"); return 2; }
+    if (argc < 4 || argc > 5) { fprintf(stderr, "screens CAPTURES SHOTS EXPECT [EXTRA_CAPTURES]\n"); return 2; }
     captures = argv[1]; shots = argv[2];
+    if (argc == 5) extra_captures = argv[4];
     char names[256][64];
     int nnames = 0;
     char p[1024], line[256];

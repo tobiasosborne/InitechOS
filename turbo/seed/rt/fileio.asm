@@ -636,3 +636,72 @@ rtl_getdir:
 .invalid:
     mov eax, 15
     jmp rtl_file_fail
+
+; FindFile(mask, var entry: string[255]). A nonempty mask begins a DOS
+; search (AH=4Eh); an empty mask continues it (AH=4Fh). Return attributes
+; or negative AX and copy out the 8.3 result. Bytes 16..58 of entry hold
+; the search's private DTA (DOS 3.30 PRM; kernel/include/find_data.h).
+global rtl_find_file
+rtl_find_file:
+    push ebp
+    mov ebp, esp
+    push ebx
+    push esi
+    push edi
+    sub esp, 256
+    mov esi, [ebp+8]
+    movzx ecx, byte [esi]
+    test ecx, ecx
+    jz .set_dta
+    inc esi
+    mov edi, esp
+    rep movsb
+    mov byte [edi], 0
+.set_dta:
+    mov esi, [ebp+8]
+    mov edi, [ebp+12]
+    mov eax, 0x2f00
+    int 0x21
+    lea edx, [edi+16]
+    mov eax, 0x1a00
+    int 0x21
+    cmp byte [esi], 0
+    je .next
+    mov byte [edi+16], 0       ; a failed first search cannot resume stale state
+    mov edx, esp
+    mov ecx, 0x10              ; normal files and directories
+    mov eax, 0x4e00
+    jmp .search
+.next:
+    mov eax, 0x4f00
+.search:
+    int 0x21
+    mov byte [edi], 0
+    jc .error
+    xor ecx, ecx
+.name:
+    mov al, [edi+46+ecx]
+    test al, al
+    jz .found
+    mov [edi+1+ecx], al
+    inc ecx
+    cmp ecx, 12
+    jb .name
+.found:
+    mov [edi], cl
+    movzx esi, byte [edi+37]
+    jmp .restore
+.error:
+    movzx esi, ax
+    neg esi
+.restore:
+    mov edx, ebx
+    mov eax, 0x1a00
+    int 0x21
+    mov eax, esi
+    add esp, 256
+    pop edi
+    pop esi
+    pop ebx
+    pop ebp
+    ret

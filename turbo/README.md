@@ -141,7 +141,7 @@ between statements. Reference: TP 5.5 Reference Guide (IOResult, the I
 directive); Free Pascal is the independent oracle: `gen_ioresult` matches
 its hand-computed golden under FPC and, through all five paths, in the
 image on QEMU and Bochs; `ide/tests` checks ReadKey's codes and the abort
-in the image. The runtime is 1410 bytes (padded to 1424); its error word
+in the image. The runtime is 1553 bytes (padded to 1568); its error word
 sits in the code and is addressed position-independently, so neither
 output form gains a relocation. `tests/runtime.sh` also checks that the
 compiler's fixed runtime entry offsets equal the linker's.
@@ -212,7 +212,10 @@ vendor or product does not appear on any Initech screen.
   overwrite (`48`, `49`); New/Load/Quit on a modified buffer ask
   "NAME not saved.  Save? (Y/N)" in the Verify box, Esc cancels (`43`,
   `46`, `56`); failures show the Error box and leave the buffer modified
-  (`51`, `54`). Saving keeps the previous version as `NAME.BAK` and writes
+  (`51`, `54`). Load adds `.PAS` to a bare file name. Enter on the
+  `*.PAS` mask opens the matching-file list with directory entries after
+  files. Arrows move the selection, Enter selects, and F4 edits the mask
+  (`ide/tests/file-list`). Saving keeps the previous version as `NAME.BAK` and writes
   lines joined by CRLF followed by one 0x1A, as TP 5.5 does
   (`disk/DEMO.PAS`, `disk/DEMO.BAK`).
 - **Run and user screen:** Ctrl-F9 makes first if needed, never runs an
@@ -227,7 +230,8 @@ vendor or product does not appear on any Initech screen.
   box. No greyed placeholder or "not available" message exists for them.
 
 The editor, chrome and paged buffer are in `ide/` (its README): tier 0
-compares 47 screens with MINT06 and five unnamed-save screens with repeated
+compares 54 screens with MINT06 and the Load-list captures, and five
+unnamed-save screens with repeated
 MINT08, plus the saved bytes with TP 5.5's; `make
 smoke` repeats both journeys with the Turbo-compiled IDE in the booted
 installed C: image on QEMU and Bochs. The single-program native journey also reads the
@@ -265,6 +269,10 @@ array slots to the packed DOS page. The raw-PSP runtime probe reads the DOS
 executable-name trailer that supplies ParamStr(0) (initech-311t2). Paths,
 tail arguments, quoting, current directory, child exit status and load
 errors match the captured or published DOS values on the installed volume.
+FindFile(mask, var entry: string[255]) returns file attributes or a
+negative DOS error. It starts a search on a nonempty mask and continues
+on an empty mask using the same entry variable. It stores the DOS search
+state in that variable and restores the caller's DTA after AH=4Eh/4Fh.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate

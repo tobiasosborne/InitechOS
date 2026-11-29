@@ -31,7 +31,7 @@ printf '\000' | dd of="$out/contaminated.COM" bs=1 seek=0 conv=notrunc 2>/dev/nu
 if build/turbo/smoke/compare "$out/contaminated.COM" "$out/D2.COM" > "$out/contaminated.log" 2>&1; then exit 1; fi
 # A real source change must alter the translated compiler: change a used bound,
 # keeping this program and compiler source within both capacities.
-sed 's/SourceMax = 262144;/SourceMax = 262143;/' turbo/compiler/turbo.pas > "$out/changed/TURBOIN.PAS"
+sed 's/SourceMax = 294912;/SourceMax = 294911;/' turbo/compiler/turbo.pas > "$out/changed/TURBOIN.PAS"
 if cmp -s turbo/compiler/turbo.pas "$out/changed/TURBOIN.PAS"; then exit 1; fi
 (cd "$out/changed" && "$root/build/turbo/compiler/turbo_fpc" TURBOIN.PAS > transcript)
 grep -E '^TURBO-NATIVE-OK form=1 ' "$out/changed/transcript"

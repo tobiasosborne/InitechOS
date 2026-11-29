@@ -24,8 +24,8 @@ Reset, Rewrite and Assign close an open file first (seed/rt/fileio.asm).
 `make test` (tier 0, about ten seconds under load):
 - `journey`: the IDE built by Free Pascal replays `tests/journey.steps`
   (key codes from the IBM AT BIOS table in `tests/keys.c`); `tests/screens`
-  compares all 47 screens, characters, attributes and cursor, with the
-  MINT06 captures named in `tests/journey.expect`, changed only by the
+  compares all 54 screens, characters, attributes and cursor, with the
+  MINT06 and Load-list captures named in `tests/journey.expect`, changed only by the
   explicit edits listed there (absent titles, legend items and Indent
   words; pulldowns without their absent items). The saved `DEMO.PAS` and
   `DEMO.BAK` must equal the bytes TP 5.5 saved in the same journey.
