@@ -1760,10 +1760,12 @@ static void lf_key(char ch, uint8_t vk)
         return;
     case M_LISTSUB:
         if (vk == VK_ENTER || ch == '\r') {
-            char d[TBX_FILE_PATH_MAX];
-            scopy(d, g_lf_sub);
-            lf_open(d, IW_LF_ALL, 1u);           /* ".. Parent" selected, LF11_06 */
+            /* Reference Look, Filename Patterns and the phase 4 Parent
+             * capture: Enter takes the offer, typing replaces it. */
+            if (g_fresh) lf_open(g_lf_sub, IW_LF_ALL, 1u); /* LF11_06: select Parent */
+            else lf_open_query();
         } else if (vk == VK_F1 || vk == VK_ESC || ch == 0x1B) g_mode = M_LIST;
+        else name_edit(ch, vk);
         return;
     case M_LISTRQ:
         if (up == 'Y') lf_retrieve(); else g_mode = M_LIST;
@@ -1805,7 +1807,10 @@ static void lf_key(char ch, uint8_t vk)
     else if (vk == VK_F7 || vk == VK_F1) { g_mode = M_EDIT; return; }
     else if (ch == '6' || vk == VK_ENTER || ch == '\r') {
         if (lf_is_file(g_lf_sel)) lf_look();
-        else if (lf_slot_dir(g_lf_sel, g_lf_sub)) g_mode = M_LISTSUB;
+        else if (lf_slot_dir(g_lf_sel, g_lf_sub)) {
+            g_name[0] = 0; g_nlen = 0; g_fresh = 1;
+            g_mode = M_LISTSUB;
+        }
     } else if (up=='N'){g_lf_search=1;g_lf_prefix_n=0;g_lf_prefix[0]=0;}
     else if (ch == '2' || ch == '3' || ch == '8') lf_begin(ch);
     else if (ch == '1') {
@@ -2003,7 +2008,7 @@ static void paint_lf(void)
         put_text_row(LINE_STATUS - 1, "");
         if (g_mode == M_LISTSUB) {
             lf_show_pattern(pat, g_lf_sub, IW_LF_ALL);
-            lf_prompt_row(&r, pat, 0u);
+            lf_prompt_row(&r, g_fresh ? pat : g_name, g_fresh ? 0u : g_nlen);
             put_row(LINE_STATUS, &r);
         }
         else {

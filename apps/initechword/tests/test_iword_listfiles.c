@@ -330,7 +330,18 @@ static void listfiles_typed_test(void)
     CHECK(strstr(m_scr[0], "Directory A:\\APPS\\*.TXT") &&
           strstr(m_scr[4], "MARKER") && !strstr(m_scr[4], "OTHER"),
           "typed-dir", "a wildcard selects only the matching files");
-    fkey(RIGHT, 0); tk('\r'); tk('\r');
+    /* WP5.1 review list2 capture: Enter at Parent offers the root.
+     * An explicit path replaces the offer and can name a single file. */
+    fkey(RIGHT, 0); tk('\r'); tks("\\APPS\\OTHER.BIN");
+    CHECK(row_is(23, "Dir \\APPS\\OTHER.BIN"), "parent-path", "the typed path is visible");
+    tk('\r');
+    CHECK(strstr(m_scr[0], "Directory A:\\APPS\\OTHER.BIN") &&
+          strstr(m_scr[4], "OTHER") && !strstr(m_scr[4], "MARKER"),
+          "parent-path", "Enter opens the typed path");
+    fkey(RIGHT, 0); tk('\r'); tks("\\MISSING\\"); fkey(F1, 0);
+    CHECK(strstr(m_scr[0], "Directory A:\\APPS\\OTHER.BIN"),
+          "parent-path", "F1 leaves the current list open");
+    tk('\r'); tk('\r');
     CHECK(strstr(m_scr[0], "Directory A:\\*.*"), "typed-dir", "Parent offers the root");
     fkey(F7, 0); fkey(F5, 0); tks("\\APPS"); fkey(F1, 0);
     CHECK(g_mode == M_EDIT && row_is(0, "Keep active."), "typed-dir", "Cancel returns to the document");
