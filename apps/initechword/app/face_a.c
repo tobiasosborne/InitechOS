@@ -2378,6 +2378,12 @@ static int cursor_key(uint8_t vk, uint32_t homes)
         if (homes >= 3u) iw_ed_line_start(&g_ed); else iw_ed_line_home(&g_ed);
         return 1;
     }
+    if (!homes && vk == VK_RIGHT &&
+        (g_kmods & (FLAIR_EVT_MOD_SHIFT_KEY | FLAIR_EVT_MOD_OPTION_KEY | FLAIR_EVT_MOD_CONTROL_KEY))
+            == FLAIR_EVT_MOD_CONTROL_KEY) {
+        iw_ed_word_right(&g_ed);
+        return 1;
+    }
     switch (vk) {
     case VK_UP:    iw_ed_up(&g_ed); return 1;
     case VK_DOWN:  iw_ed_down(&g_ed); return 1;

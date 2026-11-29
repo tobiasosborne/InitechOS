@@ -221,6 +221,7 @@ int      iw_ed_backspace(iw_ed_t *e);
 int      iw_ed_delete(iw_ed_t *e);
 void     iw_ed_left(iw_ed_t *e);
 void     iw_ed_right(iw_ed_t *e);
+void     iw_ed_word_right(iw_ed_t *e);
 void     iw_ed_up(iw_ed_t *e);
 void     iw_ed_down(iw_ed_t *e);
 void     iw_ed_line_home(iw_ed_t *e);

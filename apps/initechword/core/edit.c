@@ -712,6 +712,35 @@ void iw_ed_right(iw_ed_t *e)
     e->cur = q;
 }
 
+/* WP5.1 Reference p. 104 and the phase 4 Ctrl-Right captures: punctuation
+ * stays inside a word, whitespace ends it, and appearance codes are
+ * skipped. At a styled word's start, typing takes on that word's style. */
+void iw_ed_word_right(iw_ed_t *e)
+{
+    const iw_doc_t *d = &e->doc;
+    uint32_t p = e->cur;
+    int at_gap = 0;
+    while (p < d->len) {
+        uint32_t next;
+        int kind = iw_unit_step(d, p, &next);
+        if (kind == IW_U_CODE || kind == IW_U_LEAD || kind == IW_U_HIDDEN) {
+            p = next;
+            continue;
+        }
+        if (kind == IW_U_TEXT && iw_doc_byte(d, p) != ' ') {
+            if (at_gap) {
+                e->cur = p;
+                e->goal = NONE;
+                return;
+            }
+        } else {
+            at_gap = 1;
+        }
+        p = next;
+    }
+    iw_ed_doc_end(e);
+}
+
 static void vertical(iw_ed_t *e, int dir)
 {
     iw_where_t wh;

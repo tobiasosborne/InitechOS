@@ -114,7 +114,7 @@ Save while Block owns input is omitted from both F10 and native-menu routes.
 
 Remaining partial affordances: Look does not scroll plain text or navigate adjacent documents;
 paragraph extension and code-search are omitted while Block owns input;
-Ctrl-arrow and Ctrl-Delete act on units; inline Center/Flush Right codes have
+Ctrl-Left and Ctrl-Delete act on units; inline Center/Flush Right codes have
 no layout effect; resize can hide prompts; document clicking/scrollbars have
 no viewport route;
 real FLAIR Ctrl-M does not reach the

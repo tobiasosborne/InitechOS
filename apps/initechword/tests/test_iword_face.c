@@ -742,6 +742,28 @@ static void t_home(void)
     CHECK(m_exit_calls == 0, "F13", "still running");
 }
 
+/* WP5.1 03-09-92, phase 4 audit: word-right. */
+static void t_word_right(void)
+{
+    tks("one two three");
+    fkey(HOME, 0); fkey(HOME, 0); fkey(UP, 0);
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('X');
+    CHECK(row_is(0, "one Xtwo three"), "word-right", "Ctrl-Right moves to the next word");
+    doc_reset();
+    tks("one,two three-four five.six\rseven\t");
+    fkey(F6, 0); tks("eight"); fkey(F6, 0); tks("nineten");
+    fkey(HOME, 0); fkey(HOME, 0); fkey(UP, 0);
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('X');
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('Y');
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('Z');
+    CHECK(row_is(0, "one,two Xthree-four Yfive.six"), "word-right", "punctuation stays inside words");
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('W');
+    CHECK(row_is(1, "Zseven    Weightnineten") && (m_face[1][10] & 1),
+          "word-right", "hard return and Tab split words and typing takes the destination style");
+    fkey(RIGHT, FLAIR_EVT_MOD_CONTROL_KEY); tk('V');
+    CHECK(row_is(1, "Zseven    WeightninetenV"), "word-right", "an inline style change leaves the word whole");
+}
+
 /* F14 ATTRIBUTES GIVEN TO A BLOCK; THE SIZE MENU (MINT28 01..13, 17..19). */
 static void t_block_attr(void)
 {
@@ -1061,6 +1083,7 @@ int main(int argc, char **argv)
     launch("spacing", t_spacing);
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);
+    launch("word_right", t_word_right);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);
     launch("pages", t_pages);
