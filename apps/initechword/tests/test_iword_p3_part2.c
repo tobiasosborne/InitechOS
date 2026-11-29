@@ -34,7 +34,7 @@ static void replace_test(void)
     CHECK(body_is((const uint8_t *)"Cat cat Cat", 11), "replace", "uppercase match capitalizes the initial");
     CHECK(g_ed.dirty, "replace", "replacement marks document dirty");
     if (m_dir) {
-        fkey(F1, 0); fkey(F10, 0); tks("CASE.WP5\r");
+        fkey(F10, 0); tks("CASE.WP5\r");
     }
     reset_face(); tks("dog dog dog"); g_ed.cur = 0;
     replace_start(1, "dog", "fox"); tks("n"); tks("y"); fkey(0x3B, 0);
@@ -42,6 +42,14 @@ static void replace_test(void)
     reset_face(); tks("aaa"); g_ed.cur = 0;
     replace_start(0, "a", "aa");
     CHECK(body_is((const uint8_t *)"aaaaaa", 6), "replace", "replacement is not searched again");
+    /* WP5.1 03-09-92, phase 4 audit: wp-MESSAGE/after-x.txt. */
+    fkey(F10, 0); tk('X');
+    CHECK(row_is(23, "Document to be Saved: X") &&
+          body_is((const uint8_t *)"aaaaaa", 6), "replace", "F10 opens Save immediately after Replace All");
+    reset_face(); tks("dog"); g_ed.cur = 0;
+    replace_start(0, "missing", "fox");
+    CHECK(row_is(23, "* Not found *") && body_is((const uint8_t *)"dog", 3),
+          "replace", "a Replace All with no matches still reports Not found");
     reset_face(); tks("dog dog");
     fkey(0x3C, ALT); tks("n"); fkey(0x48, 0); tks("dog"); fkey(0x3C, SHIFT); tks("x"); fkey(0x01, 0);
     CHECK(body_is((const uint8_t *)"x x", 3), "replace", "backward replace uses Up direction and Escape submits");

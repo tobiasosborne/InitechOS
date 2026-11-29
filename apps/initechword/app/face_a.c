@@ -2673,13 +2673,18 @@ static int replace_match(void)
 static void replace_next(void)
 {
     iw_doc_t q; iw_piece_t pc;
+    int replaced = 0;
     iw_doc_init(&q, 0, 0, &pc, 1, QUERY_CAP); iw_doc_load(&q, g_find, g_find_n);
     g_ed.blk = IW_NO_BLOCK;
     while (iw_search(&g_ed.doc, &q, g_ed.cur, g_search_back, &g_rs, &g_re) == IW_OK) {
         if (g_confirm) { g_ed.blk = g_rs; g_ed.cur = g_re; g_mode = M_RASK; return; }
         if (replace_match() != IW_OK) { error("ERROR: Document too large", M_EDIT); return; }
+        replaced = 1;
     }
-    error("* Not found *", M_EDIT);
+    /* WP5.1 phase 4 After Replace capture: a completed Replace All leaves
+     * the editor ready to receive the next command. */
+    if (replaced) g_mode = M_EDIT;
+    else error("* Not found *", M_EDIT);
 }
 
 static void search_key(char ch, uint8_t vk, int32_t mods)
