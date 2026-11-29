@@ -74,9 +74,37 @@ void pit_init(void)
 }
 
 
+/* PC speaker beep (BEL on CON). The AT BIOS teletype sounds BEL through
+ * timer channel 2 at count 1331 (896 Hz), gated by port 61h bits 0 and 1,
+ * for about half a second. The tone runs on its own; the tick turns it off,
+ * so CON output does not wait. Ref: IBM PC AT Technical Reference, BIOS
+ * WRITE_TTY/BEEP; 8254 datasheet (channel 2 data 42h, command 43h). */
+#define PIT_CH2_DATA        0x42u
+#define PIT_MODE_CH2_LOHI_M3 0xB6u
+#define PIT_BEEP_COUNT      1331u
+#define PIT_BEEP_TICKS      48u     /* 0.48 s at PIT_TICK_HZ */
+#define SPEAKER_PORT        0x61u
+#define SPEAKER_GATES       0x03u   /* timer 2 gate | speaker data */
+static volatile uint32_t g_beep_until;
+static volatile uint8_t g_beeping;
+
+void pit_speaker_beep(void)
+{
+    outb(PIT_CMD, PIT_MODE_CH2_LOHI_M3);
+    outb(PIT_CH2_DATA, (uint8_t)(PIT_BEEP_COUNT & 0xFFu));
+    outb(PIT_CH2_DATA, (uint8_t)(PIT_BEEP_COUNT >> 8));
+    g_beep_until = g_ticks + PIT_BEEP_TICKS;
+    g_beeping = 1u;
+    outb(SPEAKER_PORT, (uint8_t)(inb(SPEAKER_PORT) | SPEAKER_GATES));
+}
+
 void pit_irq_handler(void)
 {
     g_ticks++;
+    if (g_beeping && (int32_t)(g_ticks - g_beep_until) >= 0) {
+        g_beeping = 0u;
+        outb(SPEAKER_PORT, (uint8_t)(inb(SPEAKER_PORT) & ~SPEAKER_GATES));
+    }
 
 
     /* FLAIR live event loop tick hook (ADR-0006 E-D3a / FO-4): invoked AFTER

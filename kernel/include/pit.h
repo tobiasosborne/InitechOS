@@ -65,6 +65,10 @@ void pit_irq_handler(void);
  * FO-4; os/flair/event.c:98 (flair_tick_advance). */
 void pit_set_tick_hook(void (*fn)(void));
 
+/* Sound the PC speaker for one BEL (896 Hz, about half a second). Returns at
+ * once; the IRQ0 handler silences the speaker. Kernel-only (port I/O). */
+void pit_speaker_beep(void);
+
 /* Monotonic tick count since pit_init (incremented by the IRQ0 handler).
  * volatile read of the shared counter. */
 uint32_t pit_ticks(void);

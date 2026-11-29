@@ -138,6 +138,12 @@ typedef void (*int21_exit_fn)(uint8_t code);
 /* Bind the CON sink (NULL clears it). Called once by the kernel at boot. */
 void int21_set_sink(int21_sink_fn sink);
 
+/* Bind the CON bell (NULL clears it). BEL (07h) written to CON sounds the
+ * speaker instead of drawing a glyph, as the BIOS teletype does under DOS
+ * 3.30 (INT 10h AH=0Eh). The kernel binds the PC speaker. */
+typedef void (*int21_bell_fn)(void);
+void int21_set_bell(int21_bell_fn bell);
+
 /* Serial-only INT23 and console-control debug markers; never CON output.
  * MS-DOS 3.3 pp.158-159; Ctrl-C displays ^C, pause/printer state stays on this
  * debug seam. PRN's serial backend is not a physical printer driver. */

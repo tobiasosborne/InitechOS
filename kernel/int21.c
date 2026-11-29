@@ -386,6 +386,9 @@ void int21_irqtest_bump_find(void)
 }
 #endif
 
+static int21_bell_fn g_bell;
+void int21_set_bell(int21_bell_fn bell) { g_bell = bell; }
+
 void int21_set_sink(int21_sink_fn sink) { g_sink = sink; }
 void int21_set_break_trace(int21_sink_fn sink) { g_break_trace = sink; }
 void int21_set_exit(int21_exit_fn fn)   { g_exit = fn; }
@@ -904,8 +907,8 @@ static void ansi_apply(const ansi_action_t *act, void *ctx)
         break;
 
     case ANSI_ACT_BELL:
-        /* BEL: no PC speaker driver wired into CON yet; drop (the byte was
-         * consumed). A serial/speaker tap is a deferred nicety, not a blocker. */
+        /* ANSI.SYS passes BEL to the teletype, which sounds the speaker. */
+        if (g_bell) g_bell();
         break;
 
     case ANSI_ACT_KEY_REMAP:
@@ -957,6 +960,11 @@ static void con_putc(char c)
             g_ansi_st.col = ansi_clamp(col, 0, g_ansi_st.cols_wide - 1);
         }
         ansi_feed(&g_ansi_st, (uint8_t)c, ansi_apply, 0);
+        return;
+    }
+    /* BIOS teletype (INT 10h AH=0Eh): BEL sounds the speaker, draws nothing. */
+    if (c == 0x07 && g_bell) {
+        g_bell();
         return;
     }
     /* ANSI not loaded: the original path, untouched (byte-identical to before

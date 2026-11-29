@@ -109,6 +109,10 @@ HOST_TESTS += test-ansi-wire
 test-ansi-wire_SRCS := tests/runner.c
 test-ansi-wire_ARGS := tests/run.sh test-ansi-wire
 test-ansi-wire_DEPS := $(OUT)/host/tool_test_ansi_wire tests/run.sh tests/gates/test-ansi-wire.sh
+HOST_TESTS += test-con-bell
+test-con-bell_SRCS := tests/test_con_bell.c
+test-con-bell_OBJS := $(tool_test_ansi_wire_OBJS)
+test-con-bell_CFLAGS := -D_POSIX_C_SOURCE=200809L -no-pie
 HOST_TESTS += test-ata
 test-ata_SRCS := tests/runner.c
 test-ata_ARGS := tests/run.sh test-ata

@@ -104,6 +104,14 @@ static void int21_con_sink(char c)
     serial_putc(c);
 }
 
+/* BEL on CON: the speaker sounds and serial carries the 07h byte, the one
+ * marker a native check can count without a sound device. */
+static void int21_con_bell(void)
+{
+    pit_speaker_beep();
+    serial_putc('\a');
+}
+
 static void ansi_put_char(void *ctx, uint8_t ch, uint8_t cga_attr)
 {
     console_t *con = (console_t *)ctx;
@@ -386,6 +394,7 @@ void startup(void)
  serial_puts("KERNEL\n");
  boot_info_t b=*boot_info();
  sysinit_early(int21_con_sink,int21_exit_hook,&g_kernel_psp,serial_puts);
+ int21_set_bell(int21_con_bell);
  int21_set_break_trace(serial_putc);
  static console_t con;
  if(b.lfb_bpp==8) {
