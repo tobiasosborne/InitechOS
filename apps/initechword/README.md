@@ -119,9 +119,12 @@ cell. Status and prompt rows follow the window height. Small windows fit
 the Save and Retrieve fields with abbreviated labels and clip the document
 columns without changing saved line breaks.
 
+Ctrl-Left and Ctrl-Right move by words, and Ctrl-Delete removes a word
+through its following spaces. Undelete can restore the removed text.
+
 Remaining partial affordances: paragraph extension and code-search are
-omitted while Block owns input. Ctrl-Left and Ctrl-Delete act on units.
-Inline Center/Flush Right codes have no layout effect.
+omitted while Block owns input. Inline Center/Flush Right codes have no
+layout effect.
 
 The corpus minting tools/fixtures are manual capture support, excluded from
 all/test. Remaining legacy pixel-heavy emulator gates are listed in

@@ -848,6 +848,43 @@ static void t_word_right(void)
     CHECK(row_is(1, "Zseven    WeightninetenV"), "word-right", "an inline style change leaves the word whole");
 }
 
+/* WP5.1 03-09-92, fixtures/word-keys. Ctrl-Delete removes the word
+ * owning the caret and its trailing spaces, even from inside that word. */
+static void t_word_keys(void)
+{
+    tks("one-two  three");
+    fkey(LEFT, CTRL);
+    CHECK(status_is("", "1\"", "1.9\"", 0), "word-keys", "Ctrl-Left reaches three");
+    fkey(LEFT, CTRL);
+    CHECK(status_is("", "1\"", "1\"", 0), "word-keys", "Ctrl-Left crosses the gap and hyphenated word");
+    fkey(RIGHT, CTRL); fkey(DEL, CTRL);
+    CHECK(row_is(0, "one-two") && m_inv[0][9], "word-keys", "Ctrl-Delete removes three and keeps the gap");
+    fkey(F10, 0); tks("WORDS.WP5\r");
+
+    doc_reset();
+    tks("alpha  beta  gamma");
+    fkey(HOME, 0); fkey(LEFT, 0); fkey(RIGHT, 0); fkey(RIGHT, 0);
+    fkey(DEL, CTRL);
+    CHECK(row_is(0, "beta  gamma") && m_inv[0][0], "word-keys", "deletion starts at the beginning of the word");
+    fkey(F1, 0); tk('1');
+    CHECK(row_is(0, "alpha  beta  gamma"), "word-keys", "Undelete restores the word and its spaces");
+    fkey(HOME, 0); fkey(LEFT, 0);
+    for (int i = 0; i < 5; i++) fkey(RIGHT, 0);
+    fkey(DEL, CTRL);
+    CHECK(row_is(0, "beta  gamma"), "word-keys", "the space before beta belongs to alpha");
+    doc_reset();
+    tks("aaaa   bbbb cccc");
+    fkey(HOME, 0); fkey(LEFT, 0);
+    for (int i = 0; i < 6; i++) fkey(RIGHT, 0);
+    fkey(DEL, CTRL);
+    CHECK(row_is(0, "aaaa  bbbb cccc"), "word-keys", "from inside the gap, remove its remaining spaces");
+
+    doc_reset();
+    tks("bold"); fkey(F6, 0); tks("two"); fkey(F6, 0); tks("words end");
+    fkey(HOME, 0); fkey(LEFT, 0); fkey(DEL, CTRL);
+    CHECK(row_is(0, "end") && m_face[0][0] == 0, "word-keys", "appearance changes do not split a word");
+}
+
 /* F14 ATTRIBUTES GIVEN TO A BLOCK; THE SIZE MENU (MINT28 01..13, 17..19). */
 static void t_block_attr(void)
 {
@@ -1170,6 +1207,7 @@ int main(int argc, char **argv)
     launch("viewport", t_viewport);
     launch("resize", t_resize);
     launch("word_right", t_word_right);
+    launch("word_keys", t_word_keys);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);
     launch("pages", t_pages);

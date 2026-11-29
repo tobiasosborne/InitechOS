@@ -222,6 +222,8 @@ int      iw_ed_delete(iw_ed_t *e);
 void     iw_ed_left(iw_ed_t *e);
 void     iw_ed_right(iw_ed_t *e);
 void     iw_ed_word_right(iw_ed_t *e);
+void     iw_ed_word_left(iw_ed_t *e);
+void     iw_ed_word_span(const iw_ed_t *e, uint32_t *start, uint32_t *end);
 void     iw_ed_up(iw_ed_t *e);
 void     iw_ed_down(iw_ed_t *e);
 void     iw_ed_line_home(iw_ed_t *e);

@@ -598,6 +598,21 @@ static int edit(int op, uint8_t ch)
     return rc == IW_OK ? fx : rc;
 }
 
+/* Delete Word uses the same undo and attribute-preserving cut as a
+ * deleted block. A refused edit keeps the original cursor and no block. */
+static int delete_word(void)
+{
+    uint32_t start, end, cursor = g_ed.cur, len = g_ed.doc.len;
+    iw_ed_word_span(&g_ed, &start, &end);
+    if (start == end) return IW_OK;
+    g_ed.blk = start;
+    g_ed.cur = end;
+    int rc = edit(ED_CUT, 0);
+    g_ed.blk = IW_NO_BLOCK;
+    if (rc != IW_OK && g_ed.doc.len == len) g_ed.cur = cursor;
+    return rc;
+}
+
 /* ---- painting ------------------------------------------------------------------ */
 /* Line `ln` into row `r`; `*state` is the attribute state at ln->start and
  * leaves as the state at ln->end (the codes are walked, zero width). */
@@ -2622,10 +2637,11 @@ static int cursor_key(uint8_t vk, uint32_t homes)
         if (homes >= 3u) iw_ed_line_start(&g_ed); else iw_ed_line_home(&g_ed);
         return 1;
     }
-    if (!homes && vk == VK_RIGHT &&
+    if (!homes && (vk == VK_RIGHT || vk == VK_LEFT) &&
         (g_kmods & (FLAIR_EVT_MOD_SHIFT_KEY | FLAIR_EVT_MOD_OPTION_KEY | FLAIR_EVT_MOD_CONTROL_KEY))
             == FLAIR_EVT_MOD_CONTROL_KEY) {
-        iw_ed_word_right(&g_ed);
+        if (vk == VK_RIGHT) iw_ed_word_right(&g_ed);
+        else iw_ed_word_left(&g_ed);
         return 1;
     }
     switch (vk) {
@@ -2811,7 +2827,10 @@ static void edit_key(char ch, uint8_t vk, int32_t mods)
         rc = edit(ED_TAB, 0);
     } else if (ch == 0) {                /* function and cursor keys */
         switch (vk) {
-        case VK_DEL:   rc = edit(ED_DELETE, 0); break;
+        case VK_DEL:
+            rc = ctrl && !g_hin && !(mods & (FLAIR_EVT_MOD_OPTION_KEY | FLAIR_EVT_MOD_SHIFT_KEY))
+                 ? delete_word() : edit(ED_DELETE, 0);
+            break;
         default:       (void)cursor_key(vk, g_hin); break;
         }
     } else if (ch == '\r' || ch == '\n' || vk == VK_ENTER) {

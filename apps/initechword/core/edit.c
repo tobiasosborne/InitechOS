@@ -770,7 +770,17 @@ void iw_ed_right(iw_ed_t *e)
     e->cur = q;
 }
 
-/* WP5.1 Reference p. 104 and the phase 4 Ctrl-Right captures: punctuation
+enum { WORD_CHAR, WORD_SPACE, WORD_CODE, WORD_BREAK };
+
+static int word_kind(const iw_doc_t *d, uint32_t pos, int kind)
+{
+    if (kind == IW_U_TEXT) return iw_doc_byte(d, pos) == ' ' ? WORD_SPACE : WORD_CHAR;
+    if (kind == IW_U_HSPACE || kind == IW_U_SRT) return WORD_SPACE;
+    if (kind == IW_U_CODE || kind == IW_U_LEAD || kind == IW_U_HIDDEN) return WORD_CODE;
+    return WORD_BREAK;
+}
+
+/* WP5.1 Reference p. 104 and the phase 4 word key captures: punctuation
  * stays inside a word, whitespace ends it, and appearance codes are
  * skipped. At a styled word's start, typing takes on that word's style. */
 void iw_ed_word_right(iw_ed_t *e)
@@ -780,12 +790,12 @@ void iw_ed_word_right(iw_ed_t *e)
     int at_gap = 0;
     while (p < d->len) {
         uint32_t next;
-        int kind = iw_unit_step(d, p, &next);
-        if (kind == IW_U_CODE || kind == IW_U_LEAD || kind == IW_U_HIDDEN) {
+        int kind = word_kind(d, p, iw_unit_step(d, p, &next));
+        if (kind == WORD_CODE) {
             p = next;
             continue;
         }
-        if (kind == IW_U_TEXT && iw_doc_byte(d, p) != ' ') {
+        if (kind == WORD_CHAR) {
             if (at_gap) {
                 e->cur = p;
                 e->goal = NONE;
@@ -797,6 +807,49 @@ void iw_ed_word_right(iw_ed_t *e)
         p = next;
     }
     iw_ed_doc_end(e);
+}
+
+static uint32_t word_start_left(const iw_doc_t *d, uint32_t p, int cross_gap)
+{
+    uint32_t first = p;
+    while (p) {
+        p = iw_unit_prev(d, p);
+        int kind = word_kind(d, p, iw_unit_kind(d, p));
+        if (kind == WORD_CHAR) { first = p; cross_gap = 0; }
+        else if (kind != WORD_CODE && !cross_gap) break;
+    }
+    return first;
+}
+
+void iw_ed_word_left(iw_ed_t *e)
+{
+    uint32_t first = word_start_left(&e->doc, e->cur, 1);
+    if (first == e->cur) iw_ed_doc_top(e, 0);
+    else { e->cur = first; e->goal = NONE; }
+}
+
+/* WP5.1 Reference pp. 115–116 and fixtures/word-keys: from inside or
+ * directly after a word, Delete Word takes that word and its following
+ * spaces. From farther into a gap it takes the remaining spaces only.
+ * Paragraph, page and tab boundaries themselves survive. */
+void iw_ed_word_span(const iw_ed_t *e, uint32_t *start, uint32_t *end)
+{
+    const iw_doc_t *d = &e->doc;
+    uint32_t p = e->cur;
+    *start = word_start_left(d, p, 0);
+    *end = p;
+    int space = 0;
+    while (p < d->len) {
+        uint32_t next;
+        int kind = word_kind(d, p, iw_unit_step(d, p, &next));
+        if (kind == WORD_BREAK || (space && kind == WORD_CHAR)) break;
+        if (kind == WORD_SPACE) space = 1;
+        if (kind != WORD_CODE) *end = next;
+        p = next;
+    }
+    /* Nothing follows the adjacent word. Include any appearance codes
+     * encountered before the boundary so the block cut can mend them. */
+    if (*start < e->cur && *end == e->cur) *end = p;
 }
 
 static void vertical(iw_ed_t *e, int dir)
