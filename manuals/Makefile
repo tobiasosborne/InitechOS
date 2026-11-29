@@ -26,6 +26,7 @@ GENERATED := $(addprefix $(GEN)/,dos_messages.tex dos_messages_device.tex dos_me
 	tps_messages.tex ibase_limits.tex ibase_formats.tex ibase_messages.tex ibase_coercion.tex \
 	turbo_keywords.tex railroad.stamp) $(ENTRY_INDEXES) $(SCREEN_PNGS)
 BOOK_SOURCES := $(shell find books examples class common -type f)
+SHIFT_REFERENCE := $(wildcard $(TOP)/dos/command/tests/dos33/reference/shift-window/*.txt)
 COMMON_INPUTS := $(IBASE)/tests/examples/salary.prg $(IBASE)/tests/examples/salary.txt \
 	$(TOP)/kernel/include/dos_banner.txt \
 	$(TOP)/dos/tpsrep/tests/reference/tpsparm.dat \
@@ -34,7 +35,7 @@ COMMON_INPUTS := $(IBASE)/tests/examples/salary.prg $(IBASE)/tests/examples/sala
 .PHONY: all test repro clean smoke mutants
 all: $(BUILD)/built $(PDFS)
 
-$(BUILD)/built $(PDFS) &: $(GENERATED) $(BOOK_SOURCES) $(COMMON_INPUTS) Makefile build.sh latexmkrc fonts.lock
+$(BUILD)/built $(PDFS) &: $(GENERATED) $(BOOK_SOURCES) $(COMMON_INPUTS) $(SHIFT_REFERENCE) Makefile build.sh latexmkrc fonts.lock
 	rm -f "$(BUILD)/built"
 	sha256sum --quiet -c fonts.lock
 	sh build.sh "$(BUILD)" "$(GEN)" "$(JOBS)"

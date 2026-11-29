@@ -6,7 +6,7 @@
 % entry; @; %0..%9, %VAR%, %%; GOTO "Label not found" stops the file; IF and
 % FOR carry out any command, batch subcommands included (initech-s4e8);
 % FOR expands wildcard sets and runs at the prompt with %c (initech-iffk);
-% SHIFT keeps %0; CALL nests, MSG-DOS-0037 "Insufficient memory"; PAUSE "Strike a key
+% SHIFT discards %0 and advances the argument window; CALL nests, MSG-DOS-0037 "Insufficient memory"; PAUSE "Strike a key
 % when ready . . ."),
 % run_batch_invoke, command_repl (A:\AUTOEXEC.BAT).  The sample files are
 % pubs/screens/disk/*.BAT in A:\SAMPLES of the practice diskette.
@@ -59,8 +59,9 @@ The words you type after the name of a batch file are its
 \emph{parameters}.  Inside the file, \texttt{\%1} stands for the first
 parameter, \texttt{\%2} for the second, and so on up to \texttt{\%9};
 \texttt{\%0} stands for the name of the batch file itself.  A parameter you
-do not give is replaced by nothing.  A batch file receives at most nine
-parameters; any more that you type are ignored.
+do not give is replaced by nothing. The visible positions are \texttt{\%0}
+through \texttt{\%9}. Further arguments can enter the window through
+\cmd{SHIFT}.
 
 The name of an environment variable between percent signs, as
 \texttt{\%PATH\%}, stands for the value of that variable.  To put a single
@@ -248,15 +249,29 @@ The second line of \file{GREET.BAT}, in the example of the \cmd{ECHO}
 subcommand, is a remark.
 \end{DosEntry}
 
-% SHIFT -- command.c BL_SHIFT (%1 dropped, %2..%9 move down, %0 kept).
+% OEM DOS 3.30, dos/command/tests/dos33/reference/shift-window.
 \begin{DosEntry}{SHIFT}{}{batch}
 \Purpose Moves the replaceable parameters one place to the left.
 \Format \SyntaxLine{\kw{SHIFT}}
 \Remarks
-After \cmd{SHIFT}, \texttt{\%1} holds what was the second parameter,
-\texttt{\%2} the third, and so on; the first parameter is discarded.  A
-batch file can use \cmd{SHIFT} to work through its parameters one at a
-time, always looking at \texttt{\%1}.  \texttt{\%0}, the name of the batch file, is not changed.
+\cmd{SHIFT} discards the value in \texttt{\%0}. The value from
+\texttt{\%1} moves into \texttt{\%0}, and the other positions move in
+the same way. The next argument, if any, enters at \texttt{\%9}. Once
+all the arguments have passed through the window, the positions become
+empty as you continue to shift.
+
+Save the batch filename before the first \cmd{SHIFT} if you need it
+later. Each batch file called with \cmd{CALL} has its own parameter
+window.
 \Example
-\Shot{shift}
+These are the opening lines of \file{PARENT.BAT}:
+\VerbatimInput[fontsize=\small,firstline=1,lastline=4]{../../../dos/command/tests/dos33/reference/shift-window/PARENT.txt}
+Type:
+\begin{TypeIn}
+PARENT.BAT a b c d e f g h i j "" l
+\end{TypeIn}
+The first two output lines show \texttt{\%0}, \texttt{\%1} and
+\texttt{\%9} before and after one shift. The \texttt{j} enters the
+window after the shift:
+\VerbatimInput[fontsize=\small,firstline=1,lastline=2]{../../../dos/command/tests/dos33/reference/shift-window/trace.txt}
 \end{DosEntry}

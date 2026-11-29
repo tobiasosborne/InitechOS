@@ -40,6 +40,13 @@ awk -F'|' '
 sh tests/tps-start.sh books/tps-report-generator/s2-leaving-flair.tex \
     books/tps-report-generator/screens/first-start.txt
 
+shift_ref=../dos/command/tests/dos33/reference/shift-window
+pdftotext -layout "$out/initechdos-reference/main.pdf" "$work/reference.txt"
+sed -n "/^OPEN=/p;/^TEN=/p" "$shift_ref/trace.txt" > "$work/shift.want"
+sed 's/^[[:space:]]*//' "$work/reference.txt" |
+    grep -Fx -f "$work/shift.want" > "$work/shift.printed" || :
+cmp "$work/shift.want" "$work/shift.printed" || fail "SHIFT example differs from the DOS 3.30 capture"
+
 inventory=$out/tools/tps_inventory
 "$inventory" inventory ../dos/tpsrep/tests/reference/ritual.json > "$work/tps"
 "$inventory" check "$work/tps" "$out/tps-report-generator/main.cmds" "$work/dos"
