@@ -21,6 +21,11 @@ Turbo Initech supplies the lexer and grammar. FLAIR and InitechWord
 illustrations use captures retained with the books. The PDF checks use
 Poppler's `pdfinfo`.
 
+The Initech 123 Reference uses the component's independently checked menu
+projection and compiler token table for its directories. The Setting Up
+and Tutorial forecast prints the two outcomes captured from the built
+distribution. The PDF check compares the printed rows with those captures.
+
 The design sources are indexed in the local `initech-manuals-ref/SOURCES.md`.
 The legacy publications design reference is at
 `legacy-final:docs/pubs/DESIGN-REFERENCE.md`. The source titles remain

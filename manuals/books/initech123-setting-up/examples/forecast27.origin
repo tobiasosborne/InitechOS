@@ -1,0 +1,9 @@
+QEMU, 8 MiB, default distribution disks built at d4e129dd.
+boot.img  4403a98bb04394d914fbcb4caa673f00a6c73d2290a240d54648610fc9f6507c
+data.img  83feef76494f82711982dd46ec1604e49c381aed593a5bd2470ee765b246ea51
+Open 123.EXE from APPS on A: and type the Tutorial through FC28.
+The numeric lines are row 10 from the serial drawing trace (y=208),
+trimmed around the data columns. The text lines are row 15 (y=288).
+The .WK1 files were also read back with mtools and the independent
+Lotus wk1_ref.py. F10 held 18792.145 and 20234.760000000002. B15 held
+"Not met" and "Met". Retrieving FC27 restored the 5% worksheet.

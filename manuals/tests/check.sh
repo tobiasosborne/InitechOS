@@ -61,6 +61,16 @@ sed 's/^[[:space:]]*//' "$work/reference.txt" |
     grep -Fx -f "$work/shift.want" > "$work/shift.printed" || :
 cmp "$work/shift.want" "$work/shift.printed" || fail "SHIFT example differs from the DOS 3.30 capture"
 
+pdftotext -layout "$out/initech123-setting-up/main.pdf" "$work/tutorial.txt"
+# Normalise typesetting spaces around the captured rows.
+awk '{$1=$1} $1 == "4,360.00" || $1 == "Target"' \
+    books/initech123-setting-up/examples/forecast27.txt > "$work/forecast.want"
+awk '{$1=$1} $1 == "4,360.00" || $1 == "Target"' \
+    "$work/tutorial.txt" > "$work/forecast.printed"
+test -s "$work/forecast.want" &&
+    cmp "$work/forecast.want" "$work/forecast.printed" ||
+    fail "forecast example differs from the distribution capture"
+
 inventory=$out/tools/tps_inventory
 "$inventory" inventory ../dos/tpsrep/tests/reference/ritual.json > "$work/tps"
 "$inventory" check "$work/tps" "$out/tps-report-generator/main.cmds" "$work/dos"

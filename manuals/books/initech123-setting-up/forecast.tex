@@ -1,0 +1,84 @@
+% See examples/forecast27.origin for the distributed worksheet replay.
+\chapter{Tutorial: Building a Sales Forecast}
+\index{sales forecast}
+A worksheet is easiest to change when every number it assumes is typed
+in one place. This forecast uses a growth rate in B3 and four sales
+figures for the first quarter in B6 through B9. The other quarters,
+the totals and the test against the annual target are calculated.
+
+\section{Enter the Assumptions}
+\begin{enumerate}
+\item Begin with a blank worksheet. Choose
+  \texttt{/Worksheet Global Column-Width}, type \type{10}, and press
+  \key{Enter}.
+\item Use \key{F5} to go to each address in the table. Type the
+  entry and press \key{Enter} before moving to the next cell.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{ll@{\qquad}ll}
+\textbf{Cell} & \textbf{Entry} & \textbf{Cell} & \textbf{Entry}\\
+A1 & \texttt{Sales Forecast} & & \\
+A3 & \texttt{Growth} & B3 & \texttt{.05}\\
+A6 & \texttt{North} & B6 & \texttt{1200}\\
+A7 & \texttt{South} & B7 & \texttt{950}\\
+A8 & \texttt{East}  & B8 & \texttt{1430}\\
+A9 & \texttt{West}  & B9 & \texttt{780}\\
+\end{tabular}
+\end{center}
+
+Choose \texttt{/Range Format Percent}, enter \type{0} decimal
+places, and specify B3. The value in B3 now appears as 5\%.
+Choose \texttt{/Range Name Labels Right} and give A3 as the label
+range. Initech 123 names the cell to its right, B3, GROWTH.
+
+\section{Calculate the Other Quarters}
+\index{Copy}
+Go to C6 and enter \type{+B6*(1+\$GROWTH)}. The formula multiplies
+North's first-quarter sales by one plus the growth rate. The plus
+sign at the beginning starts a formula. The dollar sign before
+GROWTH keeps the reference fixed on B3 as you copy it. The control
+panel shows the absolute address \texttt{\$B\$3}.
+
+For each copy in the following table, choose \texttt{/Copy}. Enter
+the FROM and TO addresses at the two prompts, pressing \key{Enter}
+after each. Copy C6 to D6, then D6 to E6 so each quarter uses the
+quarter before it. The third copy repeats the three formulas down
+the next three rows.
+
+\begin{center}
+\begin{tabular}{ll}
+\textbf{FROM} & \textbf{TO}\\
+\texttt{C6} & \texttt{D6}\\
+\texttt{D6} & \texttt{E6}\\
+\texttt{C6..E6} & \texttt{C7..E9}\\
+\end{tabular}
+\end{center}
+
+\section{Total the Forecast}
+\index{SUM}\index{IF}
+\begin{enumerate}
+\item Enter \type{@SUM(B6..E6)} in F6 for the North region's
+  yearly total. Copy F6 to F7..F9 to total the other regions.
+\item Enter \type{@SUM(B6..B9)} in B10 for the first-quarter total.
+  Copy B10 to C10..F10. F10 adds the four yearly totals.
+\item Put the label \type{Target} in A15. In B15, enter this formula
+  to compare the yearly total with the target of 20,000:
+  \par\smallskip
+  \type{@IF(F10>=20000,"Met","Not met")}
+\item Choose the comma from \texttt{/Range Format}. Enter
+  \type{2} decimal places and give \type{B6..F10} as the range.
+  The totals still use the full values of the cells.
+\end{enumerate}
+
+\section{Try Another Rate}
+\index{what-if calculations}
+Save the 5\% worksheet as \file{FC27.WK1}. Go to B3 and enter
+\type{.10}. With automatic recalculation, the totals and the target
+test change as soon as you store the rate. Below are the displays
+for row 10 (B through F) and the target test at the two rates.
+
+\VerbatimInput[fontsize=\small]{examples/forecast27.txt}
+
+Save the second forecast as \file{FC28.WK1}. To see the first one
+again, retrieve \file{FC27.WK1}.
