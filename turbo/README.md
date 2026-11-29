@@ -34,10 +34,10 @@ outputs; ordinary-mode and DOS-saved source translations still run separately.
 
 `make smoke` builds the product image. The execution matrix uses private
 installed C: copies with A: attached. QEMU and Bochs each execute all 19
-corpus programs and 20 regressions through
+corpus programs and 21 regressions through
 direct seed output, hosted Pascal native output, and resident Pascal native
 compilation. Hosted and resident Pascal output also runs as flat COM:
-390 executions, preserving the prior comparisons for
+400 executions, preserving the prior comparisons for
 computed characters at the start of concatenations, including higher temporary
 bases. The earlier probes cover minimum-Integer div/mod and string temporaries
 in Length and record indices.

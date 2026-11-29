@@ -1673,7 +1673,7 @@ static void parse_type_section(Parser *p, AstList *decls)
             fg->as.vardecl.is_array = 0;
             fg->as.vardecl.rectype = NULL;
             ast_list_push(p->arena, &td->as.typedecl.fields, fg);
-            if (!expect(p, TOK_SEMI, "';' after a field declaration"))
+            if (!check(p, TOK_KW_END) && !expect(p, TOK_SEMI, "';' after a field declaration"))
                 return;
         }
         if (!expect(p, TOK_KW_END, "'end' to close a record type"))

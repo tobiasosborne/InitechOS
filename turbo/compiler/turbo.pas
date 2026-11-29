@@ -5256,7 +5256,8 @@ begin
           I := I + 1
         end
       end;
-    if not ParseFailed then ExpectToken(TkSemi, TkSemi);
+    if not ParseFailed then
+      if TokKind <> TkEnd then ExpectToken(TkSemi, TkSemi);
     if not ParseFailed then TraceExit(PrFieldGroup);
     if ParseFailed then Done := true
     else if TokKind = TkEnd then Done := true
