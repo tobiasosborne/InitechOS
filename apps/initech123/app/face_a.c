@@ -1242,8 +1242,8 @@ static int commit(void)
 {
     uint16_t cc = i123_cursor_col(&g_sheet), cr = i123_cursor_row(&g_sheet);
     uint16_t top = i123_view_top(&g_sheet);
-    int rc;
     const i123_cell_t *locked=i123_find(&g_sheet,cc,cr);
+    g_error = 0;
     /* B02 review (initech-3s12): an ABSENT cell is the default 0xFF, bit 7
      * set -- protected under /WGP Enable unless /Range Unprot gave it a
      * BLANK (wk1-format.md Sec 4.1 / Format byte bit 7; manual p. 10-3). */
@@ -1251,14 +1251,10 @@ static int commit(void)
     refresh_clock();
     /* EDIT completes as a label unless the entry starts like a value (p. 1-16:
      * the first character decides; mint keys 05 "'HelloX", 49 "HelloZ"). */
-    if (g_mode == M_LABEL || (g_mode == M_EDIT && !is_value_start(g_edit[0]))) {
-        if (g_elen > 0u && is_prefix(g_edit[0]))
-            rc = i123_set_label(&g_sheet, cc, cr, (uint8_t)g_edit[0], g_edit + 1, g_elen - 1u);
-        else
-            rc = i123_set_label(&g_sheet, cc, cr, g_sheet.labelfmt, g_edit, g_elen);
-        if (rc == I123_OK) rc = i123_after_entry(&g_cx, &g_sheet);
-    } else {
-        double x;
+    int label = g_mode == M_LABEL || (g_mode == M_EDIT && !is_value_start(g_edit[0]));
+    int number = 0;
+    double x = 0.0;
+    if (!label) {
         /* Reference p. 1-19: a leading dollar enters a number, independently
          * of its display format. Strip it only at the entry boundary, so
          * absolute references (+$A$1) keep their formula meaning. */
@@ -1266,24 +1262,46 @@ static int commit(void)
         /* Real NUMENTRY.WK1: $-12.34 / $+12.34 are numbers; -$ / +$
          * are refused. $A$1 remains a formula after numeric parsing fails. */
         if (g_elen > 1 && g_edit[0] == '$') prefix = 1;
-        rc = i123_parse_value(g_edit + prefix, g_elen - prefix, &x);
-        if (rc == I123_OK) {
-            rc = i123_set_number(&g_sheet, cc, cr, x);
-            if (rc == I123_OK) rc = i123_after_entry(&g_cx, &g_sheet);
-        } else {
-            /* not a number: a formula (bead initech-94ah) -- compiled,
-             * stored and recalculated by the sheet's mode, or refused */
-            rc = i123_enter_formula(&g_cx, &g_sheet, cc, cr, g_edit, g_elen);
-        }
+        number = i123_parse_value(g_edit + prefix, g_elen - prefix, &x) == I123_OK;
+    }
+    /* A formula's string cache can exhaust memory after its cell was
+     * written. Recalculate on the spare bank whenever that can happen. */
+    int staged = (!label && !number) ||
+                 (g_sheet.calcmode == WK1_DEF_CALCMODE && sheet_has_formula());
+    int no_slot = !locked && g_sheet.ncells == g_sheet.cap;
+    i123_sheet_t next;
+    i123_sheet_t *sheet = staged ? &next : &g_sheet;
+    uint32_t seed = g_cx.rand_state;
+    int rc = staged ? spare(&next) : I123_OK;
+    if (rc == I123_OK && label) {
+        if (g_elen > 0u && is_prefix(g_edit[0]))
+            rc = i123_set_label(sheet, cc, cr, (uint8_t)g_edit[0], g_edit + 1, g_elen - 1u);
+        else
+            rc = i123_set_label(sheet, cc, cr, sheet->labelfmt, g_edit, g_elen);
+        if (rc == I123_OK) rc = i123_after_entry(&g_cx, sheet);
+    } else if (rc == I123_OK && number) {
+        rc = i123_set_number(sheet, cc, cr, x);
+        if (rc == I123_OK) rc = i123_after_entry(&g_cx, sheet);
+    } else if (rc == I123_OK) {
+        rc = i123_enter_formula(&g_cx, sheet, cc, cr, g_edit, g_elen);
     }
     if (rc != I123_OK) {
+        g_cx.rand_state = seed;
+        /* R2.2 123.RI offsets 24300 and 24185. The native worksheet's
+         * smaller cell array and byte pool exhaust independently. */
+        if (rc == I123_E_FULL) {
+            g_error = no_slot ? "Worksheet full" : "Memory full";
+            (void)tbx_trap(TBX_BEEP, 0, 0);
+        }
         g_mode = M_EDIT;   /* 1-2-3 beeps and drops into EDIT */
         g_epos = g_elen;
         g_overwrite = 0;
         paint_panel();
         paint_edit_line();
+        if (g_error) paint_status();
         return 1;
     }
+    if (staged) { g_sheet = next; g_bank = 1-g_bank; }
     g_dirty = 1;        /* initech-fvnj: a committed edit is unsaved work */
     g_mode = M_READY;
     g_elen = 0;
@@ -1391,6 +1409,12 @@ static void key(int32_t message, int32_t mods)
     int mv = 0;   /* 1 Up 2 Down 3 Left 4 Right 5 PgUp 6 PgDn 7 Tab 8 Shift-Tab */
 
     if (ch==3 || vk==0x46) {ready();return;}
+    if (g_mode == M_EDIT && g_error) {
+        g_error = 0;
+        paint_status();
+        paint_edit_line();
+        if (vk == VK_ENTER || ch == '\r' || vk == VK_ESC || ch == 27) return;
+    }
     /* 123.RI 0x5a5a, verbatim; mint keys 06_f5_prompt (+ current address). */
     if (vk==VK_F5 && !ch && g_mode==M_READY) {prompt(A_GOTO,"Enter address to go to: ");return;}
     if (g_mode >= M_MAIN) { command_key(ch, vk); return; }

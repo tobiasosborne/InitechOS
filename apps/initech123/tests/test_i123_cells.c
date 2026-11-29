@@ -57,6 +57,20 @@ static void t_capacity(void)
         if (i123_set_number(&g_sheet, 0, (uint16_t)r, (double)(r + 1)) != I123_OK) break;
     CHECK(g_sheet.ncells == 2048 && g_sheet.cap == 2048, "R0", "setup: A1..A2048 fill the 2048-cell store");
     CHECK(i123_find(&g_sheet, 0, 0)->fmt == 0xFF, "R0", "setup: A1 carries the default byte 0xFF");
+    /* The native cell-count limit uses Lotus R2.2's 123.RI message at 24300. */
+    f5("a2049");
+    tks("9\r");
+    CHECK(g_mode == M_EDIT && line_has(LINE_STATUS, "Worksheet full") &&
+          line_has(1, "9_") && !i123_find(&g_sheet, 0, 2048),
+          "C0", "a full worksheet explains the refusal and retains the pending number");
+    tk('\r');
+    CHECK(g_mode == M_EDIT && line_has(1, "9_") && !line_has(LINE_STATUS, "Worksheet full"),
+          "C0", "Return clears the diagnostic while the number stays editable");
+    tk(3); f5("a1"); tks("8\r");
+    i123_val_t value;
+    i123_cell_value(&g_sheet, 0, 0, &value);
+    CHECK(g_mode == M_READY && value.t == I123_V_NUM && value.n == 8,
+          "C0", "existing cells can still be replaced while the store is full");
     tks("/rea1\r");
     CHECK(g_mode == M_READY && !i123_find(&g_sheet, 0, 0) && g_sheet.ncells == 2047, "C1",
           "erasing the ordinary A1 leaves it absent (no default BLANK) and frees its slot");
@@ -163,6 +177,9 @@ static void t_grow(void)
     f5("a136");
     tks(z); tk('\r');
     CHECK(g_mode == M_EDIT, "C8", "a replacement whose final size overflows the pool is refused (EDIT)");
+    /* Real R2.2 fixtures/fill/memory/result.txt, 123.RI offset 24185. */
+    CHECK(line_has(LINE_STATUS, "Memory full") && g_elen == 240,
+          "C8", "byte-pool exhaustion keeps the entry and names the memory limit");
     CHECK(holds(135, t) && holds(0, z), "C8", "the refused A136 keeps its old bytes; A1 is intact");
     tk(3);
     CHECK(g_mode == M_READY && holds(135, t), "C8", "Ctrl-Break leaves the old A136");

@@ -2,10 +2,10 @@
 # test: test_i123_quit
 --- a/app/face_a.c
 +++ b/app/face_a.c
-@@ -982,7 +982,8 @@
-         paint_edit_line();
+@@ -1302,7 +1302,8 @@
          return 1;
      }
+     if (staged) { g_sheet = next; g_bank = 1-g_bank; }
 -    g_dirty = 1;        /* initech-fvnj: a committed edit is unsaved work */
 +    /* MUTANT (CLAUDE.md, The constitution; test-i123-quit-mutant Q2): commits never mark the
 +     * sheet dirty, so Quit discards them silently -- L008. NEVER real. */
