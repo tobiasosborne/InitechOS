@@ -1,0 +1,26 @@
+A:\>cls
+A:\>cd samples
+A:\SAMPLES>dir
+
+ Volume in drive A is INITECH
+
+ Directory of A:\SAMPLES
+
+.               <DIR>   1-01-80  12:00a
+..              <DIR>   1-01-80  12:00a
+CLIENTS  DBF      223   1-01-80  12:00a
+INVOICE  DBF      334   1-01-80  12:00a
+PARTS    DBF      170   1-01-80  12:00a
+TPS      DBF      940   1-01-80  12:00a
+TPSPARM  DAT       93   1-01-80  12:00a
+Y2KACCT  PRG      731   1-01-80  12:00a
+
+        8 File(s)    387584 bytes free
+A:\SAMPLES>..\tpsrep tps.dbf
+INITECH CORPORATION
+TPS REPORT GENERATOR  VERSION 2.11
+(C) 1989 INITECH CORPORATION. FOR INTERNAL USE ONLY.
+
+TOP OF FORM ALIGNMENT
+----- ALIGNMENT TEST LINE ----- FORM TPS-1 (REV. 10/89) -----
+ADVANCE THE FORM TO THE TEST LINE, THEN PRESS ENTER.

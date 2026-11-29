@@ -37,6 +37,9 @@ awk -F'|' '
     END { if (!checked || bad) exit 1 }
 ' "$work/dos" "$out"/initechdos-*/main.cmds
 
+sh tests/tps-start.sh books/tps-report-generator/s2-leaving-flair.tex \
+    books/tps-report-generator/screens/first-start.txt
+
 inventory=$out/tools/tps_inventory
 "$inventory" inventory ../dos/tpsrep/tests/reference/ritual.json > "$work/tps"
 "$inventory" check "$work/tps" "$out/tps-report-generator/main.cmds" "$work/dos"

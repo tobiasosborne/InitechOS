@@ -21,7 +21,7 @@ The parameter record itself is maintained under Operating Procedure OP-7.3
 
 \SideHead{Objectives}Upon completion of this session you will be able to:
 \begin{enumerate}
-\item Start the TPS Report Generator from the prompt \texttt{A:\bs APPS>}.
+\item Start the TPS Report Generator from the prompt \texttt{\bs SAMPLES>}.
 \item Recognize the messages TPS-001 and TPS-002 and take the action they
   require.
 \item State what each line of the parameter record controls.
@@ -33,7 +33,7 @@ The four lines of the parameter record are described in Session~1.  The
 record on the shipped volume is reproduced in Figure~1-1.  The operator does
 not change the parameter record.  When a line must change, for example when
 a new memo about the cover sheets is issued, the change is made as your
-supervisor directs, and the new record is filed in \file{A:\bs APPS} under
+supervisor directs, and the new record is filed in \file{\bs SAMPLES} under
 the same name.
 
 The program reads the lines in this order: \texttt{TITLE=},
@@ -47,10 +47,10 @@ missing is the one named in the message.
 \ProcField{Performed by}{The operator.  Changes to the parameter record: as
   your supervisor directs.}
 \ProcField{Prerequisites}{\proc{01} is complete; the prompt is
-  \texttt{A:\bs APPS>}.}
+  \texttt{\bs SAMPLES>}.}
 \ProcField{Materials}{\form{5}.}
 \begin{ProcSteps}
-\item Type \type{TPSREP TPS.DBF} and press \key{Enter}.  The program
+\item Type \type{..\bs TPSREP TPS.DBF} and press \key{Enter}.  The program
   displays its banner.
   \OpsShot[fromtext={INITECH CORPORATION}, totext={(C) 1989}]{tpsstart}
 \item Read the next line of the screen.
@@ -75,15 +75,12 @@ missing is the one named in the message.
 If there is no parameter record in the current directory, the program
 displays:
 \TpsMsg{TPS-001}
-and ends with return code 1.  This is what happens when the program is run
-from a directory other than \file{A:\bs APPS}:
+and ends with return code 1. For example, this happens when you run the
+program from the root of the system drive, where there is no parameter record.
 
-\OpsShot[fromtext={A:\Bsl>APPS}, label=fig:tps001, caption={The program run
-from the root directory.}]{tps001}
-
-\SideHead{Action}Make \file{A:\bs APPS} the current directory (\proc{01},
-step 6) and start again at \proc{02}, step 1.  If the message appears at the
-prompt \texttt{A:\bs APPS>}, see your supervisor.
+\SideHead{Action}Make \file{\bs SAMPLES} the current directory (\proc{01},
+step 4) and start again at \proc{02}, step 1.  If the message appears at the
+prompt \texttt{\bs SAMPLES>}, see your supervisor.
 
 \section{When a Line Is Missing}
 \index{TPS-002@\texttt{TPS-002}}
@@ -103,12 +100,12 @@ named is \texttt{MEMO}, the first of the missing lines in reading order:
 During this project you start the program in the wrong directory and then
 in the right one.
 \begin{enumerate}
-\item Carry out \proc{01}, steps 1 to 5, so that the prompt is
-  \texttt{A:\bs>}.
-\item Type \type{APPS\bs TPSREP TPS.DBF} and press \key{Enter}.  Compare
-  your screen with Figure~\ref{fig:tps001}.  Note the return code:
+\item Carry out \proc{01}, steps 1 to 3. At the system drive's prompt,
+  type \type{CD \bs} and press \key{Enter}.
+\item Type \type{\bs TPSREP TPS.DBF} and press \key{Enter}. Compare
+  the refusal with the message above. Note the return code:
   \rule{20mm}{0.4pt}
-\item Type \type{CD APPS} and press \key{Enter}.
+\item Type \type{CD \bs SAMPLES} and press \key{Enter}.
 \item Carry out \proc{02}, step 1.  The form alignment prompt follows the
   banner.  Continue with Lab Project 3 (Session~4) without leaving the
   program.

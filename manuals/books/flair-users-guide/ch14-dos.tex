@@ -104,18 +104,15 @@ Generator, \file{TPSREP}, also runs only from this prompt; its book,
 
 \section{Running the TPS Report Generator}
 \index{TPS Report Generator}
-The TPS Report Generator, \file{TPSREP.COM}, runs only at the InitechDOS
-prompt, from the \file{APPS} directory, where its database \file{TPS.DBF}
-and its settings file \file{TPSPARM.DAT} are kept.
+The TPS Report Generator, \file{TPSREP.COM}, is in the root directory of
+the system drive. Its table and parameter record are in \file{\textbackslash SAMPLES}.
 \begin{TaskSteps}
 \Step Leave FLAIR with \menuitem{Exit to InitechDOS}.
-\Step Type \type{CD APPS} and press \key{Enter}.
-\Step Type \type{TPSREP TPS.DBF} and press \key{Enter}.
+\Step Type \type{CD \textbackslash SAMPLES} and press \key{Enter}.
+\Step Type \type{..\textbackslash TPSREP TPS.DBF} and press \key{Enter}.
 \Result{The TPS Report Generator starts and gives its first instruction.}
 \end{TaskSteps}
 
-\FlairText[fig:otps]{o_tps}{The TPS Report Generator, started from the APPS
-directory}
 
 Follow the procedures in \doctitle{TPS Report Generator Operating
 Procedures}, which describes every step of the report and the files it

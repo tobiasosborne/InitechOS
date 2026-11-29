@@ -39,7 +39,7 @@ The program checks its input in this order.  The appendix of messages
 \begin{center}\small\hspace*{-\imHang}%
 \begin{tabular}{@{}p{30mm}p{40mm}p{24mm}p{\dimexpr\imFullWidth-94mm-6\tabcolsep\relax}@{}}
 \rule{0pt}{10pt}\sffamily\bfseries Message & \sffamily\bfseries When & \sffamily\bfseries Result & \sffamily\bfseries Action\\\hline
-TPS-001 & No parameter record & Ends, code 1 & \proc{01} step 6; else supervisor\\
+TPS-001 & No parameter record & Ends, code 1 & \proc{01}, step 4; else supervisor\\
 TPS-002 & A line of the record missing & Ends, code 1 & Supervisor (OP-7.3)\\
 TPS-010 & \texttt{LINES} is not a number & Ends, code 1 & Supervisor (OP-7.3)\\
 TPS-007 & No table named, or not found & Ends, code 7 & Type the command again\\
@@ -78,7 +78,7 @@ III table, named as the table.}]{tps006}
   or a device error message is displayed.}
 \ProcField{Performed by}{The operator; the supervisor where Checklist TPS-C-3
   requires.}
-\ProcField{Prerequisites}{The prompt \texttt{A:\bs APPS>} is displayed, or a
+\ProcField{Prerequisites}{The prompt \texttt{\bs SAMPLES>} is displayed, or a
   device error message.}
 \ProcField{Materials}{\form{5}; Checklist TPS-C-3.}
 \begin{ProcSteps}
@@ -114,16 +114,16 @@ with the rest of the InitechDOS messages, in the \doctitle{InitechDOS
 Reference}, Appendix A.
 
 When the command itself is not found, InitechDOS displays \texttt{Bad command
-or file name}.  At the prompt \texttt{A:\bs APPS>} this means that a program
+or file name}.  At the prompt \texttt{\bs SAMPLES>} this means that a program
 file is missing: see your supervisor.  At any other prompt, see
-\proc{01}, step 6.
+\proc{01}, step 4.
 
 \section{Escalation}
 \index{escalation}\index{supervisor}\index{Help Desk}
 \begin{Checklist}{TPS-C-3}{Escalation}
 \CheckItem{The message, the return code, the date and the time are on
   \form{5}, line 2.}
-\CheckItem{The run was refused at \texttt{A:\bs APPS>}, not at another prompt.}
+\CheckItem{The run was refused at \texttt{\bs SAMPLES>}, not at another prompt.}
 \CheckItem{The program has not been run again since the refusal, except as
   the table of refusals directs.}
 \CheckItem{Your supervisor has been told, and has initialled \form{5},
@@ -134,10 +134,10 @@ file is missing: see your supervisor.  At any other prompt, see
 
 \section{Lab Project 6. Refusals}
 \begin{enumerate}
-\item At the prompt \texttt{A:\bs APPS>}, type \type{TPSREP} and press
+\item At the prompt \texttt{\bs SAMPLES>}, type \type{..\bs TPSREP} and press
   \key{Enter}.  Note the message and the return code:\par
   \rule{40mm}{0.4pt}
-\item Type \type{TPSREP TPSPARM.DAT} and press \key{Enter}.  Note the field
+\item Type \type{..\bs TPSREP TPSPARM.DAT} and press \key{Enter}.  Note the field
   named: \rule{30mm}{0.4pt}
 \item Carry out \proc{08}, steps 2 to 4, for each refusal, on a practice copy
   of \form{5}.

@@ -93,7 +93,7 @@ TPSREPT.BAK.}  It ends with return code 0.
 \ProcField{Prerequisites}{\proc{06} is complete with the answer \type{Y}.}
 \ProcField{Materials}{\form{5}; Checklist TPS-C-2.}
 \begin{ProcSteps}
-\item Wait until the prompt \texttt{A:\bs APPS>} is displayed.  Do not press
+\item Wait until the prompt \texttt{\bs SAMPLES>} is displayed.  Do not press
   any key while the report is being written.
 \item Read the last lines of the screen.
   \OpsShot[fromtext={REPORTS LISTED}, marks={1=WITHOUT COVER;2=CORRECTIVE;3=TPS REPORT WRITTEN;4=TPS REPORT GENERATOR TERMINATED},
@@ -108,7 +108,7 @@ TPSREPT.BAK.}  It ends with return code 0.
 \ProcField{Verification}{\texttt{RETURN CODE 0} is displayed; the listing
   names \rpt\ and, after the first run, \file{TPSREPT.BAK}.}
 \ProcField{Records retained}{\rpt\ (this report) and \file{TPSREPT.BAK} (the
-  previous report) in \file{A:\bs APPS}; \form{1} through \form{5};
+  previous report) in \file{\bs SAMPLES}; \form{1} through \form{5};
   Checklists TPS-C-1 and TPS-C-2.}
 \ProcNote{The program keeps one previous report only.  The report that was
   in \file{TPSREPT.BAK} is deleted by the next run (Checklist TPS-C-1).}
@@ -133,7 +133,7 @@ previous report retained:
 \index{post-run checklist}\index{operator sign-off sheet}\index{Form TPS-5}
 \begin{Checklist}{TPS-C-2}{Post-Run}
 \CheckItem{\texttt{RETURN CODE 0} was displayed.}
-\CheckItem{\rpt\ is listed in \file{A:\bs APPS}.}
+\CheckItem{\rpt\ is listed in \file{\bs SAMPLES}.}
 \CheckItem{\form{1} (Rev.\ 10/89) is attached to the front of the report
   folder.}
 \CheckItem{\form{2}, \form{3} and \form{4} carry this run's line.}
