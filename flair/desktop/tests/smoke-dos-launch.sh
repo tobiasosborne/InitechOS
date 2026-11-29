@@ -7,6 +7,15 @@ out=$(mktemp -d "$PWD/build/finder-exec.XXXXXX")
 fail() { echo "FAIL Finder DOS launch: $* ($out)" >&2; exit 1; }
 . factory/desktop-trace.sh
 markers=/dev/null
+base_command() {
+    printf '%s\n' "$1" | awk '{
+        for (i = 1; i <= length($0); i++) {
+            c = substr($0, i, 1)
+            printf "k%s,", c == " " ? "spc" : c == "\\" ? "backslash" : c == "." ? "dot" : c
+        }
+        printf "kret,"
+    }'
+}
 for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
     boot=$out/$emulator.img
     cp build/image/boot.img "$boot"
@@ -19,10 +28,11 @@ for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
         inject kctrl-o
         await_marker 'FLAIR-TEXT name=INITBASE.EXE'
         inject 'kshift-slash,kspc,k3,k1,k4,k1,k5,kret'
-        inject 'kq,ku,ki,kt,kret'
+        base_command 'copy file \apps\ledger.txt to \apps\zznew.txt'
+        base_command 'quit'
         await_marker 'FLAIR-TEXT-EXIT rc=0'
         await_marker FLAIR-RESUME
-        inject kctrl-w
+        inject 'w1100,kz,w500,kctrl-w'
     )
     export DESKTOP_SERIAL="$out/$emulator.serial"
     if [ "$emulator" = bochs ]; then
@@ -36,8 +46,19 @@ for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
         --expect 'FINDER-CLOSE-WINDOW win=1' --quit-after 'FINDER-CLOSE-WINDOW win=1' \
         --name "$emulator" --out "$out" > "$out/$emulator.stdout" 2> "$out/$emulator.report" ||
         fail "$emulator open, QUIT and return to the APPS window"
-    tr -d '\r' < "$out/$emulator.serial" | grep -q '^31415[.] quit' ||
+    tr -d '\r' < "$out/$emulator.serial" | grep -q '^31415[.] copy file' ||
         fail "$emulator result of InitechBase command ? 31415"
+    if [ "$emulator" = bochs ]; then
+        boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$out/$emulator.report")
+        [ -f "$boot" ] || fail "$emulator missing retained boot clone"
+    fi
+    # Real dBASE COPY FILE pads to a 512-byte block (DML-11 capture).
+    mtype -i "$boot@@32256" ::APPS/LEDGER.TXT > "$out/$emulator.source"
+    dd if="$out/$emulator.source" of="$out/$emulator.ledger" bs=512 conv=sync status=none
+    mtype -i "$boot@@32256" ::APPS/ZZNEW.TXT | cmp "$out/$emulator.ledger" - ||
+        fail "$emulator COPY FILE readback"
+    grep -Fx 'FINDER-WIN-SELECT win=1 name=ZZNEW.TXT count=1' "$out/$emulator.serial" >/dev/null ||
+        fail "$emulator the still-open APPS window must find ZZNEW.TXT"
     grep -F 'triple_fault=0' "$out/$emulator.report" >/dev/null || fail "$emulator CPU fault"
-    echo "ok Finder $emulator: native InitechBase command and return to APPS ($out)"
+    echo "ok Finder $emulator: native InitechBase command and new file in open APPS ($out)"
 done

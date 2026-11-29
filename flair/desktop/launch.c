@@ -142,7 +142,12 @@ static void finder_run_dos(flair_live_ctx_t *ctx, const boot_info_t *bi,
     int21_conin_handoff();
     __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
 
-    flair_desktop_present(bi, &ctx->off);
+    if (st == LOADER_OK) {
+        finder_shell_refresh_windows(g_finder_shell);
+        flair_live_repaint_present(ctx, bi);
+    } else {
+        flair_desktop_present(bi, &ctx->off);
+    }
     if (cursor_visible) flair_cursor_show(g_flair_cursor_x, g_flair_cursor_y);
     if (st == LOADER_OK) {
         serial_puts("FLAIR-TEXT-EXIT rc=");

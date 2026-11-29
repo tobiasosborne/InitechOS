@@ -812,6 +812,8 @@ finder_win_status_t finder_win_close(finder_shell_t *sh, int slot);
 /* Re-enumerate a window from the volume and re-lay it out on the grid. Used by
  * open() and after New Folder. Sets w->dropped when the icon cap bit. */
 finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot);
+/* After a DOS session, re-list open folders with changed directory entries. */
+void finder_shell_refresh_windows(finder_shell_t *sh);
 
 /* Create a REAL directory in `slot`'s folder with the next free ladder name
  * (Sec 4), then re-populate the window. `out_name83` (may be NULL) receives the

@@ -713,6 +713,8 @@ typedef struct fw_enum_ctx {
     uint16_t         dropped;
     uint32_t         count;
     uint8_t          count_only;
+    uint8_t          compare;
+    uint8_t          changed;
     finder_dir_id_t  container;
 } fw_enum_ctx_t;
 
@@ -745,7 +747,21 @@ static int fw_enum_cb(const finder_dirent_t *e, void *user)
      * downstream can count, select, arrange or target them. */
     if (finder_win_is_service(ec->w->dir_start, e->name83)) return 0;
 
-    ec->count++;
+    uint32_t row = ec->count++;
+    if (ec->compare && !ec->changed) {
+        if (row >= ec->w->view.n) {
+            ec->changed = 1u;
+        } else {
+            const finder_desk_icon_t *icon = &ec->w->view.icons[row];
+            const finder_win_meta_t *meta = &ec->w->meta[row];
+            ec->changed = !fw_ieq(icon->name, e->name83) ||
+                meta->size != e->size || meta->date != e->date ||
+                meta->time != e->time || meta->attribute != e->attribute ||
+                meta->container != ec->container ||
+                ((e->attribute & FINDER_ATTR_DIRECTORY) &&
+                 icon->dir_start != e->start_cluster);
+        }
+    }
     if (ec->count_only) return 0;
     if (ec->w->view.n >= ec->w->view.cap) {
         /* The cap bit. Keep counting so the caller can report HOW MANY entries
@@ -947,7 +963,7 @@ static int fw_enumerate_view(finder_shell_t *sh, fw_enum_ctx_t *ec)
     return 0;
 }
 
-finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
+static finder_win_status_t fw_populate(finder_shell_t *sh, int slot, int refresh)
 {
     fw_enum_ctx_t ec;
     finder_window_t *w;
@@ -962,8 +978,10 @@ finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
      * allocation refusal preserves the old view; no unreachable tail. */
     fw_zero(&ec, sizeof ec);
     ec.w = w; ec.count_only = 1u;
+    ec.compare = (uint8_t)refresh;
     rc = fw_enumerate_view(sh, &ec);
     if (rc < 0) return FINDER_WIN_ERR_ENUM;
+    if (refresh && !ec.changed && ec.count == w->view.n) return FINDER_WIN_OK;
     if (ec.count > 65535u) return FINDER_WIN_ERR_MEMORY;
     {
         finder_win_status_t reserve=finder_win_reserve_icons(sh,slot,(uint16_t)ec.count);
@@ -976,7 +994,7 @@ finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
     w->key_focus = 0u;
     w->dropped = 0u;
 
-    ec.w = w;
+    ec.compare = 0u;
     ec.dropped = 0u;
     ec.count = 0u; ec.count_only = 0u;
     rc = fw_enumerate_view(sh, &ec);
@@ -996,7 +1014,26 @@ finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
         WindowMgr_invalidate(sh->wm, &w->rec, wscroll_bar_rect(f, WSCROLL_V));
         WindowMgr_invalidate(sh->wm, &w->rec, wscroll_bar_rect(f, WSCROLL_H));
     }
+    if (refresh) {
+        finder_click_reset(&w->click);
+        finder_win_invalidate_all(sh, slot);
+    }
     return FINDER_WIN_OK;
+}
+
+finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
+{
+    return fw_populate(sh, slot, 0);
+}
+
+void finder_shell_refresh_windows(finder_shell_t *sh)
+{
+    for (int i = 0; i < sh->window_cap; i++) {
+        if (finder_win_check_live(sh, i) != FINDER_WIN_OK) continue;
+        sh->windows[i].key_prefix[0] = '\0';
+        (void)fw_populate(sh, i, 1);
+    }
+    finder_shell_sync_ctx(sh);
 }
 
 static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
