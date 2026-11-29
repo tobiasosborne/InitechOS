@@ -114,6 +114,16 @@ static int boot_bpb(const uint8_t *p)
 /* Set only inside fat12_write_partial_owner: genuine MS-DOS 3.30 lets the
  * handle that created a read-only file write it (tests/fixtures/create-attrs33). */
 static int g_creator_write;
+/* initech-loy1q: the AH=40h last-write stamp, applied in the call's own
+ * directory publication rather than by a second fallible write. */
+static const uint16_t *g_write_stamp;
+static void apply_write_stamp(dir_entry_t *de)
+{
+	if (g_write_stamp) {
+		de->mtime = g_write_stamp[0];
+		de->mdate = g_write_stamp[1];
+	}
+}
 
 static int sector_range(const fat12_volume_t *v, uint32_t s, uint32_t n)
 {
@@ -2944,7 +2954,14 @@ int fat12_set_size(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 		return fat12_write_partial(vol, fat, fat_len, parent, slot, size - 1u,
 		                            &zero, 1u, sector_buf, cluster_buf, &wrote);
 	}
-	if (size == old.file_size) return FAT12_OK;
+	if (size == old.file_size) {
+		/* Nothing but the stamp changes: that write is the whole commit. */
+		if (!g_write_stamp) return FAT12_OK;
+		de = old;
+		apply_write_stamp(&de);
+		return fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
+		                                 parent, slot, &de, sector_buf);
+	}
 	for (i = 0u; i < bytes; i++) before[i] = ((uint8_t *)fat)[i];
 	cur = old.start_cluster;
 	for (i = 0u; i < count; i++) {
@@ -2960,6 +2977,7 @@ int fat12_set_size(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	de = old;
 	de.file_size = size;
 	if (keep == 0u) de.start_cluster = 0u;
+	apply_write_stamp(&de);
 	rc = fat12_flush_fats(vol, fat, fat_len);
 	if (rc == FAT12_OK)
 		rc = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u, parent,
@@ -3250,6 +3268,7 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 	}
 	de.start_cluster = new_start;
 	de.file_size     = new_size;
+	apply_write_stamp(&de);
 	return fat12_write_dirent_in_dir(vol, fat, fat_len, is_root, parent_dir_start,
 	                                 slot, &de, sector_buf);
 }
@@ -3259,6 +3278,21 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
  * The original directory entry and full FAT are independent preimages.
  * This conserves allocation; ordinary in-place payload overwrites are not a
  * transactional file save (IBM DOS 3.30 TR pp.6-139/140). */
+int fat12_write_stamped(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
+                        uint16_t parent, uint32_t slot, uint32_t offset,
+                        const uint8_t *data, uint32_t len, void *sector_buf,
+                        void *cluster_buf, uint32_t *out_written, int creator,
+                        uint16_t mtime, uint16_t mdate)
+{
+	const uint16_t stamp[2] = { mtime, mdate };
+	g_write_stamp = stamp;
+	int rc = (creator ? fat12_write_partial_owner : fat12_write_partial)(
+	    vol, fat, fat_len, parent, slot, offset, data, len, sector_buf,
+	    cluster_buf, out_written);
+	g_write_stamp = 0;
+	return rc;
+}
+
 int fat12_write_partial_owner(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
                               uint16_t parent, uint32_t slot, uint32_t offset,
                               const uint8_t *data, uint32_t len, void *sector_buf,

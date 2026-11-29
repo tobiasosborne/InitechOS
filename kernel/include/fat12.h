@@ -832,6 +832,16 @@ int fat12_write_partial_owner(const fat12_volume_t *vol, void *fat, uint32_t fat
                               uint32_t len, void *sector_buf, void *cluster_buf,
                               uint32_t *out_written);
 
+/* As fat12_write_partial (creator: _owner), with the AH=40h last-write
+ * stamp written in the same directory publication that commits the call's
+ * size and chain; an unchanged CX=0 size writes only the stamp
+ * (initech-loy1q; IBM DOS 3.30 TR pp.5-12/13, 6-139/140). */
+int fat12_write_stamped(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
+                        uint16_t parent, uint32_t slot, uint32_t offset,
+                        const uint8_t *data, uint32_t len, void *sector_buf,
+                        void *cluster_buf, uint32_t *out_written, int creator,
+                        uint16_t mtime, uint16_t mdate);
+
 /* DOS AH=40h CX=0 size primitive. Same buffers/parent/slot as write_partial.
  * FAT12 only (FAT16 writes remain unsupported); inconsistent chains fail loud
  * before mutation. Ref: IBM DOS 3.30 TR p.6-140; ADR-0003 Appendix A/B.1. */

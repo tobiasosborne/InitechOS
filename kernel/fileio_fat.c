@@ -165,19 +165,6 @@ static int dos_directory_path(const char *input, char output[FILEIO_PATH_MAX])
     return 1;
 }
 
-/* dwbl: per-call disk commits include the runtime last-write stamp. Explicit
- * AH=57h remains authoritative until the next write. Ref: IBM DOS 3.30 Tech
- * Ref pp.5-12/13,6-136/139; ADR-0003 Appendix A/B.1. */
-static int stamp_entry(uint16_t parent, uint32_t slot, dir_entry_t *entry)
-{
-    uint16_t time, date;
-    if (!int21_file_stamp(&time, &date)) return FAT12_OK;
-    int rc = fat12_set_dirent_time(g_vol, g_fat, g_fat_len, parent, slot,
-                                  time, date, g_sector);
-    if (rc == FAT12_OK && entry) { entry->mtime = time; entry->mdate = date; }
-    return rc;
-}
-
 /* ------------------------------------------------------------------------ *
  * Directory leaf lookup (beads initech-mzxa READ side; initech-zs24 WRITE side).
  * fat12_find_slot_in locates the bare 8.3 `name83` in the directory whose first
@@ -389,9 +376,18 @@ static uint16_t write_handle(int creator, uint16_t dir_start, uint32_t slot, uin
     }
 
     uint32_t wrote = 0u;
-    int rc = (creator ? fat12_write_partial_owner : fat12_write_partial)(
-        g_vol, g_fat, g_fat_len, dir_start, slot, offset, data, len, g_sector,
-        g_cluster, &wrote);
+    /* dwbl: each call commits its runtime last-write stamp; explicit AH=57h
+     * stays authoritative until the next write. The stamp rides in the
+     * call's own directory write (initech-loy1q). Ref: IBM DOS 3.30 Tech
+     * Ref pp.5-12/13,6-136/139; ADR-0003 Appendix A/B.1. */
+    uint16_t time, date;
+    int rc = int21_file_stamp(&time, &date)
+        ? fat12_write_stamped(g_vol, g_fat, g_fat_len, dir_start, slot, offset,
+                              data, len, g_sector, g_cluster, &wrote, creator,
+                              time, date)
+        : (creator ? fat12_write_partial_owner : fat12_write_partial)(
+              g_vol, g_fat, g_fat_len, dir_start, slot, offset, data, len,
+              g_sector, g_cluster, &wrote);
     if (rc != FAT12_OK) {
         *out_written = 0u;
         /* IBM DOS 3.30 Technical Reference pp. 6-139/6-140, AH=40h:
@@ -402,9 +398,6 @@ static uint16_t write_handle(int creator, uint16_t dir_start, uint32_t slot, uin
         return FILEIO_ERR_ACCESS_DENIED;
     }
     *out_written = wrote;
-
-    if (stamp_entry(dir_start, slot, 0) != FAT12_OK)
-        return FILEIO_ERR_ACCESS_DENIED;
 
     /* Re-read the (now-patched) dir entry at the same slot OF THE SAME DIRECTORY
      * so the caller refreshes the SFT copy's size + start_cluster

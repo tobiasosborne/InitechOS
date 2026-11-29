@@ -2,18 +2,12 @@
 # test: test-qekc test-dos-stamp-host
 --- a/fileio_fat.c
 +++ b/fileio_fat.c
-@@ -98,12 +98,8 @@
-  * Ref pp.5-12/13,6-136/139; ADR-0003 Appendix A/B.1. */
- static int stamp_entry(uint16_t parent, uint32_t slot, dir_entry_t *entry)
- {
--    uint16_t time, date;
--    if (!int21_file_stamp(&time, &date)) return FAT12_OK;
--    int rc = fat12_set_dirent_time(g_vol, g_fat, g_fat_len, parent, slot,
--                                  time, date, g_sector);
--    if (rc == FAT12_OK && entry) { entry->mtime = time; entry->mdate = date; }
--    return rc;
-+    (void)parent; (void)slot; (void)entry;
-+    return FAT12_OK;
- }
- 
- /* ------------------------------------------------------------------------ *
+@@ -381,7 +381,7 @@
+      * call's own directory write (initech-loy1q). Ref: IBM DOS 3.30 Tech
+      * Ref pp.5-12/13,6-136/139; ADR-0003 Appendix A/B.1. */
+     uint16_t time, date;
+-    int rc = int21_file_stamp(&time, &date)
++    int rc = (0 && int21_file_stamp(&time, &date)) /* MUTANT: never stamp */
+         ? fat12_write_stamped(g_vol, g_fat, g_fat_len, dir_start, slot, offset,
+                               data, len, g_sector, g_cluster, &wrote, creator,
+                               time, date)
