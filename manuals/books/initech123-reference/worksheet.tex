@@ -1,0 +1,70 @@
+% apps/initech123/tests: keys, edit, cells, resize, menu_routes, and the
+% captured i123-keys and edit fixtures.
+\chapter{Using the Worksheet}
+
+\section{The Cell Pointer}
+\index{cell pointer}
+The worksheet has 256 columns, A through IV, and 8192 rows. An address
+combines the column and row, as in \texttt{B6}. The control panel names
+the current cell and shows its entry. The highlighted cell is the cell
+pointer.
+
+Use the arrow keys to move a cell at a time, \key{PgUp} and \key{PgDn}
+to move by a screen, or \key{Tab} and \key{Shift-Tab} to move by a
+screen's width. \key{Home} returns to A1. Click a visible cell to
+select it. Use the vertical scroll bar to move through the rows. Drag
+the thumb for a long move. The cell pointer follows when its row
+leaves the display.
+
+\SideHead{Go To (F5)}
+\index{Go To}
+Press \key{F5}, type a cell address, and press \key{Enter}. A range
+or range name takes you to its upper left cell. To leave the prompt
+without accepting an address, press \key{Esc}. If the address is
+invalid, the status line shows \texttt{Invalid cell or range address}.
+Press \key{Enter} or \key{Esc} to clear the notice and use \key{F5}
+to enter another address.
+
+\section{Entering and Editing Data}
+\index{entries}
+Move to a cell and type a label, number or formula. Press \key{Enter}
+to store the entry. To start a formula with a cell address, put a plus
+sign before the address, as in \texttt{+B6*2}. A numeric entry such
+as \texttt{.05} may be displayed as \texttt{5\%} with the Percent
+format. Start a label with an apostrophe to enter a number as text.
+An entry can contain up to 240 characters.
+
+Press \key{F2} to edit the current entry. The arrow keys and
+\key{Home}/\key{End} move within the entry, and \key{Insert}
+switches between inserting and replacing characters. Press
+\key{Enter} to store the correction. \key{Esc} during editing
+of an existing entry restores the original text in the edit line.
+Press \key{Esc} again to return to READY.
+
+\SideHead{When an entry cannot be stored}
+\index{Worksheet full}\index{Memory full}
+\texttt{Worksheet full} means the worksheet has reached its limit
+of 2048 stored cells. \texttt{Memory full} means there is insufficient
+room for the entry or its calculated results. The pending entry stays
+in EDIT. Shorten it if possible. To free space elsewhere, leave the
+entry, erase unneeded data and try again. Save the worksheet under a
+new name before discarding data you may need.
+
+\section{Choosing a Command}
+\index{slash menu}
+Press \key{/} from READY to display the main menu. Type the first
+character of a command or highlight it with the arrow keys and press
+\key{Enter}. A command route such as \texttt{/File Save} means
+press \key{/}, choose File, then choose Save. \key{Esc} backs up a
+level. When a command description ends in \texttt{PgDn}, press
+\key{PgDn} to see more of it and \key{PgUp} to return to the
+preceding portion. These keys page through the description while the
+menu is open.
+
+\SideHead{Specifying a range}
+\index{ranges}\index{POINT}
+At a range prompt, type one address, a range name, or opposite
+corners separated by two periods, as in \texttt{B6..E9}. You can also
+point with the arrow keys. For a rectangle, move to its first corner,
+press the period key, then move to the opposite corner. Press
+\key{Enter} to accept the range shown in the control panel.

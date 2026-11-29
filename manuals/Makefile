@@ -15,6 +15,9 @@ PDFS := $(patsubst books/%.tex,$(BUILD)/%.pdf,$(DOCS))
 DOS_MESSAGES := $(TOP)/kernel/include/dos_messages.json
 TPS_RITUAL := $(TOP)/dos/tpsrep/tests/reference/ritual.json
 IBASE := $(TOP)/apps/initechbase
+I123 := $(TOP)/apps/initech123
+I123_MENU := $(I123)/tests/oracles/menu
+I123_MENU_INPUTS := $(addprefix $(I123_MENU)/,omissions.tsv descriptions.tsv menu_tree.golden)
 LEXER := $(TOP)/turbo/compiler/turbo.pas
 GRAMMAR := $(TOP)/turbo/compiler/tests/reference/turbo.ebnf
 LEXICAL := books/turbo-initech-programmers-guide/grammar/lexical.ebnf
@@ -24,7 +27,7 @@ SCREEN_PNGS := $(patsubst books/%,$(GEN)/flair/%,$(subst /screens/,/,$(SCREENS:.
 ENTRY_INDEXES := $(foreach d,$(ENTRIES),$(GEN)/entries-$(word 2,$(subst /, ,$(d)))-$(word 4,$(subst /, ,$(d))).tex)
 GENERATED := $(addprefix $(GEN)/,dos_messages.tex dos_messages_device.tex dos_messages_other.tex \
 	tps_messages.tex ibase_limits.tex ibase_formats.tex ibase_messages.tex ibase_coercion.tex \
-	turbo_keywords.tex railroad.stamp) $(ENTRY_INDEXES) $(SCREEN_PNGS)
+	turbo_keywords.tex railroad.stamp i123_menus.tex i123_functions.tex) $(ENTRY_INDEXES) $(SCREEN_PNGS)
 BOOK_SOURCES := $(shell find books examples class common)
 SHIFT_REFERENCE := $(wildcard $(TOP)/dos/command/tests/dos33/reference/shift-window/*.txt)
 COMMON_INPUTS := $(IBASE)/tests/examples/salary.prg $(IBASE)/tests/examples/salary.txt \
@@ -69,6 +72,19 @@ $(GEN)/tps_messages.tex: $(TOOLS)/tps_inventory $(TPS_RITUAL)
 $(GEN)/ibase_%.tex: $(TOOLS)/ibase_tables $(IBASE)/spec/ibase/xbase_coercion.json
 	@mkdir -p "$(@D)"
 	@"$<" "$*" $(if $(filter coercion,$*),"$(word 2,$^)") > "$@.tmp" && mv "$@.tmp" "$@"
+
+# The Initech 123 suite checks this projection against the actual 123.MNU.
+$(GEN)/i123_menus.tex: $(I123_MENU)/project.awk $(I123_MENU_INPUTS) tools/i123-menus.awk
+	@mkdir -p "$(@D)"
+	@awk -f "$<" $(I123_MENU_INPUTS) > "$@.menu"
+	@awk -f tools/i123-menus.awk "$@.menu" > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(GEN)/i123_functions.tex: tools/i123-functions.awk $(I123)/include/i123/wk1_formula.h
+	@mkdir -p "$(@D)"
+	@awk -f "$<" "$(word 2,$^)" > "$@.names"
+	@test -s "$@.names"
+	@sort "$@.names" | awk '{ print "\\noindent\\texttt{" $$1 "}\\hfill " $$2 "\\par" }' \
+		> "$@.tmp" && mv "$@.tmp" "$@"
 
 $(GEN)/turbo_keywords.tex: $(LEXER) tools/keywords.sh
 	@mkdir -p "$(@D)"

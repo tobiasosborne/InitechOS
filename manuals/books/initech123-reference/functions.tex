@@ -1,0 +1,37 @@
+% i123/wk1_formula.h defines spellings and counts. The component formula
+% tests and files/cell-filename.txt grade the compiler, evaluator and cache.
+\chapter{@Functions}
+
+An @function is a built-in formula that does a calculation for you.
+Enter it alone or as part of a larger formula. Type the @ sign and
+the function name, then give its arguments in parentheses, separated
+by commas. Functions such as \texttt{@PI} take no arguments.
+
+\begin{description}
+\item[\texttt{@SUM(B6..B9)}] Adds the numeric values in B6 through B9.
+\item[\texttt{@ROUND(A1,2)}] Rounds the value to two decimal places.
+  Changing a cell's display format leaves its value alone.
+\item[\texttt{@IF(F10>=20000,"Met","Not met")}] Shows \texttt{Met}
+  if the total in F10 reaches 20,000. Otherwise it shows \texttt{Not met}.
+\item[\texttt{@NOW}] Supplies the date and time from the system clock.
+  Apply a Date or Time format to display the desired part of the result.
+  Recalculate with \key{F9} to update it.
+\end{description}
+
+\section{Cell Information}
+\index{filename}\index{CELL}
+\texttt{@CELL("width",A1)} returns the width of column A.
+\texttt{@CELL("filename",A1)} gives the current worksheet's complete
+name, including the drive, directory and extension. A new worksheet
+has an empty filename. Saving under a new name does not change the
+value already calculated in that cell. Press \key{F9} after a Save to
+see the new name. A retrieved worksheet uses its retrieved filename
+when recalculated.
+
+\section{Function Directory}
+The numbers give the argument counts. A plus sign after a count
+indicates a minimum. For example, \texttt{@SUM(B6..B9,100)} accepts
+a range and a separate number.
+\begin{multicols}{3}
+\input{i123_functions}
+\end{multicols}

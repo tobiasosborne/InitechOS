@@ -1,0 +1,139 @@
+% apps/initech123/tests: fixtures/i123-copy, protection and files, and
+% the file, quit, range_menu, widthrange, time, zero and fill suites.
+\chapter{Worksheet Commands}
+
+\section{Worksheet}
+\index{worksheet settings}
+\texttt{/Worksheet Global} sets the format, label alignment or column
+width used by default. Enter a whole number from 1 to 240 for a column
+width. Use \texttt{/Worksheet Column Set-Width} for the current
+column, or \texttt{/Worksheet Column Column-Range} to set or reset
+several columns from a range. Reset restores the global width.
+
+Recalculation can proceed in dependency order (Natural), by columns
+or by rows. Automatic recalculates as entries change. With Manual,
+press \key{F9} when you want current results. The Iteration setting
+accepts 1 through 50 passes. To change the appearance of numeric
+zeros, choose Zero, then No to hide them, Yes to show them or Label
+to display a label in their place. The Zero choice is reset when a
+worksheet is retrieved or erased.
+
+Protection applies when Global Protection is enabled. Use
+\texttt{/Range Unprot} to mark input cells you want to keep editable
+before enabling protection. \texttt{/Worksheet Erase Yes} clears
+the worksheet in memory. Save your work first if you want to keep it.
+
+\section{Range}
+\index{formats}\index{names}\index{protection}
+Use Format to set how a range displays its contents. Fixed, Sci,
+Currency, comma and Percent ask for 0 through 15 decimal places.
+Date offers three date forms and two AM/PM time forms. Text shows
+the formula and Hidden hides the cell contents. Reset returns cells
+to the global format. Use Label to change the alignment of labels in
+a range.
+
+Use Name Create to enter a name and its range. Name Delete removes
+one name and Name Reset removes all names. Name Labels makes names
+from the labels in a range. Choose Right, Down, Left or Up to name
+the cell in that direction from each label. Name Table writes a
+two-column list of names and addresses at the cell you specify.
+Allow room for the list because it replaces entries in those columns.
+
+Erase clears entries and retains the formats and protection settings
+of those cells. Prot and Unprot mark cells for Global Protection.
+Use Value to copy a range's current results in place of its formulas.
+Use Trans to copy results and exchange rows with columns. For either
+operation, give the FROM range and the upper left destination cell.
+
+\section{Copy}
+\index{Copy}
+Copy transfers entries, formats and protection settings. Relative
+references in formulas move with the copies. Absolute references,
+such as \texttt{\$B\$3}, continue to name the same cell. When
+ranges overlap, the copy uses the original contents of the FROM range.
+
+\begin{enumerate}
+\item Choose \texttt{/Copy}. At \texttt{Enter range to copy FROM:},
+  specify the source and press \key{Enter}.
+\item At \texttt{Enter range to copy TO:}, specify the destination
+  and press \key{Enter}. A single cell places the whole source with
+  its upper left corner at that cell.
+\end{enumerate}
+
+A rectangular TO range can repeat the source along any dimension in
+which the source is one cell wide or high. For example, copy
+\texttt{A1} to \texttt{B1..B5} to put a copy in each of five cells.
+Copy \texttt{A1..B1} to \texttt{F1..H3} to repeat the two columns
+across rows 1 through 3 in F and G. H is left alone. A source two or
+more cells wide and high is placed once at the upper left, even if
+you give a larger TO range.
+
+Copy replaces the entries in the area it fills, including when a
+source cell is blank. If Global Protection is enabled, Copy stops at
+the first protected destination, checking down each column in turn.
+On \texttt{Protected cell}, inspect the destination. Cells reached
+before the protected cell already hold their copies.
+
+\section{Move}
+\index{Move}
+Choose \texttt{/Move}, give the FROM range, then give the upper left
+destination cell. Move clears the original locations and adjusts
+references to follow the moved cells. References to contents
+overwritten by the move can become ERR. With Global Protection
+enabled, a protected destination prevents the transfer. Save your
+worksheet before moving data over existing entries.
+
+\section{File}
+\index{files}\index{Save}\index{Retrieve}
+\texttt{/File Retrieve} opens a \file{.WK1} worksheet and replaces
+the worksheet in memory. Save any current work you want to keep
+before retrieving. Press \key{Enter} at the default pattern to
+browse, or type the name of a file. A drive or path can be supplied
+with the name. Use \texttt{/File Directory} to set the directory
+for subsequent file prompts in this session. It leaves the InitechDOS
+working directory alone.
+
+\texttt{/File Save} writes the worksheet. Supply an InitechDOS name
+of up to eight characters followed by an optional extension of up
+to three characters. Initech 123 supplies \file{.WK1} when no
+extension is given. The prompt offers the name last saved or
+retrieved. If a file already has that name, choose Cancel to keep it
+or Replace to save over it. To keep both worksheets, cancel and
+choose a different name.
+
+\SideHead{Save messages}
+\index{Disk full}\index{Invalid character in file name}
+\begin{description}
+\item[\texttt{Invalid character in file name}] Check the name and
+  extension lengths, punctuation and path.
+\item[\texttt{Disk full}] Make space on the destination disk or
+  choose another writable disk, then save again.
+\item[\texttt{File I/O error}] Check that the disk and directory
+  are accessible and that the destination permits writing.
+\item[\texttt{Worksheet too large to save}] Reduce the size of
+  the worksheet before trying again.
+\end{description}
+
+List and Erase offer the same groups: Worksheet, Print, Graph and
+Other. These select files by type. Use the arrow and page keys to
+browse. Erase removes a file from disk only after you select Yes.
+Import Text reads lines from a text file as labels, one line per
+row in the column beginning at the cell pointer. An empty line
+leaves the corresponding cell alone.
+
+\section{Data}
+\index{Fill}
+\texttt{/Data Fill} clears entries in a range and fills it with a
+series. Give the range, then the Start, Step and Stop values. The
+series proceeds down the first column and then down each succeeding
+column. Cells beyond the stop value are left empty. Formats are
+retained. When the operation stops at a protected cell or runs out
+of memory, check the range for changes already made.
+
+\section{Quit}
+\index{Quit}
+Choose \texttt{/Quit Yes}, choose Quit in the FLAIR File menu, or
+use the close box. If the worksheet has unsaved changes, choose
+Save to keep them, Don't Save to discard them, or Cancel to keep
+working. A cancelled or unsuccessful Save leaves the worksheet
+open.
