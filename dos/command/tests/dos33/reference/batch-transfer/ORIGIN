@@ -5,3 +5,6 @@ Plain, IF-body and FOR-body invocations transfer control; only CALL returns
 to PARENT-RETURN. CHILD itself transfers to GRAND, which never returns to
 CHILD-RETURN. The child's REM contains command-like text; KEEP.TXT survives
 byte-identical (mtools independently reads the post-image).
+
+LONG calls HOP00, which passes its operand through twelve bare transfers.
+HOP12 prints the final operands, then LONG resumes at LONG-RETURN.

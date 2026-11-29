@@ -23,13 +23,25 @@ printf '@echo off\r\nrem unndel *.txt\r\necho CHILD=%%1\r\nGRAND\r\necho CHILD-R
 printf '@echo off\r\necho GRAND\r\n' > "$d/GRAND.BAT"
 mcopy -i "$d/data.img" "$d/CHILD.BAT" ::CHILD.BAT
 mcopy -i "$d/data.img" "$d/GRAND.BAT" ::GRAND.BAT
-printf '@echo off\r\npath A:\\\r\nB:\r\ncommand /c PLAIN.BAT >PLAIN.OUT\r\ncommand /c TCALL.BAT >TCALL.OUT\r\ncommand /c TIF.BAT >TIF.OUT\r\ncommand /c TFOR.BAT >TFOR.OUT\r\necho CAPTURE-DONE\r\n' > "$d/AUTOEXEC.BAT"
+printf '@echo off\r\ncall HOP00 start\r\necho LONG-RETURN\r\n' > "$d/LONG.BAT"
+mcopy -i "$d/data.img" "$d/LONG.BAT" ::LONG.BAT
+hop=0
+while [ "$hop" -lt 12 ]; do
+    batch=$(printf 'HOP%02d.BAT' "$hop")
+    hop=$((hop + 1))
+    next=$(printf 'HOP%02d' "$hop")
+    printf 'echo %%0=%%1\r\n%s %%1 %s\r\necho HOP-RETURN\r\n' "$next" "$hop" > "$d/$batch"
+    mcopy -i "$d/data.img" "$d/$batch" "::${batch}"
+done
+printf 'echo %%0=%%1,%%2\r\n' > "$d/HOP12.BAT"
+mcopy -i "$d/data.img" "$d/HOP12.BAT" ::HOP12.BAT
+printf '@echo off\r\npath A:\\\r\nB:\r\ncommand /c PLAIN.BAT >PLAIN.OUT\r\ncommand /c TCALL.BAT >TCALL.OUT\r\ncommand /c TIF.BAT >TIF.OUT\r\ncommand /c TFOR.BAT >TFOR.OUT\r\ncommand /c LONG.BAT >LONG.OUT\r\necho CAPTURE-DONE\r\n' > "$d/AUTOEXEC.BAT"
 mcopy -o -i "$d/boot.img" "$d/AUTOEXEC.BAT" ::AUTOEXEC.BAT
 gzip -n -c "$d/data.img" > "$d/before-data.img.gz"
 printf 'wait CAPTURE-DONE\nshot result\nend\n' > "$d/steps"
 cc -std=c11 -O2 -Wall -Wextra -Werror goldens/dataloss/drive.c -o "$d/drive"
 "$d/drive" "$d" "$d/boot.img" "$d/data.img" - "$d/steps" > "$d/driver.log" 2>&1
-for mode in PLAIN TCALL TIF TFOR; do
+for mode in PLAIN TCALL TIF TFOR LONG; do
     mtype -i "$d/data.img" "::$mode.OUT" > "$d/$mode.OUT"
 done
 mtype -i "$d/data.img" ::KEEP.TXT > "$d/AFTER.TXT"

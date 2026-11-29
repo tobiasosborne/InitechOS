@@ -14,7 +14,6 @@ static char output[8192];
 static unsigned output_n;
 static const char *files[3];
 static int offsets[3];
-static void run_batch(const char *,const char *const [],int);
 static void run_batch_invoke(const char *,const char *);
 static int dispatch_control(const char *);
 static int run_pipeline_or_redirect(const char *);

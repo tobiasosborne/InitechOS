@@ -44,7 +44,7 @@ static void run(const char *main,const char *child,const char *parent,const char
     redirected=child_cleaned=child_status=0;
     input=keys;input_count=n;files[0]=main;files[1]=child;files[2]=parent;
     g_shell_break.interrupted=0;g_shell_exit=0;env_init(&g_master_env);
-    const char *av[]={"MAIN.BAT"};run_batch("MAIN.BAT",av,1);
+    run_batch_invoke("MAIN.BAT", "");
     check(g_batch_depth==0 && !g_batch_frame,"CALL frames restored");
 }
 int main(void)

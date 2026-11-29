@@ -44,7 +44,7 @@ int main(void)
     FILE *f=fopen("command/tests/dos33/reference/batch/AUTOEXEC.BAT","rb");if(!f)return 2;
     size_t n=fread(script,1,sizeof script-1,f);fclose(f);script[n]=0;
     env_init(&g_master_env);files[0]=script;
-    const char *av[]={"MAIN.BAT"};run_batch("MAIN.BAT",av,1);
+    run_batch_invoke("MAIN.BAT", "");
     f=fopen("command/tests/dos33/reference/batch/files/REM.OUT","rb");
     if(!f)return 2;
     char after[32];n=fread(after,1,sizeof after,f);fclose(f);

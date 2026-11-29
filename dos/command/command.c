@@ -3695,14 +3695,11 @@ static void builtin_time(const char *arg)
 
 #endif /* kernel-only DATE/TIME */
 #ifndef COMMAND_FILE_HOST
-/* Forward declarations for the .BAT execution path (beads initech-xw1).
- * run_external dispatches a .BAT candidate to run_batch_invoke (the argv
- * builder), which frames the command tail into %0..%9 and calls run_batch.
- * Both are defined below, after the dispatcher run_batch reuses. */
-static void run_batch(const char *path, const char *const argv[], int argc);
+/* Forward declarations for the .BAT interpreter below. */
 static void run_batch_invoke(const char *path, const char *tail);
-static void run_batch_named(const char *path, const char *tail, const char *name);
-static void batch_abandon(void);
+static void run_batch(const char *path, const char *tail, const char *name);
+static void run_batch_external(const char *path, const char *tail, const char *name);
+static int batch_transfer_pending(void);
 
 /* Return 1 if `name` ends in the upper-cased extension ".BAT", else 0.  The
  * candidate paths cmd_path_candidates emits are upper-cased by run_external
@@ -3782,8 +3779,7 @@ static void run_external(const char *command, const char *tail)
             int fh = dos_open(prog);
             if (fh >= 0) {
                 dos_close(fh);
-                batch_abandon();
-                run_batch_named(prog, tail, command);
+                run_batch_external(prog, tail, command);
                 return;
             }
             /* .BAT not present at this candidate path -> try the next. */
@@ -4386,8 +4382,9 @@ stage_cleanup:
             dos_close(out_h);
         }
 
-        if (input_failed || rc == 1 || g_shell_break.interrupted) {
-            /* EXIT or ^C stops later stages AFTER handle restoration. */
+        if (input_failed || rc == 1 || g_shell_break.interrupted ||
+            batch_transfer_pending()) {
+            /* EXIT, ^C or a batch transfer ends the line after handle restoration. */
             break;
         }
         if (lost) {
@@ -4658,24 +4655,25 @@ static int resolve_bat_path(const char *word, char *out)
  * IF/FOR bodies enter the same dispatcher as physical lines and prompt input.
  * Ref: MS-DOS 3.3 Reference pp.141-149,152; ADR-0003 Appendix A. */
 typedef struct batch_frame {
-    const char *path;
+    char path[CMD_PATH_MAX_LEN];
+    char invocation[CMD_TOKEN_MAX];
+    char operands[CMD_LINE_MAX];
+    /* A one-character operand and its separator take two tail bytes. */
+    const char *argv[1 + CMD_LINE_MAX / 2];
     const char *const *view;
-    int count, pos, len, echo_on, cancelled;
+    int count, pos, len, echo_on, cancelled, transfer_pending;
     unsigned branch;
     struct batch_frame *previous;
 } batch_frame_t;
 static batch_frame_t *g_batch_frame;
 static int g_prompt_echo_on = 1;
 static batch_frame_t *g_batch_buffer_owner;
-/* DOS 3.30 reference/batch-transfer: plain invocation abandons this frame,
- * while CALL retains its caller. Branch change also stops an IF/FOR body. */
-static void batch_abandon(void)
+
+static int batch_transfer_pending(void)
 {
-    if (g_batch_frame) {
-        g_batch_frame->cancelled=1;
-        g_batch_frame->branch++;
-    }
+    return g_batch_frame && g_batch_frame->transfer_pending;
 }
+
 static unsigned g_body_depth;
 /* Snapshot names before executing bodies: DIR, nested FOR and CALL all use
  * FINDFIRST/NEXT too. One bounded arena, reclaimed on FOR return, avoids
@@ -4814,7 +4812,7 @@ static int dispatch_control(const char *line)
         callee[n]=0;
         cmd_upcase_str(callee);
         if (resolve_bat_path(callee,resolved)) {
-            run_batch_named(resolved,args,callee);
+            run_batch(resolved,args,callee);
             if (frame) { frame->len=batch_load_file(frame->path,g_batch_buf); g_batch_buffer_owner=frame; }
         } else dos_error(MSG_DOS_0002 "\r\n$");
         return 1;
@@ -4858,21 +4856,85 @@ static int batch_terminate_question(void)
     return yes;
 }
 
-static void run_batch(const char *path, const char *const argv[], int argc)
+/* OEM DOS 3.30 splits batch operands on these characters (CALL and SHIFT
+ * captures). Double quotes are ordinary operand characters here. */
+static int batch_operand_separator(char c)
+{
+    return is_space(c) || c == ',' || c == ';' || c == '=';
+}
+
+/* The resolved path opens the file. The invocation spelling supplies %0.
+ * Store every operand that fits, including those later exposed by SHIFT
+ * (DOS 3.30 reference/shift-window). */
+static void batch_set_invocation(batch_frame_t *frame, const char *path,
+                                 const char *tail, const char *name)
+{
+    unsigned n = 0;
+    while (path[n] && n + 1 < sizeof(frame->path)) {
+        frame->path[n] = path[n];
+        n++;
+    }
+    frame->path[n] = '\0';
+
+    n = 0;
+    while (name && name[n] && n + 1 < sizeof(frame->invocation)) {
+        frame->invocation[n] = name[n];
+        n++;
+    }
+    frame->invocation[n] = '\0';
+    frame->argv[0] = frame->invocation;
+    frame->view = frame->argv;
+    frame->count = 1;
+
+    unsigned used = 0;
+    const char *p = tail;
+    while (p && *p && used < sizeof(frame->operands) &&
+           frame->count <= CMD_LINE_MAX / 2) {
+        while (batch_operand_separator(*p)) p++;
+        if (!*p) break;
+        frame->argv[frame->count++] = frame->operands + used;
+        while (*p && !batch_operand_separator(*p)) {
+            if (used + 1 < sizeof(frame->operands)) frame->operands[used++] = *p;
+            p++;
+        }
+        frame->operands[used++] = '\0';
+    }
+}
+
+/* DOS 3.30 reference/batch-transfer: only CALL saves a return point. A
+ * bare transfer replaces the active invocation. Load its file after the
+ * current line's dispatch, FOR and redirection scopes have unwound. */
+static void run_batch_external(const char *path, const char *tail, const char *name)
+{
+    batch_frame_t *frame = g_batch_frame;
+    if (!frame) {
+        run_batch(path, tail, name);
+        return;
+    }
+    batch_set_invocation(frame, path, tail, name);
+    frame->transfer_pending = 1;
+    frame->branch++;
+}
+
+static void run_batch(const char *path, const char *tail, const char *name)
 {
     batch_frame_t frame;
     if (g_batch_depth >= BATCH_NEST_MAX) {
         dos_print(MSG_DOS_0037 "\r\n$"); return;
     }
-    frame.path=path; frame.view=argv; frame.count=argc;
-    frame.pos=0; frame.branch=0; frame.cancelled=0;
-    frame.len=batch_load_file(path,g_batch_buf);
-    g_batch_buffer_owner=&frame;
+    batch_set_invocation(&frame, path, tail, name);
+    frame.branch=0; frame.cancelled=0; frame.transfer_pending=1;
     frame.previous=g_batch_frame;
     frame.echo_on=frame.previous ? frame.previous->echo_on : g_prompt_echo_on;
     g_batch_frame=&frame;
     g_batch_depth++;
     while (!g_shell_exit && !frame.cancelled) {
+        if (frame.transfer_pending) {
+            frame.transfer_pending = 0;
+            frame.pos = 0;
+            frame.len = batch_load_file(frame.path, g_batch_buf);
+            g_batch_buffer_owner = &frame;
+        }
         /* ECHO/GOTO need a checkpoint even with BREAK OFF; neither buffered
          * GOTO nor redirected ECHO necessarily reads the keyboard. Poll only
          * at a safe command boundary and preserve ordinary typeahead. */
@@ -4917,58 +4979,10 @@ static void run_batch(const char *path, const char *const argv[], int argc)
     g_batch_buffer_owner=0;
 }
 
-/* OEM DOS 3.30 splits batch operands on these characters (CALL and SHIFT
- * captures). Double quotes are ordinary operand characters here. */
-static int batch_operand_separator(char c)
-{
-    return is_space(c) || c == ',' || c == ';' || c == '=';
-}
-
-/* Build a .BAT argv from a command word + a DOS command tail and run it.
- *
- *   `path` -- the resolved .BAT file path (used to OPEN/READ).
- *   `name` -- invocation spelling exposed as %0 (OEM DOS compat33/BATCH).
- *   `tail` -- the verbatim DOS command tail (leading separator + params), or
- *             NULL/"". Store every operand that fits in the command line.
- *
- * The bounded local buffers keep the arguments valid across nested calls.
- * DOS 3.30 reference/shift-window shows later operands entering %9. */
-static void run_batch_named(const char *path, const char *tail, const char *name)
-{
-    char invocation[CMD_TOKEN_MAX];
-    char operands[CMD_LINE_MAX];
-    /* A one-character operand and its separator take two tail bytes. */
-    const char *argv[1 + CMD_LINE_MAX / 2];
-    int argc = 1;
-    unsigned used = 0;
-
-    unsigned n = 0;
-    while (name && name[n] && n + 1 < sizeof(invocation)) {
-        invocation[n] = name[n];
-        n++;
-    }
-    invocation[n] = '\0';
-    argv[0] = invocation;
-
-    const char *p = tail;
-    while (p && *p && used < sizeof(operands) && argc <= CMD_LINE_MAX / 2) {
-        while (batch_operand_separator(*p)) p++;
-        if (!*p) break;
-        argv[argc++] = operands + used;
-        while (*p && !batch_operand_separator(*p)) {
-            if (used + 1 < sizeof(operands)) operands[used++] = *p;
-            p++;
-        }
-        operands[used++] = '\0';
-    }
-
-    run_batch(path, argv, argc);
-}
-
 /* Startup supplies an explicit script path rather than a command word. */
 static void run_batch_invoke(const char *path, const char *tail)
 {
-    run_batch_named(path, tail, path);
+    run_batch(path, tail, path);
 }
 
 #ifndef COMMAND_BATCH_HOST

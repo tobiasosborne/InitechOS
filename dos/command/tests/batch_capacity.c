@@ -30,7 +30,7 @@ static void run(const char *src,const char *child)
     loop_count=poll_count=exec_count=0; input_pos=input_count=0;
     g_shell_exit=0; g_shell_break.interrupted=0;
     env_init(&g_master_env); files[0]=src; files[1]=child; files[2]=0;
-    const char *av[]={"MAIN.BAT"}; run_batch("MAIN.BAT",av,1);
+    run_batch_invoke("MAIN.BAT", "");
     check(!g_batch_depth && !g_batch_frame,"frames restored");
 }
 static void script(char *p,unsigned n)

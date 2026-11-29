@@ -2,12 +2,14 @@
 # test: test-batch-transfer
 --- a/command/command.c
 +++ b/command/command.c
-@@ -3708,7 +3708,7 @@
-             int fh = dos_open(prog);
-             if (fh >= 0) {
-                 dos_close(fh);
--                batch_abandon();
-+                (void)batch_abandon;
-                 run_batch_named(prog, tail, command);
-                 return;
-             }
+@@ -4911,6 +4911,10 @@
+         run_batch(path, tail, name);
+         return;
+     }
++    run_batch(path, tail, name);
++    frame->len = batch_load_file(frame->path, g_batch_buf);
++    g_batch_buffer_owner = frame;
++    return;
+     batch_set_invocation(frame, path, tail, name);
+     frame->transfer_pending = 1;
+     frame->branch++;
