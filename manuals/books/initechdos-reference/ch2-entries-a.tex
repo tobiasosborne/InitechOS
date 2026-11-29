@@ -188,56 +188,70 @@ the command prompt, \texttt{A:\bs>}.  Every example in this book begins
 this way.
 \end{DosEntry}
 
-% COPY -- os/milton/command.c builtin_copy (two operands; directory target
-% keeps the name; same-file refusal MSG-DOS-0020 + "0 File(s) copied";
-% source missing MSG-DOS-0003; create refused MSG-DOS-0009 or MSG-DOS-0002;
-% footer "        1 File(s) copied", MSG-DOS-0061 since WL-0154); COPY CON
-% ends at Ctrl-Z (WL-0102).
-% Gates: test-copy-selfcopy, test-dos-safety-k01, test-dos-safety-k02,
-% test-j1lu-control-emu.  Date stamp of the copy: initech-dwbl.
-\begin{DosEntry}{COPY}{Copy File}{internal}
-\ContinuationTitle{COPY (Copy File)}{\Slip{VO30-04}{command}}
-\Purpose Copies a file.
-\Format \SyntaxLine{\kw{COPY} \opt{\ph{d}\kw{:}}\opt{\ph{path}}\ph{filename}\opt{\kw{.}\ph{ext}}
-  \opt{\ph{d}\kw{:}}\opt{\ph{path}}\opt{\ph{filename}\opt{\kw{.}\ph{ext}}}}
+% MS-DOS 3.3 User's Reference pp. 46-47 and the resident COMMAND replay.
+\begin{DosEntry}{COMMAND}{Command Processor}{internal}
+\Purpose Runs a command in a secondary command processor.
+\Format \SyntaxLine{\kw{COMMAND} \kw{/C} \ph{command}}
 \Type{Internal}
 \Remarks
-The first file specification names the \emph{source}, the file to copy.
-The second names the \emph{target}: the new file, or the directory to copy
-into.  Both are required.
+\Param{command} is a command line, with any operands it requires. The
+secondary processor carries it out and then returns to its caller. Its
+environment is initially a copy of the caller's environment. Changes
+made to that copy are discarded on return. Disk and file changes still
+take effect.
+\Example
+\type{COMMAND /C DIR} lists the current directory and returns.
+\end{DosEntry}
 
-If the target is a directory, the copy is put in that directory with the
-name of the source file.  If the target is an existing file, it is
-replaced.  When the copy is complete, \cmd{COPY} displays
-\texttt{1 File(s) copied}.\draft{see bead initech-bc2j: the shipped COPY
-also accepts wildcards, combines files named with +, takes the /A, /B and
-/V switches, and copies into the current directory when no target is given;
-this entry is to be rewritten}
+% MS-DOS 3.3 User's Reference pp. 50-53; resident built-in cmd_copy_parse
+% and builtin_copy; original DOS copywild and copy-omitted-binary captures.
+\begin{DosEntry}{COPY}{Copy File}{internal}
+\ContinuationTitle{COPY (Copy File)}{\Slip{VO30-04}{command}}
+\Purpose Copies one or more files, or joins them in one file.
+\Format \SyntaxLine{\kw{COPY} \ph{source} \opt{\kw{/A} \kw{/B}}
+  \opt{\kw{+} \ph{source} \opt{\kw{/A} \kw{/B}} \ph{...}}}
+\SyntaxLine{\qquad \opt{\ph{target} \opt{\kw{/A} \kw{/B}}} \opt{\kw{/V}}}
+\Type{Internal}
+\Remarks
+\Param{source} names a file and may include a drive and a path. Wildcards
+\texttt{*} and \texttt{?} select matching files. Join source specifications
+with plus signs to copy their contents in order.
+
+\Param{target} names a file, a directory or a filename pattern. A directory
+target keeps each source filename. A wildcard target takes the corresponding
+characters from the source name. For example, \type{COPY *.TXT *.BAK} makes
+a separate backup for each matching file. Giving one new filename as the
+target joins the files selected by a wildcard source into that file.
+
+With no target, a simple copy writes into the current directory on the
+current drive. With a plus list and no target, the first named file is
+the target, and the following files are appended to it. An existing
+target file is replaced in a simple copy. Copies of individual files
+keep the source date and time.
+
+\Param{/A} selects text mode. After a source, it reads up to the first
+\key{Ctrl-Z}. After the target, it writes a final \key{Ctrl-Z}.
+\Param{/B} selects binary mode. After a source, it reads all bytes.
+After the target, it suppresses the final \key{Ctrl-Z}. A mode specified
+after a source also applies to following sources until another mode is
+given. Simple copies use binary mode by default. Sources are read in
+text mode by default when files are joined. A plus list written to a
+new target ends with \key{Ctrl-Z} unless the target is binary.
+
+\Param{/V} verifies the data after writing it.
 
 To copy a directory and its subdirectories, use \cmd{XCOPY}.
+To copy from the keyboard, type \type{COPY CON NOTE.TXT}, enter the lines,
+then press \key{Ctrl-Z} and \key{Enter}.
 
-You can copy from the keyboard by naming the device \file{CON} as the
-source: type the lines of the file, then press \key{Ctrl-Z} and
-\key{Enter}.  \texttt{COPY CON NOTE.TXT} creates the file \file{NOTE.TXT}
-from what you type.
-
-If the source and target are the same file, \cmd{COPY} displays
-\texttt{File cannot be copied onto itself} and \texttt{0 File(s) copied},
-and the file is not changed.  If the source does not exist, it displays
-\texttt{File not found}.  If the target is read-only, it displays
-\texttt{Access denied}; if the target disk fills, it displays
-\texttt{Insufficient disk space}; if the target cannot be created for
-another reason, it displays \texttt{Bad command or file name}.
-
-\draft{bead needed (follow-up of initech-dwbl): the shipped COPY stamps the
-copy with the current date and time; DOS 3.3 keeps the source's date and
-time}
-The copy has the same date and time as the source file.
+If the source would be copied onto itself, \cmd{COPY} displays
+\texttt{File cannot be copied onto itself} and \texttt{0 File(s) copied}.
+On completion, the last line reports the number of destination files,
+followed by \texttt{File(s) copied}.
 \Example
-The first command copies \file{MEMO.TXT} to a new file, \file{MEMO.BAK}; the
-second copies \file{PHONE.TXT} into the directory \file{SAMPLES}; the third
-names the same file twice:
-\Shot{copy}
+The first command joins two files in \file{BOTH.TXT}. The second appends
+\file{TWO.TXT} to \file{ONE.TXT}. Both commands select binary mode:
+\VerbatimInput[fontsize=\small]{screens/copy-join.txt}
 \end{DosEntry}
 
 % DATE -- os/milton/command.c builtin_date, cmd_parse_date (mm-dd-yy[yy],

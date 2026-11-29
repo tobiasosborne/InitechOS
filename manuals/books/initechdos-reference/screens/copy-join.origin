@@ -1,0 +1,5 @@
+InitechOS 1fbe523e, make image, QEMU 486/8 MiB, disposable system volume.
+ONE.TXT and TWO.TXT contain one CR LF line each. In EXAMPLE, AUTOEXEC
+runs COPY /B ONE.TXT+TWO.TXT BOTH.TXT /B and COPY ONE.TXT+TWO.TXT /B;
+the printed serial excerpt ends before the next command. Read back
+BOTH.TXT and ONE.TXT with mtools, each yielding the two lines in order.
