@@ -830,9 +830,13 @@ void tbx_app_event(const tbx_event_t *e)
     if(e->what==TBX_EVT_MENU&&e->message==TBX_MENU_WORD(129,1)) { begin_save(); return; }
     if(e->what==TBX_EVT_ALERT) { answer((int32_t)e->message); return; }
     if(e->what==TBX_EVT_FILECOPY) { /* the shell restored what the box covered */
-        int ok=(int32_t)e->message>=0; g_copying=0;
-        /* the stage never outlives the copy, or the user is told its name */
-        const char *say=g_staged?release_stage(ok?0:fail_text):(ok?0:fail_text);
+        int32_t result=(int32_t)e->message;
+        int ok=result>=0;
+        const char *say=ok||result==TBX_ERR_CANCELLED?0:fail_text;
+        g_copying=0;
+        /* Cancel resumes editing, as in Inside Macintosh: Files, Listing 1-12.
+         * A stage we cannot remove still needs its own notice. */
+        if(g_staged) say=release_stage(say);
         if(ok) g_dirty=0; else g_quit_after_save=0;
         if(say) { notice(say); if(g_ask!=ASK_NOTICE) quit_if_asked(); }
         else quit_if_asked();

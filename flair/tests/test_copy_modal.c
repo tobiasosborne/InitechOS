@@ -84,7 +84,7 @@ int main(void)
   finder_filecopy_run(&ctx,0,"Copying test data...","SOURCE.DAT","TARGET.DAT");
   CHECK(busy_presentations && flair_cursor_is_busy()==(mode==4),"cancellation restores previous cursor selection");
   flair_cursor_set_busy(0);
-  CHECK(replies==1 && answer==TBX_ERR_BUSY,"all live cancel routes deliver exactly one cancelled completion");
+  CHECK(replies==1 && answer==TBX_ERR_CANCELLED,"all live cancel routes deliver exactly one cancelled completion");
   if(mode==1) {
    recovered_stream("mcopy -o -i copy.img ::TARGET.DAT recovered.dat",old,sizeof old-1);
    recovered_stream("mcopy -o -i copy.img ::SOURCE.DAT recovered.dat","",0);

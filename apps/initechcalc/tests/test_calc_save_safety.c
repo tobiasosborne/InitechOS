@@ -116,12 +116,12 @@ static int cleanup_scenario(const char *scenario,const char *disk)
         static char stage_name[TBX_FILE_PATH_MAX]; int a=tbx_host.alerts;
         snprintf(stage_name,sizeof stage_name,"%s",tbx_host.copy_src);
         tbx_host.file_error[TBX_FILE_DELETE]=5;
-        complete(replaced?TBX_ERR_BUSY:0);
+        complete(replaced?TBX_ERR_CANCELLED:0);
         tbx_host.file_error[TBX_FILE_DELETE]=0;
         CHECK(tbx_host.alerts==a+1&&strstr(tbx_host.alert_text,"Temporary file remains")&&strstr(tbx_host.alert_text,stage_name),
               "a stage Calc cannot remove is named to the user");
-        CHECK(replaced?!!strstr(tbx_host.alert_text,"could not be saved"):!strstr(tbx_host.alert_text,"could not be saved"),
-              "the notice says whether the worksheet was saved");
+        CHECK(!strstr(tbx_host.alert_text,"could not be saved"),
+              "the cleanup notice reports the remaining temporary file");
         CHECK(tbx_host.exit_calls==0,"the session waits for the notice");
         event(TBX_EVT_ALERT,TBX_ALERT_DEFAULT);
         if(replaced) {
@@ -148,7 +148,9 @@ int main(int argc, char **argv)
     if(!strncmp(scenario,"cleanup-",8)||!strcmp(scenario,"after-leftovers")) return cleanup_scenario(scenario,argv[2]);
     int probe=!strcmp(scenario,"destination-open-error") || !strcmp(scenario,"destination-close-error");
     int cancel=!strcmp(scenario,"replace-no");
-    int copy_error=!strcmp(scenario,"copy-error") || !strcmp(scenario,"copy-cancel");
+    int copy_cancel=!strcmp(scenario,"copy-cancel");
+    int copy_busy=!strcmp(scenario,"copy-busy");
+    int copy_error=!strcmp(scenario,"copy-error") || copy_cancel || copy_busy;
     int success=!strcmp(scenario,"stage-open-error") || !strcmp(scenario,"collision") || !strcmp(scenario,"all-collisions");
     tbx_host_reset();
     CHECK(tbx_host_import(argv[2]),"import independent on-disk fixture");
@@ -179,7 +181,14 @@ int main(int argc, char **argv)
             CHECK(!strcmp(tbx_host.copy_caption,"Saving tables to disk..."),"canon FILE COPY caption");
             CHECK(!strcmp(tbx_host.copy_src,!success?"APPS\\TABLES.TMP":!strcmp(scenario,"all-collisions")?"APPS\\TABL~10.TMP":"APPS\\TABLE~1.TMP"),
                   "copy uses exclusively owned stage, the next name in DOS order");
-            complete(copy_error?(!strcmp(scenario,"copy-cancel")?TBX_ERR_BUSY:TBX_ERR_DOS(39)):0);
+            int alerts=tbx_host.alerts;
+            int32_t result=copy_cancel?TBX_ERR_CANCELLED:copy_busy?TBX_ERR_BUSY:
+                           copy_error?TBX_ERR_DOS(39):0;
+            complete(result);
+            if(copy_cancel) CHECK(tbx_host.alerts==alerts && g_ask==ASK_NONE,
+                                  "Cancel quietly returns to the edited worksheet");
+            else if(copy_error) CHECK(tbx_host.alerts==alerts+1 && g_ask==ASK_NOTICE,
+                                      "a failed or busy transfer reports a save failure");
         } else if(cancel) {
             CHECK(copy_calls==0 && reserve_calls==0,"declining replace creates nothing");
         } else {
@@ -214,7 +223,7 @@ int main(int argc, char **argv)
     }
     CHECK(tbx_host_export(argv[2]),"export disk for independent shell readback");
     if(!success) {
-        event(TBX_EVT_ALERT,TBX_ALERT_DEFAULT);
+        if(g_ask==ASK_NOTICE) event(TBX_EVT_ALERT,TBX_ALERT_DEFAULT);
         unsigned before=copy_calls;
         event(TBX_EVT_MENU,TBX_MENU_WORD(129,1));
         event(TBX_EVT_ALERT,TBX_ALERT_DEFAULT);

@@ -393,6 +393,7 @@
 #define TBX_ERR_BADREC    (-6)  /* FlairTenantRec failed validation           */
 #define TBX_ERR_NOTTENANT (-7)  /* no disk tenant is executing (stray int 81h)*/
 #define TBX_ERR_OVERFLOW  (-8)  /* FIND matches exceeded the opted-in span   */
+#define TBX_ERR_CANCELLED (-9)  /* TBX_EVT_FILECOPY: user cancelled the copy    */
 #define TBX_ERR_NOTYPE  (-102)  /* the Scrap holds no such flavor: IM noTypeErr,
                                  * verbatim (Sec 12; initech-tdnl.16)         */
 

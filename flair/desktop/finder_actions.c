@@ -435,12 +435,12 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
         /* GM3: Escape or Command-period cancels the same staged transfer
          * used by the live frame, before this tick can commit its last byte. */
         if (got && flair_filecopy_cancel(ev.what,ev.message,ev.modifiers)) {
-            done = TBX_ERR_BUSY;
+            done = TBX_ERR_CANCELLED;
             break;
         }
         uint16_t item=0;
         if(DialogHandleEvent(&g_fc_dr,&ev,0,&item) && item==g_fc_dr.cancelItem) {
-            done=TBX_ERR_BUSY;
+            done=TBX_ERR_CANCELLED;
             break;
         }
         if(got) flair_desktop_present(bi,&ctx->off);

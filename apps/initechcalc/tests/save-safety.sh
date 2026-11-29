@@ -16,7 +16,7 @@ insert_after_rows() {
 insert_after_rows data/LEDGER.TXT "2	'Keep under TABLES.TXT" > "$tmp/previous"
 insert_after_rows data/LEDGER.TXT "1	(G) 73|2	'Keep under TABLES.TXT" > "$tmp/edited"
 fail=0 checks=0 failed=0
-for scenario in stage-open-error collision all-collisions create-error write-error write-zero write-short stage-close-error destination-open-error destination-close-error copy-rejected copy-error copy-cancel replace-no; do
+for scenario in stage-open-error collision all-collisions create-error write-error write-zero write-short stage-close-error destination-open-error destination-close-error copy-rejected copy-error copy-busy copy-cancel replace-no; do
     disk=$tmp/$scenario
     mkdir -p "$disk/APPS" "$tmp/expected"
     cp data/LEDGER.TXT "$disk/APPS/LEDGER.TXT"

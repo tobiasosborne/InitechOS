@@ -9,7 +9,7 @@ fail() { echo "FAIL Finder DOS launch: $* ($out)" >&2; exit 1; }
 markers=/dev/null
 for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
     boot=$out/$emulator.img
-    cp build/image/c.img "$boot"
+    cp build/image/boot.img "$boot"
     trace=$(
         inject 'kf,kl,ka,ki,kr,kret'; await_marker FLAIR-LIVE-READY
         open_volume

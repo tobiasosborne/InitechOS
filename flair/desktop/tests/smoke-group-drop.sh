@@ -54,7 +54,7 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
   name=$emulator-$mode
   boot=$out/$name-boot.img
   data=$out/$name-data.img
-  cp build/image/c.img "$boot"
+  cp build/image/boot.img "$boot"
   truncate -s 1474560 "$data"
   mformat -i "$data" -f 1440 -v GROUP ::
   for file in ALPHA.TXT BETA.TXT; do mcopy -i "$data" "$out/$file" ::; done

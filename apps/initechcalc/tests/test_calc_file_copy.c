@@ -267,10 +267,10 @@ int main(void)
         CHECK(copies==1&&!strcmp(tbx_host.copy_src,"APPS\\TABLES.TMP"),"LEFTOVER the first Save stages APPS\\TABLES.TMP");
         static char first[8192]; size_t fl=staged_len; memcpy(first,staged,fl);
         tbx_host.file_error[TBX_FILE_DELETE]=5;
-        event(TBX_EVT_FILECOPY,TBX_ERR_BUSY);              /* cancelled; the stage cannot be deleted */
+        event(TBX_EVT_FILECOPY,TBX_ERR_CANCELLED);         /* the stage cannot be deleted */
         tbx_host.file_error[TBX_FILE_DELETE]=0;
-        CHECK(g_dirty&&!strcmp(tbx_host.alert_text,"The worksheet could not be saved.\rTemporary file remains:\rAPPS\\TABLES.TMP"),
-              "LEFTOVER the failure notice names the file left behind");
+        CHECK(g_dirty&&!strcmp(tbx_host.alert_text,"Temporary file remains:\rAPPS\\TABLES.TMP"),
+              "LEFTOVER the cleanup notice names the file left behind");
         event(TBX_EVT_ALERT,TBX_ALERT_DEFAULT);            /* dismiss the failure notice */
         event(TBX_EVT_MENU,SAVE);
         CHECK(copies==2&&!strcmp(tbx_host.copy_src,"APPS\\TABLE~1.TMP"),"LEFTOVER the next Save takes another name");
