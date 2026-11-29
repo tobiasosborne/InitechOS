@@ -1,132 +1,143 @@
 # Status
 
-Rewritten 2026-11-28 at the 20:00 stop of phase 4 day 3, on Spiral
-(WSL2, 64 cores, home /home/tobiasosborne; `-j16` is the normal
-figure). Setup: `docs/SETUP.md`. Reports and handoffs live in the
-private repository cloned at `/home/tobiasosborne/Projects/InitechOS-reports/`;
-today's log is `phase4/PROGRESS.md` and the next session's start is
-`phase4/BRIEFING.md`.
-
-## InitechDOS release candidate
-
-**a8524f8e** is the InitechDOS release candidate (GOLDEN-MASTER items 1
-and 2): no tier A issue was open in the DOS scope, and the strict
-certificate on that head is green on every stage (clean-test,
-image-smoke, repro, selfhost-ddc, status, mutants with every patch
-killed, bigkernel, tracked-files; 2,548 s). Evidence:
-~/w/cert-evidence/2026-11-28T161455Z-a8524f8e/.
-
-Known, not in this candidate:
-- initech-loy1q (a timestamp write can fail after the file's bytes
-  commit): queued by the operator behind the C: switch.
-- initech-q9p80 (four interface crossings outside CLAUDE.md's list,
-  including InitechBase's private INT 39h): the apps' turn.
-- initech-d83x2 (found at 19:20 by the Turbo owner): on installed C:,
-  the ninth bare (non-CALL) batch transfer in a chain prints
-  "Insufficient memory"; DOS 3.30 abandons the caller. Tier A, first
-  for the next session.
+Rewritten 2026-11-29 at the stop of phase 4 day 4 (brought forward by
+the operator to the afternoon), on Spiral (WSL2, 64 cores, home
+/home/tobiasosborne; `-j16` is the normal figure). Setup:
+`docs/SETUP.md`. Reports and handoffs live in the private repository
+cloned at `/home/tobiasosborne/Projects/InitechOS-reports/`; today's
+logs are `phase4/PROGRESS-system.md` and `phase4/status-apps.md`, and
+the next session's start is `phase4/BRIEFING.md`.
 
 ## Head at the stop
 
-9578624e. After the candidate: dos tier B (CHKDSK exit status, SORT /R
-ties, the primary SHELL environment size 09529d98); the shell-fidelity
-cases in the top smoke (015851cf); FLAIR's C: move plan steps 11-13
-(eac21cf3 Trash per volume, 8ae4c1a5 cross-volume copy, 07841fc1 and
-ef4cda0a the Initech 123 and InitechWord choosers on the session drive,
-9346733a the copy alert wording); plan step 17 unit 1 (9578624e, the
-installed InitechBase in its smoke).
+e7ef8a8e. 117 commits landed today from 1fbe523e, every one by its own
+agent under the landing lock.
 
-Closing certificate: strict, on 9578624e, green on every stage
-(2,530 s; every mutation patch killed). Evidence:
-~/w/cert-evidence/2026-11-28T181125Z-9578624e/.
+**The installed C: + DATA A: pair is the product image since eee089a8**
+(c-activation plan step 20): `make image` mints boot.img = installed C:
+and data.img = DATA A:, two clean builds give the same bytes, and both
+emulators run C alone and C+A through FLAIR, an app save, exit to DOS,
+restart and readback. **The A: system fallback expired in 84b84960**
+(step 21): a C: without COMMAND.COM halts with "Bad or missing Command
+Interpreter" and startup files on A: never run. Step 22 (prove the
+ready-made start from outside the checkout) remains; initech-tlhqy.
+
+Closing certificate: strict, on e7ef8a8e, started 16:23; result
+recorded below when it finishes. (A strict run started 14:26 on
+84b84960 was terminated after five minutes by an outside signal and
+proves nothing.)
+
+## InitechDOS release candidate
+
+a8524f8e remains the last certified candidate (GOLDEN-MASTER items 1
+and 2). Today's DOS work: bare batch transfers no longer nest
+(c489ad0a, d83x2) and work through pipes, redirection and FOR
+(5bd647c9); wildcard COPY finishes and lists each file (9bfb958b,
+9b24e0b3); batch echo and CRLF in redirected DIR (31731287); the
+critical-error prompt offers Ignore and Abort returns to the prompt
+(a8a858e4); audible BEL (e55e2199); loy1q (aa7c5058); 19-line text
+rows on 640x480 (51ab2942). No product tier A is open in the DOS
+scope. If the closing certificate is green, e7ef8a8e is the next
+candidate.
+
+## Open work, tier A first
+
+System (DOS, kernel, desktop, factory):
+- A: initech-9vq4r Finder group move can lose or duplicate a file after
+  a late disk error. Kernel half landed b06adca4; Finder half parked
+  `initech-9vq4r-park` 62405de3 (resume in phase4/desktop-day4c.md).
+- A (check, turns the certificate's mutation stage red if hit):
+  initech-p5c42 TPS session mutations miss AUTOEXEC after the C: cutover.
+- B: initech-6qwaz (Ignore asked per TYPE chunk), initech-9mora
+  (retire the INT 39h console entry now InitechBase uses FBh),
+  initech-wgc95 (QEMU launcher exposes the host year; parked
+  `initech-wgc95-park` 2a7c45f6 with gtl3o), initech-gtl3o
+  (interactive build prompts on its own readback files),
+  initech-5beoa (forms native replay stage 2; BEL hook ready).
+- Open check faults, fix beside the work: d9hax, 37qja, vbcz5,
+  uclub, p98u3.
+- The frame (GOLDEN-MASTER item 3): initech-14itf, operator acceptance.
+
+Apps (from status-apps.md):
+- InitechBase A, data: 2ohke, 2ve0x, eeotl, ht5l2, jjpvg, nm2a4, xtope
+  (review-base-ab-day4.md). First thing next session.
+- InitechBase B: s23sl, prhaw, gozkm, hc3ox, pvl38, 5ezd4, eczzk,
+  6gh4l, 8hs9z, wsv2i, kfe45, m8g1z, kyzz0; older 1x6x2.14, tvhoh,
+  f77be, a6hr9.
+- Turbo Initech B: 30vik, ddp8b, k316p, p7gma, vo773, xu41a. Owed:
+  rerun `make -C turbo selfhost && make -C turbo ddc` on the activated
+  image after 8a8cb8d3 (turbo-r2-day4.md).
+- Initech 123, InitechWord: no open A or B. e1bma (dead commands):
+  desktop and small apps verified clean; the rest is theirs.
+- Manuals: release-candidate replay (ipu5); document 02f4cc8a's
+  CALL/LOAD/IMPORT/EXPORT refusals (1x6x2.10); InitechWord Reference
+  refresh (i82gs, rek0a).
 
 ## Tiers (operator, 2026-11-28)
 
-Every finding is sorted before anyone works it.
-- A, must be right: data loss, hang, crash, a missing GOLDEN-MASTER
-  feature, something accepted silently, a bundled program depends on
-  it, boot or DOS on staged C: broken; for the desktop also anything
-  that breaks the frame (item 3).
-- B, after A: an ordinary user sees wrong output on an ordinary path.
-- C, a nit, not worked for this master: tracker issues carry the label
-  `nit` and are deferred, not closed. Sorts: phase4/dos-triage.tsv,
-  phase4/flair-triage.tsv in the reports repository.
-Reviews: at most three rounds on any piece; aim for one. A child that
-changes a function a mutation patch touches runs that component's
-`make mutants` once before landing (two certificates were lost to
-stale patches on 2026-11-28; initech-bs9mk).
+A: data loss, hang, crash, a missing GOLDEN-MASTER feature, something
+accepted silently, a bundled program depends on it; for the desktop
+also anything that breaks the frame. B: an ordinary user sees wrong
+output on an ordinary path. C: a nit, label `nit`, deferred. Reviews:
+at most three rounds on any piece. A child that changes a function a
+mutation patch touches runs that component's `make mutants` once
+before landing.
 
 ## Owners
 
-Nobody holds a directory or a shared place at the stop. The next
-session names owners in this file when it starts.
+Nobody holds a directory or a shared place at the stop.
 
 ## Landing
 
 As CLAUDE.md "Landing a change", under one machine-wide lock:
 `flock ~/w/landing.lock sh -c 'git fetch origin && git rebase
 origin/main && make -j16 test && make smoke && git push origin
-HEAD:main'`, stacks of one to four commits. Emulators may run side by
-side. Top `make smoke` runs its legs in parallel (about 4 minutes); the
-strict certificate runs its stages and mutation sweep in parallel
-(about 42 minutes). Tier-0 budgets charge CPU time.
+HEAD:main'`, stacks of one to four commits. From 2026-11-29: join the
+queue warm (rebased and `make -j16 test` already run in the worktree
+that lands); stacks that touch only one app, `turbo/`, `manuals/` or
+one dos utility run their component's smoke before queueing and leave
+`make smoke` out under the lock; kernel, boot, flair, sdk, system,
+dos/command, factory, mk and the top Makefile keep full smoke. The
+lock was the day's limit (about eight minutes a landing, up to nine
+waiting): check waiters before queueing.
 
-## Parked branches (on origin; handoffs in the reports repo phase4/)
+## Parked branches (on origin)
 
-Each holds finished, focused-green work waiting for its locked landing.
-- FLAIR tier A (flair-a-day3.md), a stack in this order:
-  `initech-cce5d-park` a3ca8acd, `initech-fjfcw-park` 5d7b8510,
-  `initech-hwks7-park` 70252666, `initech-j2ts-park` 4e889dda,
-  `initech-tbgk-park` 551abca2 (each contains its predecessors). Resume:
-  `git worktree add --detach ~/w/flair-r1 origin/initech-hwks7-park`,
-  then the landing line; then tbgk rebased with `git rebase --onto
-  origin/main origin/initech-hwks7-park`, `make -j16 -C
-  apps/initechword smoke-session-drive`, and the landing line.
-- Plan step 17 (base17-day3.md): `initech-xufr0-park` 43b7c4a9 native
-  probes (target mutation sweep pending); `initech-j26wc-park` af50c1ad
-  InitechBase overlays and RUN on installed C: (tier A; needs the
-  overlay header and verification).
-- Plan step 18 (turbo18-day3.md): `initech-qmfvf-park` c70cbaef (18a
-  execution), `initech-v9fpx-park` 04753674 (18b IDE and runtime),
-  `initech-iegis-park` 00890a1f (18c proof media; full K2/K3/D2 and
-  landing pending). 18a's ninth batch case waits on initech-d83x2.
-  These three commits reached main by mistake under the 19:14 STATUS
-  commit, without their locked landing, and were reverted at the stop
-  (main's tree equals the certified 9578624e plus this file and the
-  tracker). To land them, cherry-pick the three hashes onto main in
-  that order; the branches themselves now count as merged.
-- Older: `initech-iy2bi-park` (tier C), `initech-sosa-park` (tier C),
-  and eight `*-day3-park` branches pushed from worktrees whose commits
-  were not on main by patch identity (likely pre-rebase copies; check
-  with `git cherry origin/main <branch>` before deleting).
-
-## Manuals (2026-11-29)
-
-The electronic manuals and publication build entered main at 1be529bc.
-Top `make test` now typesets and checks them in each run's build directory.
-The manuals owner takes the remaining publication capture and replay tools
-and fixtures under `attic/harness/pubs/` and `attic/pubs/` for the GM8
-release-candidate check tracked by initech-ipu5.
+- `initech-9vq4r-park` 62405de3: Finder half of 9vq4r; needs its
+  Finder integration checks (phase4/desktop-day4c.md).
+- `initech-wgc95-park` 2a7c45f6: launcher period clock and the
+  readback-prompt fix (phase4/step20.md).
+- `initech-uwpo7-park` 36e0e761: harness reporting only; uwpo7 was
+  deferred as a nit (31-key queue already exceeds DOS 3.30's 15).
+- `textmode-spike-park` 24b5e856: real VGA text mode spike, answered
+  yes; the operator put text mode on the Release 2 list (59a28a18).
+  Never to be merged for this master.
+- Older day-3 branches (`*-day3-park`, `initech-iy2bi-park`,
+  `initech-sosa-park` and others): check with `git cherry origin/main
+  <branch>` before deleting.
 
 ## Direction and rulings
 
-- InitechDOS first (items 1 and 2), then FLAIR, then the apps. The C:
-  switch landed at eee089a8 after steps 17 and 18. The kernel fallback
-  removal (21) landed at 84b84960. Step 22 covers the distribution proof.
-- Real DOS 3.30 captures are the oracle for every DOS behaviour;
-  COMMAND /C returns 0 as DOS 3.30 does.
+- InitechDOS first, then FLAIR and the small apps, then the apps,
+  delivery and manuals; the frame last.
+- Real DOS 3.30 captures are the oracle for every DOS behaviour.
 - Bochs runs its Pentium model (no 486 in this build); GOLDEN-MASTER
-  item 1 says so since d4bcac8f.
+  item 1 says so.
 - Earlier rulings stand as recorded in git show 270371b3:STATUS.md:
   FAT12 read-write, FAT16 read-only; the interface crossings and two
   temporary exceptions; agents land their own work, review after
   landing; delivery is a ready-made disk image; the frame readings;
   the FAT12/FCB legacy is the joke and is never modernised.
+- 2026-11-29: the 640x480 console draws 19-line text rows (operator's
+  remedy for vjg2r); real VGA text mode is Release 2.
 
 ## Notes for this week
 
 - OpenAI's content filter stops Codex children on kernel disk-write
-  refusal and startup work, and on review prompts about buffer
-  overruns or memory corruption; give those to Claude Opus.
+  and startup work and on review prompts about buffer overruns; give
+  those to Claude Opus.
 - Emulator harness output paths must be short (QMP socket path cap of
-  108 characters); clean worktrees go under ~/w/.
+  108 characters); clean worktrees go under ~/w/. Watch `df -h /`:
+  worktrees reached 90% of the disk at 14:30; remove finished ones.
+- BEL's 0.48 s duration (e55e2199) is not yet checked against the BIOS
+  listing.
