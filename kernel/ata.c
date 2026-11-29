@@ -494,18 +494,29 @@ void crit_blockdev_set_hook(crit_blockdev_hook_t hook)
 	g_crit_hook = hook;
 }
 
+static crit_blockdev_area_t g_crit_area = NULL;
+
+void crit_blockdev_set_data_area(crit_blockdev_area_t area)
+{
+	g_crit_area = area;
+}
+
 /* Decide whether to re-issue after an inner failure: ask the bound hook (which
  * raises INT 24h + reads A/R/F, and on Abort terminates inside the call). A
  * RETRY answer returns 1 (the wrapper loops, bounded by CRIT_BLOCKDEV_MAX_
  * RETRIES); any other answer (Fail, or a returned Abort) returns 0 (propagate
  * the inner error). No hook bound -> 0 (transparent: never re-issue, return the
  * error -- the historical behavior). */
-static int crit_should_retry(int op_is_write, int device_error)
+static int crit_decide(const crit_blockdev_t *cb, int op_is_write,
+                       int device_error, uint32_t lba, uint32_t count)
 {
 	if (g_crit_hook == NULL) {
-		return 0;                  /* transparent: propagate the inner error */
+		return CRIT_BLOCKDEV_FAIL; /* transparent: propagate the inner error */
 	}
-	return (g_crit_hook(op_is_write, device_error) == CRIT_BLOCKDEV_RETRY) ? 1 : 0;
+	int ignore = !op_is_write && g_crit_area && g_crit_area(&cb->dev, lba, count);
+	int decision = g_crit_hook(op_is_write, device_error, ignore);
+	if (decision == CRIT_BLOCKDEV_IGNORE && !ignore) decision = CRIT_BLOCKDEV_FAIL;
+	return decision;
 }
 
 /* Wrapped READ: call the inner read; on a negative return raise the critical-
@@ -529,9 +540,13 @@ static int crit_blockdev_read(void *ctx, uint32_t lba, uint32_t count, void *buf
 		}
 		/* Hard error: raise INT 24h. Stop re-issuing once the bound budget is
 		 * spent even if the operator keeps choosing Retry on a dead drive. */
-		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES ||
-		    !crit_should_retry(0 /* read */, rc)) {
-			return rc;             /* Fail / Abort-returned / budget -> error */
+		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES) return rc;
+		int decision = crit_decide(cb, 0 /* read */, rc, lba, count);
+		if (decision == CRIT_BLOCKDEV_IGNORE) {
+			return 0;              /* DOS 3.30 Ignore: the read counts as done */
+		}
+		if (decision != CRIT_BLOCKDEV_RETRY) {
+			return rc;             /* Fail / Abort-returned -> error */
 		}
 		/* else: Retry -> loop and re-issue the SAME read. */
 	}
@@ -562,7 +577,7 @@ static int crit_blockdev_write(void *ctx, uint32_t lba, uint32_t count,
 			return 0;
 		}
 		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES ||
-		    !crit_should_retry(1 /* write */, rc)) {
+		    crit_decide(cb, 1 /* write */, rc, lba, count) != CRIT_BLOCKDEV_RETRY) {
 			return rc;
 		}
 	}

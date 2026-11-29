@@ -942,7 +942,9 @@ int crit_error_action(int ch);
 #define INT21_CRIT_RETRY  1   /* re-issue the failed sector operation (Retry)  */
 /* device_error is the original ATA_ERR_* (ata.h); NO_DRIVE on a read
  * prints MSG-DOS-0006 before A/R/F. Other failures keep their old handling. */
-int int21_run_critical_error(int op_is_write, int device_error);
+#define INT21_CRIT_IGNORE 2   /* report the read as done (Ignore)              */
+/* ignore_allowed: a data-area read, where DOS 3.30 offers Ignore. */
+int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed);
 
 /* Record the most recent DOS error code so AH=59h GET EXTENDED ERROR can report
  * it (beads initech-yv9). The error-returning functions (OPEN/UNLINK/etc.) call

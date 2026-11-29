@@ -508,6 +508,10 @@ EXTRA_HOST_TESTS += tool_test_dos_not_ready
 tool_test_dos_not_ready_SRCS := tests/test_dos_not_ready.c int21.c devices.c mcb.c sft.c psp.c irq.c ata.c tests/disk/blockdev_file.c
 tool_test_dos_not_ready_CFLAGS := -O0
 
+EXTRA_HOST_TESTS += tool_test_critical33
+tool_test_critical33_SRCS := tests/test_critical33.c int21.c devices.c mcb.c sft.c psp.c irq.c ata.c
+tool_test_critical33_CFLAGS := -O0
+
 EXTRA_HOST_TESTS += tool_test_redir
 tool_test_redir_SRCS := tests/test_redir.c int21.c devices.c mcb.c sft.c psp.c irq.c
 tool_test_redir_CFLAGS := -O0

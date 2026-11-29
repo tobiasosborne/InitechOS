@@ -443,6 +443,10 @@ HOST_TESTS += test-dos-not-ready
 test-dos-not-ready_SRCS := tests/runner.c
 test-dos-not-ready_ARGS := tests/run.sh test-dos-not-ready
 test-dos-not-ready_DEPS := $(OUT)/host/tool_test_dos_not_ready tests/gates/test-dos-not-ready.sh tests/run.sh
+HOST_TESTS += test-critical33
+test-critical33_SRCS := tests/runner.c
+test-critical33_ARGS := tests/run.sh test-critical33
+test-critical33_DEPS := $(OUT)/host/tool_test_critical33 tests/gates/test-critical33.sh tests/run.sh $(wildcard tests/fixtures/critical33/*)
 
 HOST_TESTS += test-redir
 test-redir_SRCS := tests/runner.c

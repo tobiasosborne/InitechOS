@@ -156,12 +156,33 @@ static int root_file(const fat12_volume_t *vol, const char *name)
     return rc;
 }
 
+static fat12_volume_t data_vol;
+static int data_mounted;
+
+/* DOS 3.30 offers Ignore for a failed read of file data, not of the boot
+ * record, FAT or directory (tests/fixtures/critical33). */
+static int in_data_area(const fat12_volume_t *vol, const blockdev_t *dev,
+                        uint32_t lba, uint32_t count)
+{
+    uint32_t first = vol->base_lba + vol->first_data_sector;
+    uint32_t end = vol->base_lba + vol->total_sectors;
+    return vol->dev == dev && lba >= first && lba < end && count <= end - lba;
+}
+
+static int startup_data_area(const blockdev_t *dev, uint32_t lba, uint32_t count)
+{
+    if (data_mounted && in_data_area(&data_vol, dev, lba, count)) return 1;
+    for (unsigned index = 0; index < 2; index++)
+        if (fixed_mounted[index] &&
+            in_data_area(&fixed_volumes[index], dev, lba, count)) return 1;
+    return 0;
+}
+
 const fat12_volume_t *startup_disks_init(void)
 {
     static ata_ctx_t slave;
     static blockdev_t data_dev;
     static crit_blockdev_t data_crit;
-    static fat12_volume_t data_vol;
 
     crit_blockdev_set_hook(0); /* Discovering optional media does not prompt. */
     ata_ctx_init_primary_slave(&slave);
@@ -171,6 +192,7 @@ const fat12_volume_t *startup_disks_init(void)
     int have_data = 0;
     if (!block_device_map(0, &data_map)) {
         have_data = mount_dos_volume(&data_map, &data_vol, &data_crit.dev, sector) == FAT12_OK;
+        data_mounted = have_data;
         block_device_volume_policy(0, (uint8_t)data_map.disk, data_map.base,
                                    data_map.sectors, !have_data || data_vol.fat_type == FAT_TYPE_FAT16);
     }
@@ -239,5 +261,6 @@ const fat12_volume_t *startup_disks_init(void)
  * root listing and CONFIG.SYS run before any key can be read. */
 void startup_disks_enable_prompts(void)
 {
+    crit_blockdev_set_data_area(startup_data_area);
     crit_blockdev_set_hook(int21_run_critical_error);
 }

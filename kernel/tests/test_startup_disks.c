@@ -116,8 +116,9 @@ static void read_file(const char *name, const char *expected)
     CHECK(!(f.eflags & 1), "root file closes");
 }
 
-static int fail_critical(int write, int error)
+static int fail_critical(int write, int error, int ignore)
 {
+    (void)ignore;
     CHECK(!write && error < 0, "critical handler sees the injected read error");
     critical_calls++;
     critical_drive = int21_io_drive();
@@ -165,8 +166,8 @@ static void check_startup_prompts(void)
     f = call(0x3f00, (unsigned)h, sizeof bytes, (uintptr_t)bytes);
     screen[screen_len] = 0;
     CHECK((f.eflags & 1) && blockdev_file_read_faulted(&drives[0]) && key_reads == 1 &&
-          strstr(screen, "Abort, Retry, Fail?"),
-          "after input is live a C read error prompts once and F fails the read");
+          strstr(screen, "General Failure error reading drive C\r\nAbort, Retry, Ignore, Fail? F\r\n"),
+          "after input is live a C data read error prompts once, with Ignore, and F fails the read");
     blockdev_file_arm_read_fault(&drives[0], 0);
 
     /* IBM DOS 3.30 TR INT 24h: AL names the failing drive. */

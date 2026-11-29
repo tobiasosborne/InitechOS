@@ -74,5 +74,7 @@
 #define MSG_DOS_0061 " File(s) copied"
 #define MSG_DOS_0062 "Duplicate file name"
 #define MSG_DOS_0063 "Terminate batch job (Y/N)?"
+#define MSG_DOS_0069 "Abort, Retry, Ignore, Fail?"
+#define MSG_DOS_0070 "General Failure error reading drive %c"
 
 #endif /* INITECH_DOS_MESSAGES_H */

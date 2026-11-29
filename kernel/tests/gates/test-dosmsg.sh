@@ -5,9 +5,9 @@ m=d['messages'] if isinstance(d,dict) and 'messages' in d else d; \
 hdr=open('${SOURCE_ROOT}/build/kernel/dos_messages.h').read(); \
 esc=lambda s: s.replace(chr(92),chr(92)*2).replace(chr(34),chr(92)+chr(34)).replace(chr(13),chr(92)+'r').replace(chr(10),chr(92)+'n'); \
 miss=[]; \
-[ miss.append('MSG-DOS-%04d'%i) for i in range(1,69) if ('#define MSG_DOS_%04d \"%s\"'%(i,esc(m['MSG-DOS-%04d'%i]))) not in hdr ]; \
+[ miss.append('MSG-DOS-%04d'%i) for i in range(1,71) if ('#define MSG_DOS_%04d \"%s\"'%(i,esc(m['MSG-DOS-%04d'%i]))) not in hdr ]; \
 assert not miss, 'header does NOT encode spec verbatim for: %r'%miss; \
-print('    ${SOURCE_ROOT}/build/kernel/dos_messages.h has all 68 #define MSG_DOS_NNNN verbatim from spec')" \
+print('    ${SOURCE_ROOT}/build/kernel/dos_messages.h has all 70 #define MSG_DOS_NNNN verbatim from spec')" \
 	|| { printf '!!! test-dosmsg FAIL: ${SOURCE_ROOT}/build/kernel/dos_messages.h diverges from kernel/include/dos_messages.json (regen + recheck)\n'; exit 1; }
 
 for source in kernel/*.c dos/command/*.c; do
@@ -27,3 +27,14 @@ for pair in 0064:SWITCH 0065:BATCH 0066:FULL; do
   exit 1
  }
 done
+
+# INT 24h wording from the genuine DOS 3.30 critical-error capture
+# (initech-apit0), again independently of the catalogue.
+capture=kernel/tests/fixtures/critical33/ignore.txt
+reading=$(sed -n '1{s/\r$//;s/C$/%c/;p;}' "$capture")
+prompt=$(sed -n '2{s/\r$//;s/ i$//;p;}' "$capture")
+grep -Fx "#define MSG_DOS_0070 \"$reading\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null &&
+grep -Fx "#define MSG_DOS_0069 \"$prompt\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null || {
+ printf '!!! captured DOS 3.30 INT 24h wording is absent or changed\n'
+ exit 1
+}

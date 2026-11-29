@@ -2,21 +2,12 @@
 # test: test-dos-not-ready
 --- a/int21.c
 +++ b/int21.c
-@@ -5689,16 +5689,7 @@
+@@ -5850,7 +5850,7 @@
       * arbitrary read error. The letter is the failing I/O drive, as INT 24h
       * AL names it (IBM DOS 3.30 TR; initech-loqhk: C: once printed A:).
       * Wording is the approved ADR-0003 Appendix C / MSG-DOS-0006 form. */
 -    if (!op_is_write && device_error == ATA_ERR_NO_DRIVE) {
--        const char *s = MSG_DOS_0006;
--        while (*s) {
--            if (s[0] == '%' && s[1] == 'c') {
--                con_putc((char)('A' + g_io_drive));
--                s += 2;
--            } else con_putc(*s++);
--        }
--        con_puts("\r\n");
--    }
-+    (void)op_is_write; (void)device_error;
- 
-     /* A zeroed frame with CF preset so we can prove int24 CLEARS it (mirrors the
-      * host oracle's fresh_frame; the only fields int24 touches are AL + CF). */
++    if (0 && !op_is_write && device_error == ATA_ERR_NO_DRIVE) { /* MUTANT */
+         const char *s = MSG_DOS_0006;
+         while (*s) {
+             if (s[0] == '%' && s[1] == 'c') {

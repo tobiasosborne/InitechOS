@@ -5419,13 +5419,21 @@ static void int23_dispatch_body(int_frame_t *frame)
 static void int24_dispatch_body(int_frame_t *frame)
 {
     int action;
+    /* AH bit 5: Ignore allowed (DOS 3.x INT 24h). Genuine DOS 3.30 then asks
+     * "Abort, Retry, Ignore, Fail?", echoes the key and ends the line
+     * (tests/fixtures/critical33). */
+    const int ignore = ((frame->eax >> 8) & 0x20u) != 0u;
     for (;;) {
         int ch;
-        con_puts(MSG_DOS_0001);     /* "Abort, Retry, Fail?" (controlled; DEC-13) */
+        con_puts(ignore ? MSG_DOS_0069 : MSG_DOS_0001);
+        con_putc(' ');
         ch = conin_get_pb();        /* blocking single-char read (respects 0Bh) */
         action = crit_error_action(ch);
+        if (ignore && (ch == 'I' || ch == 'i')) action = 3;
         if (action >= 0) {
-            break;                  /* valid A/R/F -> done */
+            con_putc((char)ch);
+            con_puts("\r\n");
+            break;                  /* valid answer -> done */
         }
         con_putc('\n');             /* invalid key -> newline + re-prompt */
     }
@@ -5831,7 +5839,7 @@ void KERNEL_ASM_ABI int24_dispatch(int_frame_t *frame)
  * INT 24h (RBIL INT 24h: AL return 0=Ignore/1=Retry/2=Abort/3=Fail historically
  * varies; we use the crit_error_action A/R/F mapping pinned in int21.h); ADR-0003
  * DEC-10. */
-int int21_run_critical_error(int op_is_write, int device_error)
+int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed)
 {
     int_frame_t f;
     uint8_t     action;
@@ -5851,6 +5859,15 @@ int int21_run_critical_error(int op_is_write, int device_error)
             } else con_putc(*s++);
         }
         con_puts("\r\n");
+    } else if (!op_is_write) {
+        /* Genuine DOS 3.30 names any other failed read General Failure. */
+        for (const char *s = MSG_DOS_0070; *s; s++) {
+            if (s[0] == '%' && s[1] == 'c') {
+                con_putc((char)('A' + g_io_drive));
+                s++;
+            } else con_putc(*s);
+        }
+        con_puts("\r\n");
     }
 
     /* A zeroed frame with CF preset so we can prove int24 CLEARS it (mirrors the
@@ -5859,6 +5876,9 @@ int int21_run_critical_error(int op_is_write, int device_error)
         ((uint8_t *)&f)[i] = 0u;
     }
     f.eflags = 0x00000202u | CF_BIT;   /* IF + reserved bit1; CF preset */
+    /* AH: bit 0 write, bits 3/4 Fail and Retry allowed, bit 5 Ignore. */
+    f.eax = (uint32_t)((op_is_write ? 0x01u : 0u) | 0x18u |
+                       (ignore_allowed ? 0x20u : 0u)) << 8;
 
     int24_dispatch(&f);                /* present MSG-DOS-0001, read A/R/F -> AL */
     action = (uint8_t)(f.eax & 0xFFu);
@@ -5872,10 +5892,19 @@ int int21_run_critical_error(int op_is_write, int device_error)
              * the handle/memory/CWD reclaim then the bound exit hook (which does
              * not return in the kernel build). If it DOES return (host default),
              * fall through to FAIL so we never report a fake success (the repository contract). */
+            /* The resident COMMAND has no parent to return to. As with
+             * INT 23h, unwind the built-in and reprompt; genuine DOS 3.30
+             * returns to its prompt (tests/fixtures/critical33/abort.txt). */
+            if (g_break_recovery && g_break_recovery->owner == (struct psp *)g_cur_psp) {
+                g_break_recovery->interrupted = 1u;
+                return INT21_CRIT_FAIL;
+            }
             do_terminate(&f, 0x23u);
             return INT21_CRIT_FAIL;
+        case 3u:                       /* Ignore: offered only when allowed */
+            return ignore_allowed ? INT21_CRIT_IGNORE : INT21_CRIT_FAIL;
         case 2u:                       /* Fail */
-        default:                       /* Ignore (3) deferred -> treat as Fail */
+        default:
             return INT21_CRIT_FAIL;
     }
 }

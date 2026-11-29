@@ -317,8 +317,15 @@ int main(int argc, char **argv)
 
         CHECK(rc != 0,
               "[E] a permanently-dead device returns the error (Retry cannot fix it)");
-        CHECK(g_q_pos <= (size_t)CRIT_BLOCKDEV_MAX_RETRIES,
-              "[E] the Retry loop is BOUNDED (<= MAX_RETRIES re-issues; did not run away)");
+        /* Count operator decisions as prompts shown: echoing the answer lets
+         * CON's typeahead check read the spare key into pushback. */
+        {
+            unsigned prompts = 0u;
+            for (const char *p = sink_str(); (p = strstr(p, MSG_DOS_0001)) != NULL; p++)
+                prompts++;
+            CHECK(prompts <= (unsigned)CRIT_BLOCKDEV_MAX_RETRIES,
+                  "[E] the Retry loop is BOUNDED (<= MAX_RETRIES re-issues; did not run away)");
+        }
     }
 
     /* =================================================================

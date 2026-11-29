@@ -132,7 +132,12 @@ void ata_ctx_init_primary_slave(ata_ctx_t *ctx);
                                        * here is one operator decision; this caps
                                        * the AUTOMATIC re-issues per decision. */
 
-typedef int (*crit_blockdev_hook_t)(int op_is_write, int device_error);
+#define CRIT_BLOCKDEV_IGNORE      2   /* report the read as done (Ignore)     */
+
+/* ignore_allowed: the failed transfer is a read wholly inside a volume's
+ * data area, where DOS 3.30 offers Ignore (crit_blockdev_set_data_area). */
+typedef int (*crit_blockdev_hook_t)(int op_is_write, int device_error,
+                                    int ignore_allowed);
 
 /* The wrapper's backing state (caller-owned, kernel BSS / host stack). `inner`
  * points at the real backend (an ata blockdev or the host file backend); `dev`
@@ -155,5 +160,11 @@ void crit_blockdev_init(crit_blockdev_t *cb, const blockdev_t *inner);
  * kernel binds int21_run_critical_error at boot; the host oracle binds a stub.
  * One process-wide hook (the single-tenant DOS model). */
 void crit_blockdev_set_hook(crit_blockdev_hook_t hook);
+
+/* Bind the classifier that says whether sectors [lba, lba+count) of `dev`
+ * (the wrapped device) lie in a mounted volume's data area. NULL: never. */
+typedef int (*crit_blockdev_area_t)(const blockdev_t *dev, uint32_t lba,
+                                    uint32_t count);
+void crit_blockdev_set_data_area(crit_blockdev_area_t area);
 
 #endif /* INITECH_INITECHDOS_ATA_H */

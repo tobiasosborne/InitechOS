@@ -36,7 +36,7 @@ int main(int argc,char **argv)
     removed=1;
     int rc=wrapped.dev.read_sectors(wrapped.dev.ctx,0,1,actual);
     CHECK(rc==ATA_ERR_NO_DRIVE,"disconnected read preserves device status");
-    CHECK(!strcmp(text,"Not ready reading drive A:\r\nAbort, Retry, Fail?"),
+    CHECK(!strcmp(text,"Not ready reading drive A:\r\nAbort, Retry, Fail? f\r\n"),
           "exact MSG-DOS-0006 precedes A/R/F");
     blockdev_file_close(&backing);
     puts("GREEN test-dos-not-ready: disconnected backend -> exact MSG-DOS-0006 + A/R/F; healthy reads unchanged");

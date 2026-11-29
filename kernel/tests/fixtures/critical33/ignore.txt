@@ -1,0 +1,2 @@
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? i
