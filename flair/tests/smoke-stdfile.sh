@@ -31,6 +31,10 @@ case $scenario in
         add_files 32 BULK/
         ;;
     root) add_files 9 '' ;;
+    hidden)
+        mcopy -i "$data" "$out/parent" ::UNTITLED
+        mattrib -i "$data" +h ::UNTITLED
+        ;;
     *) fail 'unknown fixture' ;;
 esac
 
@@ -46,14 +50,15 @@ edit_and_save() {
     await_marker 'ax=0x008b path='
 }
 done_mark='TENANT-EXIT rc=0 via=exit'
+if [ "$scenario" = hidden ]; then done_mark='TENANT-SF-REPLY good=0'; fi
 trace=$(
     open_volume
     inject "$open_apps"
     await_marker 'FINDER-OPEN-FOLDER name=APPS'
     launch_app TEXT.EXE
-    inject kctrl-o
     case $scenario in
         child)
+            inject kctrl-o
             await_marker 'TENANT-SF get up dir=/ n=26'
             down 24
             inject 'kret,w300'
@@ -69,6 +74,7 @@ trace=$(
             edit_and_save
             ;;
         root)
+            inject kctrl-o
             await_marker 'TENANT-SF get up dir=/ n=33'
             down 32
             inject kret
@@ -78,8 +84,15 @@ trace=$(
             inject kret
             await_marker 'new="UNTITLED" -> 0'
             ;;
+        hidden)
+            inject 'ke,kd,ki,kt,kctrl-s'
+            await_marker 'TENANT-SF put up dir=/ n=24 name=UNTITLED'
+            inject kret
+            await_marker 'TENANT-SF replace UNTITLED'
+            inject 'kesc,w500,kesc'
+            ;;
     esac
-    inject kctrl-w
+    if [ "$scenario" != hidden ]; then inject kctrl-w; fi
 )
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.serial"
 case $emulator in
@@ -112,5 +125,6 @@ case $scenario in
         check_file F8.TXT child
         check_file UNTITLED edit
         ;;
+    hidden) check_file UNTITLED parent ;;
 esac
 printf 'ok Standard File %s %s (%s)\n' "$emulator" "$scenario" "$out"

@@ -1647,6 +1647,18 @@ int tbx_take_sf(int *put, const char **prompt, const char **name)
     return 1;
 }
 
+int32_t tbx_sf_attributes(const char *path)
+{
+    /* DOS 3.30 INT 21h AX=4300h returns attributes in CX, including Hidden.
+     * Resolve the name under the same file session that will open it. */
+    flair_platform_regs f = {0};
+    f.eax = 0x4300u;
+    f.edx = (uint32_t)(uintptr_t)path;
+    tenant_dos(&f);
+    if (f.eflags & 1u) return TBX_ERR_DOS(f.eax & 0xffffu);
+    return (int32_t)(f.ecx & 0xffffu);
+}
+
 /* Sec 13: the answer. good -> the path (<= TBX_SF_REPLY_BYTES incl. NUL) is
  * copied into the reply buffer validated at the ask; then the push. */
 void tbx_sf_answer(int good, const char *path)

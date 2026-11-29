@@ -186,6 +186,8 @@ void tbx_alert_answer(uint32_t item);
  * tbx_take_bar_dirty: 1 (once) when SETSCROLL changed the window's bar; the
  * caller repaints the chrome damage and presents. */
 int  tbx_take_sf(int *put, const char **prompt, const char **name);
+/* Query the full DOS namespace, under the active Standard File session. */
+int32_t tbx_sf_attributes(const char *path);
 void tbx_sf_answer(int good, const char *path);
 int  tbx_take_track(flair_point_t *from);
 void tbx_track_push(int up, flair_point_t where);

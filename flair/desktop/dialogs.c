@@ -527,11 +527,20 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 good = 1;
                 break;
             } else if (u->put && sf_name_ok(u->name)) {
-                int exists = 0;
-                for (k = 0; k < g_sf.count; k++)
-                    if (sf_ieq(g_sf.entries[k].name, u->name)) exists = 1 + g_sf.entries[k].is_dir;
-                if (exists == 2) continue;
-                if (exists == 1) {
+                /* Inside Macintosh: Files, p. 3-7 and Fig. 3-4: confirm a
+                 * name conflict at the destination, independent of the
+                 * displayed list. */
+                sf_dos_path(u->name, out);
+                int32_t attr = tbx_sf_attributes(out);
+                if (attr < 0 && attr != TBX_ERR_DOS(INT21_ERR_FILE_NOT_FOUND)) {
+                    sf_directory_error(ctx, bi, FLAIR_SF_ERR_PROVIDER);
+                    sf_draw_static(ctx, u);
+                    sf_draw_dynamic(ctx, u);
+                    flair_desktop_present(bi, &ctx->off);
+                    continue;
+                }
+                if (attr >= 0) {
+                    if (attr & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)) continue;
                     static char line[FINDER_ALERT_LINE_MAX];
                     static const char *const rl[2] = { "Replace", "Cancel" };
                     const char *txt[1];
@@ -551,7 +560,6 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                     flair_desktop_present(bi, &ctx->off);
                     if (k != 1) continue;
                 }
-                sf_dos_path(u->name, out);
                 good = 1;
                 break;
             } else if (u->put
