@@ -58,21 +58,21 @@ static int16_t sf_strlen(const char *s, int16_t cap)
 }
 
 /* sf_bytecopy: copy n bytes src->dst (non-overlapping). */
-static void sf_bytecopy(void *dst, const void *src, int16_t n)
+static void sf_bytecopy(void *dst, const void *src, size_t n)
 {
     uint8_t       *d = (uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
-    int16_t        i;
+    size_t         i;
     for (i = 0; i < n; i++) {
         d[i] = s[i];
     }
 }
 
 /* sf_byteset: set n bytes at dst to val. */
-static void sf_byteset(void *dst, uint8_t val, int16_t n)
+static void sf_byteset(void *dst, uint8_t val, size_t n)
 {
     uint8_t *d = (uint8_t *)dst;
-    int16_t  i;
+    size_t   i;
     for (i = 0; i < n; i++) {
         d[i] = val;
     }
@@ -92,7 +92,7 @@ static void sf_name_copy(char *dst, const char *src)
 }
 
 /* --------------------------------------------------------------------------
- * sf_rebuild_list -- rebuild the FlairList from sf->entries[0..count).
+ * sf_rebuild_list -- load a page of directory entries into the FlairList.
  *
  * THIS is where the file list is built ON the real List Manager: FlairList_init
  * binds the list to the stored cellSize/rView, FlairLAddRow appends one row per
@@ -102,33 +102,33 @@ static void sf_name_copy(char *dst, const char *src)
  * Fail loud: an underlying FlairList op failing -> FLAIR_SF_ERR_LIST.
  * Returns FLAIR_SF_OK on success.
  * -------------------------------------------------------------------------- */
-static int sf_rebuild_list(FlairStandardFile *sf)
+static int sf_rebuild_list(FlairStandardFile *sf, int16_t first)
 {
+    int16_t rows = (int16_t)(sf->count - first);
     int16_t i;
     int     r;
 
+    if (rows > FLAIR_LIST_MAX_ROWS) rows = FLAIR_LIST_MAX_ROWS;
     FlairList_init(&sf->list, sf->cellSize, sf->rView);
+    sf->list_top = first;
 
     /* Single-selection policy (mirror IM-I Standard File: one highlighted
      * item). FlairLClick consults selFlags & lOnlyOne to deselect others. */
     sf->list.selFlags = FLAIR_LSEL_ONLY_ONE;
 
-    if (sf->count <= 0) {
-        return FLAIR_SF_OK;          /* empty directory: a 0-row list           */
-    }
-
-    r = FlairLAddRow(&sf->list, sf->count, -1);
+    r = FlairLAddRow(&sf->list, rows, -1);
     if (r != FLAIR_LIST_OK) {
         return FLAIR_SF_ERR_LIST;
     }
 
-    for (i = 0; i < sf->count; i++) {
+    for (i = 0; i < rows; i++) {
         Cell    c;
         int16_t len;
+        const char *name = sf->entries[first + i].name;
         c.h = 0;                     /* column 0 (single-column file list)       */
         c.v = i;                     /* row i                                    */
-        len = sf_strlen(sf->entries[i].name, (int16_t)FLAIR_SF_NAME_MAX);
-        r = FlairLSetCell(&sf->list, sf->entries[i].name, len, c);
+        len = sf_strlen(name, (int16_t)FLAIR_SF_NAME_MAX);
+        r = FlairLSetCell(&sf->list, name, len, c);
         if (r != FLAIR_LIST_OK) {
             return FLAIR_SF_ERR_LIST;
         }
@@ -144,14 +144,19 @@ static int sf_rebuild_list(FlairStandardFile *sf)
  * -------------------------------------------------------------------------- */
 static int sf_enumerate(FlairStandardFile *sf, const char *path)
 {
-    int n = sf->provider(path, sf->entries, (int16_t)FLAIR_SF_MAX_ENTRIES,
-                         sf->user);
+    /* A provider may fill part of its output before reporting an error or
+     * overflow. Keep the displayed directory intact until enumeration succeeds. */
+    FlairSFEntry pending[FLAIR_SF_MAX_ENTRIES];
+    int n;
+    sf_byteset(pending, 0, sizeof pending);
+    n = sf->provider(path, pending, FLAIR_SF_MAX_ENTRIES, sf->user);
     if (n < 0) {
         return FLAIR_SF_ERR_PROVIDER;
     }
     if (n > (int)FLAIR_SF_MAX_ENTRIES) {
         return FLAIR_SF_ERR_OVERFLOW;
     }
+    sf_bytecopy(sf->entries, pending, (size_t)n * sizeof pending[0]);
     sf->count = (int16_t)n;
     return FLAIR_SF_OK;
 }
@@ -236,17 +241,16 @@ static void sf_parent_path(const FlairStandardFile *sf, char *out,
     *out_len = last;
 }
 
-/* sf_current_sel: the FIRST selected row in [0, count), read FROM the FlairList
- * (FlairLGetSelect -- the List Manager is the source of truth), or -1 if none. */
+/* Return the directory index of the selected row on the page, or -1. */
 static int16_t sf_current_sel(const FlairStandardFile *sf)
 {
     int16_t i;
-    for (i = 0; i < sf->count; i++) {
+    for (i = 0; i < sf->list.dataBounds.bottom; i++) {
         Cell c;
         c.h = 0;
         c.v = i;
         if (FlairLGetSelect(&sf->list, c) == 1) {
-            return i;
+            return (int16_t)(sf->list_top + i);
         }
     }
     return -1;
@@ -266,7 +270,7 @@ int FlairSF_open(FlairStandardFile *sf, FlairSFEnumProc provider, void *user,
     }
 
     /* Zero the record for a deterministic initial state. */
-    sf_byteset(sf, 0, (int16_t)sizeof(*sf));
+    sf_byteset(sf, 0, sizeof(*sf));
 
     sf->provider = provider;
     sf->user     = user;
@@ -280,7 +284,7 @@ int FlairSF_open(FlairStandardFile *sf, FlairSFEnumProc provider, void *user,
     if (rc != FLAIR_SF_OK) {
         return rc;
     }
-    return sf_rebuild_list(sf);
+    return sf_rebuild_list(sf, 0);
 }
 
 int16_t FlairSF_count(const FlairStandardFile *sf)
@@ -303,13 +307,17 @@ void FlairSF_select(FlairStandardFile *sf, int16_t index)
         return;                      /* out of range: select nothing             */
     }
 
-    /* Mirror lOnlyOne: clear every row, then select `index`. */
+    if (index < sf->list_top || index >= sf->list_top + sf->list.dataBounds.bottom) {
+        int16_t first = (int16_t)(index / FLAIR_LIST_MAX_ROWS * FLAIR_LIST_MAX_ROWS);
+        if (sf_rebuild_list(sf, first) != FLAIR_SF_OK) return;
+    }
+    /* Mirror lOnlyOne: clear every row on the page, then select the entry. */
     c.h = 0;
-    for (i = 0; i < sf->count; i++) {
+    for (i = 0; i < sf->list.dataBounds.bottom; i++) {
         c.v = i;
         FlairLSetSelect(&sf->list, 0, c);
     }
-    c.v = index;
+    c.v = (int16_t)(index - sf->list_top);
     FlairLSetSelect(&sf->list, 1, c);
 }
 
@@ -327,7 +335,7 @@ int FlairSF_click(FlairStandardFile *sf, flair_point_t localPt)
     if (r != 1) {
         return -1;                   /* miss                                     */
     }
-    return (int)hit.v;               /* hit row index                            */
+    return sf->list_top + hit.v;
 }
 
 int FlairSF_navigate(FlairStandardFile *sf, int16_t index)
@@ -360,7 +368,7 @@ int FlairSF_navigate(FlairStandardFile *sf, int16_t index)
         return rc;
     }
     sf_set_path(sf, child, child_len);
-    return sf_rebuild_list(sf);
+    return sf_rebuild_list(sf, 0);
 }
 
 int FlairSF_up(FlairStandardFile *sf)
@@ -382,7 +390,7 @@ int FlairSF_up(FlairStandardFile *sf)
         return rc;
     }
     sf_set_path(sf, parent, parent_len);
-    return sf_rebuild_list(sf);
+    return sf_rebuild_list(sf, 0);
 }
 
 void FlairSF_doOpen(FlairStandardFile *sf, FlairSFReply *reply)

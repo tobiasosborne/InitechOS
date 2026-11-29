@@ -82,19 +82,14 @@
  *
  *   NAME_MAX 13: a formatted 8.3 name "NAME.EXT" + NUL = 8 + 1 + 3 + 1.
  *                   Matches FAT12_NAME83_MAX (os/initechdos/fat12.h).
- *   MAX_ENTRIES 32: one directory's worth of entries; pinned <= the List
- *                   Manager's row cap (FLAIR_LIST_MAX_ROWS) so every entry maps
- *                   to one FlairList row.
+ *   MAX_ENTRIES 512: enough for the installed disk's FAT root directory.
+ *                    The List Manager holds one page of entries at a time.
  *   PATH_MAX 128: the current-directory path buffer ("/" + components).
  * ========================================================================== */
 #define FLAIR_SF_NAME_MAX     13   /* 8 + '.' + 3 + NUL (== FAT12_NAME83_MAX)   */
-#define FLAIR_SF_MAX_ENTRIES  32   /* entries per directory (first-cut cap)     */
+#define FLAIR_SF_MAX_ENTRIES 512   /* entries per directory                    */
 #define FLAIR_SF_PATH_MAX    128   /* current-path buffer bytes (first-cut cap) */
 
-/* Each entry occupies exactly one FlairList row, so the entry cap may not
- * exceed the List Manager's row cap (else FlairLAddRow would fail loud). */
-_Static_assert(FLAIR_SF_MAX_ENTRIES <= FLAIR_LIST_MAX_ROWS,
-               "SF entries must fit in FlairList rows (FLAIR_LIST_MAX_ROWS)");
 /* A formatted 8.3 name must fit in one FlairList cell. */
 _Static_assert(FLAIR_SF_NAME_MAX <= FLAIR_LIST_CELL_MAX,
                "SF 8.3 name must fit in one FlairList cell (FLAIR_LIST_CELL_MAX)");
@@ -165,11 +160,10 @@ typedef int (*FlairSFEnumProc)(const char *path, FlairSFEntry *out,
 /* ==========================================================================
  * FlairStandardFile -- the modal's navigate/select/return state.
  *
- *   list: the single-column FlairList shown in the dialog (one row per
- *              entry; the entry's 8.3 name lives in column 0). Built ON the
- *              real List Manager (no second list type).
+ *   list: one page of 8.3 names in a single-column FlairList.
+ *   list_top: index in entries[] of the first row on the page.
  *   entries: the current directory's entries, as the provider returned them.
- *   count: how many of entries[]/list rows are live.
+ *   count: how many of entries[] are live.
  *   path: the current-directory path, a "/"-rooted component stack
  *              (e.g. "/" or "/DATA" or "/DATA/SUB"); NUL-terminated.
  *   path_len: length of path (not counting the NUL).
@@ -180,7 +174,8 @@ typedef int (*FlairSFEnumProc)(const char *path, FlairSFEntry *out,
 typedef struct FlairStandardFile {
     FlairList       list;                       /* the file list (List Manager)  */
     FlairSFEntry    entries[FLAIR_SF_MAX_ENTRIES];
-    int16_t         count;                      /* live entry/row count          */
+    int16_t         count;
+    int16_t         list_top;
     char            path[FLAIR_SF_PATH_MAX];    /* "/"-rooted current path       */
     int16_t         path_len;                   /* strlen(path)                  */
     FlairSFEnumProc provider;                   /* directory provider            */
@@ -196,8 +191,8 @@ typedef struct FlairStandardFile {
 /*
  * FlairSF_open -- initialize the modal at the ROOT ("/").
  *
- * Enumerates "/" via `provider` into entries[] and populates the FlairList (one
- * row per entry, the 8.3 name in column 0), binding the list to `cellSize` /
+ * Enumerates "/" via `provider` into entries[] and populates the first page
+ * of the FlairList, binding the list to `cellSize` /
  * `rView`. Fail loud: NULL sf/provider -> FLAIR_SF_ERR_NULL; a provider
  * error -> FLAIR_SF_ERR_PROVIDER; count > FLAIR_SF_MAX_ENTRIES ->
  * FLAIR_SF_ERR_OVERFLOW; an underlying FlairList failure -> FLAIR_SF_ERR_LIST.
@@ -213,8 +208,8 @@ int FlairSF_open(FlairStandardFile *sf, FlairSFEnumProc provider, void *user,
 int16_t FlairSF_count(const FlairStandardFile *sf);
 
 /*
- * FlairSF_select -- select list row `index` (single-selection; mirrors the List
- * Manager lOnlyOne policy: clear every row, then select `index`).
+ * FlairSF_select -- select directory entry `index`, loading its page if
+ * needed. Only one entry may be selected.
  * Defensive no-op for a NULL sf or an out-of-range index (the modal owns a
  * single live selection; an invalid index selects nothing). Ref: IM-I -- a
  * single highlighted item in the file list.
@@ -224,7 +219,7 @@ void FlairSF_select(FlairStandardFile *sf, int16_t index);
 /*
  * FlairSF_click -- hit-test the file list with local pixel point `localPt` (via
  * FlairLClick, which applies lOnlyOne single-selection) and select the hit row.
- * Returns the hit row index, or -1 on a miss / NULL sf.
+ * Returns the directory entry index, or -1 on a miss / NULL sf.
  *
  * NOTE: `localPt` is a flair_point_t (the QuickDraw Point, h=x/v=y) -- the same
  * pixel-point type FlairLClick consumes. (The brief named "rgn_point_t"; no such

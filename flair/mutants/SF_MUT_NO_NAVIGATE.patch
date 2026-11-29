@@ -13,7 +13,7 @@
 -        return rc;
 -    }
 -    sf_set_path(sf, child, child_len);
--    return sf_rebuild_list(sf);
+-    return sf_rebuild_list(sf, 0);
 +    /*
 +     * regression patches no navigate patch: do NOT re-enumerate. Return OK while leaving
 +     * the PARENT directory's entries/list/path in place. Oracle step 3 expects

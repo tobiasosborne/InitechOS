@@ -234,6 +234,15 @@ endef
 smoke:
 	+$(MAKE) -C $(TOP) image
 	cd $(TOP) && sh flair/tests/smoke-filecopy.sh
+.PHONY: smoke-stdfile
+smoke-stdfile:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk desktop-bochs
+	cd $(TOP) && for emulator in qemu bochs; do \
+	    for scenario in child root; do \
+	        sh flair/tests/smoke-stdfile.sh "$$emulator" "$$scenario" || exit; \
+	    done; \
+	done
 .PHONY: smoke-empty-menus
 smoke-empty-menus:
 	+$(MAKE) -C $(TOP) image

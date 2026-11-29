@@ -125,9 +125,61 @@ static int row_equals(const FlairStandardFile *sf, int16_t row,
     return memcmp(buf, want, (size_t)wlen) == 0;
 }
 
+static int large_directory(const char *path, FlairSFEntry *out, int16_t max,
+                           void *user)
+{
+    int entries = strcmp(path, "/FULL") == 0 ? 513 : *(const int *)user;
+    for (int i = 0; i < entries && i < max; i++) {
+        char name[13];
+        snprintf(name, sizeof name, "F%03u.TXT", (unsigned)i);
+        fx_set(&out[i], name, 0, 0);
+    }
+    if (strcmp(path, "/") == 0) fx_set(&out[0], "FULL", 1, 0);
+    return entries;
+}
+
+static void test_large_directory(FlairStandardFile *sf, Cell cs, rgn_rect_t rv)
+{
+    int entries = 33;
+    FlairSFReply reply;
+
+    CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
+          "33 entries open a usable root list");
+    CHECK(FlairSF_count(sf) == 33, "all 33 supplied entries are available");
+    FlairSF_select(sf, 32);
+    FlairSF_doOpen(sf, &reply);
+    CHECK(reply.good && strcmp(reply.fName, "F032.TXT") == 0,
+          "Open returns the 33rd filename");
+
+    entries = 512;
+    CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
+          "an installed disk's full root fits");
+    FlairSF_select(sf, 511);
+    CHECK(FlairSF_click(sf, (flair_point_t){.h = 21, .v = 41}) == 480,
+          "a click on the last list page selects its directory index");
+    FlairSF_select(sf, 511);
+    FlairSF_doOpen(sf, &reply);
+    CHECK(reply.good && strcmp(reply.fName, "F511.TXT") == 0,
+          "Open returns the last filename in a full root");
+
+    /* The provider wrote a prefix before signalling overflow, as FAT does. */
+    entries = 3;
+    CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
+          "start at the parent of an overflowing directory");
+    FlairSF_select(sf, 1);
+    CHECK(FlairSF_navigate(sf, 0) == FLAIR_SF_ERR_OVERFLOW,
+          "513-entry child reports overflow");
+    CHECK(strcmp(sf->path, "/") == 0 && FlairSF_count(sf) == 3 &&
+          sf->entries[0].is_dir && strcmp(sf->entries[0].name, "FULL") == 0,
+          "overflow leaves the parent path, count and entries together");
+    FlairSF_doOpen(sf, &reply);
+    CHECK(reply.good && strcmp(reply.fName, "F001.TXT") == 0,
+          "overflow also preserves the parent's selection");
+}
+
 int main(void)
 {
-    static FlairStandardFile sf;   /* ~17 KB: keep it in BSS, not the stack     */
+    static FlairStandardFile sf;
     FlairSFReply reply;
     Cell         cs;
     rgn_rect_t   rv;
@@ -285,5 +337,6 @@ int main(void)
           "q9cr failed navigation returns no selection");
     CHECK(FlairSF_count(&sf) == 3 && row_equals(&sf, 0, "REPORT.DBF"),
           "q9cr rejected descent preserves parent list");
+    test_large_directory(&sf, cs, rv);
     return TEST_SUMMARY("test-stdfile");
 }

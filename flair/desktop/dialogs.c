@@ -406,6 +406,18 @@ void sf_button(ControlRecord *c, const sf_ui_t *u, int y, const char *t)
                  0, 0, 1, 1, t);
 }
 
+static void sf_directory_error(flair_live_ctx_t *ctx, const boot_info_t *bi, int error)
+{
+    static const char *const ok[] = { "OK" };
+    const char *text[] = { "The folder could not be read." };
+    if (error == FLAIR_SF_ERR_OVERFLOW)
+        text[0] = "The folder has too many entries to display.";
+    else if (error == FLAIR_SF_ERR_PATH)
+        text[0] = "The folder path is too long.";
+    flair_live_alert_open(ctx, bi, text, 1, ok, 1, 1);
+    (void)flair_live_alert_run(ctx, bi);
+}
+
 int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                   char *out)
 {
@@ -443,6 +455,7 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
         EventRecord ev;
         uint16_t hit = 0u;
         int act = 0;
+        int directory_error = FLAIR_SF_OK;
         int g2 = WaitNextEvent(&g_flair_kbd_ring, everyEvent, &ev, 3u);
         flair_live_cursor_track(&ev);
         if (flair_live_track_cut(t0, &cancel)) { act = 2; }
@@ -483,7 +496,8 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                     }
                 } else if (ev.where.h >= u->l + g->pop_l && ev.where.h < u->l + g->pop_r &&
                            ev.where.v >= u->t + 12 && ev.where.v < u->t + 31) {
-                    if (FlairSF_up(&g_sf) == FLAIR_SF_OK) sf_reset_view(u);
+                    directory_error = FlairSF_up(&g_sf);
+                    if (directory_error == FLAIR_SF_OK) sf_reset_view(u);
                 } else if (DialogHandleEvent(&g_sf_dr, &ev, (dialog_filter_fn)0, &hit)) {
                     act = (int)hit;
                 }
@@ -496,11 +510,17 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
         }
         if (act == 2) break;
         if (act == 3) {
-            while (g_sf.path[1] != '\0' && FlairSF_up(&g_sf) == FLAIR_SF_OK) { }
-            sf_reset_view(u);
+            const int was_root = g_sf.path[1] == '\0';
+            while (g_sf.path[1] != '\0') {
+                directory_error = FlairSF_up(&g_sf);
+                if (directory_error != FLAIR_SF_OK) break;
+                sf_reset_view(u);
+            }
+            if (was_root) sf_reset_view(u);
         } else if (act == 1) {
             if (u->sel >= 0 && g_sf.entries[u->sel].is_dir) {
-                if (FlairSF_navigate(&g_sf, (int16_t)u->sel) == FLAIR_SF_OK)
+                directory_error = FlairSF_navigate(&g_sf, (int16_t)u->sel);
+                if (directory_error == FLAIR_SF_OK)
                     sf_reset_view(u);
             } else if (!u->put && u->sel >= 0) {
                 sf_dos_path(g_sf.entries[u->sel].name, out);
@@ -551,6 +571,10 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 continue;
             }
         }
+        if (directory_error != FLAIR_SF_OK) {
+            sf_directory_error(ctx, bi, directory_error);
+            sf_draw_static(ctx, u);
+        }
         sf_draw_dynamic(ctx, u);
         flair_desktop_present(bi, &ctx->off);
     }
@@ -565,7 +589,7 @@ void flair_live_tenant_sf(flair_live_ctx_t *ctx, const boot_info_t *bi)
     static sf_ui_t u;
     static char out[TBX_SF_REPLY_BYTES];
     const char *prompt, *name;
-    int put, good = 0, k;
+    int put, good = 0, k, rc;
     Cell cs;
     rgn_rect_t rv;
     if (!tbx_take_sf(&put, &prompt, &name)) return;
@@ -577,8 +601,10 @@ void flair_live_tenant_sf(flair_live_ctx_t *ctx, const boot_info_t *bi)
     out[0] = '\0';
     cs.h = 218; cs.v = 18;
     rv = fta_rect(0, 0, 218, 18 * u.g->rows);
-    if (FlairSF_open(&g_sf, sf_provider, (void *)0, cs, rv) != FLAIR_SF_OK) {
+    rc = FlairSF_open(&g_sf, sf_provider, (void *)0, cs, rv);
+    if (rc != FLAIR_SF_OK) {
         serial_puts("TENANT-SF fail open\n");
+        sf_directory_error(ctx, bi, rc);
     } else {
         sf_reset_view(&u);
         good = sf_run(ctx, bi, &u, out);
