@@ -1,0 +1,2 @@
+TURBO-TYPE-ERROR line=10 col=10 var parameter requires a variable: argument 1 of double
+TURBO-GEN-SKIP type-error

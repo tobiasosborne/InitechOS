@@ -1,3 +1,0 @@
-TPS-PARSE-ERROR pos=53 line=5 col=9 expected=ASSIGN found=EQ
-TPS-TYPE-SKIP parser-error
-TPS-GEN-SKIP parser-error

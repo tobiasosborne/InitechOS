@@ -1,0 +1,2 @@
+TURBO-TYPE-ERROR line=5 col=3 semantic rule violation
+TURBO-GEN-SKIP type-error

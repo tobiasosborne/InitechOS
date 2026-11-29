@@ -1,0 +1,4 @@
+TURBO-LEX-ERROR pos=38 line=3 col=15 bad character code=37
+TURBO-PARSE-SKIP lexer-error
+TURBO-TYPE-SKIP lexer-error
+TURBO-GEN-SKIP lexer-error

@@ -1,0 +1,3 @@
+TURBO-PARSE-ERROR pos=53 line=5 col=9 expected=ASSIGN found=EQ
+TURBO-TYPE-SKIP parser-error
+TURBO-GEN-SKIP parser-error

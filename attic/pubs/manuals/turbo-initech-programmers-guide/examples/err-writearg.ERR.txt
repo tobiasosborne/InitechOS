@@ -1,3 +1,0 @@
-TPS-PARSE-ERROR pos=70 line=6 col=15 expected=RPAREN found=PLUS
-TPS-TYPE-SKIP parser-error
-TPS-GEN-SKIP parser-error

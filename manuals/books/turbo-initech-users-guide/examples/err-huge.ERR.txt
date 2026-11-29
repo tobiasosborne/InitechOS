@@ -1,0 +1,4 @@
+TURBO-LEX-ERROR pos=46 line=5 col=8 decimal integer exceeds 2147483647
+TURBO-PARSE-SKIP lexer-error
+TURBO-TYPE-SKIP lexer-error
+TURBO-GEN-SKIP lexer-error

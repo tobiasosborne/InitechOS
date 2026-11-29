@@ -1,0 +1,118 @@
+TOP := ..
+OUT ?= $(TOP)/build/manuals
+BUILD := $(abspath $(OUT))
+GEN := $(BUILD)/generated
+TOOLS := $(BUILD)/tools
+LATEXMK ?= latexmk
+LUALATEX ?= lualatex
+JOBS ?= 8
+CFLAGS ?= -O2 -Wall -Wextra
+export LC_ALL := C
+export LATEXMK LUALATEX
+
+DOCS := $(wildcard books/*/main.tex books/*/strip.tex)
+PDFS := $(patsubst books/%.tex,$(BUILD)/%.pdf,$(DOCS))
+DOS_MESSAGES := $(TOP)/kernel/include/dos_messages.json
+TPS_RITUAL := $(TOP)/dos/tpsrep/tests/reference/ritual.json
+IBASE := $(TOP)/apps/initechbase
+LEXER := $(TOP)/turbo/compiler/turbo.pas
+GRAMMAR := $(TOP)/turbo/compiler/tests/reference/turbo.ebnf
+LEXICAL := books/turbo-initech-programmers-guide/grammar/lexical.ebnf
+ENTRIES := $(wildcard books/*/entries/*/.)
+SCREENS := $(wildcard books/flair-*/screens/*.grey)
+SCREEN_PNGS := $(patsubst books/%,$(GEN)/flair/%,$(subst /screens/,/,$(SCREENS:.grey=.png)))
+ENTRY_INDEXES := $(foreach d,$(ENTRIES),$(GEN)/entries-$(word 2,$(subst /, ,$(d)))-$(word 4,$(subst /, ,$(d))).tex)
+GENERATED := $(addprefix $(GEN)/,dos_messages.tex dos_messages_device.tex dos_messages_other.tex \
+	tps_messages.tex ibase_limits.tex ibase_formats.tex ibase_messages.tex ibase_coercion.tex \
+	turbo_keywords.tex railroad.stamp) $(ENTRY_INDEXES) $(SCREEN_PNGS)
+BOOK_SOURCES := $(shell find books examples class common -type f)
+COMMON_INPUTS := $(IBASE)/tests/examples/salary.prg $(IBASE)/tests/examples/salary.txt \
+	$(TOP)/kernel/include/dos_banner.txt \
+	$(TOP)/dos/tpsrep/tests/reference/tpsparm.dat \
+	$(TOP)/dos/tpsrep/tests/reference/tpsrept_expected.txt
+
+.PHONY: all test repro clean smoke mutants
+all: $(BUILD)/built $(PDFS)
+
+$(BUILD)/built $(PDFS) &: $(GENERATED) $(BOOK_SOURCES) $(COMMON_INPUTS) Makefile build.sh latexmkrc fonts.lock
+	rm -f "$(BUILD)/built"
+	sha256sum --quiet -c fonts.lock
+	sh build.sh "$(BUILD)" "$(GEN)" "$(JOBS)"
+	touch "$(BUILD)/built"
+
+$(TOOLS)/%: tools/%.c Makefile
+	@mkdir -p "$(@D)"
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o "$@" "$<"
+
+$(TOOLS)/ibase_tables: tools/ibase_tables.c $(wildcard $(IBASE)/include/ibase/*.h) $(GEN)/ibase_limits.h Makefile
+	@mkdir -p "$(@D)"
+	$(CC) $(CPPFLAGS) $(CFLAGS) -I$(IBASE)/include -I$(GEN) -o "$@" "$<"
+
+$(GEN)/ibase_limits.h: $(IBASE)/cmd/flow.c $(IBASE)/cmd/proc.c $(IBASE)/cmd/report.c Makefile
+	@mkdir -p "$(@D)"
+	@awk '$$1 == "#define" && $$2 ~ /^(FLOW_MAX_MEMVARS|FLOW_MAX_NAME|FLOW_MAX_LINELEN|FLOW_MAX_SCOPE|P_MAX_ARGS|RP_COLS)$$/ { print $$1, $$2, $$3 }' \
+		$(filter %.c,$^) > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(GEN)/dos_messages.tex $(GEN)/dos_messages_device.tex $(GEN)/dos_messages_other.tex &: $(TOOLS)/pubs_msgtable $(DOS_MESSAGES)
+	@mkdir -p "$(GEN)"
+	@set -eu; for group in all device other; do \
+		case $$group in all) name=dos_messages;; *) name=dos_messages_$$group;; esac; \
+		"$<" "$(DOS_MESSAGES)" "$$group" > "$(GEN)/$$name.tex.tmp"; \
+		mv "$(GEN)/$$name.tex.tmp" "$(GEN)/$$name.tex"; \
+	done
+
+$(GEN)/tps_messages.tex: $(TOOLS)/tps_inventory $(TPS_RITUAL)
+	@mkdir -p "$(@D)"
+	@"$<" tex "$(TPS_RITUAL)" > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(GEN)/ibase_%.tex: $(TOOLS)/ibase_tables $(IBASE)/spec/ibase/xbase_coercion.json
+	@mkdir -p "$(@D)"
+	@"$<" "$*" $(if $(filter coercion,$*),"$(word 2,$^)") > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(GEN)/turbo_keywords.tex: $(LEXER) tools/keywords.sh
+	@mkdir -p "$(@D)"
+	@sh tools/keywords.sh "$<" > "$@.tmp" && mv "$@.tmp" "$@"
+
+$(GEN)/railroad.stamp: $(TOOLS)/railroad $(GRAMMAR) $(LEXICAL)
+	@mkdir -p "$(@D)"
+	"$<" tikz "$(GRAMMAR)" "$(GEN)"
+	"$<" tikz-lexical "$(LEXICAL)" "$(GEN)"
+	@touch "$@"
+
+define entry_index
+$(GEN)/entries-$(word 2,$(subst /, ,$(1)))-$(word 4,$(subst /, ,$(1))).tex: entry-index.sh $(1) $(wildcard $(1)/*.tex)
+	@mkdir -p "$$(@D)"
+	@sh entry-index.sh "$(1)" > "$$@.tmp" && mv "$$@.tmp" "$$@"
+endef
+$(foreach dir,$(ENTRIES),$(eval $(call entry_index,$(dir))))
+
+define screen_png
+$(patsubst books/%,$(GEN)/flair/%,$(subst /screens/,/,$(1:.grey=.png))): $(1) $(TOOLS)/flair_grey
+	@mkdir -p "$$(@D)"
+	@"$(TOOLS)/flair_grey" png "$$<" "$$@"
+endef
+$(foreach screen,$(SCREENS),$(eval $(call screen_png,$(screen))))
+
+test: all
+	sh tests/check.sh "$(BUILD)" $(patsubst books/%.tex,%,$(DOCS))
+
+repro: all
+	@set -eu; \
+	other=$$(mktemp -d "$(BUILD)/repro.XXXXXX"); \
+	trap 'rm -rf "$$other"' EXIT HUP INT TERM; \
+	$(MAKE) OUT="$$other" JOBS="$(JOBS)" all; \
+	for pdf in $(patsubst books/%.tex,%.pdf,$(DOCS)); do \
+		cmp "$(BUILD)/$$pdf" "$$other/$$pdf"; \
+	done; \
+	printf '%s\n' 'Manual PDF reproduction passed'
+
+smoke:
+	@printf '%s\n' 'Release-candidate capture replay is pending (initech-ipu5).' >&2
+	@false
+
+mutants:
+	@printf '%s\n' 'The manuals mutation sweep is not implemented.' >&2
+	@false
+
+clean:
+	rm -rf "$(BUILD)"

@@ -1,3 +1,0 @@
-TPS-PARSE-ERROR pos=96 line=8 col=3 expected=KW_END found=KW_ELSE
-TPS-TYPE-SKIP parser-error
-TPS-GEN-SKIP parser-error

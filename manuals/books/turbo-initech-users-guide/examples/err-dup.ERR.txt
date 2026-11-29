@@ -1,0 +1,2 @@
+TURBO-TYPE-ERROR line=4 col=10 duplicate identifier: count
+TURBO-GEN-SKIP type-error

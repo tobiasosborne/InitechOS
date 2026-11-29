@@ -1,0 +1,2 @@
+TURBO-TYPE-ERROR line=7 col=12 type mismatch in assignment: expected integer got char
+TURBO-GEN-SKIP type-error

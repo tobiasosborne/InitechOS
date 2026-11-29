@@ -1,0 +1,5 @@
+# LuaLaTeX and the house index style.
+$pdf_mode = 4;
+$lualatex = ($ENV{LUALATEX} || 'lualatex') . ' -interaction=nonstopmode -halt-on-error -file-line-error %O %S';
+$makeindex = 'makeindex -q -s initech-manual.ist %O -o %D %S';
+$max_repeat = 6;
