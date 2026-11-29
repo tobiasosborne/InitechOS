@@ -1802,12 +1802,14 @@ static int dos_findfirst(const char *spec, uint16_t attr)
 /* AH=4Fh FINDNEXT: continue the active search. Returns 1 on a hit, 0 when done. */
 static int dos_findnext(void)
 {
-    uint32_t carry = 0;
+    uint32_t ax = 0x4F00u;
+    uint32_t carry;
+    /* INT 21h returns AX as well as CF. Reload AH for every call in a loop. */
     __asm__ __volatile__(
         "int $0x21\n\t"
-        "sbb %0, %0"
-        : "=r"(carry)
-        : "a"(0x4F00u)
+        "sbb %1, %1"
+        : "+a"(ax), "=r"(carry)
+        :
         : "cc", "memory");
     return carry == 0u;
 }

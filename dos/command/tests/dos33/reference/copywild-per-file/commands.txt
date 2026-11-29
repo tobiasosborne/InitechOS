@@ -1,0 +1,2 @@
+copy *.txt *.bak
+copy *.txt *.sav /v

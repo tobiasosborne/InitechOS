@@ -16,6 +16,7 @@ int main(void) {
   else if(c=='>')key("shift-dot"); else if(c=='<')key("shift-comma");
   else if(c=='|')key("shift-backslash"); else if(c=='"')key("shift-apostrophe");
   else if(c=='\\')key("backslash"); else if(c==':')key("shift-semicolon");
+  else if(c=='*')key("shift-8");
   else if(c=='.')key("dot"); else if(c=='/')key("slash");
   else if(c=='[')key("bracket_left"); else if(c==']')key("bracket_right");
   else if(c=='(')key("shift-9"); else if(c==')')key("shift-0");

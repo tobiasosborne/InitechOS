@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-root=${1:?root} out=${3:?output}
+root=${1:?root} boot=${2:?boot} out=${3:?output}
 cd "$root"
 mkdir -p "$out"
 out=$(realpath "$out")
@@ -10,8 +10,7 @@ ref=$root/dos/command/tests/dos33/reference/prompt-batch
 cc -std=c11 -O2 -Wall -Wextra -Werror dos/tests/runtime/interact-keys.c -o "$out/keys-tool"
 for cpu in ${DOS_PROMPT_BATCH_EMULATORS:-qemu bochs}; do
     d=$(mktemp -d "$out/$cpu.XXXXXX")
-    media_prepare "${DOS_TEST_MEDIA:-staged}" with-data "$d"
-    [ "$media_system" = C ]
+    media_prepare with-data "$d" "$(dirname "$boot")" "$boot"
     sh dos/command/tests/prompt-batch-media.sh "$ref" "$d" "$media_work"
     printf '@echo off\r\necho PROMPT-BATCH-READY\r\n' > "$d/AUTOEXEC.BAT"
     mcopy -o -i "$media_work" "$d/AUTOEXEC.BAT" ::AUTOEXEC.BAT

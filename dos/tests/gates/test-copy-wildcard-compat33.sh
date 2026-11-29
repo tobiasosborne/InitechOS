@@ -25,5 +25,10 @@ for spec in 'copywild-deleted ALL.TXT' 'copywild-plain ALL.TXT' \
  done
  fsck.fat -n build/actual.img > build/fsck 2>&1 || { cat build/fsck; fail "$case: fsck"; }
 done
-echo 'GREEN COPY wildcard: captured destination bytes and console text for deleted/plain/existing/outside/inside/plus layouts'
-echo "INITECH_CHECKS 6 failures=0"
+ref=dos/command/tests/dos33/reference/copywild-per-file
+gzip -dc "$ref/before-data.img.gz" > build/actual.img
+{ printf "cd example\n"; cat "$ref/commands.txt"; } > build/command
+build/shell_files build/actual.img build/command > build/text
+sh dos/command/tests/copywild-per-file-check.sh "$ref" build build/actual.img || fail "per-file wildcard targets"
+echo 'GREEN COPY wildcard: captured concatenation and per-file wildcard copies'
+echo "INITECH_CHECKS 7 failures=0"
