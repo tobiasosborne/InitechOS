@@ -386,7 +386,7 @@ batch_line_kind_t batch_classify(const char *line, batch_parsed_t *out)
     /* Match directive keywords (case-insensitive). */
     const char *rest = 0;
 
-    /* REM -- comment line (no execution, no echo even when ECHO is ON). */
+    /* REM is echoed with the other batch lines when ECHO is ON. */
     if (bat_match_kw(p, "REM", &rest)) {
         out->kind = BL_REM;
         return BL_REM;

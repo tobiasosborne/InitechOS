@@ -3,8 +3,8 @@
 --- a/command/command.c
 +++ b/command/command.c
 @@ -3788,13 +3788,6 @@
-      * still restore). */
      int rc = dispatch_line(clean);
+     g_batch_echo_stdout = echo_stdout;
  
 -    /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).
 -     * The EXEC child cannot clobber the parent's `saved` slot: `saved` lives in

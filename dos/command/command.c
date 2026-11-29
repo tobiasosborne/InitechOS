@@ -352,6 +352,7 @@ int cmd_format_dir_line(const char *fname, uint32_t fsize, uint8_t attr,
     put_u_field(out,&pos,hour%12u ? hour%12u : 12u,2);
     out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
     out[pos++]=hour>=12u ? 'p' : 'a';
+    out[pos++] = '\r';
     out[pos++] = '\n';
     out[pos]   = '\0';
     return pos;
@@ -388,6 +389,7 @@ int cmd_format_dir_footer(uint32_t files, uint32_t free_bytes, char *out)
      * number ends at 26 (the scanned illustration is the layout source). */
     put_u_field(out,&pos,free_bytes,9);
     put_text(out,&pos,MSG_DOS_0025);
+    out[pos++]='\r';
     out[pos++]='\n'; out[pos]=0;
     return pos;
 }
@@ -1711,6 +1713,10 @@ int cmd_pipe_split(const char *line, cmd_pipeline_t *out)
 #include "batch.h"       /* the .BAT parser/expander + IF/FOR decision helpers   */
 #include "fileio_fat.h"  /* mounted volume identity for DIR (M017) */
 static void dos_error(const char *message);
+#ifndef COMMAND_FILE_HOST
+/* A FOR body can echo while stdout is redirected for the command itself. */
+static int g_batch_echo_stdout = 1;
+#endif
 
 /* DEC-04a flat ABI (kernel/tests/data/int21h_calling_convention.json): AH=function in EAX,
  * EBX=handle, ECX=count, EDX=flat ptr, EAX=return, CF=error in EFLAGS. The
@@ -2706,8 +2712,6 @@ static void builtin_dir(const char *arg)
         n = cmd_format_dir_line(g_shell_dta.fname, g_shell_dta.fsize,
                                 g_shell_dta.attr, g_shell_dta.fdate,
                                 g_shell_dta.ftime, g_out);
-        /* cmd_format_dir_line ends the line with '\n'; the CON console + serial
-         * treat '\n' as newline (the banner uses '\n' too). */
         dos_write(g_out, (uint32_t)n);
         rows++;
         }
@@ -2718,10 +2722,7 @@ static void builtin_dir(const char *arg)
 
     if (!wide) dos_print("\r\n$");
     n=cmd_format_dir_footer(files,free_bytes,g_out);
-    if (wide) {
-        dos_write(g_out,(uint32_t)n-1u);
-        dos_print("\r\n$");
-    } else dos_write(g_out,(uint32_t)n);
+    dos_write(g_out,(uint32_t)n);
 }
 
 /* Compose the displayable CWD ("A:\" + the root-relative path AH=47h reports)
@@ -4111,7 +4112,10 @@ static int run_output_and_dispatch(const char *raw_line, const char *clean,
      * -> the file (k36g).  An external EXEC child inherits the parent JFT (bsy.9)
      * so its handle 1 also lands in the file.  rc==1 means EXIT was issued (we
      * still restore). */
+    int echo_stdout = g_batch_echo_stdout;
+    if (echo_stdout == 1) g_batch_echo_stdout = saved;
     int rc = dispatch_line(clean);
+    g_batch_echo_stdout = echo_stdout;
 
     /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).
      * The EXEC child cannot clobber the parent's `saved` slot: `saved` lives in
@@ -4369,7 +4373,10 @@ static int run_pipeline(cmd_pipeline_t *pl)
         }
 
         /* ---- run the stage; its OWN `<`/`>`/`>>` are peeled INSIDE (nested) ---- */
+        int echo_stdout = g_batch_echo_stdout;
+        if (out_saved >= 0 && echo_stdout == 1) g_batch_echo_stdout = out_saved;
         rc = run_with_redirect(pl->stage[i]);
+        g_batch_echo_stdout = echo_stdout;
         previous=current;
 
 stage_cleanup:
@@ -4522,9 +4529,8 @@ static void prompt_date(prompt_ctx_t *ctx)
       ctx->ver_major=major; ctx->ver_minor=minor; }
 }
 
-/* Echo a batch line to CON with the DOS prompt prefix (the rendered $P$G + the
- * line text + CRLF), as real COMMAND.COM does when ECHO is ON.  We reuse the
- * prompt-render path so the echoed prefix matches the interactive prompt. */
+/* DOS 3.30 reference/batch-echo: the command echo goes to the batch's
+ * inherited stdout, including FOR body echoes on a redirected line. */
 static void batch_echo_line(const char *text)
 {
     const char *templ = env_get(&g_master_env, "PROMPT");
@@ -4548,10 +4554,9 @@ static void batch_echo_line(const char *text)
     prompt_date(&pctx);
 
     rlen = cmd_render_prompt(templ, &pctx, rendered, (int)(sizeof(rendered) - 1));
-    rendered[rlen] = '\0';
-    dos_puts_raw(rendered);       /* the prompt prefix (e.g. "A:\>")            */
-    dos_puts_raw(text);           /* the (expanded) command text                */
-    dos_print("\r\n$");
+    dos_write_h(g_batch_echo_stdout, (const uint8_t *)rendered, (uint32_t)rlen);
+    dos_write_h(g_batch_echo_stdout, (const uint8_t *)text, str_len(text));
+    dos_write_h(g_batch_echo_stdout, (const uint8_t *)"\r\n", 2u);
 }
 
 
@@ -4753,8 +4758,10 @@ static void control_for(const char *args)
         for (unsigned p=mark; p<end && !g_shell_exit && !g_shell_break.interrupted;
              p += str_len(g_for_names+p)+1u) {
             char cmd[BATCH_LINE_MAX];
-            if (batch_for_subst(tmpl,var,g_for_names+p,cmd,sizeof(cmd)) >= 0)
+            if (batch_for_subst(tmpl,var,g_for_names+p,cmd,sizeof(cmd)) >= 0) {
+                if (frame && frame->echo_on) batch_echo_line(cmd);
                 control_body(cmd);
+            }
             if (batch_transfer_pending() || (frame && frame->branch != branch)) break;
         }
     }
@@ -4931,6 +4938,8 @@ static void run_batch_frame(batch_frame_t *frame)
     if (g_batch_depth >= BATCH_NEST_MAX) {
         dos_print(MSG_DOS_0037 "\r\n$"); return;
     }
+    int echo_stdout = g_batch_echo_stdout;
+    g_batch_echo_stdout = 1;
     frame->branch=0; frame->cancelled=0; frame->transfer_pending=1;
     frame->previous=g_batch_frame;
     frame->echo_on=frame->previous ? frame->previous->echo_on : g_prompt_echo_on;
@@ -4965,7 +4974,7 @@ static void run_batch_frame(batch_frame_t *frame)
         batch_parsed_t bp;
         if (!batch_next_line(g_batch_buf,frame->len,&frame->pos,line)) break;
         batch_classify(line,&bp);
-        if (bp.kind==BL_BLANK || bp.kind==BL_REM || bp.kind==BL_LABEL) continue;
+        if (bp.kind==BL_BLANK || bp.kind==BL_LABEL) continue;
         const char *raw=line;
         while (*raw==' ' || *raw=='\t') raw++;
         if (*raw=='@') raw++;
@@ -4976,15 +4985,14 @@ static void run_batch_frame(batch_frame_t *frame)
          * an empty result has nothing to execute. */
         if (batch_expand(raw,frame->view,frame->count,batch_env_cb,&g_master_env,
                          expanded,sizeof(expanded))<0 && !expanded[0]) continue;
-        /* Preserve the established batch line-echo policy. Control bodies
-         * execute after this single physical-line parameter expansion. */
-        if (frame->echo_on && !bp.at_suppressed && bp.kind==BL_COMMAND)
+        if (frame->echo_on && !bp.at_suppressed)
             batch_echo_line(expanded);
-        (void)run_pipeline_or_redirect(expanded);
+        if (bp.kind!=BL_REM) (void)run_pipeline_or_redirect(expanded);
     }
     g_batch_depth--;
     g_batch_frame=frame->previous;
     g_batch_buffer_owner=0;
+    g_batch_echo_stdout = echo_stdout;
 }
 
 static void run_batch(const char *path, const char *tail, const char *name)

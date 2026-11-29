@@ -282,7 +282,7 @@ int cmd_render_prompt(const char *templ, const prompt_ctx_t *ctx,
 /* DOS 3.3 manual p.28 / PDF 41: NAME@0 EXT@9 size right edge@20,
  * date@23..30 time@33..38, zero-based. Packed words are from DTA 0x16/0x18.
  * out >= 48 bytes (a uint32 size can expand beyond the usual 8-column field).
- * Returns length including newline, not the NUL. Dot directories stay intact. */
+ * Returns length including CR LF, excluding the NUL. Dot directories stay intact. */
 int cmd_format_dir_line(const char *fname, uint32_t fsize, uint8_t attr,
                         uint16_t fdate, uint16_t ftime, char *out);
 int cmd_format_dir_footer(uint32_t files, uint32_t free_bytes, char *out);

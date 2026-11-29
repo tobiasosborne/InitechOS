@@ -8,6 +8,6 @@
          if (batch_expand(raw,frame->view,frame->count,batch_env_cb,&g_master_env,
 -                         expanded,sizeof(expanded))<0 && !expanded[0]) continue;
 +                         expanded,sizeof(expanded))<0) continue;
-         /* Preserve the established batch line-echo policy. Control bodies
-          * execute after this single physical-line parameter expansion. */
-         if (frame->echo_on && !bp.at_suppressed && bp.kind==BL_COMMAND)
+         if (frame->echo_on && !bp.at_suppressed)
+             batch_echo_line(expanded);
+         if (bp.kind!=BL_REM) (void)run_pipeline_or_redirect(expanded);

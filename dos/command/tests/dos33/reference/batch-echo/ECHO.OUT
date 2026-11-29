@@ -1,0 +1,34 @@
+ECHO-BEGIN
+
+B:\>echo plain
+plain
+
+B:\>if a==a echo found
+found
+
+B:\>for %f in (ONE TWO) do echo %f
+
+B:\>echo ONE
+ONE
+
+B:\>echo TWO
+TWO
+
+
+B:\>for %f in (ONE) do echo %f>FOR.OUT
+
+B:\>echo ONE
+
+
+B:\>goto end
+
+B:\>rem sample operand >NEVER.OUT
+
+B:\>echo off
+hidden-line
+quiet-line
+
+B:\>echo ECHO-END
+ECHO-END
+
+B:\>

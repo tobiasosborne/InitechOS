@@ -2,7 +2,7 @@
 # session: auto
 --- a/command/command.c
 +++ b/command/command.c
-@@ -4219,34 +4219,12 @@
+@@ -4219,37 +4219,15 @@
          }
  
          /* ---- OUTER stdin: a consumer stage reads from temp[i-1] ---- */
@@ -33,7 +33,10 @@
 +        (void)is_first; /* consumer inherits CON instead of its pipe */
  
          /* ---- run the stage; its OWN `<`/`>`/`>>` are peeled INSIDE (nested) ---- */
+         int echo_stdout = g_batch_echo_stdout;
+         if (out_saved >= 0 && echo_stdout == 1) g_batch_echo_stdout = out_saved;
          rc = run_with_redirect(pl->stage[i]);
+         g_batch_echo_stdout = echo_stdout;
          previous=current;
 +        goto stage_cleanup; /* retain the ordinary fall-through label use */
  

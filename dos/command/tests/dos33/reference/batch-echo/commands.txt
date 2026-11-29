@@ -1,0 +1,15 @@
+@echo on
+@echo ECHO-BEGIN
+echo plain
+if a==a echo found
+for %%f in (ONE TWO) do echo %%f
+for %%f in (ONE) do echo %%f>FOR.OUT
+goto end
+echo skipped
+:end
+rem sample %1 >NEVER.OUT
+echo off
+echo hidden-line
+echo on
+@echo quiet-line
+echo ECHO-END

@@ -14,7 +14,7 @@
  
  /* Manual p.28 / PDF 41, measured zero-based columns documented in the
   * independent dos33_dir.golden. Tech Ref pp.5-12..13 / PDF 119..120
-@@ -316,15 +311,7 @@
+@@ -316,16 +311,8 @@
      } else {
          put_u_field(out, &pos, fsize, 8);
      }
@@ -28,6 +28,7 @@
 -    out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
 -    out[pos++]=hour>=12u ? 'p' : 'a';
 +    (void)fdate; (void)ftime;
+     out[pos++] = '\r';
      out[pos++] = '\n';
      out[pos]   = '\0';
      return pos;

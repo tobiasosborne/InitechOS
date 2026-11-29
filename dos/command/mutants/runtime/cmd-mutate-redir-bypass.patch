@@ -10,7 +10,7 @@
      if (!out_has) {
          /* INPUT-only line: stdout stays on CON; just run the clean command. */
          return dispatch_line(clean);
-@@ -3782,30 +3781,14 @@
+@@ -3782,33 +3781,14 @@
          return 0;
      }
  
@@ -18,7 +18,10 @@
 -     * -> the file (k36g).  An external EXEC child inherits the parent JFT (bsy.9)
 -     * so its handle 1 also lands in the file.  rc==1 means EXIT was issued (we
 -     * still restore). */
+-    int echo_stdout = g_batch_echo_stdout;
+-    if (echo_stdout == 1) g_batch_echo_stdout = saved;
 -    int rc = dispatch_line(clean);
+-    g_batch_echo_stdout = echo_stdout;
 -
 -    /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).
 -     * The EXEC child cannot clobber the parent's `saved` slot: `saved` lives in

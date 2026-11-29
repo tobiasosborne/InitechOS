@@ -10,6 +10,19 @@
 #include "test_assert.h"
 TEST_HARNESS();
 
+/* The manual golden measures columns. The DOS 3.30 LIST.DOC capture in
+ * dos33/reference/dir-redirection specifies the row and footer endings. */
+static void check_row(char *got, const char *want, const char *description)
+{
+    size_t len = strlen(got);
+    CHECK(len >= 2 && strcmp(got + len - 2, "\r\n") == 0, "DOS row ends with CRLF");
+    if (len >= 2 && got[len - 2] == '\r') {
+        got[len - 2] = '\n';
+        got[len - 1] = '\0';
+    }
+    CHECK_STR_EQ(got,want,description);
+}
+
 int main(int argc, char **argv)
 {
     char want[128], got[128];
@@ -17,18 +30,18 @@ int main(int argc, char **argv)
     if (argc != 2 || !(f = fopen(argv[1], "r"))) return 2;
     if (!fgets(want, sizeof want, f)) return 2;
     cmd_format_dir_line("COMMAND.COM", 23612, 0x20, 0x0F15, 0x6000, got);
-    CHECK_STR_EQ(got,want,"manual COMMAND row");
+    check_row(got,want,"manual COMMAND row");
     if (g_fails) {
         fprintf(stderr, "FAIL DIR LOOK: manual row wanted [%s] got [%s]\n", want, got);
         return TEST_SUMMARY("dir-look");
     }
     if (!fgets(want, sizeof want, f)) return 2;
     cmd_format_dir_line("ANSI.SYS",1651,0x20,0x0F15,0x6000,got);
-    CHECK_STR_EQ(got,want,"manual ANSI columns/date");
+    check_row(got,want,"manual ANSI columns/date");
     if (g_fails) { fprintf(stderr,"FAIL DIR LOOK: ANSI columns/date\n"); return TEST_SUMMARY("dir-look"); }
     if (!fgets(want, sizeof want, f)) return 2;
     cmd_format_dir_footer(37,17408,got);
-    CHECK_STR_EQ(got,want,"manual footer");
+    check_row(got,want,"manual footer");
     if (g_fails) { fprintf(stderr,"FAIL DIR LOOK: footer wanted [%s] got [%s]\n",want,got); return TEST_SUMMARY("dir-look"); }
     struct { const char *name,*want; unsigned date,time,attr; } cases[] = {
         {"CLOCK.TXT","CLOCK    TXT        0  12-31-99  12:00a\n",0x279F,0,0x20},
@@ -38,7 +51,7 @@ int main(int argc, char **argv)
     };
     for (unsigned i=0;i<sizeof cases/sizeof cases[0];i++) {
         cmd_format_dir_line(cases[i].name,0,cases[i].attr,cases[i].date,cases[i].time,got);
-        CHECK_STR_EQ(got,cases[i].want,"manual date/time boundary");
+        check_row(got,cases[i].want,"manual date/time boundary");
         if (g_fails) { fprintf(stderr,"FAIL DIR LOOK: boundary [%s] wanted [%s]\n",got,cases[i].want); return TEST_SUMMARY("dir-look"); }
     }
     fclose(f);

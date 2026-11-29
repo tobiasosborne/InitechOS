@@ -237,6 +237,11 @@ test-fat16-utilities_ARGS := tests/run.sh test-fat16-utilities
 test-fat16-utilities_DEPS := $(OUT)/host/tool_fat16_host $(OUT)/host/tool_formatsys_host tests/gates/test-fat16-utilities.sh
 
 
+HOST_TESTS += test-batch-echo
+test-batch-echo_COUNT_PATTERN := ^INITECH_CHECKS ([0-9]+) failures=[0-9]+$$
+test-batch-echo_SRCS := tests/runner.c
+test-batch-echo_ARGS := tests/run.sh test-batch-echo
+test-batch-echo_DEPS := $(OUT)/host/tool_batch_fat tests/gates/test-batch-echo.sh
 HOST_TESTS += test-prompt-batch
 test-prompt-batch_COUNT_PATTERN := ^INITECH_CHECKS ([0-9]+) failures=[0-9]+$$
 test-prompt-batch_SRCS := tests/runner.c
@@ -404,7 +409,7 @@ smoke: smoke-quoted-redirection
 smoke-quoted-redirection:
 	+$(MAKE) -C $(TOP) image
 	+sh tests/runtime/quoted-redirection.sh "$(abspath $(TOP))" "$(abspath $(TOP))/build/image/boot.img" "$$(mktemp -d "$(abspath $(OUT))/quoted-redirection.XXXXXX")"
-SHELL_FIDELITY_CASES := secondary-status exec-lookup prompt-echo secondary-prompt secondary-options exec-secondary prompt-batch copywild-per-file
+SHELL_FIDELITY_CASES := secondary-status exec-lookup prompt-echo secondary-prompt secondary-options exec-secondary prompt-batch copywild-per-file audit-console
 .PHONY: smoke-shell-fidelity
 smoke: smoke-shell-fidelity
 smoke-shell-fidelity:
