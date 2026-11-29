@@ -2485,7 +2485,9 @@ static void format_key(char ch, uint8_t vk)
     int cancel = vk == VK_F1 || vk == VK_ESC || ch == 0x1B;
     int enter = vk == VK_ENTER || ch == '\r';
     iw_where_t w;
+    int dismiss_overlap = g_foverlap && g_mode == M_FMTLINE && cancel;
     g_foverlap = 0;
+    if (dismiss_overlap) return;
     switch (g_mode) {
     case M_FORMAT:
         if (ch == '1') g_mode = M_FMTLINE;
@@ -2551,6 +2553,10 @@ static void format_key(char ch, uint8_t vk)
                 rc = edit(ED_MARGINS, 0);
                 if (rc == IW_E_RANGE) {
                     g_fright = old_right;
+                    /* Real WP5.1 fixmargin capture: return to the Line
+                     * choices so 7 reopens a clean pair of fields. */
+                    g_mode = M_FMTLINE;
+                    field_start();
                     g_foverlap = 1;
                     break;
                 }

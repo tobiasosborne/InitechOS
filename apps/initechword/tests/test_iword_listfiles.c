@@ -420,6 +420,13 @@ static void listfiles_typed_test(void)
     fkey(RIGHT, 0); tk('\r'); tk('\r');
     CHECK(strstr(m_scr[0], "Directory C:\\*.*"), "typed-dir", "Parent stays on the selected drive");
     fkey(F7, 0);
+    /* Real WP 5.1 legalname capture, DOS and WordPerfect p. 154. */
+    CHECK(tbx_host_put_file("APPS\\BUDGET$1.TXT", "X", 1), "typed-dir", "legal filename fixture");
+    fkey(F5, 0); tks("\\APPS\\BUDGET$1.TXT\r");
+    CHECK(strstr(m_scr[0], "Directory A:\\APPS\\BUDGET$1.TXT") &&
+          strstr(m_scr[4], "BUDGET$1"),
+          "typed-dir", "List Files accepts the dollar sign in a DOS name");
+    fkey(F7, 0);
 }
 
 /* The Toolbox clips its output to the requested capacity. Generate the

@@ -655,6 +655,17 @@ static void t_zero_margins(void)
     fkey(F10, 0); tks("ZERO.WP5\r");
 }
 
+/* Real WP5.1 fixmargin capture. Leave the rejected pair and reopen both fields. */
+static void t_margin_retry(void)
+{
+    shift_f8(); tks("177\r2\r");
+    CHECK(row_is(23, "ERROR: Margins overlap"), "margin-retry", "refusal remains visible");
+    tks("72\r1\r");
+    CHECK(fmt_row_is(15, "7 - Margins - Left", "2\"") &&
+          fmt_row_is(16, "              Right", "1\"") &&
+          row_is(23, "Selection: 0"), "margin-retry", "7 reopens a fresh pair of inputs");
+}
+
 /* F12 LINE SPACING ON THE SCREEN (MINT25 03_typed / 04_reveal, MINT26
  * 02_typed, MINT30 03_typed). */
 static void t_spacing(void)
@@ -1201,6 +1212,7 @@ int main(int argc, char **argv)
     launch("codes", t_codes);
     launch("format", t_format);
     launch("zero_margins", t_zero_margins);
+    launch("margin_retry", t_margin_retry);
     launch("spacing", t_spacing);
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);

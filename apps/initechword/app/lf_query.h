@@ -40,7 +40,8 @@ static int lf_parse_query(char *path)
                 char c = upper(*p);
                 if (c == '.' && !dot) dot = 1;
                 else {
-                    if (!name_character(c) && !(!*end && (c == '*' || c == '?'))) return 0;
+                    /* WP5.1 DOS filenames (p. 154), including BUDGET$1.TXT. */
+                    if (!name_character(c) && c != '$' && !(!*end && (c == '*' || c == '?'))) return 0;
                     if (dot) ext++; else base++;
                 }
                 if (n + 1u >= TBX_FILE_PATH_MAX) return 0;
