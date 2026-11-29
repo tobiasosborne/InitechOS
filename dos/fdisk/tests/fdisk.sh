@@ -42,14 +42,15 @@ done
 truncate -s 0 "$w/two.img"; truncate -s $((32*1008*512)) "$w/two.img"
 printf 'label: dos\nunit: sectors\nstart=63,size=8001,type=1,bootable\nstart=8064,size=8064,type=4\n' | sfdisk --no-reread --no-tell-kernel "$w/two.img" > "$w/sfdisk.log" 2>&1
 cp -f "$w/two.img" "$w/ref.img";cp -f "$w/two.img" "$w/ours.img"
-sfdisk --activate "$w/ref.img" 2 > "$w/active.log" 2>&1
+# All partition changes are on regular scratch images.
+sfdisk --no-reread --no-tell-kernel --activate "$w/ref.img" 2 > "$w/active.log" 2>&1
 "$tool" active "$w/ours.img" || red ACTIVE
 cmp "$w/ref.img" "$w/ours.img" || red 'active flag on wrong entry'
 cp -f "$w/ours.img" "$w/before.img"
 "$tool" delete-N "$w/ours.img" || red DELETE
 cmp "$w/before.img" "$w/ours.img" || red 'delete without confirmation'
 "$tool" delete-Y "$w/ours.img" || red DELETE
-sfdisk --delete "$w/ref.img" 1 > "$w/delete.log" 2>&1
+sfdisk --no-reread --no-tell-kernel --delete "$w/ref.img" 1 > "$w/delete.log" 2>&1
 cmp "$w/ref.img" "$w/ours.img" || red 'confirmed delete table vs sfdisk'
 echo '>>> test-fdisk: green (create/type/CHS/signature, native cluster sizes, active entry, default-No and confirmed deletion differential)'
 echo 'INITECH_CHECKS 1 failures=0'
