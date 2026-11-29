@@ -972,6 +972,36 @@ static void test_drop_marker(void)
                   "FLAIR-EVT-DROP\n", "owpg event drop reported exactly once in task context");
 }
 
+static void test_keyboard_typeahead(void)
+{
+    /* Set-1 make/break bytes for Right and Return, including Shift for R.
+     * Queue eight lines while the cooperative foreground task is busy. */
+    static const uint8_t scans[] = {
+        0x2a, 0x13, 0x93, 0xaa, 0x17, 0x97, 0x22, 0xa2,
+        0x23, 0xa3, 0x14, 0x94, 0x1c, 0x9c
+    };
+    static const char expected[] =
+        "Right\nRight\nRight\nRight\nRight\nRight\nRight\nRight\n";
+    char typed[sizeof expected] = {0};
+    unsigned n = 0;
+    flair_raw_ring_t ring;
+    EventRecord ev;
+    fresh_ring(&ring);
+    for (unsigned i = 0; i < 8; i++) {
+        for (unsigned j = 0; j < sizeof scans; j++) {
+            flair_raw_event_t raw = {FLAIR_RAW_KEYBOARD, i, scans[j]};
+            (void)flair_raw_post(&ring, &raw);
+        }
+    }
+    while (WaitNextEvent(&ring, keyDownMask, &ev, 0)) {
+        if (n < sizeof typed - 1u) typed[n] = (char)(ev.message & 0xffu);
+        n++;
+    }
+    CHECK(ring.drop_count == 0, "typeahead: 112 Set-1 bytes fit before the next yield");
+    CHECK(n == sizeof expected - 1u && strcmp(typed, expected) == 0,
+          "typeahead: every character and Return are cooked in order");
+}
+
 /* Ref: spec/cpanels/record.json (normal = 20 ticks), event.c Platinum base,
  * finder_desktop.h F2-5 and Makefile's DBL record-image contract.
  * Preferences load before Event Manager init: the record seed must also
@@ -1052,6 +1082,7 @@ int main(void)
     test_where_tracking();
     test_modifier_reflection();
     test_spsc_ring();
+    test_keyboard_typeahead();
     test_random_determinism();
     test_set1_producer_encoding();
     test_named_mutant_gate();

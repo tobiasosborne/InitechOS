@@ -352,14 +352,13 @@ typedef struct flair_raw_event {
 /*
  * FLAIR_RAW_RING_CAP -- capacity of the SPSC raw-event ring.
  * Must be a power of two (wrap by AND mask = FLAIR_RAW_RING_CAP - 1).
- * 64 slots x 12 bytes = 768 bytes; ample for burst IRQ traffic between
- * WaitNextEvent calls in a cooperative desktop (ADR-0004 D-6; a task that
- * holds the CPU for longer than 64 hardware events is already broken).
- * Sized to avoid a full-ring ISR drop under worst-case key-repeat bursts
- * (autoKey at 30 events/sec * generous 2-second hold = 60 events headroom).
- * Locked (Rule 8): changing this is a deliberate, beads-tracked act.
+ * 256 slots x 12 bytes = 3072 bytes of resident storage. A typed character
+ * can enqueue make, break and modifier bytes while the foreground task
+ * paints. The Bochs MINT02 range-format replay exceeded 64 slots
+ * (initech-e09dq). Capacity is independent of the raw and cooked records'
+ * layouts.
  */
-#define FLAIR_RAW_RING_CAP  64u    /* SPSC ring capacity; MUST be a power of 2 */
+#define FLAIR_RAW_RING_CAP 256u    /* SPSC ring capacity; MUST be a power of 2 */
 
 /* Mask for head/tail wrap (bit-AND, no modulus -- valid only while power-of-2).*/
 #define FLAIR_RAW_RING_MASK (FLAIR_RAW_RING_CAP - 1u)
