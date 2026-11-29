@@ -633,6 +633,28 @@ static void t_format(void)
     CHECK(m_exit_calls == 0, "F11", "still running");
 }
 
+/* WP5.1 03-09-92, phase 4 audit: zero-margin and PROBE.WP5. */
+static void t_zero_margins(void)
+{
+    shift_f8(); tks("17\r\r");
+    tks("7.\r\r");
+    CHECK(g_ed.doc.len == 0, "margins", "blank and unreadable fields leave the offered margins");
+    tks("71.25\r");
+    CHECK(fmt_row_is(15, "7 - Margins - Left", "1.25\""), "margins", "fractional left preview");
+    fkey(F1, 0);
+    CHECK(g_ed.doc.len == 0, "margins", "Cancel discards the pending margin");
+    tks("78\r8\r");
+    CHECK(row_is(23, "ERROR: Margins overlap") && g_ed.doc.len == 0 && g_ed.cur == 0,
+          "margins", "overlapping margins are refused without changing the document");
+    fkey(F1, 0);
+    tks("70\r0.00\r");
+    CHECK(fmt_row_is(15, "7 - Margins - Left", "0\"") &&
+          fmt_row_is(16, "              Right", "0\""), "margins", "both zero margins appear in Format");
+    fkey(F7, 0);
+    tks("margins");
+    fkey(F10, 0); tks("ZERO.WP5\r");
+}
+
 /* F12 LINE SPACING ON THE SCREEN (MINT25 03_typed / 04_reveal, MINT26
  * 02_typed, MINT30 03_typed). */
 static void t_spacing(void)
@@ -1035,6 +1057,7 @@ int main(int argc, char **argv)
     launch("into", t_into);
     launch("codes", t_codes);
     launch("format", t_format);
+    launch("zero_margins", t_zero_margins);
     launch("spacing", t_spacing);
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);

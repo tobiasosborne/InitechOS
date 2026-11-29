@@ -1248,9 +1248,9 @@ int iw_ed_margins(iw_ed_t *e, uint32_t left, uint32_t right)
     uint32_t from = e->cur;
     fmt_t f;
     int rc;
-    e->goal = NONE;
     if (left >= IW_WP5_PAPER_WPU || right >= IW_WP5_PAPER_WPU || left + right + IW_WP5_WPU_PER_COL > IW_WP5_PAPER_WPU)
         return IW_E_RANGE;
+    e->goal = NONE;
     if (d->len + 1u + sizeof g > d->max_len) return IW_E_FULL;
 
     if (!at_left_margin(e)) {

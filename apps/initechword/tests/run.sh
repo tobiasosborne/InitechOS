@@ -123,7 +123,11 @@ case "$name" in
  test_iword_wp5_roundtrip) "$bin" "$root" "$dir" ;;
  test_iword_reveal_codes) "$bin" "$root" ;;
  test_iword_face)
-    "$bin" "$dir"
+    rc=0
+    "$bin" "$dir" || rc=$?
+    read_text "$dir/ZERO.WP5" margins
+    grep -qF '[LRMargin size=12 conv=size=after-hdr b004b00400000000]' "$dir/ZERO.WP5.ref"
+    test "$rc" -eq 0
     a='Initech word processing is here. The quick brown fox jumps over'
     b='the lazy dog.'
     head -c 327 "$root/goldens/minted/MINT02.WP5" > "$dir/MEMO.expected"

@@ -1,9 +1,9 @@
 # test: test_iword_wp5_roundtrip
 --- a/core/edit.c
 +++ b/core/edit.c
-@@ -1237,13 +1237,6 @@
-     if (left >= IW_WP5_PAPER_WPU || right >= IW_WP5_PAPER_WPU || left + right + IW_WP5_WPU_PER_COL > IW_WP5_PAPER_WPU)
+@@ -1252,13 +1252,6 @@
          return IW_E_RANGE;
+     e->goal = NONE;
      if (d->len + 1u + sizeof g > d->max_len) return IW_E_FULL;
 -
 -    if (!at_left_margin(e)) {

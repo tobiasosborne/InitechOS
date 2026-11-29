@@ -364,6 +364,7 @@ static char     g_field[12];
 static uint32_t g_flen;
 static uint32_t g_fleft, g_fright;
 static uint8_t  g_ftyped;
+static uint8_t  g_fleft_set, g_foverlap;
 static uint32_t g_fsp;                      /* the spacing typed (8.8 fixed) */
 static uint8_t  g_home;                     /* Home presses pending: WP's Home
                                              * is a prefix key (slice 3)     */
@@ -1002,6 +1003,10 @@ static void paint_format(const iw_where_t *w)
             rows[SCR_LINES - 1].inv_col = (uint8_t)i;
             rows[SCR_LINES - 1].inv_len = 1;
         }
+    }
+    if (g_foverlap) {
+        row_clear(&rows[SCR_LINES - 1]);
+        put_at(&rows[SCR_LINES - 1], 0, "ERROR: Margins overlap");
     }
     for (i = 0; i < SCR_LINES; i++) put_row((int)i, &rows[i]);
 }
@@ -2150,12 +2155,16 @@ static void prompt_key(char ch, uint8_t vk)
 }
 
 /* A measurement typed in inches ("2", "1.3", "1.25", an optional '"') ->
- * WPU; 0 when it is not one [authored: fractions like "1 1/2" (Reference
+ * WPU [authored: fractions like "1 1/2" (Reference
  * Manual p. 394) are not taken]. Hundredths of an inch, 12 WPU each. */
-static uint32_t parse_inches(void)
+static int parse_inches(uint32_t *wpu)
 {
     uint32_t i = 0, ip = 0, fr = 0, nf = 0, digits = 0;
-    while (i < g_flen && g_field[i] >= '0' && g_field[i] <= '9') { ip = ip * 10u + (uint32_t)(g_field[i] - '0'); i++; digits++; }
+    while (i < g_flen && g_field[i] >= '0' && g_field[i] <= '9') {
+        /* An integer part above eight already exceeds the paper. */
+        if (ip <= 8u) ip = ip * 10u + (uint32_t)(g_field[i] - '0');
+        i++; digits++;
+    }
     if (i < g_flen && g_field[i] == '.') {
         i++;
         while (i < g_flen && g_field[i] >= '0' && g_field[i] <= '9') {
@@ -2164,9 +2173,10 @@ static uint32_t parse_inches(void)
         }
     }
     if (i < g_flen && g_field[i] == '"') i++;
-    if (i != g_flen || digits == 0u || ip > 8u) return 0;
+    if (i != g_flen || digits == 0u) return 0;
     if (nf == 1u) fr *= 10u;
-    return (ip * 100u + fr) * 12u;
+    *wpu = (ip * 100u + fr) * 12u;
+    return 1;
 }
 
 static void field_start(void)
@@ -2183,6 +2193,7 @@ static void format_key(char ch, uint8_t vk)
     int cancel = vk == VK_F1 || vk == VK_ESC || ch == 0x1B;
     int enter = vk == VK_ENTER || ch == '\r';
     iw_where_t w;
+    g_foverlap = 0;
     switch (g_mode) {
     case M_FORMAT:
         if (ch == '1') g_mode = M_FMTLINE;
@@ -2192,7 +2203,12 @@ static void format_key(char ch, uint8_t vk)
         if (vk == VK_F7) g_mode = M_EDIT;                    /* Exit (F7) */
         else if (cancel || enter || ch == '0') g_mode = M_FORMAT;
         else if (ch == '3') g_mode = M_FMTJUST;
-        else if (ch == '7') { iw_ed_where(&g_ed, &w); g_fleft = w.lm; g_fright = IW_WP5_PAPER_WPU - w.rm; g_mode = M_FMTMARL; field_start(); }
+        else if (ch == '7') {
+            iw_ed_where(&g_ed, &w);
+            g_fleft = w.lm; g_fright = IW_WP5_PAPER_WPU - w.rm;
+            g_fleft_set = 0;
+            g_mode = M_FMTMARL; field_start();
+        }
         else if (ch == '6') { g_mode = M_FMTSP; field_start(); }     /* MINT25 01_spacing_field */
         break;
     case M_FMTJUST:
@@ -2208,9 +2224,12 @@ static void format_key(char ch, uint8_t vk)
          * "1.33", "2.25"); the code goes in when one was typed */
         if (cancel) { g_mode = M_FMTLINE; break; }
         if (enter) {
-            uint32_t h = g_ftyped ? parse_inches() / 12u : 0u;    /* hundredths */
+            uint32_t v;
             g_mode = M_FMTLINE;
-            if (h) { g_fsp = iw_spacing_from_hundredths(h); rc = edit(ED_SPACING, 0); }
+            if (parse_inches(&v) && v && v < 9u * 1200u) {
+                g_fsp = iw_spacing_from_hundredths(v / 12u);
+                rc = edit(ED_SPACING, 0);
+            }
             break;
         }
         if (vk == VK_BSPC || ch == 8) { if (g_flen) g_field[--g_flen] = 0; break; }
@@ -2224,15 +2243,27 @@ static void format_key(char ch, uint8_t vk)
     case M_FMTMARR:
         if (cancel) { g_mode = M_FMTLINE; break; }
         if (enter) {
-            uint32_t v = g_ftyped ? parse_inches() : 0u;
-            static uint8_t any;
-            if (g_mode == M_FMTMARL) any = 0;
-            if (v) { if (g_mode == M_FMTMARL) g_fleft = v; else g_fright = v; }
-            if (g_ftyped) any = 1;
-            if (g_mode == M_FMTMARL) { g_mode = M_FMTMARR; field_start(); break; }
-            /* both entered: the code goes in (when a value was typed) */
+            uint32_t v;
+            int valid = parse_inches(&v);
+            if (valid && v >= IW_WP5_PAPER_WPU) { g_foverlap = 1; break; }
+            if (g_mode == M_FMTMARL) {
+                if (valid) { g_fleft = v; g_fleft_set = 1; }
+                g_mode = M_FMTMARR; field_start(); break;
+            }
+            /* WP5.1 phase 4: 0 and 0.00 are values. An unreadable or blank
+             * field keeps its offered margin. Overlap leaves the
+             * pending fields and the live document intact. */
+            if (valid || g_fleft_set) {
+                uint32_t old_right = g_fright;
+                if (valid) g_fright = v;
+                rc = edit(ED_MARGINS, 0);
+                if (rc == IW_E_RANGE) {
+                    g_fright = old_right;
+                    g_foverlap = 1;
+                    break;
+                }
+            }
             g_mode = M_FMTLINE;
-            if (any) rc = edit(ED_MARGINS, 0);
             break;
         }
         if (vk == VK_BSPC || ch == 8) { if (g_flen) g_field[--g_flen] = 0; break; }
