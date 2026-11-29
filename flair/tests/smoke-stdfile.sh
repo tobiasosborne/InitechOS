@@ -35,6 +35,7 @@ case $scenario in
         mcopy -i "$data" "$out/parent" ::UNTITLED
         mattrib -i "$data" +h ::UNTITLED
         ;;
+    scroll) mcopy -i "$data" "$out/child" ::LAST.TXT ;;
     *) fail 'unknown fixture' ;;
 esac
 
@@ -50,7 +51,9 @@ edit_and_save() {
     await_marker 'ax=0x008b path='
 }
 done_mark='TENANT-EXIT rc=0 via=exit'
-if [ "$scenario" = hidden ]; then done_mark='TENANT-SF-REPLY good=0'; fi
+case $scenario in
+    hidden) done_mark='TENANT-SF-REPLY good=0' ;;
+esac
 trace=$(
     open_volume
     inject "$open_apps"
@@ -91,8 +94,22 @@ trace=$(
             await_marker 'TENANT-SF replace UNTITLED'
             inject 'kesc,w500,kesc'
             ;;
+        scroll)
+            inject kctrl-o
+            await_marker 'TENANT-SF get up dir=/ n=25'
+            # Drag from the initial thumb to the bottom of the track.
+            move_by 278 121
+            inject 'l1,w250'
+            move_by 0 97
+            inject 'l0,w250'
+            # Open the last visible row.
+            move_by -148 -3
+            inject 'l1,l0,kret'
+            await_marker 'TENANT-SF-REPLY good=1 path='
+            inject w500
+            ;;
     esac
-    if [ "$scenario" != hidden ]; then inject kctrl-w; fi
+    case $scenario in child|root|scroll) inject kctrl-w ;; esac
 )
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.serial"
 case $emulator in
@@ -126,5 +143,10 @@ case $scenario in
         check_file UNTITLED edit
         ;;
     hidden) check_file UNTITLED parent ;;
+    scroll)
+        last=$(mdir -b -i "$data" ::/ | tail -n 1)
+        grep -Fxq "TENANT-SF-REPLY good=1 path=${last#::/}" "$DESKTOP_SERIAL" ||
+            fail "drag did not reach ${last#::/}"
+        ;;
 esac
 printf 'ok Standard File %s %s (%s)\n' "$emulator" "$scenario" "$out"

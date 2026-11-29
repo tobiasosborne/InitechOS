@@ -77,8 +77,9 @@ typedef struct sf_walk {
     uint16_t at;
 } sf_walk_t;
 typedef struct sf_ui {
-    int put, sel, top, l, t;
+    int put, sel, l, t;
     const sf_geom_t *g;
+    ControlRecord scroll;
     char name[TBX_SF_NAME_MAX];
     const char *prompt;
 } sf_ui_t;
@@ -292,7 +293,7 @@ void sf_dos_path(const char *name, char *out);
 const char *sf_vol(void);
 void sf_dim_button(flair_live_ctx_t *ctx, ControlRecord *c);
 void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u);
-void sf_draw_dynamic(flair_live_ctx_t *ctx, const sf_ui_t *u);
+void sf_draw_dynamic(flair_live_ctx_t *ctx, sf_ui_t *u);
 void sf_select(sf_ui_t *u, int i);
 void sf_reset_view(sf_ui_t *u);
 void sf_report(const char *what, const sf_ui_t *u);

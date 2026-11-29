@@ -314,11 +314,12 @@ void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u)
                 (int)FLAIR_PART_TEXT, (int)FLAIR_PART_CONTENT);
 }
 
-void sf_draw_dynamic(flair_live_ctx_t *ctx, const sf_ui_t *u)
+void sf_draw_dynamic(flair_live_ctx_t *ctx, sf_ui_t *u)
 {
     const sf_geom_t *g = u->g;
     int lx = u->l + g->list_l, ly = u->t + 35;
-    int lb = ly + g->rows * 18 + 2, bx = lx + 218 - 16;
+    int lb = ly + g->rows * 18 + 2, bx = u->scroll.contrlRect.left;
+    int top = GetControlValue(&u->scroll);
     const char *fold = (const char *)0;
     for (const char *q = g_sf.path; *q != '\0'; q++)
         if (*q == '/' && q[1] != '\0') fold = q + 1;
@@ -333,10 +334,9 @@ void sf_draw_dynamic(flair_live_ctx_t *ctx, const sf_ui_t *u)
                 u->l + g->pop_r - 8 - k, u->t + 12 + 9 + k, (int)FLAIR_PART_FRAME);
     sf_fill(ctx, lx, ly, lx + 218, lb, (int)FLAIR_PART_CONTENT);
     sf_frame(ctx, lx, ly, lx + 218, lb);
-    sf_fill(ctx, bx, ly + 1, bx + 1, lb - 1, (int)FLAIR_PART_FRAME);
-    sf_fill(ctx, bx + 1, ly + 1, lx + 218 - 1, lb - 1, (int)FLAIR_PART_PLAT_TROUGH);
-    for (int r = 0; r < g->rows && u->top + r < g_sf.count; r++) {
-        int i = u->top + r, y = ly + 1 + r * 18;
+    DrawControl(&g_sf_dr.window.port, &u->scroll);
+    for (int r = 0; r < g->rows && top + r < g_sf.count; r++) {
+        int i = top + r, y = ly + 1 + r * 18;
         int hil = (i == u->sel);
         if (hil) sf_fill(ctx, lx + 1, y, bx, y + 18, (int)FLAIR_PART_FRAME);
         sf_text(ctx, lx + 22, y + 1, g_sf.entries[i].name,
@@ -359,20 +359,73 @@ void sf_draw_dynamic(flair_live_ctx_t *ctx, const sf_ui_t *u)
 
 void sf_select(sf_ui_t *u, int i)
 {
+    int top = GetControlValue(&u->scroll);
     if (g_sf.count <= 0) { u->sel = -1; return; }
     if (i < 0) i = 0;
     if (i >= g_sf.count) i = g_sf.count - 1;
     u->sel = i;
     FlairSF_select(&g_sf, (int16_t)i);
-    if (i < u->top) u->top = i;
-    if (i >= u->top + u->g->rows) u->top = i - u->g->rows + 1;
+    if (i < top) SetControlValue(&u->scroll, (int16_t)i);
+    else if (i >= top + u->g->rows)
+        SetControlValue(&u->scroll, (int16_t)(i - u->g->rows + 1));
 }
 
 void sf_reset_view(sf_ui_t *u)
 {
-    u->top = 0;
+    int max = g_sf.count - u->g->rows;
+    u->scroll.contrlMax = (int16_t)(max > 0 ? max : 0);
+    u->scroll.contrlHilite = max > 0 ? 0 : 255;
+    SetControlValue(&u->scroll, 0);
     u->sel = -1;
     if (!u->put) sf_select(u, 0);
+}
+
+/* Inside Macintosh: Macintosh Toolbox Essentials, "Scrolling Through a
+ * Document." An arrow moves one row, the track moves one page, and the thumb
+ * follows the pointer with its original grab offset. */
+static void sf_track_scroll(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                            sf_ui_t *u, int part, int16_t start_y)
+{
+    ControlRecord *bar = &u->scroll;
+    uint32_t start = flair_tick_count();
+    uint32_t repeat = start + WSCROLL_REPEAT_DELAY;
+    int page = u->g->rows - 1;
+    int delta = 0, cancel = 0;
+    int grab = start_y - ctrl_thumb_y(bar);
+    int16_t last_y = start_y;
+    switch (part) {
+    case inUpButton:   delta = -1;    break;
+    case inDownButton: delta =  1;    break;
+    case inPageUp:     delta = -page; break;
+    case inPageDown:   delta =  page; break;
+    }
+    if (delta) {
+        SetControlValue(bar, (int16_t)(GetControlValue(bar) + delta));
+        sf_draw_dynamic(ctx, u);
+        flair_desktop_present(bi, &ctx->off);
+    }
+    for (;;) {
+        EventRecord ev;
+        int got = WaitNextEvent(&g_flair_kbd_ring, everyEvent, &ev, 1u);
+        int released = got && ev.what == mouseUp;
+        int16_t old = GetControlValue(bar);
+        flair_live_cursor_track(&ev);
+        if (got) flair_live_emit_evt(&ev);
+        if (flair_live_track_cut(start, &cancel)) break;
+        if (part == inThumb && ev.where.v != last_y) {
+            SetControlValue(bar, ctrl_value_from_thumb_y(bar, (int16_t)(ev.where.v - grab)));
+            last_y = ev.where.v;
+        } else if (!released && delta && TestControl(bar, ev.where) == part &&
+                   (int32_t)(ev.when - repeat) >= 0) {
+            SetControlValue(bar, (int16_t)(old + delta));
+            repeat = ev.when + WSCROLL_REPEAT_RATE;
+        }
+        if (GetControlValue(bar) != old) {
+            sf_draw_dynamic(ctx, u);
+            flair_desktop_present(bi, &ctx->off);
+        }
+        if (released) break;
+    }
 }
 
 void sf_report(const char *what, const sf_ui_t *u)
@@ -424,8 +477,16 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
     const sf_geom_t *g = u->g;
     uint32_t t0 = flair_tick_count(), last_click = 0u;
     int last_row = -1, cancel = 0, good = 0, k;
+    int lx, ly, right;
     u->l = (FLAIR_SCREEN_W - g->w) / 2;
     u->t = (FLAIR_SCREEN_H - g->h) / 2;
+    lx = u->l + g->list_l;
+    ly = u->t + 35;
+    right = lx + 218;
+    control_init(&u->scroll, scrollBar,
+                 fta_rect(right - FLAIR_CHROME_SCROLLBAR_W, ly, right,
+                          ly + g->rows * 18 + 2), 0, 0, 0, 1, "");
+    sf_reset_view(u);
     sf_button(&g_sf_btn[0], u, g->def_y, u->put ? "Save" : "Open");
     sf_button(&g_sf_btn[1], u, g->cancel_y, "Cancel");
     sf_button(&g_sf_btn[2], u, g->desk_y, "Desktop");
@@ -482,10 +543,13 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                     act = (int)hit;
                 }
             } else if (ev.what == (uint16_t)mouseDown) {
-                int lx = u->l + g->list_l, ly = u->t + 35;
-                if (ev.where.h > lx && ev.where.h < lx + 218 - 16 &&
+                int part = TestControl(&u->scroll, ev.where);
+                if (part) {
+                    last_row = -1;
+                    sf_track_scroll(ctx, bi, u, part, ev.where.v);
+                } else if (ev.where.h > lx && ev.where.h < u->scroll.contrlRect.left &&
                     ev.where.v > ly && ev.where.v < ly + 1 + g->rows * 18) {
-                    int row = u->top + (ev.where.v - ly - 1) / 18;
+                    int row = GetControlValue(&u->scroll) + (ev.where.v - ly - 1) / 18;
                     if (row < g_sf.count) {
                         if (row == last_row &&
                             ev.when - last_click <= (uint32_t)flair_double_click_ticks)
@@ -614,7 +678,6 @@ void flair_live_tenant_sf(flair_live_ctx_t *ctx, const boot_info_t *bi)
         serial_puts("TENANT-SF fail open\n");
         sf_directory_error(ctx, bi, rc);
     } else {
-        sf_reset_view(&u);
         good = sf_run(ctx, bi, &u, out);
     }
     serial_puts("TENANT-SF-REPLY good=");
