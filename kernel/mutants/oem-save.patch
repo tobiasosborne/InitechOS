@@ -2,7 +2,7 @@
 # test: oem-services
 --- a/console.c
 +++ b/console.c
-@@ -625,7 +625,7 @@
+@@ -642,7 +642,7 @@
      uint16_t err=0;
      if(!con || al>2u)err=1;
      else if(!p || p+CONSOLE_PAGE_BYTES<p)err=9;

@@ -2,7 +2,7 @@
 # test: test-console test-console-look
 --- a/console.c
 +++ b/console.c
-@@ -101,6 +101,7 @@
+@@ -108,6 +108,7 @@
  {
      if (!con || !con->lfb) return;
      int want = active && (((ticks % 160u) * 3u / 80u) & 1u) == 0u;

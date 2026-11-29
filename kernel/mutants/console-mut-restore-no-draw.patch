@@ -2,7 +2,7 @@
 # test: test-console test-console-look
 --- a/console.c
 +++ b/console.c
-@@ -603,8 +603,6 @@
+@@ -620,8 +620,6 @@
          console_set_attr(con, a);
          con->cells[i * 2u] = ch;
          con->cells[i * 2u + 1u] = a;

@@ -2,7 +2,7 @@
 # test: test-console test-console-look
 --- a/console.c
 +++ b/console.c
-@@ -489,7 +489,7 @@
+@@ -506,7 +506,7 @@
      }
      con->past_end = 0;
      con->cur_col = (col >= con->cols) ? (con->cols - 1u) : col;

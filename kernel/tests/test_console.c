@@ -16,8 +16,8 @@
  *   packing; pixel addr = lfb + y*pitch + x*(bpp/8)); kernel/console.h.
  *
  * Asserted properties:
- *   - solid glyph at (col,row) inks EXACTLY that 8x16 cell to fg, neighbors
- *     stay bg (boundary correctness: no overdraw -- the classic blit bug);
+ *   - solid glyph at (col,row) inks exactly 8x16 pixels, with the spacing
+ *     and neighboring pixels left in the background color;
  *   - empty glyph leaves the cell all-bg;
  *   - a single-bit row (0x80) inks ONLY the leftmost pixel (MSB-left
  *     correctness -- the classic flipped-bit bug);
@@ -41,6 +41,13 @@ TEST_HARNESS();
 
 #define FB_W 640
 #define FB_H 480
+
+#define VBE_ROW_HEIGHT 19u
+
+static uint32_t vbe_row_y(uint32_t row)
+{
+    return 2u + row * VBE_ROW_HEIGHT;
+}
 
 /* boot_info addresses are uint32_t (the 32-bit artifact's physical addresses).
  * This host harness may be 64-bit, where a heap/global pointer does NOT fit in
@@ -75,10 +82,11 @@ static void *alloc_low(size_t n)
 static void build_font(uint8_t font[CONSOLE_FONT_BYTES])
 {
     memset(font, 0, CONSOLE_FONT_BYTES);
-    for (int r = 0; r < CONSOLE_CELL_H; r++) {
-        font[(unsigned)GLYPH_SOLID * CONSOLE_CELL_H + r] = 0xFF;
-        font[(unsigned)GLYPH_EMPTY * CONSOLE_CELL_H + r] = 0x00;
-        font[(unsigned)GLYPH_LEFT  * CONSOLE_CELL_H + r] = 0x80;
+    for (int r = 0; r < CONSOLE_GLYPH_H; r++) {
+        font[(unsigned)GLYPH_SOLID * CONSOLE_GLYPH_H + r] = 0xFF;
+        font[(unsigned)GLYPH_EMPTY * CONSOLE_GLYPH_H + r] = 0x00;
+        font[(unsigned)GLYPH_LEFT  * CONSOLE_GLYPH_H + r] = 0x80;
+        font[0xB1 * CONSOLE_GLYPH_H + r] = (r % 2 == 0) ? 0xAA : 0x55;
     }
 }
 
@@ -118,22 +126,28 @@ static uint32_t fb_get(const uint8_t *fb, uint32_t pitch, uint32_t bpp,
 /* Count fg pixels inside cell (col,row); also check no fg leaked into the
  * 1-pixel border immediately around the cell. */
 static void check_solid_cell(console_t *con, const uint8_t *fb, uint32_t col,
-                             uint32_t row, uint32_t fg, uint32_t bg)
+                             uint32_t y0, uint32_t row_height, uint32_t fg, uint32_t bg)
 {
     uint32_t x0 = col * CONSOLE_CELL_W;
-    uint32_t y0 = row * CONSOLE_CELL_H;
     int inside_fg = 0, inside_bad = 0;
 
-    for (uint32_t dy = 0; dy < CONSOLE_CELL_H; dy++) {
+    for (uint32_t dy = 0; dy < CONSOLE_GLYPH_H; dy++) {
         for (uint32_t dx = 0; dx < CONSOLE_CELL_W; dx++) {
             uint32_t px = fb_get(fb, con->pitch, con->bpp, x0 + dx, y0 + dy);
             if (px == fg) inside_fg++;
             else inside_bad++;
         }
     }
-    CHECK(inside_fg == CONSOLE_CELL_W * CONSOLE_CELL_H,
+    CHECK(inside_fg == CONSOLE_CELL_W * CONSOLE_GLYPH_H,
           "solid glyph inks exactly 8x16 = 128 fg pixels in its cell");
-    CHECK(inside_bad == 0, "solid glyph cell has no non-fg pixels");
+    CHECK(inside_bad == 0, "the solid glyph itself has no non-fg pixels");
+
+    int spacing_bg = 1;
+    for (uint32_t dy = CONSOLE_GLYPH_H; dy < row_height; dy++)
+        for (uint32_t dx = 0; dx < CONSOLE_CELL_W; dx++)
+            if (fb_get(fb, con->pitch, con->bpp, x0 + dx, y0 + dy) != bg)
+                spacing_bg = 0;
+    CHECK(spacing_bg, "ordinary glyph spacing uses the cell's background");
 
     /* Neighbor cells must remain bg (no overdraw -- the classic blit bug). The
      * pixel just left of the cell, just right, just above, just below. */
@@ -147,7 +161,7 @@ static void check_solid_cell(console_t *con, const uint8_t *fb, uint32_t col,
         CHECK(fb_get(fb, con->pitch, con->bpp, x0, y0 - 1) == bg,
               "no overdraw above the cell");
     }
-    CHECK(fb_get(fb, con->pitch, con->bpp, x0, y0 + CONSOLE_CELL_H) == bg,
+    CHECK(fb_get(fb, con->pitch, con->bpp, x0, y0 + row_height) == bg,
           "no overdraw below the cell");
 }
 
@@ -180,23 +194,30 @@ int main(void)
 
         /* --- solid glyph boundary correctness at an interior cell --- */
         console_draw_glyph(&con, 3, 2, GLYPH_SOLID, fg, bg);
-        check_solid_cell(&con, fb, 3, 2, fg, bg);
+        check_solid_cell(&con, fb, 3, vbe_row_y(2), VBE_ROW_HEIGHT, fg, bg);
+
+        /* A synthetic checkerboard alternates through all three extra lines. */
+        console_draw_glyph(&con, 0, 0, 0xB1, fg, bg);
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, 18) == fg &&
+              fb_get(fb, con.pitch, con.bpp, 0, 19) == bg &&
+              fb_get(fb, con.pitch, con.bpp, 0, 20) == fg,
+              "CP437 shade continues alternating past the glyph");
 
         /* --- empty glyph leaves the cell all bg --- */
         console_draw_glyph(&con, 5, 4, GLYPH_EMPTY, fg, bg);
         {
             int allbg = 1;
-            for (uint32_t dy = 0; dy < CONSOLE_CELL_H; dy++)
+            for (uint32_t dy = 0; dy < VBE_ROW_HEIGHT; dy++)
                 for (uint32_t dx = 0; dx < CONSOLE_CELL_W; dx++)
                     if (fb_get(fb, con.pitch, con.bpp, 5*CONSOLE_CELL_W+dx,
-                               4*CONSOLE_CELL_H+dy) != bg) allbg = 0;
+                               vbe_row_y(4) + dy) != bg) allbg = 0;
             CHECK(allbg, "empty glyph leaves its cell all bg");
         }
 
         /* --- single-bit (0x80) row inks ONLY the leftmost pixel (MSB-left) --- */
         console_draw_glyph(&con, 7, 6, GLYPH_LEFT, fg, bg);
         {
-            uint32_t x0 = 7 * CONSOLE_CELL_W, y0 = 6 * CONSOLE_CELL_H;
+            uint32_t x0 = 7 * CONSOLE_CELL_W, y0 = vbe_row_y(6);
             CHECK(fb_get(fb, con.pitch, con.bpp, x0 + 0, y0) == fg,
                   "0x80 row inks the LEFTMOST pixel (col 0)");
             int rest_bg = 1;
@@ -253,17 +274,17 @@ int main(void)
         CHECK(con.cur_col == 1 && con.cur_row == CONSOLE_ROWS - 1,
               "putc on last row advances col without scrolling yet");
         /* Verify the sentinel is at row 24 before scroll. */
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (CONSOLE_ROWS-1)*CONSOLE_CELL_H) == fg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(CONSOLE_ROWS - 1)) == fg,
               "sentinel inked at row 24 cell origin before scroll");
         con.cur_col = 0;
         console_putc(&con, '\n');   /* on last row -> scroll, stay on row 24 */
         CHECK(con.cur_row == CONSOLE_ROWS - 1 && con.cur_col == 0,
               "'\\n' on last row scrolls and stays on the last row");
         /* The sentinel that was at row 24 is now at row 23. */
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (CONSOLE_ROWS-2)*CONSOLE_CELL_H) == fg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(CONSOLE_ROWS - 2)) == fg,
               "after scroll, the row-24 sentinel content moved up to row 23");
         /* And the last row is now cleared to bg at that pixel. */
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (CONSOLE_ROWS-1)*CONSOLE_CELL_H) == bg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(CONSOLE_ROWS - 1)) == bg,
               "after scroll, the last text row is cleared to bg");
 
         munmap(fb, fb_bytes);
@@ -287,7 +308,7 @@ int main(void)
         /* Solid glyph inks the right BGR triples in 24bpp. */
         console_draw_glyph(&con, 2, 1, GLYPH_SOLID, fg, bg);
         {
-            uint32_t x0 = 2 * CONSOLE_CELL_W, y0 = 1 * CONSOLE_CELL_H;
+            uint32_t x0 = 2 * CONSOLE_CELL_W, y0 = vbe_row_y(1);
             uint32_t off = y0 * con.pitch + x0 * 3u;
             /* fg canonical is 0x00RRGGBB; stored bytes must be B,G,R. */
             CHECK(fb[off + 0] == (uint8_t)(fg & 0xFF),       "24bpp B byte == fg blue");
@@ -299,7 +320,7 @@ int main(void)
         /* MSB-left in 24bpp too. */
         console_draw_glyph(&con, 4, 3, GLYPH_LEFT, fg, bg);
         {
-            uint32_t x0 = 4 * CONSOLE_CELL_W, y0 = 3 * CONSOLE_CELL_H;
+            uint32_t x0 = 4 * CONSOLE_CELL_W, y0 = vbe_row_y(3);
             CHECK(fb_get(fb, con.pitch, con.bpp, x0, y0) == fg,
                   "24bpp 0x80 row inks leftmost pixel");
             CHECK(fb_get(fb, con.pitch, con.bpp, x0 + 1, y0) == bg,
@@ -349,12 +370,12 @@ int main(void)
 
         /* solid glyph at an interior cell inks fg index, no overdraw. */
         console_draw_glyph(&con, 3, 2, GLYPH_SOLID, fg, bg);
-        check_solid_cell(&con, fb, 3, 2, fg, bg);
+        check_solid_cell(&con, fb, 3, 2 * 16, 16, fg, bg);
 
         /* MSB-left: 0x80 row inks only the leftmost pixel. */
         console_draw_glyph(&con, 5, 4, GLYPH_LEFT, fg, bg);
         {
-            uint32_t x0 = 5 * CONSOLE_CELL_W, y0 = 4 * CONSOLE_CELL_H;
+            uint32_t x0 = 5 * CONSOLE_CELL_W, y0 = 4 * CONSOLE_GLYPH_H;
             CHECK(fb_get(fb, con.pitch, con.bpp, x0, y0) == fg,
                   "8bpp 0x80 row inks leftmost pixel (index)");
             CHECK(fb_get(fb, con.pitch, con.bpp, x0 + 1, y0) == bg,
@@ -364,15 +385,15 @@ int main(void)
         /* scroll: sentinel on the last row moves up one cell row. */
         con.cur_col = 0; con.cur_row = con.rows - 1;
         console_putc(&con, (char)GLYPH_SOLID);
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-1)*CONSOLE_CELL_H) == fg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-1)*CONSOLE_GLYPH_H) == fg,
               "8bpp sentinel inked at last row before scroll");
         con.cur_col = 0;
         console_putc(&con, '\n');
         CHECK(con.cur_row == con.rows - 1 && con.cur_col == 0,
               "8bpp '\\n' on last row scrolls and stays on the last row");
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-2)*CONSOLE_CELL_H) == fg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-2)*CONSOLE_GLYPH_H) == fg,
               "8bpp after scroll, last-row sentinel moved up one row");
-        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-1)*CONSOLE_CELL_H) == bg,
+        CHECK(fb_get(fb, con.pitch, con.bpp, 0, (con.rows-1)*CONSOLE_GLYPH_H) == bg,
               "8bpp after scroll, last text row cleared to bg index");
 
         munmap(fb, fb_bytes);
@@ -441,12 +462,12 @@ int main(void)
             /* fb_get inside check_solid_cell uses con.pitch -- a width*bpp stride
              * in console.c would put the glyph on the wrong scanline and fail. */
             console_draw_glyph(&con, 3, 2, GLYPH_SOLID, fg, bg);
-            check_solid_cell(&con, fb, 3, 2, fg, bg);
+            check_solid_cell(&con, fb, 3, vbe_row_y(2), VBE_ROW_HEIGHT, fg, bg);
 
             /* The padding past `width` on a glyph scanline must be untouched
              * (still zero): a stride bug would scribble bg/ink into it. */
             {
-                uint32_t row = 2u * CONSOLE_CELL_H;          /* a glyph scanline */
+                uint32_t row = vbe_row_y(2);              /* a glyph scanline */
                 size_t   pad_off = (size_t)row * pitch + (size_t)FB_W * bpx;
                 int      pad_clean = 1;
                 for (uint32_t i = 0; i < pad; i++)
@@ -481,7 +502,7 @@ int main(void)
              * SAME pixels as one drawn with fg/bg explicitly. */
             con.cur_row = 1; con.cur_col = 1;
             console_putc(&con, (char)GLYPH_SOLID);
-            check_solid_cell(&con, fb, 1, 1, fg, bg);
+            check_solid_cell(&con, fb, 1, vbe_row_y(1), VBE_ROW_HEIGHT, fg, bg);
 
             /* --- console_set_cursor clamps to the grid --- */
             console_set_cursor(&con, 4, 9);
@@ -515,10 +536,10 @@ int main(void)
                 CHECK(con.cur_row==con.rows && con.cur_col==0,"page update retains row 25");
                 console_save_page(&con,after);
                 CHECK(!memcmp(page,after,sizeof page),"page update preserves exact cells and attributes");
-                CHECK(fb_get(fb,con.pitch,con.bpp,3*8,2*16)==con.fg,"page update paints the changed solid cell");
-                uint32_t visible=fb_get(fb,con.pitch,con.bpp,3*8,2*16);
+                CHECK(fb_get(fb,con.pitch,con.bpp,3*8,vbe_row_y(2))==con.fg,"page update paints the changed solid cell");
+                uint32_t visible=fb_get(fb,con.pitch,con.bpp,3*8,vbe_row_y(2));
                 console_update_page(&con,page);
-                CHECK(fb_get(fb,con.pitch,con.bpp,3*8,2*16)==visible,"repeated page update leaves stable pixels");
+                CHECK(fb_get(fb,con.pitch,con.bpp,3*8,vbe_row_y(2))==visible,"repeated page update leaves stable pixels");
             }
 
             /* --- console_get_cursor reads it back --- */
@@ -547,7 +568,7 @@ int main(void)
             console_putc(&con, (char)GLYPH_SOLID);
             {
                 uint32_t red = console_pack_rgb(con.bpp, 0xFF, 0x55, 0x55);
-                CHECK(fb_get(fb, con.pitch, con.bpp, 6*CONSOLE_CELL_W, 6*CONSOLE_CELL_H) == red,
+                CHECK(fb_get(fb, con.pitch, con.bpp, 6*CONSOLE_CELL_W, vbe_row_y(6)) == red,
                       "a glyph drawn after set_attr(0x0C) is inked bright red");
             }
             console_set_attr(&con, 0x07u);   /* back to default for the erase tests */
@@ -560,7 +581,7 @@ int main(void)
             {
                 int all_bg = 1;
                 for (uint32_t c = 0; c < 10; c++)
-                    if (fb_get(fb, con.pitch, con.bpp, c*CONSOLE_CELL_W, 2*CONSOLE_CELL_H) != bg)
+                    if (fb_get(fb, con.pitch, con.bpp, c*CONSOLE_CELL_W, vbe_row_y(2)) != bg)
                         all_bg = 0;
                 CHECK(all_bg, "erase_line(2) clears the whole current row to bg");
             }
@@ -570,16 +591,16 @@ int main(void)
             for (uint32_t c = 0; c < 6; c++) console_putc(&con, (char)GLYPH_SOLID);
             console_set_cursor(&con, 3, 3);   /* erase from col 3 to end */
             console_erase_line(&con, 0);
-            CHECK(fb_get(fb, con.pitch, con.bpp, 2*CONSOLE_CELL_W, 3*CONSOLE_CELL_H) == fg,
+            CHECK(fb_get(fb, con.pitch, con.bpp, 2*CONSOLE_CELL_W, vbe_row_y(3)) == fg,
                   "erase_line(0) leaves cells BEFORE the cursor (col 2) inked");
-            CHECK(fb_get(fb, con.pitch, con.bpp, 4*CONSOLE_CELL_W, 3*CONSOLE_CELL_H) == bg,
+            CHECK(fb_get(fb, con.pitch, con.bpp, 4*CONSOLE_CELL_W, vbe_row_y(3)) == bg,
                   "erase_line(0) clears cells FROM the cursor (col 4) to end");
 
             /* --- console_erase_display mode 2: whole screen -> cur_bg --- */
             console_set_cursor(&con, 5, 5);
             console_putc(&con, (char)GLYPH_SOLID);
             console_erase_display(&con, 2);
-            CHECK(fb_get(fb, con.pitch, con.bpp, 5*CONSOLE_CELL_W, 5*CONSOLE_CELL_H) == bg,
+            CHECK(fb_get(fb, con.pitch, con.bpp, 5*CONSOLE_CELL_W, vbe_row_y(5)) == bg,
                   "erase_display(2) clears the whole screen to bg");
 
             /* --- erase fills with the CURRENT paper, not the default --- *
@@ -588,12 +609,18 @@ int main(void)
              * cur_bg (the ANSI "erase with current attribute" contract). */
             console_set_attr(&con, 0x10u);    /* bg nibble 1 = blue; fg nibble 0 */
             console_set_cursor(&con, 8, 0);
+            console_putc(&con, (char)GLYPH_SOLID);
+            uint32_t blue = 0x0000AAu;
+            CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(8) + 18) == blue,
+                  "a non-default background fills the spacing below ink");
+            console_set_attr(&con, 0x07u);
             console_erase_line(&con, 2);
-            {
-                uint32_t blue = console_pack_rgb(con.bpp, 0x00, 0x00, 0xAA); /* CGA 1 */
-                CHECK(fb_get(fb, con.pitch, con.bpp, 0, 8*CONSOLE_CELL_H) == blue,
-                      "erase fills with the CURRENT paper (cur_bg), not the default bg");
-            }
+            CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(8) + 18) == bg,
+                  "erasing a row clears its old spacing to the current background");
+            console_set_attr(&con, 0x10u);
+            console_erase_line(&con, 2);
+            CHECK(fb_get(fb, con.pitch, con.bpp, 0, vbe_row_y(8)) == blue,
+                  "erase fills with the current background");
 
             munmap(fb, fb_bytes);
         }

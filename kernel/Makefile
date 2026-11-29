@@ -20,7 +20,7 @@ $(OUT)/INITDOS$(if $(BIG_KERNEL),-big).SYS: $(OUT)/kernel$(if $(BIG_KERNEL),-big
 	objcopy -O binary $< $@
 	@echo "InitechDOS loaded bytes: $$(wc -c < $@)"
 KERNEL_SMOKE_LEGS := smoke-startup smoke-shell-config smoke-redirected-input \
-                     smoke-ctrl-break smoke-conpair smoke-oem smoke-alias
+                     smoke-ctrl-break smoke-conpair smoke-oem smoke-alias smoke-console-grid
 .PHONY: smoke smoke-on-image smoke-image $(KERNEL_SMOKE_LEGS)
 smoke:
 	+$(MAKE) -C $(TOP) smoke
@@ -82,3 +82,12 @@ smoke-oem:
 
 smoke-alias: $(OUT)/host/tool_test_commit_outcome
 	sh tests/smoke/alias.sh "$(TOP)" "$(OUT)/smoke/alias"
+
+smoke-console-grid: $(OUT)/smoke/console-grid/GRID.COM $(OUT)/smoke/console-grid/check
+	sh tests/smoke/console-grid.sh "$(TOP)" "$(OUT)/smoke/console-grid"
+$(OUT)/smoke/console-grid/GRID.COM: tests/programs/console-grid.asm
+	@mkdir -p $(@D)
+	$(NASM) -f bin $< -o $@
+$(OUT)/smoke/console-grid/check: tests/console-grid-ppm.c
+	@mkdir -p $(@D)
+	$(HOSTCC) $(HOST_CFLAGS) $< -o $@

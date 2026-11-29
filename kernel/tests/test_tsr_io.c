@@ -79,8 +79,8 @@ static void page(void)
     uint8_t save[CONSOLE_PAGE_BYTES];
     if (!fb || !font || !snap) { CHECK(0, "P: buffers"); return; }
     for (uint32_t i = 0; i < CONSOLE_FONT_BYTES; i++)   /* every glyph distinct */
-        font[i] = (uint8_t)((i / CONSOLE_CELL_H) * 37u + (i % CONSOLE_CELL_H) * 11u);
-    memset(font + ' ' * CONSOLE_CELL_H, 0, CONSOLE_CELL_H);   /* blank, as the ROM font */
+        font[i] = (uint8_t)((i / CONSOLE_GLYPH_H) * 37u + (i % CONSOLE_GLYPH_H) * 11u);
+    memset(font + ' ' * CONSOLE_GLYPH_H, 0, CONSOLE_GLYPH_H);   /* blank, as the ROM font */
     boot_info_t bi;
     memset(&bi, 0, sizeof bi);
     bi.lfb_addr = (uint32_t)(uintptr_t)fb;

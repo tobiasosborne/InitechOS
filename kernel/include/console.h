@@ -23,13 +23,13 @@
 #include "boot_info.h"
 #include "idt.h"
 
-/* 80x25 cells, 8x16 px each => 640x400 px, fits the 640x480 LFB (Sec, brief). */
+/* The cell grid is at most 80x25. ROM glyphs are always 8x16 pixels. */
 #define CONSOLE_COLS      80
 #define CONSOLE_ROWS      25
 #define CONSOLE_CELL_W    8
-#define CONSOLE_CELL_H    16
+#define CONSOLE_GLYPH_H    16
 #define CONSOLE_FONT_GLYPHS 256
-#define CONSOLE_FONT_BYTES  (CONSOLE_FONT_GLYPHS * CONSOLE_CELL_H) /* 4096 */
+#define CONSOLE_FONT_BYTES  (CONSOLE_FONT_GLYPHS * CONSOLE_GLYPH_H) /* 4096 */
 
 /* Return codes (The constitution -- init refuses rather than scribbles on bad input). */
 #define CONSOLE_OK         0
@@ -104,6 +104,8 @@ typedef struct {
      * cursor rests on it and the next printable is discarded until a move. */
     uint8_t  nowrap;
     uint8_t  past_end;
+    uint32_t row_height;       /* scanlines per text row, including spacing */
+    uint32_t text_top;         /* first scanline of the text grid           */
 } console_t;
 
 /* Save the text page + cursor into buf (CONSOLE_PAGE_BYTES: the cells, then the

@@ -61,6 +61,8 @@ console_color_t console_pack_rgb(uint32_t bpp, uint8_t r, uint8_t g, uint8_t b)
 #define CONSOLE_BG_B 0x8E   /* SEAFOAM_B */
 
 #define CONSOLE_TAB_WIDTH 8
+#define CONSOLE_VBE_HEIGHT 480u
+#define CONSOLE_VBE_ROW_HEIGHT 19u
 
 /* The single text-page shadow (bead initech-6fdt). */
 static uint8_t g_console_page[CONSOLE_COLS * CONSOLE_ROWS * 2];
@@ -91,12 +93,17 @@ static console_bitmap_t con_bitmap(const console_t *con)
     return bm;
 }
 
+static uint32_t console_row_y(const console_t *con, uint32_t row)
+{
+    return con->text_top + row * con->row_height;
+}
+
 /* initech-rtdw / M015. User's Guide p.5 / PDF 18 describes a flashing
  * underline. FreeVGA "Manipulating the Text-mode Cursor", blink-rate section
  * (local transcription in boot-to-text-ground-truth.md Sec 6): VGA changes
  * state every 16 vertical frames. At virtual 60 Hz on the 100-Hz PIT this is
  * floor(ticks*3/80) half-cycles. Modulo 160 avoids multiplication overflow.
- * Bottom scanlines 14..15 are our 8x16 underline, not a full-cell block. */
+ * The underline stays on scanlines 14..15 of the ROM glyph. */
 void console_cursor_wait(console_t *con, uint32_t ticks, int active)
 {
     if (!con || !con->lfb) return;
@@ -113,7 +120,7 @@ void console_cursor_wait(console_t *con, uint32_t ticks, int active)
         for (uint32_t i = 0; i < 16 && con->cursor_col < con->cols &&
                                    con->cursor_row < con->rows; i++) {
             uint32_t x = con->cursor_col*8u + i%8u;
-            uint32_t y = con->cursor_row*16u + 14u + i/8u;
+            uint32_t y = console_row_y(con, con->cursor_row) + 14u + i/8u;
             console_pixels_put_pixel(&bm, y*bm.pitch+x*bm.bytes_per_pixel, con->cursor_saved[i]);
         }
         con->cursor_on = 0;
@@ -123,7 +130,7 @@ void console_cursor_wait(console_t *con, uint32_t ticks, int active)
         con->cursor_row = con->cur_row;
         for (uint32_t i = 0; i < 16; i++) {
             uint32_t x = con->cursor_col*8u + i%8u;
-            uint32_t y = con->cursor_row*16u + 14u + i/8u;
+            uint32_t y = console_row_y(con, con->cursor_row) + 14u + i/8u;
             uint32_t off = y*bm.pitch+x*bm.bytes_per_pixel;
             con->cursor_saved[i] = console_pixels_get_pixel(&bm, off);
             console_pixels_put_pixel(&bm, off, con->cur_fg);
@@ -145,13 +152,32 @@ void console_draw_glyph(console_t *con, uint32_t col, uint32_t row,
         return;
     }
 
-    const uint8_t *glyph = con->font + (uint32_t)ch * CONSOLE_CELL_H;
+    const uint8_t *glyph = con->font + (uint32_t)ch * CONSOLE_GLYPH_H;
     uint32_t x0 = col * CONSOLE_CELL_W;
-    uint32_t y0 = row * CONSOLE_CELL_H;
+    uint32_t y0 = console_row_y(con, row);
+
+    uint8_t tall_glyph[CONSOLE_VBE_ROW_HEIGHT];
+    if (con->row_height > CONSOLE_GLYPH_H) {
+        for (uint32_t i = 0; i < CONSOLE_GLYPH_H; i++)
+            tall_glyph[i] = glyph[i];
+
+        /* initech-vjg2r: extend line and block characters as VGA extends
+         * the eighth dot into the ninth (IBM VGA/XGA TR, pp. 2-92..93).
+         * The CP437 shades repeat their pattern from the first scanline. */
+        for (uint32_t i = CONSOLE_GLYPH_H; i < con->row_height; i++) {
+            uint8_t bits = 0;
+            if (ch >= 0xb3u && ch <= 0xdfu)
+                bits = glyph[CONSOLE_GLYPH_H - 1u];
+            else if (ch >= 0xb0u && ch <= 0xb2u)
+                bits = glyph[i - CONSOLE_GLYPH_H];
+            tall_glyph[i] = bits;
+        }
+        glyph = tall_glyph;
+    }
 
     console_bitmap_t bm = con_bitmap(con);
     /* Delegate to the one surface blit primitive (ADR-0004 D-2). */
-    console_pixels_blit(&bm, x0, y0, glyph, CONSOLE_CELL_W, CONSOLE_CELL_H, fg, bg);
+    console_pixels_blit(&bm, x0, y0, glyph, CONSOLE_CELL_W, con->row_height, fg, bg);
 }
 
 /* ---- clear --------------------------------------------------------------- */
@@ -173,28 +199,20 @@ void console_clear(console_t *con)
 }
 
 /* ---- scroll -------------------------------------------------------------- */
-/* Scroll the 80x25 text area up by one cell row (16 px). Rows 1..N-1 of pixels
- * within the text band move up CONSOLE_CELL_H scanlines; the freed last text
- * row is cleared to bg. We move full scanlines (width pixels), reading only
- * within the framebuffer (the repository contract -- no read past the LFB). */
+/* Move the text band up one cell row and clear the freed row to bg. */
 void console_scroll(console_t *con)
 {
-    if (con == 0 || con->lfb == 0) {
+    if (con == 0 || con->lfb == 0 || con->rows == 0) {
         return;
     }
     console_bitmap_t bm = con_bitmap(con);
-    uint32_t text_h = con->rows * CONSOLE_CELL_H; /* 400 px */
-    if (text_h > con->height) {
-        text_h = con->height;
-    }
-    uint32_t move_rows = (text_h >= CONSOLE_CELL_H) ? (text_h - CONSOLE_CELL_H) : 0u;
+    uint32_t last_y = console_row_y(con, con->rows - 1u);
+    uint32_t end_y = last_y + con->row_height;
 
-    /* Copy scanline y+CONSOLE_CELL_H -> y for y in [0, move_rows). Per-pixel so
-     * the same code path serves both bpp; src is always below dst so a forward
-     * copy is safe (no overlap hazard for an upward move). */
-    for (uint32_t y = 0; y < move_rows; y++) {
+    /* Source is below destination, so copying from top to bottom is safe. */
+    for (uint32_t y = con->text_top; y < last_y; y++) {
         uint32_t dst_off = y * bm.pitch;
-        uint32_t src_off = (y + CONSOLE_CELL_H) * bm.pitch;
+        uint32_t src_off = (y + con->row_height) * bm.pitch;
         for (uint32_t x = 0; x < bm.width; x++) {
             uint32_t so = src_off + x * bm.bytes_per_pixel;
             uint32_t px = console_pixels_get_pixel(&bm, so);
@@ -202,12 +220,10 @@ void console_scroll(console_t *con)
         }
     }
 
-    /* Clear the freed last text row (the bottom CONSOLE_CELL_H scanlines of the
-     * text band) to bg. */
-    for (uint32_t y = move_rows; y < text_h; y++) {
+    for (uint32_t y = last_y; y < end_y; y++) {
         console_pixels_fill_span(&bm, 0u, y, bm.width, con->bg);
     }
-    if (con->cells && con->rows > 0u) {
+    if (con->cells) {
         uint32_t n = (con->rows - 1u) * CONSOLE_COLS * 2u;
         for (uint32_t i = 0; i < n; i++)
             con->cells[i] = con->cells[i + CONSOLE_COLS * 2u];
@@ -359,16 +375,17 @@ int console_init(console_t *con, const boot_info_t *bi)
     con->bytes_per_pixel = bi->lfb_bpp / 8u;   /* 8->1, 24->3, 32->4 */
     con->font            = (const uint8_t *)(uintptr_t)bi->font_addr;
 
-    /* Cell grid sized to the framebuffer, capped at the canonical 80x25. The
-     * 640x480 LFB yields exactly 80x25 (480/16=30 capped to 25, the 400px text
-     * band) -- unchanged from before. The 320x200 mode-0x13 fallback yields
-     * 40x12, which the cap leaves untouched. Deriving (instead of hardcoding
-     * 80x25) keeps the blit from ever addressing past a smaller framebuffer
-     * (the repository contract -- no overdraw). */
+    /* initech-vjg2r: VGA mode 3 fills the screen with 25 rows (IBM VGA/XGA
+     * TR, VGA mode summary). On 480 lines, fit 25 rows of 19 scanlines and
+     * center the text band, leaving two lines above and three below. */
+    con->row_height = con->height == CONSOLE_VBE_HEIGHT
+                    ? CONSOLE_VBE_ROW_HEIGHT : CONSOLE_GLYPH_H;
     con->cols = bi->lfb_width  / CONSOLE_CELL_W;
-    con->rows = bi->lfb_height / CONSOLE_CELL_H;
+    con->rows = bi->lfb_height / con->row_height;
     if (con->cols > CONSOLE_COLS) con->cols = CONSOLE_COLS;
     if (con->rows > CONSOLE_ROWS) con->rows = CONSOLE_ROWS;
+    if (con->height == CONSOLE_VBE_HEIGHT)
+        con->text_top = (con->height - con->rows * con->row_height) / 2u;
     con->cur_col = 0;
     con->cur_row = 0;
 
@@ -505,7 +522,7 @@ void console_get_cursor(const console_t *con, uint32_t *row, uint32_t *col)
 
 /* Fill a run of whole CELLS on one text row with the current paper (cur_bg).
  * (col0..col1) inclusive, clamped. Used by the erase ops. Each cell is the
- * CONSOLE_CELL_W x CONSOLE_CELL_H pixel block; we fill its scanlines via the
+ * CONSOLE_CELL_W x row_height pixel block; we fill its scanlines via the
  * surface span primitive (honours pitch). */
 static void console_fill_cells(console_t *con, uint32_t row,
                                uint32_t col0, uint32_t col1)
@@ -518,8 +535,8 @@ static void console_fill_cells(console_t *con, uint32_t row,
     console_bitmap_t bm = con_bitmap(con);
     uint32_t x0 = col0 * CONSOLE_CELL_W;
     uint32_t span = (col1 - col0 + 1u) * CONSOLE_CELL_W;
-    uint32_t y0 = row * CONSOLE_CELL_H;
-    for (uint32_t dy = 0; dy < CONSOLE_CELL_H; dy++) {
+    uint32_t y0 = console_row_y(con, row);
+    for (uint32_t dy = 0; dy < con->row_height; dy++) {
         uint32_t y = y0 + dy;
         if (y >= con->height) {
             break;

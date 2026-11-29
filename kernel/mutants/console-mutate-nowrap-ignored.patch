@@ -2,7 +2,7 @@
 # test: test-console test-console-look
 --- a/console.c
 +++ b/console.c
-@@ -287,11 +287,6 @@
+@@ -303,11 +303,6 @@
                con->cur_attr);
      con->cur_col++;
      if (con->cur_col >= con->cols) {

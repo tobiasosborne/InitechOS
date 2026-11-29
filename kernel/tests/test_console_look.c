@@ -42,13 +42,13 @@ int main(void)
         if (!saved) return 2;
         /* Distinct pixels in the underline area test restoration, not just
          * filling background (the cursor may cover text with ANSI colors). */
-        memset(fb+62u*bi.lfb_pitch+32u*(rates[b]/8),0x43,8*(rates[b]/8));
+        memset(fb+73u*bi.lfb_pitch+32u*(rates[b]/8),0x43,8*(rates[b]/8));
         memcpy(saved,fb,len);
         console_cursor_wait(&con,0,1);
         require(con.cursor_on, "cursor starts in on phase");
         for (unsigned y=0;y<480;y++) for (unsigned x=0;x<640;x++) {
             size_t off=y*bi.lfb_pitch+x*(rates[b]/8);
-            if (!(x>=32 && x<40 && y>=62 && y<64))
+            if (!(x>=32 && x<40 && y>=73 && y<75))
                 require(!memcmp(fb+off,saved+off,rates[b]/8), "cursor preserves surrounding pixels");
         }
         console_cursor_wait(&con,27,1);
