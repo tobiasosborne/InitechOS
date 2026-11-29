@@ -1562,14 +1562,20 @@ static void leg_open_desk(void)
                   o->moved == 0 && wm_count(&s.wm) == 1,
                   "Open targets the desktop disk even with a window folder selected");
         }
-        s.sh.desktop_selection = 0u;
+        /* The post-landing review of c2cc4c0f showed that Select All paints
+         * the front window's items while a desktop disk is still selected. */
+        const finder_cmd_t *select_all = finder_cmd_lookup(513, 1);
+        finder_dispatch(&ctx, finder_cmd_result(select_all), "key");
+        o = finder_shell_take_outcome(&s.sh);
+        CHECK(o && o->id == FCMD_SELECT_ALL && o->slot == slot && o->moved == 3,
+              "Ctrl-A selects the three front window items");
         finder_shell_sync_ctx(&s.sh);
         finder_dispatch(&ctx, finder_cmd_result(c), "key");
         o = finder_shell_take_outcome(&s.sh);
         CHECK(o != NULL && o->status == FINDER_WIN_OK && o->moved == 1 &&
               strcmp(o->name83, "APPS") == 0 && o->open_volume == 0u &&
               o->open_trash == 0u,
-              "L14 (window) a front window's folder still opens; no desktop open named");
+              "after Ctrl-A, Ctrl-O opens APPS from the front window selection");
     }
 }
 

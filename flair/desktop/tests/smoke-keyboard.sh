@@ -28,12 +28,19 @@ trace=$(
     capture extend
     inject ka; await_marker 'name=ALPHA count=1'
     capture prefix
+    inject kctrl-o; await_marker 'FINDER-OPEN-FOLDER name=ALPHA'
+    inject kctrl-w; await_marker 'FINDER-CLOSE-WINDOW win=1'
+    # The reviewer clicked C: while A:'s window was open. Select All now
+    # chooses the window's contents for Ctrl-O, which opens both folders.
+    move_by 510 -38
+    inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
+    inject kctrl-a; await_marker 'FINDER-SELECT-ALL win=0 n=2'
     inject kctrl-o
 )
 export DESKTOP_SERIAL="$out/keyboard.serial"
 build/factory/qemu_harness --disk "$out/boot.img" --disk2 "$out/data.img" \
     --keys-after SHELL-READY --mouse "${trace%,}" --timeout-ms 40000 \
-    --expect 'FINDER-OPEN-FOLDER name=ALPHA' --quit-after 'FINDER-OPEN-FOLDER name=ALPHA' \
+    --expect 'FINDER-OPEN-FOLDER name=BETA' --quit-after 'FINDER-OPEN-FOLDER name=BETA' \
     --name keyboard --out "$out" > "$out/keyboard.stdout" 2> "$out/keyboard.report" ||
     fail 'boot or command trace'
 
@@ -55,5 +62,7 @@ black='0 0 0'
     fail 'Shift-Left must present both selected items'
 [ "$(band_rgb prefix 90)" = "$black" ] && [ "$(band_rgb prefix 218)" != "$black" ] ||
     fail 'type-ahead must present ALPHA before Open'
+grep -Fx 'FINDER-OPEN-COUNT n=2' "$out/keyboard.serial" >/dev/null ||
+    fail 'Ctrl-O must open both selected A: folders'
 grep -F 'triple_fault=0' "$out/keyboard.report" >/dev/null || fail 'CPU fault verdict'
-echo "ok Finder keyboard: Right, Shift-Left and type-ahead paint the selection, Ctrl-O opens it ($out)"
+echo "ok Finder keyboard: arrows and type-ahead paint the selection, Ctrl-O opens it after typing or Select All ($out)"

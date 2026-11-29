@@ -1661,6 +1661,7 @@ static void fw_do_open(finder_shell_t *sh, finder_cmd_id id, int slot)
 static void fw_do_select_all(finder_shell_t *sh, finder_cmd_id id, int slot)
 {
     finder_desk_t *fd = (slot >= 0) ? finder_win_view(sh, slot) : &sh->desk;
+    sh->desktop_selection = (uint8_t)(slot < 0);
     for (int i = 0; i < (int)fd->n; i++) fd->icons[i].selected = 1u;
     fw_outcome(sh, id, FINDER_WIN_OK, slot);
     sh->last.moved = (int16_t)fd->n;
