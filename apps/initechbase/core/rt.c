@@ -565,22 +565,20 @@ int dec_format_fit(double v, int width, int dec, char *out, int ties_even)
 /* General display, including callers in the STATUS overlay. This must stay
  * resident: an overlay cannot swap the single slot while returning through
  * its caller (ovl.h). Ref: real III+ matrixb/numfmt/numround captures. */
-int dec_format_display(double v, int width, int dec, char *out)
+static void dec_format_scientific(double v, int field, char *out)
 {
-    int field = width > 19 ? 19 : width;
-    int pad = width - field, exponent = 0, digits, i;
+    int exponent = 0, digits;
     double mag = v < 0.0 ? -v : v;
     uint64_t mantissa;
-    for (i = 0; i < pad; i++) out[i] = ' ';
-    out += pad;
-    dec_format_fit(v, field, dec, out, 2);
     if (field < 7 || out[0] != '*' || !(mag > 0.0 && mag < 1e99))
-        return width;
+        return;
     while (mag >= 1.0) { mag /= 10.0; exponent++; }
     digits = field - 6;
     /* Scientific output truncates the mantissa; it does not round it.
      * One sign column (a blank for positive), '.', digits and E+nn. */
     mantissa = (uint64_t)(int64_t)(mag * (double)pow10_tbl[digits]);
+    if (mantissa >= (uint64_t)pow10_tbl[digits])
+        mantissa = (uint64_t)pow10_tbl[digits] - 1u;
     out[0] = v < 0.0 ? '-' : ' ';
     out[1] = '.';
     emit_digits(out + 2, digits, mantissa);
@@ -588,7 +586,45 @@ int dec_format_display(double v, int width, int dec, char *out)
     out[digits + 3] = '+';
     out[digits + 4] = (char)('0' + exponent / 10);
     out[digits + 5] = (char)('0' + exponent % 10);
+}
+
+int dec_format_display(double v, int width, int dec, char *out)
+{
+    int field = width > 19 ? 19 : width;
+    int pad = width - field;
+    for (int i = 0; i < pad; i++) out[i] = ' ';
+    out += pad;
+    dec_format_fit(v, field, dec, out, 2);
+    dec_format_scientific(v, field, out);
     return width;
+}
+
+/* numfmt/numfmtwide and numround: STR rounds at the requested scale before
+ * generating digits. Preserve extra precision across the multiply and add
+ * before storing the scaled binary64 value. The inverse scaling matters even
+ * for the scientific fallback (10^20 at nine decimals is just below 10^20). */
+static double dec_str_round(double v, int dec)
+{
+    const double scale = (double)pow10_tbl[dec], half = 0.5;
+    double scaled;
+    __asm__ volatile ("fldl %1\n\tfmull %2\n\tfaddl %3\n\tfstpl %0"
+                      : "=m"(scaled) : "m"(v), "m"(scale), "m"(half));
+    if (scaled > -0x1p53 && scaled < 0x1p53)
+        scaled = (double)rt_floor64(scaled);
+    return scaled / scale;
+}
+
+void dec_format_str(double v, int width, int dec, char *out)
+{
+    double rounded = dec_str_round(v, dec);
+    dec_format_fit(rounded, width, dec, out, 2);
+    /* The STR limits capture fits 9.3E18 in 19 columns even though it
+     * exceeds the signed conversion used for smaller fixed values. */
+    if (out[0] == '*' && width == 19 && rounded >= 0x1p63 && rounded < 1e19) {
+        uint64_t magnitude = (1ULL << 63) + (uint64_t)(int64_t)(rounded - 0x1p63);
+        (void)emit_digits(out, width, magnitude);
+    }
+    dec_format_scientific(rounded, width, out);
 }
 
 /*

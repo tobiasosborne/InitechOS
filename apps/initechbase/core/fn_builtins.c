@@ -292,53 +292,33 @@ static int fn_asc(const xb_val *args, xb_val *out, int *err)
 /* Conversion bridges                                                         */
 /* ======================================================================== */
 
-/* STR(<expN1> [, <expN2> [, <expN3>]]) -> C. Right-justified width <expN2>
- * (default 10), <expN3> decimals (default 0). Uses rt.h dec_format (ties ->
- * +inf, '*'-overflow-fill -- the minted rule).
- *   - width default 10 (string-functions.md general-expression default).
- *   - dec default: ALWAYS 0, for ALL call forms that omit <expN3>.
- *     STR() does NOT read ctx->set_decimals under any form.
- *     [verified: ../dbase3-decomp/specs/runtime/numeric-and-string-formatting.md
- *      lines 11-13 "default decimals 0"; line 33 "SET DECIMALS scope is the
- *      closed list division/SQRT/LOG/VAL/EXP -- does NOT affect STR".
- *      Corroborated: re/mint-results-001.md STR(-570,4)='-570' (no-dec form
- *      -> 0 decimals confirmed on real III+).]
- *   - width/dec must be >= 0 and width within the field cap; else #63.
- *
- * NOTE on SET DECIMALS and mutation:
- *   ctx->set_decimals is STORED in the ctx (eval.h / set.c) for future use by
- *   division/SQRT/LOG/VAL/computed-display (numeric-and-string-formatting.md
- *   line 33 -- the correct scope, a separate follow-up bead). STR ignores it.
- *   The mutation hook for the date formatter path is mutants/xb-mutate-setfmt-ignore.patch
- *   (see fn_ctod_impl / fn_dtoc_impl below); that macro no longer gates STR.
- */
+/* The phase 4 STR limits captures show signed low-word arguments:
+ * widths -1 and 65535 use the default, 65536 is zero, and -65535 is one. */
+static int str_parameter(double value)
+{
+    if (!(value >= -2147483648.0 && value < 2147483648.0)) return -2;
+    int low = (uint16_t)(int32_t)value;
+    return low >= 32768 ? low - 65536 : low;
+}
+
+/* STR has independent defaults, ten columns and zero decimal places. */
 static int fn_str(xb_ctx *ctx, const xb_val *args, int nargs,
                   xb_val *out, int *err)
 {
-    int32_t width = 10;   /* default general-expression width (Open Q3)        */
-    int32_t dec   = 0;    /* default 0 -- STR never reads SET DECIMALS [verified] */
+    int width = nargs >= 2 ? str_parameter(args[1].u.n) : -1;
+    int dec = nargs == 3 ? str_parameter(args[2].u.n) : -1;
     char *dst;
 
-    if (nargs >= 2) {
-        width = to_int_trunc(args[1].u.n);
-        /* 2-arg STR(n, width): dec stays 0. SET DECIMALS does NOT govern STR
-         * in any call form (numeric-and-string-formatting.md lines 11-13, 33). */
-    }
-    /* 1-arg STR(n): dec stays 0. STR never reads ctx->set_decimals.
-     * [verified: numeric-and-string-formatting.md lines 11-13 + mint-001] */
-    if (nargs == 3) {
-        dec = to_int_trunc(args[2].u.n);   /* 3-arg always overrides */
-    }
+    if (width == -1) width = 10;
+    if (dec == -1) dec = 0;
     if (width == 0) {
         *out = xb_c("", 0);
         *err = XBEE_OK;
         return 0;
     }
-    if (dec < 0) dec = 0;
-    /* Real III+ numfmt, numfmtwide and the phase 4 STR capture: a width
-     * above 19 or decimals at least as wide as the field yields the empty
-     * string and reports #63 after the surrounding output statement. */
-    if (width < 0 || width > 19 || dec >= width) {
+    /* numfmt, numfmtwide and STR limits: #63 follows the output of the
+     * empty result. Zero width above returns before validation. */
+    if (width < 0 || width > 19 || dec < 0 || dec > 15 || dec >= width) {
         if (!ctx->deferred_error) ctx->deferred_error = XBEE_STR_RANGE;
         *out = xb_c("", 0);
         *err = XBEE_OK;
@@ -346,11 +326,7 @@ static int fn_str(xb_ctx *ctx, const xb_val *args, int nargs,
     }
     dst = fn_scratch(ctx, (uint32_t)width);
     if (dst == 0) return fn_fail(err, XBEE_SCRATCH_FULL);
-    /* Keep STR's positive tie rule when reducing decimal columns. Give an
-     * overflowing number the same scientific display fallback as ?. */
-    dec_format_fit(args[0].u.n, width, dec, dst, 0);
-    if (dst[0] == '*')
-        dec_format_display(args[0].u.n, width, dec, dst);
+    dec_format_str(args[0].u.n, width, dec, dst);
     *out = xb_c(dst, (uint16_t)width);
     *err = XBEE_OK;
     return 0;

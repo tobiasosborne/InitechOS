@@ -200,6 +200,8 @@ int dec_format_fit(double v, int width, int dec, char *out, int ties_even);
  * active columns, scientific fallback for finite magnitudes that do not fit.
  * Independent from STR and DBF storage; see fns-mint/matrixb and numfmt. */
 int dec_format_display(double v, int width, int dec, char *out);
+/* STR's 1..19 columns and 0..15 decimals, after argument validation. */
+void dec_format_str(double v, int width, int dec, char *out);
 
 /*
  * dec_parse: parse an ASCII decimal string `s` of `len` bytes into a double.

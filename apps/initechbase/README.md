@@ -272,8 +272,10 @@ the mint's DOS clock modelled in the test PAL (`RUN DATE mm-dd-yyyy` sets
 it); pal_dos's INT 21h AH=2Ah year transport is graded only on the product
 image (factory stage 2).
 
-Known parity limits include STR precision at some scientific boundaries,
-exponent pictures, HISTORY growth and recording/paging, precise token
+STR's width, precision, and scientific fallback are checked against the
+numfmt, numfmtwide, numround, and phase 4 limits captures.
+Known parity limits include exponent pictures, HISTORY growth and
+recording/paging, precise token
 locations for some dot-prompt errors, ROUND() widths and 10^400 ordering.
 Bounded LOCATE misses still need independent capture qualification.
 The smoke's LIST and INDEX/
