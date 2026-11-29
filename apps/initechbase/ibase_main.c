@@ -390,7 +390,7 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
      * USE TRAVEL INDEX TRIPS, 2 after USE AVAL_FLT INDEX AVAL_FLT, FLT_NO and 6
      * after INDEX FLT_NO, AVAL_FLT (mint 005 M005U [U1]/[U4]/[U5],
      * mint-results-005.md; initech-k7lc). Natural-order USE stays on record 1. */
-    if (wa_index_count(env, area) > 0 && wa_nav_index_top(env, area) != NAV_OK) {
+    if (wa_index_count(env, area) > 0 && wa_nav_go_top(env, area) != NAV_OK) {
         if (ec) *ec = 114;                    /* Index damaged */
         return -INTERP_ERR_EVAL;
     }

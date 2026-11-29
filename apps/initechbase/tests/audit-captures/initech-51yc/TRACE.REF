@@ -1,0 +1,9 @@
+
+OPEN          1
+CAP-ERROR         19 Index file does not match database.
+BAD-AFTER          1
+CAP-ERROR         19 Index file does not match database.
+TRUNC-AFTER          1
+CAP-ERROR          1 File does not exist.
+MISS-AFTER          1
+CAP-END

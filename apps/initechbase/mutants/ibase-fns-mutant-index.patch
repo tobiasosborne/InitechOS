@@ -1,15 +1,15 @@
 # test: test_ibase_fns
 --- a/cmd/set.c
 +++ b/cmd/set.c
-@@ -410,36 +410 @@
+@@ -417,45 +417 @@
 -    {
 -        wa_env *env=xb_interp_env(ip);
 -        int area=wa_selected(env),count=0;
 -        extern void wa_close_indexes(wa_env *,int);
--        if(!wa_table(env,area)) {if(err_code)*err_code=52;return -INTERP_ERR_EVAL;}
+-        if(!wa_table(env,area)) return SET_NEEDS_TABLE;
 -        wa_close_indexes(env,area);wa_nav_reset(area);
 -        while(*s) {
--            char name[128],display[128];uint32_t n=0;int dot=0;ndx_index *ix;
+-            char name[128],display[128];uint32_t n=0;int dot=0,rc;ndx_index *ix;
 -            s=s_skip_ws(s);
 -            while(*s && *s!=',' && !s_isspace(*s)) {
 -                if(n>=sizeof name-5){if(err_code)*err_code=10;return -INTERP_ERR_SYNTAX;}
@@ -22,8 +22,14 @@
 -            if(!dot)rt_memcpy(name+n,".NDX",5);
 -            rt_memcpy(display,name,rt_strlen(name)+1u);
 -            ndx_io_name(name);
--            if(ndx_open_rw(xb_interp_pal(ip),name,&ix)!=NDX_OK) {
--                if(err_code)*err_code=1;
+-            rc = ndx_open_rw(xb_interp_pal(ip),name,&ix);
+-            if(rc != NDX_OK) {
+-                /* Phase 4 genuine III+: bad or truncated index is #19,
+-                 * whereas a missing file is #1. */
+-                if(err_code)
+-                    *err_code = rc == -NDX_ERR_NOENT ? 1 :
+-                                rc == -NDX_ERR_OOM ? 43 :
+-                                rc == -NDX_ERR_IO ? 29 : 19;
 -                return -INTERP_ERR_EVAL;
 -            }
 -            /* III+ ndx/GOLD.OUT: SET INDEX displays the new operand's case. */
@@ -35,7 +41,10 @@
 -        }
 -        if(count) {
 -            wa_set_order(env,area,1);
--            if(wa_nav_index_top(env,area)!=NAV_OK) {if(err_code)*err_code=114;return -INTERP_ERR_EVAL;}
+-            if(wa_nav_go_top(env,area)!=NAV_OK) {
+-                if(err_code) *err_code=wa_view_error(env) ? wa_view_error(env) : 114;
+-                return -INTERP_ERR_EVAL;
+-            }
 -        }
 -    }
 +    (void)ip;

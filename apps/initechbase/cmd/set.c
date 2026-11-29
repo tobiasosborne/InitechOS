@@ -418,10 +418,10 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
         wa_env *env=xb_interp_env(ip);
         int area=wa_selected(env),count=0;
         extern void wa_close_indexes(wa_env *,int);
-        if(!wa_table(env,area)) {if(err_code)*err_code=52;return -INTERP_ERR_EVAL;}
+        if(!wa_table(env,area)) return SET_NEEDS_TABLE;
         wa_close_indexes(env,area);wa_nav_reset(area);
         while(*s) {
-            char name[128],display[128];uint32_t n=0;int dot=0;ndx_index *ix;
+            char name[128],display[128];uint32_t n=0;int dot=0,rc;ndx_index *ix;
             s=s_skip_ws(s);
             while(*s && *s!=',' && !s_isspace(*s)) {
                 if(n>=sizeof name-5){if(err_code)*err_code=10;return -INTERP_ERR_SYNTAX;}
@@ -434,8 +434,14 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
             if(!dot)rt_memcpy(name+n,".NDX",5);
             rt_memcpy(display,name,rt_strlen(name)+1u);
             ndx_io_name(name);
-            if(ndx_open_rw(xb_interp_pal(ip),name,&ix)!=NDX_OK) {
-                if(err_code)*err_code=1;
+            rc = ndx_open_rw(xb_interp_pal(ip),name,&ix);
+            if(rc != NDX_OK) {
+                /* Phase 4 genuine III+: bad or truncated index is #19,
+                 * whereas a missing file is #1. */
+                if(err_code)
+                    *err_code = rc == -NDX_ERR_NOENT ? 1 :
+                                rc == -NDX_ERR_OOM ? 43 :
+                                rc == -NDX_ERR_IO ? 29 : 19;
                 return -INTERP_ERR_EVAL;
             }
             /* III+ ndx/GOLD.OUT: SET INDEX displays the new operand's case. */
@@ -447,7 +453,10 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
         }
         if(count) {
             wa_set_order(env,area,1);
-            if(wa_nav_index_top(env,area)!=NAV_OK) {if(err_code)*err_code=114;return -INTERP_ERR_EVAL;}
+            if(wa_nav_go_top(env,area)!=NAV_OK) {
+                if(err_code) *err_code=wa_view_error(env) ? wa_view_error(env) : 114;
+                return -INTERP_ERR_EVAL;
+            }
         }
     }
     if (err_code) *err_code = 0;
@@ -479,13 +488,15 @@ static IBASE_OVL_TEXT(set) int do_set_filter(xb_interp *ip, set_state *ss, const
 /* Genuine III+ prompts for a table before installing a relation or indexes. */
 static int set_prompt_table(xb_interp *ip)
 {
-    static const char prompt[] = "No database is in USE. Enter file name: ";
+    static const char prompt[] = "\r\nNo database is in USE. Enter file name: ";
     char cmd[260] = "USE ";
+    int32_t len;
 
     xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
-    if (xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u) <= 0)
-        return 0;
-    return ibase_do(ip, cmd) == INTERP_OK;
+    len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
+    xb_interp_output(ip, "\r", 1u);
+    return len > 0 && ibase_do(ip, cmd) == INTERP_OK &&
+           wa_is_open(xb_interp_env(ip), wa_selected(xb_interp_env(ip)));
 }
 
 /* HELP.DBS SET RELATION: a single expression and target alias, or clear. */

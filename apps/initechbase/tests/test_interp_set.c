@@ -342,7 +342,7 @@ static int run_set_tests(const char *corpus_path)
          * error), so IBASE's #52 is not golden-backed. The text is still
          * retained for the old accessors. Runtime: test-ibase-fns-index. */
         rc = ibase_do(ip, "SET INDEX TO MYIDX");
-        CHECK(rc != 0, "SET INDEX without active database does not succeed");
+        CHECK(rc == 0, "SET INDEX without an active database returns after the file-name prompt");
 
         ss = set_get_state(ip);
         CHECK(ss != (const set_state *)0, "set_get_state returns non-NULL");
