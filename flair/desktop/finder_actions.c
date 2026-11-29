@@ -2,6 +2,7 @@
  * Cold, user-initiated Finder operations; state and hot polling stay resident.
  * Moved without changing the file-operation or dialog behaviour. */
 #include "finder_actions.h"
+#include "finder_ops_private.h"
 #include "fat12.h"
 #include "tbxgate.h"
 #include "toolbox_gate.h"
@@ -82,6 +83,10 @@ void finder_delete_now(flair_live_ctx_t *ctx, const boot_info_t *bi,
 
 static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
                             finder_move_result_t *move);
+static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+    const finder_surface_t *s, int idx, const finder_tgt_t *t, uint16_t count,
+    int16_t dh, int16_t dv, rgn_rect_t outline);
+static void finder_report_move(const finder_move_result_t *r);
 
 int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
                                const finder_surface_t *s, int idx,
@@ -111,6 +116,16 @@ int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         serial_puts(" name=");
         serial_puts(s->fd->icons[idx].name);
         serial_putc('\n');
+        return 1;
+    }
+
+    /* Apple Macintosh System Software User's Guide V6.0, pp. 59, 85:
+     * dragging a selected icon acts on the whole selection. */
+    uint16_t count = s->fd->icons[idx].selected ?
+        finder_desk_selection_count(s->fd) : 1u;
+    if (count > 1u) {
+        if (dirty) finder_desk_repaint(ctx, bi);
+        finder_group_drop(ctx, bi, s, idx, &t, count, dh, dv, out_rect);
         return 1;
     }
 
@@ -160,39 +175,44 @@ int finder_surface_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
     }
 
     finder_desk_repaint(ctx, bi);
-    if (r.op == (uint8_t)FINDER_OP_TRASH) {
-        if (r.renamed) {
-            serial_puts("TRASH-RENAME from=");
-            serial_puts(r.name);
-            serial_puts(" to=");
-            serial_puts(r.as);
-            serial_putc('\n');
-        }
-        serial_puts("FINDER-TRASH name=");
-        serial_puts(r.as);
-        serial_puts(" origin=");
-        serial_putu((uint32_t)r.from_dir);
-        serial_putc('\n');
-        if (r.origin_lost) {
-            serial_puts("FINDER-TRASH-ORIGIN-FULL name=");
-            serial_puts(r.as);
-            serial_putc('\n');
-        }
-    } else {
-        serial_puts("FINDER-MOVE name=");
-        serial_puts(r.name);
-        serial_puts(" from=");
-        serial_putu((uint32_t)r.from_dir);
-        serial_puts(" to=");
-        serial_putu((uint32_t)r.to_dir);
-        serial_putc('\n');
-    }
+    finder_report_move(&r);
     if (r.dst_slot >= 0) finder_report_dropped((int)r.dst_slot);
     if (r.db_dirty) {
         g_finder_db_dirty = 1;
         finder_desk_persist();
     }
     return 1;
+}
+
+static void finder_report_move(const finder_move_result_t *r)
+{
+    if (r->op == (uint8_t)FINDER_OP_TRASH) {
+        if (r->renamed) {
+            serial_puts("TRASH-RENAME from=");
+            serial_puts(r->name);
+            serial_puts(" to=");
+            serial_puts(r->as);
+            serial_putc('\n');
+        }
+        serial_puts("FINDER-TRASH name=");
+        serial_puts(r->as);
+        serial_puts(" origin=");
+        serial_putu((uint32_t)r->from_dir);
+        serial_putc('\n');
+        if (r->origin_lost) {
+            serial_puts("FINDER-TRASH-ORIGIN-FULL name=");
+            serial_puts(r->as);
+            serial_putc('\n');
+        }
+    } else {
+        serial_puts(r->op == FINDER_OP_COPY ? "FINDER-COPY name=" : "FINDER-MOVE name=");
+        serial_puts(r->name);
+        serial_puts(" from=");
+        serial_putu((uint32_t)r->from_dir);
+        serial_puts(" to=");
+        serial_putu((uint32_t)r->to_dir);
+        serial_putc('\n');
+    }
 }
 
 uint16_t finder_notice(flair_live_ctx_t *ctx, const boot_info_t *bi,
@@ -468,7 +488,7 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
 }
 
 static int32_t finder_copy_dialog(flair_live_ctx_t *ctx, const boot_info_t *bi,
-                                  finder_copy_t *copy)
+                                  finder_copy_t *copy, int *canceled)
 {
     uint32_t size = copy->source.file_size, shown = 101u;
     int32_t rc;
@@ -488,6 +508,7 @@ static int32_t finder_copy_dialog(flair_live_ctx_t *ctx, const boot_info_t *bi,
         flair_live_cursor_track(&ev);
         if ((got && flair_filecopy_cancel(ev.what, ev.message, ev.modifiers)) ||
             (DialogHandleEvent(&g_fc_dr, &ev, 0, &item) && item == g_fc_dr.cancelItem)) {
+            *canceled = 1;
             rc = TBX_ERR_BUSY;
             break;
         }
@@ -507,7 +528,10 @@ static int32_t finder_copy_dialog(flair_live_ctx_t *ctx, const boot_info_t *bi,
         }
     }
     int32_t closed = finder_copy_close(copy);
-    if (closed < 0) rc = closed;
+    if (closed < 0) {
+        *canceled = 0;
+        rc = closed;
+    }
     flair_cursor_set_busy(was_busy);
     finder_filecopy_close_box(ctx, bi);
     serial_puts("FINDER-FILECOPY-DONE rc=");
@@ -516,40 +540,171 @@ static int32_t finder_copy_dialog(flair_live_ctx_t *ctx, const boot_info_t *bi,
     return rc;
 }
 
-static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
-                            finder_move_result_t *move)
+static int32_t finder_copy_one(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                              const finder_move_result_t *move, int can_replace,
+                              int *canceled)
 {
     static finder_copy_t copy;
     int32_t rc = finder_copy_close(&copy);
     if (rc >= 0) rc = finder_copy_open(&copy, move, 0);
-    if (rc == FINDER_WIN_ERR_COPY_EXISTS) {
-        if (finder_notice(ctx, bi, FINDER_WIN_ERR_COPY_EXISTS, move->name) != 1u)
-            return 1;
+    if (rc == FINDER_WIN_ERR_COPY_EXISTS && can_replace) {
+        if (finder_notice(ctx, bi, FINDER_WIN_ERR_COPY_EXISTS, move->name) != 1u) {
+            *canceled = 1;
+            return rc;
+        }
         rc = finder_copy_open(&copy, move, 1);
     }
-    if (rc >= 0) {
-        rc = finder_copy_dialog(ctx, bi, &copy);
-        if (rc == TBX_ERR_BUSY) return 1;
-    }
+    if (rc >= 0) rc = finder_copy_dialog(ctx, bi, &copy, canceled);
+    return rc;
+}
+
+static void finder_refresh_copy(int slot)
+{
+    if (slot < 0) return;
+    (void)finder_win_populate(g_finder_shell, slot);
+    finder_win_invalidate_all(g_finder_shell, slot);
+    finder_report_dropped(slot);
+}
+
+static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                            finder_move_result_t *move)
+{
+    int canceled = 0;
+    int32_t rc = finder_copy_one(ctx, bi, move, 1, &canceled);
+    if (canceled) return 1;
     if (rc < 0) {
         (void)finder_notice(ctx, bi, (finder_win_status_t)rc, move->name);
         return 1;
     }
-    int slot = finder_win_find(g_finder_shell, move->to_dir);
-    if (slot >= 0) {
-        (void)finder_win_populate(g_finder_shell, slot);
-        finder_win_invalidate_all(g_finder_shell, slot);
-        finder_report_dropped(slot);
-    }
+    finder_refresh_copy(finder_win_find(g_finder_shell, move->to_dir));
     finder_desk_repaint(ctx, bi);
-    serial_puts("FINDER-COPY name=");
-    serial_puts(move->name);
-    serial_puts(" from=");
-    serial_putu(move->from_dir);
-    serial_puts(" to=");
-    serial_putu(move->to_dir);
-    serial_putc('\n');
+    finder_report_move(move);
     return 1;
+}
+
+typedef struct {
+    finder_move_result_t move;
+    finder_win_meta_t meta;
+    int idx;
+    int written;
+} finder_group_item_t;
+
+static finder_win_status_t finder_write_group_item(flair_live_ctx_t *ctx,
+    const boot_info_t *bi, int slot, const finder_tgt_t *t, uint16_t count,
+    finder_group_item_t *item, int *canceled)
+{
+    finder_shell_t *sh = g_finder_shell;
+    finder_move_result_t *move = &item->move;
+    finder_win_status_t status = finder_ops_prepare_drop(sh, slot, item->idx,
+        t, count, &item->meta, move);
+    if (status == FINDER_WIN_ERR_NOTRASH) {
+        int rc = finder_trash_reserve(move->from_dir);
+        if (rc == FAT12_ERR_ACCESS) return FINDER_WIN_ERR_WRITEPROTECT;
+        if (rc != FAT12_OK) return status;
+        status = finder_ops_prepare_drop(sh, slot, item->idx,
+            t, count, &item->meta, move);
+    }
+    if (status == FINDER_WIN_COPY_READY) {
+        /* A batch may undo new copies by unlinking them. It cannot
+         * replace an existing destination using that rollback. */
+        if (!sh->fs.unlink) return FINDER_WIN_ERR_MOVE;
+        int32_t rc = finder_copy_one(ctx, bi, move, 0, canceled);
+        return rc < 0 ? (finder_win_status_t)rc : FINDER_WIN_OK;
+    }
+    if (status != FINDER_WIN_OK) return status;
+    return finder_ops_write_drop(sh, move);
+}
+
+static void finder_group_refused(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                finder_win_status_t status, int undo_failed)
+{
+    const char *text[] = { "The selected items could not be", "moved or copied.", 0 };
+    static const char *const buttons[] = { "OK" };
+    if (undo_failed) {
+        text[0] = "The disk could not be updated.";
+        text[1] = "Some items may have been moved";
+        text[2] = "or copied.";
+    } else if (status == FINDER_WIN_ERR_LOCKED) {
+        text[2] = "An item is locked.";
+    } else if (status == FINDER_WIN_ERR_EXISTS || status == FINDER_WIN_ERR_COPY_EXISTS) {
+        text[2] = "An item with that name exists.";
+    } else if (status == FINDER_WIN_ERR_WRITEPROTECT) {
+        text[2] = "The disk is write protected.";
+    }
+    flair_live_alert_open(ctx, bi, text, text[2] ? 3 : 2, buttons, 1, 1);
+    serial_puts("FINDER-ALERT reason=group-drop\n");
+    (void)flair_live_alert_run(ctx, bi);
+}
+
+static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+    const finder_surface_t *s, int idx, const finder_tgt_t *t, uint16_t count,
+    int16_t dh, int16_t dv, rgn_rect_t outline)
+{
+    finder_shell_t *sh = g_finder_shell;
+    rgn_rect_t home = finder_desk_cell_rect(s->fd, idx);
+    finder_group_item_t *items = flair_alloc(sh->icon_heap, FLAIR_CLASS_GENERAL,
+                                            (uint32_t)count * sizeof *items);
+    if (!items) {
+        finder_zoom_back(ctx, bi, outline, home);
+        finder_group_refused(ctx, bi, FINDER_WIN_ERR_MEMORY, 0);
+        return;
+    }
+
+    uint16_t done = 0;
+    int canceled = 0, undo_failed = 0;
+    finder_win_status_t status = FINDER_WIN_OK;
+    for (int i = 0; i < s->fd->n; i++) {
+        if (!s->fd->icons[i].selected) continue;
+        items[done].idx = i;
+        status = finder_write_group_item(ctx, bi, s->slot, t, count,
+                                         &items[done], &canceled);
+        if (status != FINDER_WIN_OK) break;
+        items[done++].written = 1;
+    }
+
+    if (status != FINDER_WIN_OK) {
+        /* On refusal, undo changes in reverse write order. The original
+         * view and origin records are intact until the outcome is known. */
+        for (int i = done - 1; i >= 0; i--) {
+            finder_move_result_t *r = &items[i].move;
+            int rc = r->op == FINDER_OP_COPY ?
+                sh->fs.unlink(sh->fs.user, r->name, r->to_dir) :
+                sh->fs.move(sh->fs.user, r->as, r->to_dir, r->name, r->from_dir);
+            if (rc == FINDER_WIN_OK) items[i].written = 0;
+            else undo_failed = 1;
+        }
+    }
+
+    int removed = 0, copy_slot = -1, db_dirty = 0;
+    for (uint16_t i = 0; i < done; i++) {
+        finder_group_item_t *item = &items[i];
+        if (!item->written) continue;
+        finder_move_result_t *r = &item->move;
+        if (r->op == FINDER_OP_COPY) {
+            copy_slot = r->dst_slot;
+        } else {
+            int src = item->idx - removed++;
+            const finder_desk_icon_t *icon = &s->fd->icons[src];
+            finder_ops_finish_drop(sh, s->slot, src, t,
+                (int16_t)(icon->x + dh), (int16_t)(icon->y + dv), &item->meta, r);
+            db_dirty |= r->db_dirty;
+            if (r->dst_slot >= 0) finder_report_dropped(r->dst_slot);
+        }
+    }
+    finder_refresh_copy(copy_slot);
+    if (removed) (void)finder_shell_recount_trash(sh);
+    finder_desk_repaint(ctx, bi);
+    if (db_dirty) {
+        g_finder_db_dirty = 1;
+        finder_desk_persist();
+    }
+    if (status == FINDER_WIN_OK) {
+        for (uint16_t i = 0; i < done; i++) finder_report_move(&items[i].move);
+    } else {
+        finder_zoom_back(ctx, bi, outline, home);
+        if (!canceled || undo_failed) finder_group_refused(ctx, bi, status, undo_failed);
+    }
+    flair_free(sh->icon_heap, FLAIR_CLASS_GENERAL, items);
 }
 
 typedef struct { flair_live_ctx_t *ctx; const boot_info_t *bi; } finder_viewer_host_t;

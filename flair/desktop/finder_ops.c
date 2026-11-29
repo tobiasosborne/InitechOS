@@ -319,20 +319,21 @@ static void fo_free_cell(finder_window_t *dw, int16_t *x, int16_t *y)
     }
 }
 
-static int fo_origin_room(const finder_shell_t *sh, finder_dir_id_t dir)
+static int fo_origin_room(const finder_shell_t *sh, finder_dir_id_t dir, uint16_t need)
 {
     unsigned count = 0, drive = finder_dir_drive(dir, sh->volume_drive);
     for (uint16_t i = 0; i < sh->n_origins; i++)
         if (finder_dir_drive(sh->origins[i].dir_start, sh->volume_drive) == drive)
             count++;
-    return count < FINDER_DB_MAX_ORIGINS && sh->n_origins < FINDER_ALL_ORIGINS;
+    return count + need <= FINDER_DB_MAX_ORIGINS &&
+           sh->n_origins + need <= FINDER_ALL_ORIGINS;
 }
 
 static void fo_origin_add(finder_shell_t *sh, finder_move_result_t *out)
 {
     int idx = finder_shell_trash_origin(sh, out->to_dir, out->as);
     if (idx < 0) {
-        if (!fo_origin_room(sh, out->from_dir)) {
+        if (!fo_origin_room(sh, out->from_dir, 1u)) {
             out->origin_lost = 1u;
             return;
         }
@@ -365,18 +366,16 @@ static int fo_trash_window(const finder_shell_t *sh, finder_dir_id_t dir)
     return finder_win_find(sh, dir);
 }
 
-finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
-                                    int src_idx, const finder_tgt_t *t,
-                                    int16_t gx, int16_t gy,
-                                    finder_move_result_t *out)
+finder_win_status_t finder_ops_prepare_drop(finder_shell_t *sh, int src_slot,
+    int src_idx, const finder_tgt_t *t, uint16_t count,
+    finder_win_meta_t *meta, finder_move_result_t *out)
 {
     finder_window_t *w;
     finder_desk_icon_t ic;
-    fo_entry_probe_t probe;
+    fo_entry_probe_t probe = {0};
     int td = -1;
     int is_trash;
     finder_dir_id_t dst;
-    int rc;
     int dslot;
 
     if (out == (finder_move_result_t *)0) return FINDER_WIN_ERR_NULL;
@@ -456,6 +455,8 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         !probe.found)
         return fo_refuse(out, FINDER_WIN_ERR_ENUM);
 
+    *meta = probe.meta;
+
     /* Apple Macintosh Manual, Finder: dragging to another disk copies.
      * The shell runs FILE COPY before committing any change to the views. */
     if (finder_dir_drive(out->from_dir, sh->volume_drive) !=
@@ -463,13 +464,17 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         if ((probe.meta.attribute & FINDER_ATTR_DIRECTORY) != 0u)
             return fo_refuse(out, FINDER_WIN_ERR_MOVE);
         out->op = FINDER_OP_COPY;
-        return fo_refuse(out, FINDER_WIN_COPY_READY);
+        if (count == 1u) return fo_refuse(out, FINDER_WIN_COPY_READY);
     }
 
     if (is_trash) {
         char as[FINDER_DESK_NAME_MAX];
         if ((probe.meta.attribute & FINDER_ATTR_READONLY) != 0u)
             return fo_refuse(out, FINDER_WIN_ERR_LOCKED);
+        /* Every member must have a Put Away record. A full origin table
+         * still has the existing single-item fallback. */
+        if (count > 1u && !fo_origin_room(sh, out->from_dir, count))
+            return fo_refuse(out, FINDER_WIN_ERR_MEMORY);
         if (sh->fs.trash_name == (int (*)(void *, const char *, finder_dir_id_t,
                                           char *))0)
             return fo_refuse(out, FINDER_WIN_ERR_MOVE);
@@ -483,15 +488,23 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
 
     /* tdnl.61: reserve the destination view BEFORE committing storage. */
     dslot = is_trash ? fo_trash_window(sh, dst) : finder_win_find(sh, dst);
-    if(dslot>=0 && dslot!=src_slot) {
-        uint16_t n=sh->windows[dslot].view.n;
-        finder_win_status_t reserve=n==65535u?FINDER_WIN_ERR_MEMORY:
-            finder_win_reserve_icons(sh,dslot,(uint16_t)(n+1u));
-        if(reserve!=FINDER_WIN_OK) return fo_refuse(out,reserve);
+    if (dslot >= 0 && dslot != src_slot) {
+        unsigned n = (unsigned)sh->windows[dslot].view.n + count;
+        finder_win_status_t reserve = n > 65535u ? FINDER_WIN_ERR_MEMORY :
+            finder_win_reserve_icons(sh, dslot, (uint16_t)n);
+        if (reserve != FINDER_WIN_OK) return fo_refuse(out, reserve);
     }
-    rc = sh->fs.move(sh->fs.user, ic.name, out->from_dir,
-                     out->renamed ? out->as : (const char *)0, dst);
+    out->dst_slot = (int16_t)dslot;
+    return fo_refuse(out, out->op == FINDER_OP_COPY ? FINDER_WIN_COPY_READY : FINDER_WIN_OK);
+}
+
+finder_win_status_t finder_ops_write_drop(finder_shell_t *sh,
+                                        finder_move_result_t *out)
+{
+    int rc = sh->fs.move(sh->fs.user, out->name, out->from_dir,
+                         out->renamed ? out->as : (const char *)0, out->to_dir);
     if (rc != (int)FINDER_WIN_OK) {
+        out->dst_slot = -1;
         if (rc == (int)FINDER_WIN_ERR_SAMEDIR || rc == (int)FINDER_WIN_ERR_CYCLE ||
             rc == (int)FINDER_WIN_ERR_EXISTS || rc == (int)FINDER_WIN_ERR_DISKFULL ||
             rc == (int)FINDER_WIN_ERR_WRITEPROTECT)
@@ -499,8 +512,19 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         return fo_refuse(out, FINDER_WIN_ERR_MOVE);
     }
 
-    /* COMMITTED on the volume -- now make every model tell the same truth. */
-    fo_follow(sh,&ic,dst,out->as);
+    return FINDER_WIN_OK;
+}
+
+void finder_ops_finish_drop(finder_shell_t *sh, int src_slot, int src_idx,
+    const finder_tgt_t *t, int16_t gx, int16_t gy,
+    const finder_win_meta_t *meta, finder_move_result_t *out)
+{
+    finder_window_t *w = &sh->windows[src_slot];
+    finder_desk_icon_t ic = w->view.icons[src_idx];
+    finder_dir_id_t dst = out->to_dir;
+    int dslot = out->dst_slot;
+
+    fo_follow(sh, &ic, dst, out->as);
     {
         rgn_rect_t old_cell = finder_desk_cell_rect(&w->view, src_idx);
         finder_win_invalidate(sh, src_slot, old_cell, old_cell);
@@ -532,7 +556,7 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         if (nidx < 0) {
             dw->dropped = (uint16_t)(dw->dropped + 1u);   /* the cap bit      */
         } else {
-            dw->meta[nidx] = probe.meta;
+            dw->meta[nidx] = *meta;
             dw->meta[nidx].container = dst;
             if (ic.kind == (uint8_t)FINDER_ICON_FOLDER)
                 finder_desk_set_cluster(&dw->view, nidx, ic.dir_start);
@@ -541,16 +565,30 @@ finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
         out->dst_slot = (int16_t)dslot;
     }
 
-    if (is_trash) {
+    if (out->op == FINDER_OP_TRASH) {
         fo_origin_add(sh, out);
-    } else if (td >= 0 && out->from_dir == (finder_dir_id_t)td) {
-        fo_origin_drop(sh, out->from_dir, ic.name, out);
+    } else {
+        int td = finder_shell_trash_dir(sh, out->from_dir);
+        if (td >= 0 && out->from_dir == (finder_dir_id_t)td)
+            fo_origin_drop(sh, out->from_dir, ic.name, out);
     }
+}
+
+finder_win_status_t finder_ops_drop(finder_shell_t *sh, int src_slot,
+                                    int src_idx, const finder_tgt_t *t,
+                                    int16_t gx, int16_t gy,
+                                    finder_move_result_t *out)
+{
+    finder_win_meta_t meta;
+    finder_win_status_t status =
+        finder_ops_prepare_drop(sh, src_slot, src_idx, t, 1u, &meta, out);
+    if (status != FINDER_WIN_OK) return status;
+    status = finder_ops_write_drop(sh, out);
+    if (status != FINDER_WIN_OK) return status;
+    finder_ops_finish_drop(sh, src_slot, src_idx, t, gx, gy, &meta, out);
     /* \TRASH may have gained or lost an item: the FULL icon and the Empty
      * Trash predicate follow (bead initech-6k12). */
     (void)finder_shell_recount_trash(sh);
-
-    out->status = FINDER_WIN_OK;
     return FINDER_WIN_OK;
 }
 
@@ -569,7 +607,7 @@ finder_win_status_t finder_ops_replace(finder_shell_t *sh,int slot,int idx,
     if(!fo_slot_ok(sh,slot) || !t || !sh->fs.move || !sh->fs.trash_name ||
         !sh->fs.trash_dir || !sh->fs.enumerate) return fo_refuse(out,FINDER_WIN_ERR_NULL);
     if(idx<0 || idx>=sh->windows[slot].view.n) return fo_refuse(out,FINDER_WIN_ERR_NULL);
-    if(!fo_origin_room(sh,t->dir)) return fo_refuse(out,FINDER_WIN_ERR_MEMORY);
+    if(!fo_origin_room(sh,t->dir,1u)) return fo_refuse(out,FINDER_WIN_ERR_MEMORY);
     fo_copy83(name,sh->windows[slot].view.icons[idx].name);
     probe.name=name;probe.found=0;
     if(sh->fs.enumerate(sh->fs.user,t->dir,fo_entry_cb,&probe)<0 || !probe.found)

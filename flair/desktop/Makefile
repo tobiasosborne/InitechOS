@@ -106,6 +106,11 @@ smoke-volume-copy:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	cd $(TOP) && sh flair/desktop/tests/smoke-volume-copy.sh
+.PHONY: smoke-group-drop
+smoke-group-drop:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
+	cd $(TOP) && sh flair/desktop/tests/smoke-group-drop.sh
 .PHONY: smoke-display
 smoke-display:
 	+$(MAKE) -C $(TOP) image
