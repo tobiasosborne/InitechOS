@@ -8,7 +8,9 @@
 # title bar 60 pixels right. With A: open, open the system disk by both
 # File > Open and Ctrl-O. New Folder on A:, then exit to DOS. mtools must
 # find NEWFOLD and the moved root view (106,115) on A: and no NEWFOLD on C:.
-# Then boot C: alone: two desktop icons and no A: disk. The installed
+# Repeat with its FAT label removed: the icon uses the frame's drive name
+# (goldens/frame/transcription.tsv DRA.TITLE). Then boot C: alone: two
+# desktop icons and no A: disk. The installed
 # AUTOEXEC ends at the C:\> prompt; each boot types FLAIR there. Staged names expire
 # at plan step 20.
 set -eu
@@ -37,14 +39,19 @@ root_view() { # image DB-copy -> "x y" of the root view record (IDB1, kind 4, di
 open_a='m100:-98,m100:-98,m80:0,m0:64,l1,l0,l1,l0'
 grab='m-100:14,m-100:0,m-100:0,m-100:0,l1,m30:0,m30:0,l0,m-100:0,m-48:-20'
 for emulator in qemu bochs; do
- for layout in ca c; do
+ for layout in ca unlabeled c; do
   name=$emulator-$layout
   boot=$out/$name-boot.img
   cp build/image/c.img "$boot"
   markers=$out/$name.markers; : > "$markers"
-  if [ "$layout" = ca ]; then
+  if [ "$layout" != c ]; then
    data=$out/$name-data.img
-   cp build/image/a-data.img "$data"; cp "$data" "$out/$name-data.before"
+   cp build/image/a-data.img "$data"
+   label=DATA
+   if [ "$layout" = unlabeled ]; then
+    mlabel -i "$data" -c ::
+    label='Drive A'
+   fi
    set -- --disk2 "$data"
    trace=$(
     printf '%s' 'kf,kl,ka,ki,kr,kret,WFLAIR-LIVE-READY,'
@@ -89,16 +96,19 @@ for emulator in qemu bochs; do
    grep -F "$marker" "$s" >/dev/null || fail "$name missing $marker"
   done < "$markers"
   if mdir -i "$boot@@32256" ::NEWFOLD >/dev/null 2>&1; then fail "$name created NEWFOLD on C:"; fi
-  if [ "$layout" = ca ]; then
+  if [ "$layout" != c ]; then
    grep -Fx 'FINDER-DESKTOP-ICONS n=3' "$s" >/dev/null || fail "$name desktop is not C:, A: and Trash"
-   grep -Fx 'FINDER-VOLUME-ICON drive=A name=DATA' "$s" >/dev/null || fail "$name no DATA disk"
+   grep -Fx "FINDER-VOLUME-ICON drive=A name=$label" "$s" >/dev/null || fail "$name missing disk caption $label"
+   if [ "$layout" = unlabeled ]; then
+    mlabel -i "$data" -s :: | grep -F 'has no label' >/dev/null || fail "$name FAT label changed"
+   fi
    grep -E '^FINDER-OPEN-VOLUME win=[0-9]+ n=[0-9]+ drive=A$' "$s" >/dev/null || fail "$name did not open A:"
    [ "$(grep -Ec '^FINDER-OPEN-VOLUME win=1 n=[0-9]+$' "$s")" = 2 ] || fail "$name did not open C: by both commands"
    grep -E '^FLAIR-DRAG win [0-9]+ \(46,115\)->\(106,115\)$' "$s" >/dev/null || fail "$name A: root not at its seed position"
    mdir -i "$data" ::NEWFOLD >/dev/null 2>&1 || fail "$name no NEWFOLD on A:"
    view=$(root_view "$data" "$out/$name-a.db") || fail "$name no A: root view"
    [ "$view" = "106 115" ] || fail "$name A: root view is $view"
-   echo "ok Finder $name: DATA A: opened at (46,115), folder and view on A:, C: untouched by them ($out)"
+   echo "ok Finder $name: $label opened at (46,115), folder and view on A:, C: untouched by them ($out)"
   else
    grep -Fx 'FINDER-DESKTOP-ICONS n=2' "$s" >/dev/null || fail "$name C-only desktop"
    if grep -F 'FINDER-VOLUME-ICON' "$s" >/dev/null; then fail "$name showed a missing A:"; fi

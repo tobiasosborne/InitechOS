@@ -85,14 +85,15 @@ void finder_desk_mount_data_volumes(void)
     if (desktop_db_volume_label(v, g_finder_secbuf, label,
                                 (uint32_t)sizeof label) != FAT12_OK)
         label[0] = '\0';
-    idx = finder_desk_add(g_finder_desk, FINDER_ICON_VOLUME, label,
+    idx = finder_desk_add(g_finder_desk, FINDER_ICON_VOLUME, "",
                           g_finder_desk->icons[sys].x,
                           (int16_t)(g_finder_desk->icons[sys].y +
                                     FINDER_DATA_VOLUME_PITCH), 1u);
     if (idx < 0) { serial_puts("FINDER-VOLUME-ICON-FULL drive=A\n"); return; }
+    finder_desk_name_volume(g_finder_desk, idx, label, 0u);
     finder_desk_set_cluster(g_finder_desk, idx, finder_dir_make(0u, 0u));
     serial_puts("FINDER-VOLUME-ICON drive=A name=");
-    serial_puts(label);
+    serial_puts(g_finder_desk->icons[idx].name);
     serial_putc('\n');
     rc = desktop_db_read(v, fat, fat_len, g_finder_secbuf, g_finder_clusbuf,
                          g_finder_db_buf, (uint32_t)sizeof g_finder_db_buf, &len);

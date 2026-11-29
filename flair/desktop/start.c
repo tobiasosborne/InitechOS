@@ -50,8 +50,9 @@ void kernel_graphical_environment(void)
         finder_click_reset(&g_finder_click);
         {
             int vidx = finder_desk_find_kind(g_finder_desk, FINDER_ICON_VOLUME);
-            if (vidx >= 0)
-                finder_desk_set_name(g_finder_desk, vidx, g_finder_vol_label);
+            if (vidx >= 0 && g_finder_vol)
+                finder_desk_name_volume(g_finder_desk, vidx, g_finder_vol_label,
+                                         g_finder_drive);
         }
         finder_desk_load_positions();
         finder_desk_mount_data_volumes();

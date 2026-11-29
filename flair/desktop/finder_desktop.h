@@ -274,6 +274,9 @@ int finder_desk_seed_defaults(finder_desk_t *fd);
 
 /* Replace icon `idx`'s label text. No-op on a bad index. */
 void finder_desk_set_name(finder_desk_t *fd, int idx, const char *name);
+/* Set the caption of a mounted disk from its label and DOS drive number. */
+void finder_desk_name_volume(finder_desk_t *fd, int idx, const char *label,
+                             unsigned drive);
 
 /* Set icon `idx`'s dir_start (R3.3: a FOLDER icon's own first cluster; see the
  * field comment). No-op on a bad index. Separate from finder_desk_add so the

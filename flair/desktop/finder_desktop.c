@@ -225,6 +225,17 @@ void finder_desk_set_name(finder_desk_t *fd, int idx, const char *name)
     fd_copy_name(fd->icons[idx].name, name, FINDER_ICON_NAME_MAX);
 }
 
+void finder_desk_name_volume(finder_desk_t *fd, int idx, const char *label,
+                             unsigned drive)
+{
+    /* goldens/frame/transcription.tsv DRA.TITLE names the disk "Drive A". */
+    char fallback[] = "Drive A";
+    const char *ink = label;
+    while (*ink == ' ') ink++;
+    fallback[6] = (char)('A' + drive);
+    finder_desk_set_name(fd, idx, *ink ? label : fallback);
+}
+
 void finder_desk_set_cluster(finder_desk_t *fd, int idx, finder_dir_id_t cluster)
 {
     if (!fd_valid(fd, idx)) return;
