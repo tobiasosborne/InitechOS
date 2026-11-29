@@ -483,6 +483,78 @@ static DialogPtr setup_modal_dialog(uint16_t defaultItem, uint16_t cancelItem)
 
 static flair_raw_ring_t g_ring;
 
+static WindowMgr *exposure_manager;
+static WindowPtr exposure_cover;
+static int exposure_updates;
+
+static void expose_modal_during_wait(void)
+{
+    MoveWindow(exposure_manager, exposure_cover, 130, 70);
+    post_keydown(&g_ring, 0x1Cu); /* Return ends the modal after the exposure. */
+    flair_event_set_yield(NULL);
+}
+
+static int observe_modal_update(DialogPtr dp, EventRecord *event, uint16_t *item)
+{
+    (void)item;
+    if (event->what == updateEvt && event->message == (uint32_t)(uintptr_t)&dp->window)
+        exposure_updates++;
+    return 0;
+}
+
+/* Inside Macintosh: Macintosh Toolbox Essentials, Fig. 2-11. Moving the
+ * front window exposes a strip of the window behind, which owns that damage. */
+static void test_modal_exposure(void)
+{
+    static rgn_store_t ds, dc, du, ws, wc, wu, desktop, sa, sb, sc;
+    rgn_store_t *regions[] = {&ds, &dc, &du, &ws, &wc, &wu, &desktop, &sa, &sb, &sc};
+    for (unsigned i = 0; i < sizeof regions / sizeof regions[0]; i++)
+        rgn_store_init(regions[i]);
+    render_ctx_t ctx;
+    int rc = render_one(&ctx, 32u);
+    CHECK(rc == 0, "render modal exposure");
+    if (rc != 0) return;
+    WindowMgr wm;
+    WindowMgr_init(&wm, (rgn_rect_t){0, 0, 480, 640},
+                   &desktop.r, &sa.r, &sb.r, &sc.r);
+    DialogRecord dr;
+    ControlRecord ok;
+    DialogItem item = {.type = ctrlItem, .enabled = 1, .ctrl = &ok,
+                       .rect = {.top = 136, .left = 153, .bottom = 156, .right = 207}};
+    control_init(&ok, pushButton, item.rect, 0, 0, 1, 1, "OK");
+    DialogPtr dp = NewDialog(&dr, (rgn_rect_t){40, 40, 160, 230}, "", &item,
+                             1, 1, 0, &wm, &ds.r, &dc.r, &du.r);
+    dp->window.port.portBits = ctx.port.portBits;
+    dp->window.port.visRgn = ctx.port.visRgn;
+    dp->window.port.clipRgn = ctx.port.clipRgn;
+    WindowRecord cover = {.strucRgn = &ws.r, .contRgn = &wc.r, .updateRgn = &wu.r};
+    rgn_rect_t old_cover = {70, 90, 130, 190};
+    NewWindow(&wm, &cover, old_cover, old_cover, documentKind, dBoxProc, 0);
+    WindowMgr_validate(&dp->window);
+    surface_clear(&ctx.port.portBits.bm, 0x112233u);
+
+    flair_event_init(&g_ring);
+    exposure_manager = &wm;
+    exposure_cover = &cover;
+    exposure_updates = 0;
+    flair_event_set_yield(expose_modal_during_wait);
+    uint16_t hit = 0;
+    ModalDialog(dp, &g_ring, observe_modal_update, 5, &hit);
+    CHECK(hit == 1 && exposure_updates == 1, "modal delivers exposure before the next item");
+    CHECK(render_pixel_rgb(&ctx, 110, 90) == 0xE7E7E7u,
+          "newly visible dialog body repaints");
+    CHECK(render_pixel_rgb(&ctx, 155, 90) == 0x112233u &&
+          render_pixel_rgb(&ctx, 60, 90) == 0x112233u,
+          "the cover and untouched dialog pixels remain intact");
+    CHECK(region_is_empty(dp->window.updateRgn) &&
+          dp->window.port.visRgn == ctx.port.visRgn &&
+          dp->window.port.clipRgn == ctx.port.clipRgn,
+          "repainting consumes damage and restores the drawing port");
+    DisposeWindow(&wm, &cover);
+    DisposeDialog(dp, &wm);
+    render_ctx_free(&ctx);
+}
+
 static void test_modaldialog_click_ok(void)
 {
     /* (a) mouseDown in enabled ctrlItem -> returns itemHit = 1. */
@@ -1214,6 +1286,7 @@ int main(int argc, char **argv)
     test_modaldialog_escape_key();
     test_modaldialog_click_disabled();
     test_modaldialog_click_stattext();
+    test_modal_exposure();
     test_true_modal_dispatch();
     test_draw_filecopy();
     test_draw_border_sweep();

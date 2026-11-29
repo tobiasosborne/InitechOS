@@ -262,6 +262,9 @@ struct DialogRecord {
      * skin. FileCopyDialog clears the record, so reuse resets it. */
     uint8_t       fileCopyStyle;
     uint8_t       _pad;
+
+    /* Pending updates come from this manager when the dialog is registered. */
+    WindowMgr    *window_manager;
 };
 
 /* DialogPtr -- pointer to a DialogRecord (verbatim QuickDraw name).
@@ -416,7 +419,8 @@ void MoveDialog(DialogPtr dp, int16_t dh, int16_t dv);
  *     cancelItem and return.
  *   - filterProc (if non-NULL): called with (dp, event); if it returns
  *     non-zero, its *itemHit value is used and ModalDialog returns.
- *   - Other events: ignored (updateEvt -> DrawDialog; activateEvt -> no-op).
+ *   - Managed dialog damage: a targeted updateEvt goes through filterProc,
+ *     then DrawDialog clips to the currently visible damage.
  *   - nullEvent (ring empty, sleepTicks expired): if sleepTicks == 0, also
  *     returns with *itemHit = 0 (allows non-blocking use in the oracle).
  *

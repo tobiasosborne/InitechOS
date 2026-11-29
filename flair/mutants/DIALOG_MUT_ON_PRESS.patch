@@ -6,7 +6,7 @@
       * final mouseUp. Keep the original item through excursions/reentry;
       * TrackControl grades the two endpoint samples on release. Ref: IM
       * Control Manager, system7-decomp/specs/toolbox/control-manager.md. */
--    if (dp->trackingItem) {
+-    if (dp->trackingItem && ev->what != updateEvt) {
 -        uint16_t idx = dp->trackingItem;
 -        DialogItem *item = &dp->items[idx - 1u];
 -        ControlRecord *c = item->ctrl;

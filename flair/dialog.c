@@ -301,6 +301,7 @@ DialogPtr NewDialog(DialogRecord   *storage,
     storage->cancelItem  = cancelItem;
     storage->editField   = 0;
     storage->editBuf[0]  = '\0';
+    storage->window_manager = wm;
 
     /* Set up the embedded WindowRecord.
      * Ref: IM-I Ch 6 -- the dialog window is dBoxProc variant with dialogKind.
@@ -309,6 +310,10 @@ DialogPtr NewDialog(DialogRecord   *storage,
     region_set_empty(strucRgn);
     region_set_empty(contRgn);
     region_set_empty(updateRgn);
+    wr->strucRgn = strucRgn;
+    wr->contRgn = contRgn;
+    wr->updateRgn = updateRgn;
+    wr->port.portRect = bounds;
 
     if (wm) {
         /* Register with the Window Manager (adds to z-order list, sets up
@@ -318,9 +323,6 @@ DialogPtr NewDialog(DialogRecord   *storage,
     } else {
         /* Standalone dialog (not in the full z-order): manually initialize
          * the WindowRecord fields that NewWindow would set. */
-        wr->strucRgn           = strucRgn;
-        wr->contRgn            = contRgn;
-        wr->updateRgn          = updateRgn;
         wr->windowKind         = (int16_t)dialogKind;
         wr->windowDefProcVariant = (int16_t)dBoxProc;
         wr->visible            = 1;
@@ -336,8 +338,6 @@ DialogPtr NewDialog(DialogRecord   *storage,
         region_set_rect(contRgn,  bounds);
         region_set_empty(updateRgn);
 
-        /* Set portRect to bounds. */
-        wr->port.portRect = bounds;
     }
 
     /* The ONE kernel-held title seam (D2-3 / future FLAIR_SETWTITLE).  wm may
@@ -813,6 +813,28 @@ static void dialog_draw_ctrl_item(DialogPtr dp, uint16_t idx)
         DrawControlDefaultRing(&dp->window.port, item->ctrl);
 }
 
+/* BeginUpdate/EndUpdate, Inside Macintosh: Macintosh Toolbox Essentials
+ * ch. 4. Keep the caller's clip and repaint only the currently visible
+ * portion of this window's accumulated damage. */
+static void dialog_draw_update(DialogPtr dp, uint32_t window)
+{
+    WindowRecord *w = &dp->window;
+    if (!dp->window_manager) {
+        DrawDialog(dp);
+        return;
+    }
+    if (window != (uint32_t)(uintptr_t)w || region_is_empty(w->updateRgn))
+        return;
+    WindowMgr_clip_update_to_visible(dp->window_manager, w);
+    if (!region_is_empty(w->updateRgn)) {
+        region_t *visible = w->port.visRgn;
+        w->port.visRgn = w->updateRgn;
+        DrawDialog(dp);
+        w->port.visRgn = visible;
+    }
+    WindowMgr_validate(w);
+}
+
 /* Handle one event. Kept separate so the shell-owned live pump and the
  * cooperative ModalDialog loop share exactly one modal behavior path. */
 int DialogHandleEvent(DialogPtr dp, EventRecord *ev,
@@ -823,7 +845,8 @@ int DialogHandleEvent(DialogPtr dp, EventRecord *ev,
         return 0;
     }
 
-    if(dp->trackingItem==DIALOG_CLOSE_TRACKING && dp->window.goAwayFlag) {
+    if(dp->trackingItem==DIALOG_CLOSE_TRACKING && dp->window.goAwayFlag &&
+       ev->what != updateEvt) {
         int inside=dialog_close_hit(dp,ev->where);
         if(ev->what==mouseUp) {
             dp->trackingItem=0;
@@ -842,7 +865,7 @@ int DialogHandleEvent(DialogPtr dp, EventRecord *ev,
      * final mouseUp. Keep the original item through excursions/reentry;
      * TrackControl grades the two endpoint samples on release. Ref: IM
      * Control Manager, system7-decomp/specs/toolbox/control-manager.md. */
-    if (dp->trackingItem) {
+    if (dp->trackingItem && ev->what != updateEvt) {
         uint16_t idx = dp->trackingItem;
         DialogItem *item = &dp->items[idx - 1u];
         ControlRecord *c = item->ctrl;
@@ -927,7 +950,7 @@ int DialogHandleEvent(DialogPtr dp, EventRecord *ev,
     }
 
     case updateEvt:
-        DrawDialog(dp);
+        dialog_draw_update(dp, ev->message);
         break;
 
     case nullEvent:
@@ -935,6 +958,16 @@ int DialogHandleEvent(DialogPtr dp, EventRecord *ev,
         break;
     }
     return 0;
+}
+
+static int dialog_pending_update(DialogPtr dp, dialog_filter_fn filterProc,
+                                 uint16_t *itemHit)
+{
+    WindowRecord *w = &dp->window;
+    if (!dp->window_manager || !w->visible || region_is_empty(w->updateRgn))
+        return 0;
+    EventRecord event = {.what = updateEvt, .message = (uint32_t)(uintptr_t)w};
+    return DialogHandleEvent(dp, &event, filterProc, itemHit);
 }
 
 /* ===========================================================================
@@ -952,12 +985,12 @@ void ModalDialog(DialogPtr dp, flair_raw_ring_t *ring,
     }
     *itemHit = 0;
 
+    if (dialog_pending_update(dp, filterProc, itemHit)) return;
     for (;;) {
         EventRecord ev;
         int got = WaitNextEvent(ring, 0xFFFFu, &ev, sleepTicks);
-        if (!got) {
-            if (sleepTicks == 0) return;
-        }
+        if (dialog_pending_update(dp, filterProc, itemHit)) return;
+        if (!got && sleepTicks == 0) return;
         if (DialogHandleEvent(dp, &ev, filterProc, itemHit)) return;
     }
 }
