@@ -37,7 +37,8 @@ in `media_written`. `media_data` holds the optional slave copy.
 `make run` and `make run-bochs` share `user-disks/boot.img` and
 `user-disks/data.img`. The first start copies the product pair after a fresh
 `make image`. The launchers share a checkout lock and refuse an incomplete
-pair. Bochs attaches the working boot disk in place.
+pair. Bochs attaches the working boot disk in place. Both emulators start their
+guest clock on 1 March 1992 at 09:00 UTC, as in the native smoke fixtures.
 
 `make repro` checks both launch targets in an isolated source copy.
 Stub emulators record the attached disks. The oracle writes both drives

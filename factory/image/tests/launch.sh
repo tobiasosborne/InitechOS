@@ -18,6 +18,9 @@ cat > "$work/qemu-system-i386" <<'EOF'
 set -eu
 for arg do
     case "$arg" in
+        base=*,clock=vm)
+            printf '%s\n' "$arg" > "$LAUNCH_TEST_DIR/rtc"
+            ;;
         file=*,format=raw,index=0)
             disk=${arg#file=}
             printf '%s\n' "${disk%,format=raw,index=0}" > "$LAUNCH_TEST_DIR/boot"
@@ -35,6 +38,7 @@ set -eu
 while [ "$1" != -f ]; do shift; done
 sed -n 's/^ata0-master:.*path="\([^"]*\)".*/\1/p' "$2" > "$LAUNCH_TEST_DIR/boot"
 sed -n 's/^ata0-slave:.*path="\([^"]*\)".*/\1/p' "$2" > "$LAUNCH_TEST_DIR/data"
+sed -n 's/^clock:.*time0=\([0-9]*\)$/\1/p' "$2" > "$LAUNCH_TEST_DIR/rtc"
 # The harness expects a real Bochs RFB session. Record its disk paths and
 # exit with a distinct status so the test can identify the deliberate stop.
 exit 86
@@ -42,12 +46,20 @@ EOF
 chmod +x "$work/qemu-system-i386" "$work/bochs"
 
 start() {
-    rm -f "$work/boot" "$work/data"
+    rm -f "$work/boot" "$work/data" "$work/rtc"
     if [ "$1" = run ]; then
         make run
     elif make run-bochs > "$work/bochs.log" 2>&1 ||
         ! grep -Fq 'ended abnormally (exit=86 ' "$work/bochs.log"; then
         cat "$work/bochs.log" >&2
+        return 1
+    fi
+    case $1 in
+        run) rtc_expected=base=1992-03-01T09:00:00,clock=vm;;
+        run-bochs) rtc_expected=699440400;;
+    esac
+    if [ ! -f "$work/rtc" ] || [ "$(cat "$work/rtc")" != "$rtc_expected" ]; then
+        echo "launch test: $1 did not set the period RTC" >&2
         return 1
     fi
     boot=$(cat "$work/boot")

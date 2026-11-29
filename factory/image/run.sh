@@ -8,6 +8,9 @@ case ${MAKEFLAGS%% *} in *[nqt]*) exit 0 ;; esac
 make_cmd=$1
 launcher=$2
 disks=user-disks
+# Match the 1 March 1992, 09:00 UTC start of the QEMU smoke harness
+# and the Bochs first-start smoke.
+rtc_start=1992-03-01T09:00:00
 
 # Hold the same lock across first-time copying and emulation under either
 # backend. Lock the checkout directory so the disk set can be renamed away.
@@ -42,11 +45,13 @@ case "$launcher" in
         mkdir -p build
         qemu-system-i386 -m 8 -machine acpi=off -cpu 486 \
             -drive "file=$boot,format=raw,index=0" -drive "file=$data,format=raw,index=1" \
+            -rtc "base=$rtc_start,clock=vm" \
             -serial stdio -d int,guest_errors,cpu_reset -D build/qemu.log -no-reboot
         ;;
     run-bochs)
         "$make_cmd" -C factory "$PWD/build/factory/bochs_harness"
+        rtc_time0=$(date -u -d "$rtc_start" +%s)
         INITECH_TEST_RAM_MB=8 build/factory/bochs_harness --disk "$boot" --disk2 "$data" \
-            --write-boot-disk --serial-stdout --timeout-ms 3600000 --out build/factory
+            --rtc-time0 "$rtc_time0" --write-boot-disk --serial-stdout --timeout-ms 3600000 --out build/factory
         ;;
 esac
