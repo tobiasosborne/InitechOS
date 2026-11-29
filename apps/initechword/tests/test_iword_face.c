@@ -792,6 +792,40 @@ static void t_viewport(void)
           "viewport", "clicking the first styled cell visits the styled text in Reveal");
 }
 
+/* WP5.1 Reference Cancel, Save and Retrieve. The native viewport is
+ * eleven 16-pixel cells high here, so its final whole row is row ten. */
+static void t_resize(void)
+{
+    tks("Keep resize text.");
+    fkey(F10, 0);
+    tbx_host.ch = 181;
+    ev(updateEvt, 1, 0);
+    CHECK(row_is(10, "Document to be Saved: "), "resize", "Save remains visible after shrinking");
+    tks("ABORT");
+    CHECK(row_is(10, "Document to be Saved: ABORT"), "resize", "the visible filename updates");
+    fkey(F1, 0);
+    CHECK(status_line_is(10, "", "1\"", "2.7\"", 0), "resize", "Cancel returns to the visible status");
+    fkey(F10, SHIFT); tks("NOFILE\r");
+    CHECK(row_is(10, "ERROR: File Not Found"), "resize", "the Retrieve error is visible");
+    fkey(F1, 0); fkey(F1, 0);
+    fkey(F1, SHIFT);
+    CHECK(row_is(0, "Setup") && row_is(10, "Selection: 0"), "resize", "Setup keeps its selection row");
+    fkey(F7, 0);
+    fkey(F3, ALT);
+    CHECK(row_is(10, "Press Reveal Codes to restore screen"), "resize", "Reveal remains visible");
+    fkey(F3, ALT);
+    fkey(F10, 0);
+    tbx_host.ch = 45; tbx_host.cw = 69;
+    ev(updateEvt, 1, 0);
+    tks("ABORT");
+    CHECK(!strncmp(m_scr[0], "Save as", 7) && !strncmp(m_scr[1], "ABORT", 5),
+          "resize", "the smallest native frame shows the filename and its purpose");
+    fkey(F1, 0);
+    tbx_host.ch = 397; tbx_host.cw = 613;
+    ev(updateEvt, 1, 0);
+    fkey(F10, 0); tks("RESIZE.WP5\r");
+}
+
 /* WP5.1 03-09-92, phase 4 audit: word-right. */
 static void t_word_right(void)
 {
@@ -1134,6 +1168,7 @@ int main(int argc, char **argv)
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);
     launch("viewport", t_viewport);
+    launch("resize", t_resize);
     launch("word_right", t_word_right);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);

@@ -131,6 +131,7 @@ case "$name" in
         else printf "ROW%02d", i;
     }}')
     read_text "$dir/POINT.WP5" "$point_text"
+    read_text "$dir/RESIZE.WP5" 'Keep resize text.'
     read_text "$dir/ZERO.WP5" margins
     grep -qF '[LRMargin size=12 conv=size=after-hdr b004b00400000000]' "$dir/ZERO.WP5.ref"
     test "$rc" -eq 0

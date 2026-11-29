@@ -179,8 +179,9 @@ const char tbx_app_name[] = "WORD";
 #define SCR_COLS     76
 #define SCR_LINES    24
 #define X0           1
-#define EDIT_ROWS    (SCR_LINES - 1)     /* 23 */
-#define LINE_STATUS  (SCR_LINES - 1)
+#define MAX_EDIT_ROWS (SCR_LINES - 1)
+#define LINE_STATUS  (g_rows - 1)
+#define EDIT_ROWS    ((uint32_t)(g_rows > 1 ? LINE_STATUS : 1))
 /* RE-KEYED 2026-10-16 (bead initech-tdnl.51, stated): one column left of the
  * measured WordPerfect columns (Doc..Ln ending at 67, "Pos" at 69) because the
  * field is 76 cells now, not 77: "Pos 2.3"" (8 cells) must still end inside
@@ -192,11 +193,6 @@ const char tbx_app_name[] = "WORD";
  * ruler (12), the 11-row codes pane (13-23) and "Press Reveal Codes to
  * restore screen" (24). The window has 24 lines, so the document part is one
  * line shorter (10 rows) and the rest is WordPerfect's, row for row. */
-#define RV_TOP_ROWS  10
-#define RV_STATUS    10
-#define RV_RULER     11
-#define RV_PANE      12                  /* rows 12..22 */
-#define RV_MESSAGE   23
 
 #define FG           TBX_COLOR_WHITE
 #define BG           TBX_COLOR_NAVY
@@ -297,6 +293,7 @@ typedef struct row {
     uint8_t blk_col, blk_len;           /* the block's run (BLACK on GRAY) */
 } row_t;
 static int32_t  g_win TBX_IN_IMAGE = 0;
+static int      g_cols = SCR_COLS, g_rows = SCR_LINES;
 static uint32_t g_content_width, g_content_height;
 static uint32_t g_scroll_row, g_scroll_limit, g_scroll_stride;
 static int32_t  g_scroll_extent, g_scroll_value;
@@ -393,7 +390,8 @@ static char upper(char c) { return (c >= 'a' && c <= 'z') ? (char)(c - 32) : c; 
 static void put_cells(int line, int col, const char *s, uint32_t n, uint32_t fg, uint32_t bg)
 {
     uint32_t i;
-    if (n > SCR_COLS) n = SCR_COLS;
+    if (col >= g_cols) return;
+    if (n > (uint32_t)(g_cols - col)) n = (uint32_t)(g_cols - col);
     for (i = 0; i < n; i++) g_line[i] = s[i];
     g_line[n] = '\0';
     (void)tbx_draw_cells(g_win, X0 + col * CW, line * CH, g_line, fg, bg);
@@ -419,6 +417,7 @@ static int g_row_off;
 static void put_row(int line, const row_t *r)
 {
     line += g_row_off;
+    if (line < 0 || line >= g_rows) return;
     const row_t *o = &g_shadow[line];
     int same = g_shadow_ok[line] && o->fg == r->fg && o->bg == r->bg &&
                o->inv_col == r->inv_col && o->inv_len == r->inv_len &&
@@ -651,13 +650,13 @@ static void row_text(const iw_line_t *ln, uint32_t *state, row_t *r, uint32_t bs
  * together, as before slice 3). */
 static void follow(const iw_where_t *w, uint32_t rows)
 {
-    static iw_line_t lines[EDIT_ROWS + 1];
+    static iw_line_t lines[MAX_EDIT_ROWS + 1];
     if (w->line < g_top || (w->line == g_top && g_skip)) { g_top = w->line; g_skip = 0; }
     if (w->line >= g_top + rows) { g_top = w->line - (rows - 1u); g_skip = 0; }
     for (;;) {
         uint32_t n = w->line - g_top, got, k, r = 0, bar;
         int32_t d;
-        if (n > EDIT_ROWS) n = EDIT_ROWS;
+        if (n > MAX_EDIT_ROWS) n = MAX_EDIT_ROWS;
         got = iw_ed_lines(&g_ed, g_top, n, lines);
         for (k = 0; k < got && k < n; k++) r += iw_line_rows(&lines[k], 0, &bar);
         r -= g_skip;
@@ -678,7 +677,7 @@ static void follow(const iw_where_t *w, uint32_t rows)
  * Home, Down). */
 static void screen_lines(uint32_t rows, uint32_t *first, uint32_t *last)
 {
-    static iw_line_t lines[EDIT_ROWS + 1];
+    static iw_line_t lines[MAX_EDIT_ROWS + 1];
     uint32_t got = iw_ed_lines(&g_ed, g_top, rows + 1u, lines), k, bar;
     int32_t r = -(int32_t)g_skip;
     int any = 0;
@@ -693,7 +692,10 @@ static void screen_lines(uint32_t rows, uint32_t *first, uint32_t *last)
     }
 }
 
-static uint32_t doc_rows(void) { return g_reveal ? RV_TOP_ROWS : EDIT_ROWS; }
+static uint32_t doc_rows(void)
+{
+    return g_reveal ? (uint32_t)(g_rows >= 5 ? (g_rows - 3) / 2 : 1) : EDIT_ROWS;
+}
 
 /* The native bar follows Toolbox Gate Sec 15. Its range covers the
  * document's display rows, including spacing and hard page bars. */
@@ -731,9 +733,17 @@ static void update_view(void)
     if (size < 0) return;
     uint32_t height = (uint32_t)size >> 16;
     g_content_width = (uint32_t)size & 0xFFFFu;
+    uint32_t cols = g_content_width > X0 ? (g_content_width - X0) / CW : 0u;
+    g_cols = cols < SCR_COLS ? (int)cols : SCR_COLS;
     if (height != g_content_height) {
         /* The shell can clamp the bar while resizing. Preserve the view. */
         g_content_height = height;
+        g_rows = height / CH < SCR_LINES ? (int)(height / CH) : SCR_LINES;
+        if (g_scrolled && g_rows) {
+            uint32_t top = 0, total = iw_ed_screen_extent(&g_ed, g_top, &top);
+            uint32_t rows = doc_rows(), limit = total > rows ? total - rows : 0u;
+            if (top + g_skip > limit) iw_ed_screen_seek(&g_ed, limit, &g_top, &g_skip);
+        }
         g_scroll_extent = -1;
         return;
     }
@@ -767,7 +777,7 @@ static void click_document(const tbx_event_t *event)
     if (x < 0 || y < 0 || (uint32_t)x >= g_content_width ||
         (uint32_t)y >= g_content_height || (uint32_t)y / CH >= rows) return;
 
-    static iw_line_t lines[EDIT_ROWS + 1];
+    static iw_line_t lines[MAX_EDIT_ROWS + 1];
     uint32_t got = iw_ed_lines(&g_ed, g_top, rows + 1u, lines);
     uint32_t r = (uint32_t)y / CH + g_skip, i = 0, bar;
     if (!got) return;
@@ -830,6 +840,7 @@ static void paint_status(const iw_where_t *w, int line)
         k = g_settings[5]=='u' ? status_measure(256u+w->y,256u,'u',num) :
             status_measure(1200u*256u+w->y*200u,256u,g_settings[5],num);
         for (i = 0; i < k; i++) doc[n++] = num[i];
+        doc[n] = 0;
         {
             /* Pos: the paper position (slice 3, MINT23 "Pos 1.25""; at 1"/1"
              * it is 1" + column / 10 as before). RE-KEYED 2026-10-16 (bead
@@ -841,6 +852,22 @@ static void paint_status(const iw_where_t *w, int line)
              * columns, as tdnl.51's one-column move) */
             char pos[12];
             uint32_t pk = status_measure(w->x,g_settings[5]=='u'?120u:1u,g_settings[5],pos);
+            if (g_mode == M_EDIT && g_cols < SCR_COLS) {
+                /* Keep page/position readable even when the original
+                 * right-aligned status group no longer fits. */
+                if ((uint32_t)g_cols >= n + pk + 6u) {
+                    uint32_t start = (uint32_t)g_cols - n - pk - 5u;
+                    s[start - 1u] = ' ';
+                    scopy(s + start, doc);
+                    scopy(s + start + n, " Pos ");
+                    scopy(s + start + n + 5u, pos);
+                } else {
+                    scopy(s, "Pos ");
+                    scopy(s + 4u, pos);
+                }
+                put_text_row(line, s);
+                return;
+            }
             uint32_t sh = STATUS_POS + 4u + pk > SCR_COLS ? STATUS_POS + 4u + pk - SCR_COLS : 0u;
             for (i = 0; i < n; i++) s[STATUS_DOC_END + 1 - sh - n + i] = doc[i];
             s[STATUS_POS - sh] = 'P';
@@ -903,6 +930,20 @@ static void paint_status(const iw_where_t *w, int line)
             scopy(replace + n, "? No (Yes)");
             t = replace;
         }
+        if ((g_mode == M_SAVE_NAME || g_mode == M_GET_NAME) &&
+            slen(t) + g_nlen >= (uint32_t)g_cols && g_cols < SCR_COLS) {
+            const char *label = g_mode == M_SAVE_NAME ? "Save as" : "Retrieve";
+            const char *name = g_name;
+            if (g_nlen > (uint32_t)g_cols) name += g_nlen - (uint32_t)g_cols;
+            put_text_row(line - 1, label);
+            put_text_row(line, name);
+            return;
+        }
+        if (g_cols < 23 && (g_mode == M_SAVEQ || g_mode == M_EXITQ || g_mode == M_REPLACE)) {
+            put_text_row(line - 1, g_mode == M_SAVEQ ? "Save?" : g_mode == M_EXITQ ? "Exit?" : "Replace?");
+            put_text_row(line, "Y/N  F1");
+            return;
+        }
         n = 0;
         for (i = 0; t[i] && n < SCR_COLS; i++) s[n++] = t[i];
         if (g_mode == M_SEARCH || g_mode == M_RSEARCH || g_mode == M_RTEXT)
@@ -934,7 +975,7 @@ static void paint_status(const iw_where_t *w, int line)
  * in its run. */
 static void paint_doc(const iw_where_t *w, uint32_t rows)
 {
-    static iw_line_t lines[EDIT_ROWS + 1];
+    static iw_line_t lines[MAX_EDIT_ROWS + 1];
     static row_t r;
     uint32_t got, li, i = 0, state = 0, bs = 1u, bt = 0, skip;
     int ccol;
@@ -975,6 +1016,9 @@ static void paint_reveal(const iw_where_t *w)
     static row_t r;
     iw_pane_t pane;
     uint32_t i, x;
+    int top = (int)doc_rows();
+    int pane_start = top + (g_rows >= 4) + (g_rows >= 5);
+    uint32_t pane_rows = pane_start < LINE_STATUS ? (uint32_t)(LINE_STATUS - pane_start) : 0u;
     row_clear(&r);
     r.fg = (uint8_t)TBX_COLOR_BLACK;           /* authored: WP's band is red */
     r.bg = (uint8_t)TBX_COLOR_GRAY;
@@ -988,16 +1032,17 @@ static void paint_reveal(const iw_where_t *w)
     if (IW_SCREEN_COL(w->rm) < SCR_COLS)
         r.t[IW_SCREEN_COL(w->rm)] = (w->rm >= w->lm && (w->rm - w->lm) % IW_WP5_TAB_STEP_WPU == 0u)
                                     ? IW_RV_RULER_RIGHT : IW_RV_RULER_RBRACK;
-    put_row(RV_RULER, &r);
-    iw_reveal_pane(&g_ed, SCR_COLS, IW_RV_PANE_ROWS, &g_pane[0][0], SCR_COLS + 1u, &pane);
-    for (i = 0; i < IW_RV_PANE_ROWS; i++) {
-        row_clear(&r);
-        for (uint32_t c = 0; g_pane[i][c] && c < SCR_COLS; c++) r.t[c] = g_pane[i][c];
-        if (pane.cur_len && pane.cur_row == i) { r.inv_col = (uint8_t)pane.cur_col; r.inv_len = (uint8_t)pane.cur_len; }
-        put_row(RV_PANE + (int)i, &r);
+    if (g_rows >= 5) put_row(top + 1, &r);
+    if (pane_rows) {
+        iw_reveal_pane(&g_ed, (uint32_t)g_cols, pane_rows, &g_pane[0][0], SCR_COLS + 1u, &pane);
+        for (i = 0; i < pane_rows; i++) {
+            row_clear(&r);
+            for (uint32_t c = 0; g_pane[i][c] && c < SCR_COLS; c++) r.t[c] = g_pane[i][c];
+            if (pane.cur_len && pane.cur_row == i) { r.inv_col = (uint8_t)pane.cur_col; r.inv_len = (uint8_t)pane.cur_len; }
+            put_row(pane_start + (int)i, &r);
+        }
     }
-    for (; RV_PANE + (int)i < RV_MESSAGE; i++) put_text_row(RV_PANE + (int)i, "");   /* WP's blank line 23 */
-    put_text_row(RV_MESSAGE, IW_RV_MESSAGE);
+    put_text_row(LINE_STATUS, g_cols < (int)(sizeof IW_RV_MESSAGE - 1u) ? "Alt-F3" : IW_RV_MESSAGE);
 }
 
 /* ---- the Format screens (Shift-F8; slice 3) ------------------------------------ */
@@ -1033,16 +1078,28 @@ static void paint_format(const iw_where_t *w)
     uint32_t i, n = g_mode == M_FORMAT ? sizeof FMT_MAIN/sizeof FMT_MAIN[0] : sizeof FMT_LINE/sizeof FMT_LINE[0];
     const fmt_row_t *t = g_mode == M_FORMAT ? FMT_MAIN : FMT_LINE;
     char sel[16];
+    int compact = g_rows < 18;
+    uint32_t just_row = compact ? 1u : 7u, spacing_row = compact ? 2u : 13u;
+    uint32_t left_row = compact ? 3u : 15u, right_row = compact ? 4u : 16u;
+    uint32_t value_col = compact ? 18u : IW_FMT_VALUE_COL;
     for (i = 0; i < SCR_LINES; i++) row_clear(&rows[i]);
     for (i = 0; i < n; i++) {
         /* WP's 25 rows in 24: the Format screen drops its blank row 1 */
         uint32_t r = t[i].row;
         if (!t[i].text || !t[i].text[0]) continue;
         if (g_mode == M_FORMAT && r > 0u) r--;
-        put_at(&rows[r], t[i].col, t[i].text);
+        if (compact && g_mode != M_FORMAT) r = i;
+        put_at(&rows[r], compact ? 0u : t[i].col, t[i].text);
     }
     if (g_mode != M_FORMAT) {
-        put_at(&rows[7], IW_FMT_VALUE_COL, JN[w->just < 4u ? w->just : 1u]);
+        if (compact) {
+            put_at(&rows[spacing_row], 0, "6 - Line Spacing");
+            row_clear(&rows[left_row]);
+            row_clear(&rows[right_row]);
+            put_at(&rows[left_row], 0, "7 - Left Margin");
+            put_at(&rows[right_row], 0, "    Right Margin");
+        }
+        put_at(&rows[just_row], value_col, JN[w->just < 4u ? w->just : 1u]);
         {
             /* the spacing at the cursor (slice 3; MINT25 02_spacing_set "2",
              * MINT30 02_spacing_225 "2.25"): hundredths, trailing zeros
@@ -1050,42 +1107,52 @@ static void paint_format(const iw_where_t *w)
             char num[12];
             uint32_t k = iw_fmt_inches((w->sp * 100u + IW_WP5_SPACING_ONE / 2u) / IW_WP5_SPACING_ONE, num);
             num[k - 1u] = 0;
-            put_at(&rows[13], IW_FMT_VALUE_COL, num);
+            put_at(&rows[spacing_row], value_col, num);
         }
-        put_inches(&rows[15], IW_FMT_VALUE_COL, w->lm);
-        put_inches(&rows[16], IW_FMT_VALUE_COL, IW_WP5_PAPER_WPU - w->rm);
+        put_inches(&rows[left_row], value_col, w->lm);
+        put_inches(&rows[right_row], value_col, IW_WP5_PAPER_WPU - w->rm);
         if (g_mode == M_FMTMARL || g_mode == M_FMTMARR || g_mode == M_FMTSP) {
             /* the field being typed: the value until a key replaces it, then
              * the text typed and the cursor after it (04_left_typed "1.3_";
              * the spacing field likewise, MINT25 01_spacing_field) */
-            row_t *fr = &rows[g_mode == M_FMTMARL ? 15 : g_mode == M_FMTMARR ? 16 : 13];
-            if (g_mode == M_FMTMARR) put_inches(&rows[15], IW_FMT_VALUE_COL, g_fleft);
+            row_t *fr = &rows[g_mode == M_FMTMARL ? left_row : g_mode == M_FMTMARR ? right_row : spacing_row];
+            if (g_mode == M_FMTMARR) put_inches(&rows[left_row], value_col, g_fleft);
+            if (fr >= &rows[LINE_STATUS] || (uint32_t)g_cols <= value_col + 6u) {
+                fr = &rows[g_rows > 1 ? LINE_STATUS - 1 : 0];
+                row_clear(fr);
+                const char *label = g_mode == M_FMTMARL ? "L " : g_mode == M_FMTMARR ? "R " : "Sp ";
+                put_at(fr, 0, label);
+                value_col = slen(label);
+                if (g_mode != M_FMTSP) put_inches(fr, value_col, g_mode == M_FMTMARL ? w->lm : IW_WP5_PAPER_WPU - w->rm);
+            }
             if (g_ftyped) {
-                for (i = IW_FMT_VALUE_COL; i < SCR_COLS; i++) fr->t[i] = ' ';
-                for (i = 0; i < g_flen; i++) fr->t[IW_FMT_VALUE_COL + i] = g_field[i];
-                fr->inv_col = (uint8_t)(IW_FMT_VALUE_COL + g_flen);
+                for (i = value_col; i < SCR_COLS; i++) fr->t[i] = ' ';
+                for (i = 0; i < g_flen; i++) fr->t[value_col + i] = g_field[i];
+                fr->inv_col = (uint8_t)(value_col + g_flen);
             } else {
-                fr->inv_col = (uint8_t)IW_FMT_VALUE_COL;
+                fr->inv_col = (uint8_t)value_col;
             }
             fr->inv_len = 1;
         }
     }
     if (g_mode == M_FMTJUST) {
-        put_at(&rows[SCR_LINES - 1], 0, IW_FMT_JUST_PROMPT);
+        row_clear(&rows[LINE_STATUS]);
+        put_at(&rows[LINE_STATUS], 0, IW_FMT_JUST_PROMPT);
     } else {
         scopy(sel, IW_FMT_SELECTION);
         i = slen(sel);
         sel[i] = (g_mode == M_FMTMARL || g_mode == M_FMTMARR) ? '7' : g_mode == M_FMTSP ? '6' : '0';
         sel[i + 1] = 0;
-        put_at(&rows[SCR_LINES - 1], 0, sel);
+        row_clear(&rows[LINE_STATUS]);
+        put_at(&rows[LINE_STATUS], 0, sel);
         if (g_mode == M_FORMAT || g_mode == M_FMTLINE) {
-            rows[SCR_LINES - 1].inv_col = (uint8_t)i;
-            rows[SCR_LINES - 1].inv_len = 1;
+            rows[LINE_STATUS].inv_col = (uint8_t)i;
+            rows[LINE_STATUS].inv_len = 1;
         }
     }
     if (g_foverlap) {
-        row_clear(&rows[SCR_LINES - 1]);
-        put_at(&rows[SCR_LINES - 1], 0, "ERROR: Margins overlap");
+        row_clear(&rows[LINE_STATUS]);
+        put_at(&rows[LINE_STATUS], 0, g_cols < 22 ? "Overlap" : "ERROR: Margins overlap");
     }
     for (i = 0; i < SCR_LINES; i++) put_row((int)i, &rows[i]);
 }
@@ -1120,26 +1187,28 @@ static void setup_value(int line, const char *text, const char *value)
 }
 static void paint_setup(void)
 {
-    for (int i = 0; i < SCR_LINES; i++) put_text_row(i, "");
+    int compact = g_rows < 14;
+    for (int i = 0; i < g_rows; i++) put_text_row(i, "");
     if (g_mode == M_SETUP) {
         setup_row(0, "Setup", 0);
-        setup_row(6, "3 Environment", 0);
+        setup_row(compact ? 1 : 6, "3 Environment", 0);
     } else if (g_mode == M_ENV) {
         setup_row(0, "Setup: Environment", 0);
-        setup_row(4, "1 Backup Options", 0); setup_row(6, "8 Units of Measure", 0);
+        setup_row(compact ? 1 : 4, "1 Backup Options", 0);
+        setup_row(compact ? 2 : 6, "8 Units of Measure", 0);
     } else if (g_mode == M_UNITS || g_mode == M_UNITVALUE) {
         setup_row(0, "Setup: Units of Measure", 0);
-        setup_row(4, "Display and Entry of Numbers: Inches", 0);
-        setup_value(6, "2 Status Line Display", unit_name(g_settings[5]));
-        setup_row(10, "i Inches; c Centimeters; p Points", 0);
-        setup_row(12, "w 1200ths of an inch; u WordPerfect 4.2 units", 0);
+        setup_row(compact ? 1 : 4, "Display and Entry of Numbers: Inches", 0);
+        setup_value(compact ? 2 : 6, "2 Status Line Display", unit_name(g_settings[5]));
+        setup_row(compact ? 3 : 10, "i Inches; c Centimeters; p Points", 0);
+        setup_row(compact ? 4 : 12, "w 1200ths of an inch; u WordPerfect 4.2 units", 0);
     } else {
         setup_row(0, "Setup: Backup", 0);
-        setup_value(6, "2 Original Document Backup", g_settings[6] ? "Yes" : "No");
+        setup_value(compact ? 1 : 6, "2 Original Document Backup", g_settings[6] ? "Yes" : "No");
     }
-    if (g_mode == M_UNITVALUE) setup_row(23, "Units of Measure:", 0);
-    else if (g_mode == M_BACKUPVALUE) setup_row(23, "Original Document Backup? No (Yes)", 0);
-    else setup_row(23, "Selection: 0", 0);
+    if (g_mode == M_UNITVALUE) setup_row(LINE_STATUS, g_cols < 17 ? "I/C/P/W/U" : "Units of Measure:", 0);
+    else if (g_mode == M_BACKUPVALUE) setup_row(LINE_STATUS, g_cols < 34 ? "Y/N  F1" : "Original Document Backup? No (Yes)", 0);
+    else setup_row(LINE_STATUS, "Selection: 0", 0);
 }
 
 static int lf_mode(void);
@@ -1178,14 +1247,17 @@ static void paint_face(void)
         paint_status(&w, LINE_STATUS);
         return;
     }
-    paint_doc(&w, RV_TOP_ROWS);
-    paint_status(&w, RV_STATUS);
-    paint_reveal(&w);
+    paint_doc(&w, doc_rows());
+    if (g_rows < 4 && g_mode != M_EDIT) paint_status(&w, LINE_STATUS);
+    else {
+        if (g_rows >= 4) paint_status(&w, (int)doc_rows());
+        paint_reveal(&w);
+    }
 }
 
 static void paint(void)
 {
-    paint_face();
+    if (g_rows && g_cols) paint_face();
     publish_scroll();
 }
 
@@ -1528,6 +1600,19 @@ static const char *g_lf_notice;
 static char g_lf_notice_path[TBX_FILE_PATH_MAX];
 static int g_lf_notice_return;
 static int lf_mode(void) { return g_mode >= M_LISTDIR && g_mode <= M_LFNOTICE; }
+static uint32_t lf_list_rows(void) { return g_rows >= 6 ? (uint32_t)(g_rows - 5) : 1u; }
+static uint32_t look_body_row(void) { return g_rows >= 5 ? IW_LF_LOOK_BODY_ROW : g_rows >= 3 ? 1u : 0u; }
+static uint32_t look_rows(void)
+{
+    int body = (int)look_body_row();
+    return LINE_STATUS > body ? (uint32_t)(LINE_STATUS - body) : 1u;
+}
+static void lf_scroll_selection(void)
+{
+    uint32_t row = g_lf_sel / 2u, rows = lf_list_rows();
+    if (row < g_lf_top) g_lf_top = row;
+    if (row >= g_lf_top + rows) g_lf_top = row - (rows - 1u);
+}
 static uint32_t lf_slots(void) { return g_lf_n + 2u; }
 static int lf_is_file(uint32_t slot)
 {
@@ -1650,7 +1735,7 @@ static int32_t lf_refresh(void)
     if (g_lf_op != '2') for (uint32_t i = 0; i < g_lf_n; i++) {
         if (lf_cat(path, g_lf_dir, g_lf_ent[i].name) && lf_same(path, keep)) { g_lf_sel = i + 2u; break; }
     }
-    if (g_lf_sel / 2u >= IW_LF_FACE_LIST_ROWS) g_lf_top = g_lf_sel / 2u - (IW_LF_FACE_LIST_ROWS - 1u);
+    lf_scroll_selection();
     return TBX_OK;
 }
 
@@ -1856,7 +1941,8 @@ static uint32_t look_text_step(uint32_t pos, int dir)
 static void look_move(uint8_t vk)
 {
     int dir = vk == VK_UP || vk == VK_PGUP ? -1 : 1;
-    uint32_t steps = vk == VK_PGUP || vk == VK_PGDN ? IW_LF_FACE_LOOK_ROWS - 1u : 1u;
+    uint32_t rows = look_rows();
+    uint32_t steps = (vk == VK_PGUP || vk == VK_PGDN) && rows > 1u ? rows - 1u : 1u;
     if (!g_look_wp) {
         while (steps--) g_look_cur = look_text_step(g_look_cur, dir);
         return;
@@ -1949,9 +2035,7 @@ static void lf_key(char ch, uint8_t vk)
         if (lf_is_file(g_lf_sel)) { if (g_ed.doc.len) g_mode = M_LISTRQ; else lf_retrieve(); }
     }
 selection_visible:
-    /* keep the selection's row on the screen */
-    if (g_lf_sel / 2u < g_lf_top) g_lf_top = g_lf_sel / 2u;
-    if (g_lf_sel / 2u >= g_lf_top + IW_LF_FACE_LIST_ROWS) g_lf_top = g_lf_sel / 2u - (IW_LF_FACE_LIST_ROWS - 1u);
+    lf_scroll_selection();
 }
 
 /* a WP row fitted to the cells (`del` of `nd` columns), its bright cells
@@ -1995,13 +2079,12 @@ static void paint_look(void)
 {
     static row_t r;
     char row80[IW_LF_WP_COLS + 1];
-    uint32_t i;
+    uint32_t i, first_row = look_body_row(), rows = look_rows();
     iw_lf_row_look(row80, g_look_path, g_look_wp, g_look_date, g_look_time);
     lf_row(&r, row80, LF_DEL_LOOK, sizeof LF_DEL_LOOK, 0, 0u);
     lf_band(&r);
-    put_row(0, &r);
-    put_text_row(1, "");
-    put_text_row(2, "");
+    if (first_row) put_row(0, &r);
+    for (i = 1; i < first_row; i++) put_text_row((int)i, "");
     if (g_look_wp) {
         /* the document as the editing screen wraps it, from row 3, through
          * a borrowed read-only editor (the M_UNDO preview pattern) */
@@ -2017,14 +2100,14 @@ static void paint_look(void)
         if (g_look_cur == 0xFFFFFFFFu) {
             /* "the cursor is at the bottom of the screen" (PDF p. 384): the
              * document's end, or the last row's line of a longer one */
-            if (iw_ed_lines(&g_ed, 0, IW_LF_FACE_LOOK_ROWS + 1u, lines) > IW_LF_FACE_LOOK_ROWS)
-                g_ed.cur = lines[IW_LF_FACE_LOOK_ROWS - 1u].start;
+            if (iw_ed_lines(&g_ed, 0, rows + 1u, lines) > rows)
+                g_ed.cur = lines[rows - 1u].start;
             g_look_cur = g_ed.cur;
         } else g_ed.cur = g_look_cur;
         g_top = g_look_top; g_skip = g_look_skip;
         iw_ed_where(&g_ed, &w);
-        g_row_off = (int)IW_LF_LOOK_BODY_ROW;
-        paint_doc(&w, IW_LF_FACE_LOOK_ROWS);
+        g_row_off = (int)first_row;
+        paint_doc(&w, rows);
         g_row_off = 0;
         g_look_top = g_top; g_look_skip = g_skip;
         g_ed = saved; g_top = top; g_skip = skip;
@@ -2033,22 +2116,22 @@ static void paint_look(void)
         /* a text file's lines (LF04_06), CR LF ends a line, cut at 76 */
         const uint8_t *b = g_bank[1u - g_live];
         uint32_t last = g_look_top, p;
-        for (i = 1; i < IW_LF_FACE_LOOK_ROWS; i++) last = look_text_step(last, 1);
+        for (i = 1; i < rows; i++) last = look_text_step(last, 1);
         if (g_look_cur == 0xFFFFFFFFu) g_look_cur = last;
         if (g_look_cur < g_look_top) g_look_top = g_look_cur;
         else if (g_look_cur > last) {
             g_look_top = g_look_cur;
-            for (i = 1; i < IW_LF_FACE_LOOK_ROWS; i++) g_look_top = look_text_step(g_look_top, -1);
+            for (i = 1; i < rows; i++) g_look_top = look_text_step(g_look_top, -1);
         }
         p = g_look_top;
-        for (i = 0; i < IW_LF_FACE_LOOK_ROWS; i++) {
+        for (i = 0; i < rows; i++) {
             row_clear(&r);
             for (uint32_t c = 0; p < g_look_n && b[p] != '\n'; p++) {
                 if (b[p] == '\r') continue;
                 if (c < SCR_COLS) r.t[c++] = (b[p] >= ' ' && b[p] <= '~') ? (char)b[p] : ' ';
             }
             if (p < g_look_n) p++;
-            put_row((int)(IW_LF_LOOK_BODY_ROW + i), &r);
+            put_row((int)(first_row + i), &r);
         }
     }
     {
@@ -2065,6 +2148,7 @@ static void paint_lf(void)
     static row_t r;
     char row80[IW_LF_WP_COLS + 1], pat[TBX_FILE_PATH_MAX + 8];
     uint32_t i;
+    int compact = g_rows < 6 || g_cols < 42;
     if (g_mode == M_LFNOTICE) {
         iw_where_t w;
         iw_ed_where(&g_ed,&w);paint_doc(&w,EDIT_ROWS);
@@ -2088,13 +2172,23 @@ static void paint_lf(void)
         return;
     }
     if (g_mode == M_LOOK) { paint_look(); return; }
-    lf_show_pattern(pat, g_lf_dir, g_lf_mask);
-    iw_lf_row_header0(row80, &g_lf_now, pat);
-    lf_row(&r, row80, 0, 0, 0, 0u); lf_band(&r); put_row(0, &r);
-    iw_lf_row_header1(row80, g_lf_doc, g_lf_free, g_lf_used, g_lf_files);
-    lf_row(&r, row80, LF_DEL_HDR1, sizeof LF_DEL_HDR1, 0, 0u); lf_band(&r); put_row(1, &r);
-    put_text_row(2, "");
-    for (i = 0; i < IW_LF_FACE_LIST_ROWS; i++) {
+    lf_scroll_selection();
+    if (compact) {
+        const char *name = g_lf_sel < 2u ? (g_lf_sel ? ".. Parent" : ". Current") : g_lf_ent[g_lf_sel - 2u].name;
+        row_clear(&r);
+        put_at(&r, 0, name);
+        lf_band(&r);
+        put_row(0, &r);
+        for (int line = 1; line < LINE_STATUS; line++) put_text_row(line, "");
+    } else {
+        lf_show_pattern(pat, g_lf_dir, g_lf_mask);
+        iw_lf_row_header0(row80, &g_lf_now, pat);
+        lf_row(&r, row80, 0, 0, 0, 0u); lf_band(&r); put_row(0, &r);
+        iw_lf_row_header1(row80, g_lf_doc, g_lf_free, g_lf_used, g_lf_files);
+        lf_row(&r, row80, LF_DEL_HDR1, sizeof LF_DEL_HDR1, 0, 0u); lf_band(&r); put_row(1, &r);
+        put_text_row(2, "");
+    }
+    for (i = 0; !compact && i < lf_list_rows(); i++) {
         uint32_t lr = g_lf_top + i;
         iw_lf_row_list(row80, g_lf_ent, g_lf_n, lr);
         lf_row(&r, row80, LF_DEL_LIST, sizeof LF_DEL_LIST, 0, 0u);
@@ -2165,6 +2259,10 @@ static void paint_lf(void)
         put_text_row(LINE_STATUS-1,"");row_clear(&r);put_at(&r,0,g_lf_prefix);
         put_at(&r,38,"(Name Search; Enter or arrows to Exit)");
         r.inv_col=(uint8_t)g_lf_prefix_n;r.inv_len=1;put_row(LINE_STATUS,&r);return;
+    }
+    if (compact) {
+        put_text_row(LINE_STATUS, "6 Look; N Name Search");
+        return;
     }
     for (int m = 1; m <= 2; m++) {
         char row[IW_LF_WP_COLS + 1];
@@ -2490,7 +2588,7 @@ static void page_key(uint8_t vk)
  * Homes says where to go. `homes` = the Homes pressed just before. */
 static int cursor_key(uint8_t vk, uint32_t homes)
 {
-    uint32_t rows = g_reveal ? RV_TOP_ROWS : EDIT_ROWS, first, last;
+    uint32_t rows = doc_rows(), first, last;
     iw_where_t w;
     if (vk == VK_HOME) { g_home = (uint8_t)(homes < 3u ? homes + 1u : 3u); return 1; }
     if (vk == VK_PGUP || vk == VK_PGDN) {

@@ -9,6 +9,6 @@
 -        if (lf_cat(path, g_lf_dir, g_lf_ent[i].name) && lf_same(path, keep)) { g_lf_sel = i + 2u; break; }
 -    }
 +    (void)path; (void)keep; /* MUTANT: keep the old slot after the re-sort. */
-     if (g_lf_sel / 2u >= IW_LF_FACE_LIST_ROWS) g_lf_top = g_lf_sel / 2u - (IW_LF_FACE_LIST_ROWS - 1u);
+     lf_scroll_selection();
      return TBX_OK;
  }

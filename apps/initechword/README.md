@@ -112,11 +112,16 @@ The directory and document bytes are unchanged. Unsupported number keys leave
 their current prompt unchanged. Removed function keys have no name prompt.
 Save while Block owns input is omitted from both F10 and native-menu routes.
 
-Remaining partial affordances: Look does not scroll plain text or navigate adjacent documents;
-paragraph extension and code-search are omitted while Block owns input;
-Ctrl-Left and Ctrl-Delete act on units; inline Center/Flush Right codes have
-no layout effect; resize can hide prompts; document clicking/scrollbars have
-no viewport route.
+Look scrolls text and WP5 documents and follows the List Files selection
+with Previous and Next. F1 returns to the list. The document scrollbar moves
+through display rows, and a click places the caret on the visible document
+cell. Status and prompt rows follow the window height. Small windows fit
+the Save and Retrieve fields with abbreviated labels and clip the document
+columns without changing saved line breaks.
+
+Remaining partial affordances: paragraph extension and code-search are
+omitted while Block owns input. Ctrl-Left and Ctrl-Delete act on units.
+Inline Center/Flush Right codes have no layout effect.
 
 The corpus minting tools/fixtures are manual capture support, excluded from
 all/test. Remaining legacy pixel-heavy emulator gates are listed in

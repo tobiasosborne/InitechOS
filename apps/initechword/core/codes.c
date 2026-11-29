@@ -407,7 +407,8 @@ void iw_reveal_pane(const iw_ed_t *e, uint32_t width, uint32_t nrows,
     /* WP fills IW_RV_PANE_ROWS rows; any row below stays blank (MINT16) */
     if (nrows > IW_RV_PANE_ROWS) nrows = IW_RV_PANE_ROWS;
     iw_ed_where(e, &w);
-    pane->first_line = w.line >= IW_RV_PANE_ABOVE ? w.line - IW_RV_PANE_ABOVE : 0u;
+    uint32_t above = nrows > IW_RV_PANE_ABOVE ? IW_RV_PANE_ABOVE : nrows / 2u;
+    pane->first_line = w.line >= above ? w.line - above : 0u;
     pane->cur_row = pane->cur_col = pane->cur_len = 0;
     got = iw_ed_lines(e, pane->first_line, nrows < 32u ? nrows : 32u, lines);
     for (li = 0; li < got && r < nrows; li++) {
