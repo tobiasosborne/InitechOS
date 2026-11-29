@@ -1657,23 +1657,30 @@ static void fw_do_open(finder_shell_t *sh, finder_cmd_id id, int slot)
     }
 }
 
-/* Edit > Select All (bead initech-tdnl.36, audit F03): every icon of the
- * front disk window, or of the desktop when no disk window is front.
- * Apple Macintosh System Software User's Guide V6.0, pp. 59, 119: a
- * selection is on one surface. Damage the desktop cells losing it. */
+/* Macintosh System Software User's Guide V6.0, pp. 59, 119: a selection
+ * occupies one surface. Damage the desktop cells losing it. */
+static void fw_select_in_window(finder_shell_t *sh)
+{
+    for (int i = 0; i < sh->desk.n; i++) {
+        if (!sh->desk.icons[i].selected) continue;
+        rgn_rect_t cell = finder_desk_cell_rect(&sh->desk, i);
+        sh->desk.icons[i].selected = 0u;
+        finder_desk_invalidate(sh->wm, cell, cell);
+    }
+    sh->desktop_selection = 0u;
+}
+
+/* Edit > Select All applies to the front disk window, or to the
+ * desktop when no disk window is front (bead initech-tdnl.36). */
 static void fw_do_select_all(finder_shell_t *sh, finder_cmd_id id, int slot)
 {
     finder_desk_t *fd = (slot >= 0) ? finder_win_view(sh, slot) : &sh->desk;
     if (slot >= 0) {
         sh->windows[slot].key_focus = 0u;
-        for (int i = 0; i < sh->desk.n; i++) {
-            if (!sh->desk.icons[i].selected) continue;
-            rgn_rect_t cell = finder_desk_cell_rect(&sh->desk, i);
-            sh->desk.icons[i].selected = 0u;
-            finder_desk_invalidate(sh->wm, cell, cell);
-        }
+        fw_select_in_window(sh);
+    } else {
+        sh->desktop_selection = 1u;
     }
-    sh->desktop_selection = (uint8_t)(slot < 0);
     for (int i = 0; i < (int)fd->n; i++) fd->icons[i].selected = 1u;
     fw_outcome(sh, id, FINDER_WIN_OK, slot);
     sh->last.moved = (int16_t)fd->n;
@@ -2042,7 +2049,7 @@ static void fw_key(finder_shell_t *sh, const EventRecord *ev)
         }
     }
     if (chosen<0) return;
-    sh->desktop_selection = 0u;
+    fw_select_in_window(sh);
     if (!(ev->modifiers & FLAIR_EVT_MOD_SHIFT_KEY)) finder_desk_deselect_all(v);
     v->icons[chosen].selected=1u;
     w->key_focus = (uint16_t)(chosen + 1);

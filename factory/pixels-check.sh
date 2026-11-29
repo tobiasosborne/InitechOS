@@ -13,7 +13,7 @@ build/factory/desktop-reference "$corpus/goldens/captures" "$out/icons-selected.
 if [ "$#" -eq 0 ]; then set -- desktop disk apps qemu; fi
 for screen do
  reference=$out/icons-reference.ppm
- case $screen in disk|apps) reference=$out/icons-selected.ppm;; esac
+ case $screen in disk) reference=$out/icons-selected.ppm;; esac
  build/factory/pixels-desktop "$reference" "$out/$screen.ppm" "$out/icons-mask.ppm" || {
   echo "FAIL independent desktop pixels: $screen" >&2; exit 1;
  }

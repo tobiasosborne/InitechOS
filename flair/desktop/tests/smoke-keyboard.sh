@@ -35,6 +35,9 @@ trace=$(
     move_by 510 -38
     inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
     capture desktop_selected
+    inject 'w1100,kb'; await_marker 'name=BETA count=1'
+    capture window_typed
+    inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
     inject kctrl-a; await_marker 'FINDER-SELECT-ALL win=0 n=2'
     capture window_selected
     inject kctrl-o
@@ -65,6 +68,9 @@ black='0 0 0'
     fail 'Shift-Left must present both selected items'
 [ "$(band_rgb prefix 90)" = "$black" ] && [ "$(band_rgb prefix 218)" != "$black" ] ||
     fail 'type-ahead must present ALPHA before Open'
+[ "$(band_rgb window_typed 600 65)" != "$black" ] &&
+    [ "$(band_rgb window_typed 218)" = "$black" ] ||
+    fail 'type-ahead must transfer the visible selection from C: to BETA'
 [ "$(band_rgb desktop_selected 600 65)" = "$black" ] &&
     [ "$(band_rgb window_selected 600 65)" != "$black" ] &&
     [ "$(band_rgb window_selected 90)" = "$black" ] &&

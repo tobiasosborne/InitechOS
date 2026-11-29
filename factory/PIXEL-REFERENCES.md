@@ -25,7 +25,7 @@ sampled from s8_icons_trash_full_sel.png at
 from that tile in unselected and selected captures, which recovers cells whose
 unselected colour happens to match the background. Population checks reject a
 wrong crop. RGB comes directly from the source capture, with zero tolerance.
-The desktop and restart use unselected volume; disk/apps use the captured selected volume.
+Desktop, APPS and restart use the unselected volume. The disk checkpoint uses the captured selected volume.
 
 Placement is an authored layout contract: right margin 24, icon size 32,
 8 below the single 20-pixel bar (operator's single-bar ruling); volume origin
