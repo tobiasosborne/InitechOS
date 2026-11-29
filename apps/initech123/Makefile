@@ -73,7 +73,7 @@ smoke:
 	+@set -e; evidence=$$(mktemp -d "$(OUT)/smoke.XXXXXX"); \
 	DESKTOP_SMOKE_OUT="$$evidence" sh "$(TOP)/factory/smoke-desktop.sh"; \
 	for emulator in qemu bochs; do \
-	  sh tests/smoke/menu-resource.sh "$$evidence/$$emulator-data.img" "$$evidence/$$emulator-initech123"; \
+	  sh tests/smoke/menu-resource.sh "$$evidence/$$emulator-system.fat" "$$evidence/$$emulator-initech123"; \
 	done; \
 	echo "Initech 123 smoke: both booted menu resources green ($$evidence)"
 

@@ -21,10 +21,10 @@ for emulator in qemu bochs; do
  for layout in ca c; do
   name=$emulator-$layout; markers=$out/$name.markers; : > "$markers"
   boot=$out/$name-boot.img
-  cp build/image/c.img "$boot"
+  cp build/image/boot.img "$boot"
   set --
   if [ "$layout" = ca ]; then
-   data=$out/$name-data.img; cp build/image/a-data.img "$data"
+   data=$out/$name-data.img; cp build/image/data.img "$data"
    mmd -i "$boot@@32256" ::LOTUS ::LOTUS/FILES
    mcopy -i "$data" "$fixture" ::CURRENT.WK1
    set -- --disk2 "$data"

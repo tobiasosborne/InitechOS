@@ -18,10 +18,6 @@ printf 'FILES=20\r\nSHELL=COMMAND.COM /P\r\nDEVICE=ANSI.SYS\r\n' > "$out/CONFIG.
 # on the CONFIG volume. See kernel/README.md, CONFIG.SYS.
 printf '%s\r\n' 'InitechDOS ANSI console support' \
  'This file selects the resident ANSI console interpreter.' > "$out/ANSI.SYS"
-printf '%s\r\n' '@ECHO OFF' 'PATH A:\;A:\APPS' 'FLAIR' > "$out/AUTOEXEC.BAT"
 # Approved GM8 delivery design: boot to the prompt, then type FLAIR.
-# The separate c-boot directory expires at C: activation (plan step 20).
-mkdir -p "$out/c-boot"
-cp "$out/CONFIG.SYS" "$out/c-boot/CONFIG.SYS"
-printf '%s\r\n' '@ECHO OFF' 'PATH C:\;C:\APPS' 'SET COMSPEC=C:\COMMAND.COM' 'PROMPT $P$G' > "$out/c-boot/AUTOEXEC.BAT"
+printf '%s\r\n' '@ECHO OFF' 'PATH C:\;C:\APPS' 'SET COMSPEC=C:\COMMAND.COM' 'PROMPT $P$G' > "$out/AUTOEXEC.BAT"
 printf 'Hello from InitechDOS.\r\n' > "$out/HELLO.TXT"

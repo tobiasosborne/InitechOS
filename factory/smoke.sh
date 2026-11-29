@@ -12,21 +12,16 @@ export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1
 . factory/smoke-emulators.sh
 prepare_shell() {
  mkdir -p "$out/$1"
- media_prepare "${FACTORY_MEDIA_PAIR:-canonical}" with-data "$out/$1" build/image "${SMOKE_BOOT:-}"
- if [ "$media_system" = A ]; then
-  mdel -i "$media_work" ::AUTOEXEC.BAT
- else
-  printf 'untouched ATA A\r\n' > "$out/$1/slave.want"
-  mmd -i "$media_data" ::CHECK
-  mcopy -i "$media_data" "$out/$1/slave.want" ::CHECK/PROOF.TXT
-  cp "$media_data" "$media_dir/slave.before"
- fi
+ media_prepare with-data "$out/$1" build/image "${SMOKE_BOOT:-}"
+ printf 'untouched ATA A\r\n' > "$out/$1/slave.want"
+ mmd -i "$media_data" ::CHECK
+ mcopy -i "$media_data" "$out/$1/slave.want" ::CHECK/PROOF.TXT
+ cp "$media_data" "$media_dir/slave.before"
+
 }
 read_shell() {
  media_readback "$1" "$out/$1.report"
- if [ "$media_system" = C ]; then
-  cmp "$media_dir/slave.before" "$media_data" || fail "$1 changed independent DATA"
- fi
+ cmp "$media_dir/slave.before" "$media_data" || fail "$1 changed independent DATA"
 }
 qemu_smoke() {
 build/factory/keys < factory/session.txt > "$out/keys"
@@ -50,7 +45,7 @@ read_shell qemu
 tr -d '\r' < "$out/qemu.serial" > "$out/qemu.txt"
 line "$out/qemu.txt" 'InitechDOS  Version 3.30' 'QEMU banner'
 line "$out/qemu.txt" 'InitechDOS Version 3.30' 'QEMU VER'
-line "$out/qemu.txt" " Directory of $media_system:\\" 'QEMU DIR'
+line "$out/qemu.txt" " Directory of C:\\" 'QEMU DIR'
 line "$out/qemu.txt" 'written-by-command' 'QEMU TYPE'
 line "$out/qemu.txt" '        1 File(s) copied' 'QEMU COPY'
 line "$out/qemu.txt" 'batch-ok' 'QEMU IF/GOTO'
@@ -108,7 +103,7 @@ cmp "$out/bochs.want" "$out/bochs-proof.txt" || fail 'Bochs persisted proof'
 tr -d '\r' < "$out/bochs.serial" > "$out/bochs.txt"
 line "$out/bochs.txt" 'InitechDOS  Version 3.30' 'Bochs banner'
 line "$out/bochs.txt" 'InitechDOS Version 3.30' 'Bochs VER'
-line "$out/bochs.txt" " Directory of $media_system:\\" 'Bochs DIR'
+line "$out/bochs.txt" " Directory of C:\\" 'Bochs DIR'
 line "$out/bochs.txt" 'bochs' 'Bochs completion'
 grep -E '^MORE +COM' "$out/bochs.txt" >/dev/null || fail 'Bochs DIR contents'
 line "$out/bochs.txt" 'VGA13' 'Bochs VGA fallback'

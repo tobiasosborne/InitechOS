@@ -43,7 +43,7 @@ done
 for emulator in ${*:-qemu bochs}; do
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged with-data "$dir"
+ setup media_prepare with-data "$dir"
  disk=$media_work
  setup mmd -i "$disk" ::TP55
  setup mcopy -i "$disk" "$out/RAW.COM" "$out/CHILD.COM" ::TP55/

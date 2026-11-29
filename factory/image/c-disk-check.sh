@@ -9,8 +9,9 @@ export LC_ALL=C MTOOLS_SKIP_CHECK=1
 . factory/testlib/shell-checks.sh
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-c=$d/c.img a=$d/a-data.img
-[ "$(wc -c < "$c")" -eq $((20160*512)) ] || fail "c-disk: c.img is not 20160 sectors"; ok
+c=$d/boot.img a=$d/data.img
+[ "$(wc -c < "$c")" -eq $((20160*512)) ] || fail "c-disk: boot.img is not 20160 sectors"; ok
+[ "$(wc -c < "$a")" -eq 1474560 ] || fail "c-disk: data.img is not 2880 sectors"; ok
 sfdisk -d "$c" 2>/dev/null | grep -E '^[^#].*start=' > "$work/parts" || fail "c-disk: no partition table"
 [ "$(wc -l < "$work/parts")" -eq 1 ] || fail "c-disk: exactly one partition"; ok
 grep -Eq 'start= *63, size= *16384, type=1, bootable' "$work/parts" || fail "c-disk: partition [$(cat "$work/parts")]"; ok
@@ -46,9 +47,6 @@ sort "$work/c.list" > "$work/c.tree"
 diff -u "$work/c.want" "$work/c.tree" || fail "c-disk: C: inventory"; ok
 while read -r source destination rest; do
  case $source in ""|\#*) continue;; esac
- case $destination in
-  CONFIG.SYS|AUTOEXEC.BAT) source=build/system/installed/c-boot/$destination;;
- esac
  mcopy -o -i "$c@@32256" "::/$destination" "$work/file" || fail "c-disk: cannot read $destination"
  cmp -s "$source" "$work/file" || fail "c-disk: C:$destination differs from $source"
 done < system/working-volume.list; ok

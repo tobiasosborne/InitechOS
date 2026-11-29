@@ -6,7 +6,7 @@ set -eu
 top=$1 artifacts=$2 cases=${3:-'normal indexed depth24 fallback ORDER ATTR_R CHAIN FRAGMENT RAM5 RAM7'}
 [ -n "$cases" ] || exit 2
 cd "$top"
-test -s build/image/c.img && test -s build/image/a-data.img || {
+test -s build/image/boot.img && test -s build/image/data.img || {
     echo 'ERROR boot: run make image first' >&2; exit 2;
 }
 out=$(mktemp -d "$artifacts/smoke.XXXXXX")
@@ -29,7 +29,7 @@ chmod +x "$out/bin/"*
 # Keep a private installed master and payload references. Mutation runs
 # replace only the boot artifacts from their own candidate build.
 . factory/image/test-media.sh
-media_prepare staged with-data "$out"
+media_prepare with-data "$out"
 cp "$artifacts/IO.SYS" "$out/expected-IO.SYS"
 installed=$media_work
 mcopy -i "$installed" ::INITDOS.SYS - > "$out/expected-INITDOS.SYS"

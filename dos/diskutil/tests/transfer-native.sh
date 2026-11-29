@@ -14,8 +14,7 @@ for cpu in ${DOS_TRANSFER_CPUS:-qemu bochs}; do
   utility=${scenario%-*} letter=${scenario##*-}
   run=$(mktemp -d "$out/$cpu-$scenario.XXXXXX")
   case $letter in A) attachment=with-data;; D) attachment=alone;; esac
-  media_prepare "${DOS_TEST_MEDIA:-staged}" "$attachment" "$run"
-  [ "$media_system" = C ] || fail 'installed C: source required'
+  media_prepare "$attachment" "$run"
   if [ "$letter" = D ]; then
    truncate -s $((40320*512)) "$media_boot"
    printf 'label: dos\nunit: sectors\nstart=63,size=16384,type=1,bootable\nstart=20160,size=2880,type=1\n' |

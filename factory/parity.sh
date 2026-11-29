@@ -20,24 +20,20 @@ for variant in legacy product; do
   cp "$legacy/build/flair_data.img" "$media_data"
   media_system=A media_work=$media_data program='DOS\CHKDSK.COM'
  else
-  media_prepare "${FACTORY_MEDIA_PAIR:-canonical}" with-data "$run"
-  program=CHKDSK.COM
-  if [ "$media_system" = A ]; then
-   # Preserve the legacy A-system prompt for this text-mode session.
-   printf '%s\r\n' '@ECHO OFF' 'PATH A:\;A:\APPS' > "$run/autoexec"
-   mcopy -o -i "$media_work" "$run/autoexec" ::AUTOEXEC.BAT
-  fi
+  media_prepare with-data "$run"
+  media_system=C program=CHKDSK.COM
  fi
  printf 'delete-me\r\n' > "$run/deleteme"
  mcopy -i "$media_work" "$run/deleteme" ::DELETEME.TXT
  mmd -i "$media_work" ::REMOVED
- media_readback qemu /dev/null
- cp "$media_volume" "$run/before.fat"
+ if [ "$variant" = legacy ]; then cp "$media_data" "$run/before.fat"
+ else media_extract "$media_boot" "$run/before.fat"; fi
  media_run qemu build/factory/qemu_harness \
   --keys-after SHELL-READY --keys "$(cat "$out/keys")" --expect "$finish" \
   --quit-after "$finish" --timeout-ms 150000 --name run --out "$run" \
   > "$run/stdout" 2> "$run/report"
- media_readback qemu "$run/report"
+ if [ "$variant" = legacy ]; then media_volume=$media_data
+ else media_readback qemu "$run/report"; fi
  export PYTHONPATH=kernel/tests/disk
  python3 -B factory/tests/parity-fat.py dir "$run/before.fat" > "$run/dir"
  python3 -B factory/tests/parity-fat.py chkdsk "$media_volume" "$program" > "$run/chkdsk"

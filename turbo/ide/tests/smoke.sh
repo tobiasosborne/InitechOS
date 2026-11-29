@@ -35,7 +35,7 @@ run_emulator() {
  emulator=$1
   dir=$out/$emulator
   mkdir -p "$dir"
-  setup media_prepare staged alone "$dir"
+  setup media_prepare alone "$dir"
   disk=$media_work
   mcopy -i "$disk" "$out/compile/TURBOOUT.EXE" ::IDE.EXE
   mmd -i "$disk" ::J ::J/SUB ::P ::R ::U

@@ -66,7 +66,7 @@ run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged with-data "$dir"
+ setup media_prepare with-data "$dir"
  disk=$media_work
  case " $paths " in
   *' resident '*|*' resident-flat '*)

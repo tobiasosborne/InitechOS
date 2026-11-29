@@ -231,7 +231,7 @@ single-volume persist: 7 of 22 red) and test_volume_db_disk check this; the
 last mints two FAT12 roots with mtools, each with SAME.TXT on the same cluster
 and an authored 56-byte DESKTOP.DB, round-trips both through the FAT engine,
 then requires C: byte-identical and A: holding only its moved view (old
-persist: 4 of 19 red). `make smoke-root-view` boots the staged C: with DATA
+persist: 4 of 19 red). `make smoke-root-view` boots the installed C: with DATA
 twice per emulator, drags the root window 60 pixels each boot and exits to
 DOS; mtools decodes C:'s root view, which must advance by the same step on
 the second boot, and A: must be byte-identical. ROOT_VIEW_CONTROL=pristine
@@ -277,7 +277,7 @@ another volume is refused (FLAIR-LAUNCH-REFUSED ... other-volume) because
 the loader is bound to the system disk. Under the kernel's legacy A: system
 fallback (removed by plan step 21) the desktop keeps its single disk until
 the default pair switches at plan step 20. A missing A: omits the volume.
-`make smoke-data-volume` boots the staged C: with DATA and C: alone on both
+`make smoke-data-volume` boots the installed C: with DATA and C: alone on both
 emulators: double-click the A: disk, drag its title bar from (46,115), New
 Folder, exit; mtools must find NEWFOLD and the root view (106,115) on A:
 and no NEWFOLD on C:. On the image before this change it is red (two icons,

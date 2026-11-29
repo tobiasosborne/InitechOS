@@ -1,6 +1,6 @@
 #!/bin/sh
 # The optional DATA A: is a second Finder volume beside the installed C:
-# (C activation plan step 10; accepted GM8 delivery design). Boot the staged
+# (C activation plan step 10; accepted GM8 delivery design). Boot the installed
 # C: with DATA attached: the A: disk sits 64 pixels below the system disk
 # (Mac OS 8.1 capture s8_icons_floppy_sel.png). Double-click it; its root
 # must open under A: at the frame seed position (46,115) read from A:'s
@@ -11,16 +11,15 @@
 # Repeat with its FAT label removed: the icon uses the frame's drive name
 # (goldens/frame/transcription.tsv DRA.TITLE). Then boot C: alone: two
 # desktop icons and no A: disk. The installed
-# AUTOEXEC ends at the C:\> prompt; each boot types FLAIR there. Staged names expire
-# at plan step 20.
+# AUTOEXEC ends at the C:\> prompt; each boot types FLAIR there.
 set -eu
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 TZ=UTC LC_ALL=C
 out=${FINDER_DATA_VOLUME_OUT:-$(mktemp -d "$PWD/build/finder-data-volume.XXXXXX")}
 mkdir -p "$out"
 fail() { echo "FAIL Finder data volume: $* ($out)" >&2; exit 1; }
 . factory/desktop-trace.sh
-for f in build/image/c.img build/image/a-data.img; do
- [ -f "$f" ] || fail "missing staged $f (make image)"
+for f in build/image/boot.img build/image/data.img; do
+ [ -f "$f" ] || fail "missing $f (make image)"
 done
 root_view() { # image DB-copy -> "x y" of the root view record (IDB1, kind 4, dir 0)
  mcopy -n -o -i "$1" ::DESKTOP.DB "$2" || fail "no DESKTOP.DB on $1"
@@ -42,11 +41,11 @@ for emulator in qemu bochs; do
  for layout in ca unlabeled c; do
   name=$emulator-$layout
   boot=$out/$name-boot.img
-  cp build/image/c.img "$boot"
+  cp build/image/boot.img "$boot"
   markers=$out/$name.markers; : > "$markers"
   if [ "$layout" != c ]; then
    data=$out/$name-data.img
-   cp build/image/a-data.img "$data"
+   cp build/image/data.img "$data"
    label=DATA
    if [ "$layout" = unlabeled ]; then
     mlabel -i "$data" -c ::

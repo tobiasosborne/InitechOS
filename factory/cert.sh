@@ -97,7 +97,7 @@ image_smoke() {
     # Repro removes build/. Preserve the transcripts needed to diagnose even
     # an intermittent smoke failure before the next stage starts cleaning.
     mkdir -p "$work/smoke"
-    for dir in build/smoke build/smoke-programs build/smoke-desktop build/turbo/smoke build/apps/initechbase/smoke; do
+    for dir in build/smoke build/first-start build/smoke-programs build/smoke-desktop build/turbo/smoke build/apps/initechbase/smoke; do
         [ ! -d "$dir" ] || cp -R "$dir" "$work/smoke/$(printf '%s' "$dir" | tr / _)"
     done
     return "$rc"

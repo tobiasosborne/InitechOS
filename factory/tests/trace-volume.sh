@@ -15,7 +15,7 @@ replay() {
   /^m/ {next}
   $0=="l1" {down=1; next}
   $0=="l0" && down {selected=1; down=0; next}
-  $0=="WFINDER-ICON-SELECT name=" && selected {ack=1; next}
+  $0=="WFINDER-ICON-SELECT name=INITECH" && selected {ack=1; next}
   $0=="kctrl-o" && ack {opened=deliver_open; next}
   $0=="WFINDER-OPEN-VOLUME" {
    if (!opened) {print "stopped at volume wait"; exit 1}

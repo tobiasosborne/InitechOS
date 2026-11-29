@@ -20,13 +20,9 @@ printf 'BEYOND-64KiB!' | dd of="$out/big.dat" bs=1 seek=80000 conv=notrunc statu
 # geometry (kernel/tests/fixtures/fcb). Only that probe switches to A.
 prepare_programs() {
  mkdir -p "$out/$1"
- media_prepare "${FACTORY_MEDIA_PAIR:-canonical}" with-data "$out/$1" build/image "${SMOKE_BOOT:-}"
- if [ "$media_system" = A ]; then
-  mdel -i "$media_work" ::AUTOEXEC.BAT
- else
-  printf 'different proof on A\r\n' > "$out/$1/decoy"
-  mcopy -i "$media_data" "$out/$1/decoy" ::OUT.TXT
- fi
+ media_prepare with-data "$out/$1" build/image "${SMOKE_BOOT:-}"
+ printf 'different proof on A\r\n' > "$out/$1/decoy"
+ mcopy -i "$media_data" "$out/$1/decoy" ::OUT.TXT
  for program in "$programs"/*.COM; do
   case ${program##*/} in
    FCBX.COM) mcopy -i "$media_data" "$program" ::;;
@@ -38,7 +34,7 @@ prepare_programs() {
  mcopy -i "$media_work" "$out/second.txt" ::SECOND.TXT
  mcopy -i "$media_work" "$out/big.dat" ::BIG.DAT
  # Preserve the per-boot default drive for the following nested EXEC.
- printf '%s\r\n' '@ECHO OFF' 'A:' 'FCBX' "$media_system:" > "$out/$1/fcbrun.bat"
+ printf '%s\r\n' '@ECHO OFF' 'A:' 'FCBX' 'C:' > "$out/$1/fcbrun.bat"
  mcopy -i "$media_work" "$out/$1/fcbrun.bat" ::FCBRUN.BAT
 }
 cat > "$out/session.txt" <<'EOF'
@@ -115,10 +111,8 @@ run_emulator() {
  cmp kernel/tests/fixtures/fcb/fcbkept_expected.dat "$out/$emu-fcb-kept.dat" || fail "$emu FCB record bytes vs real DOS"
  mcopy -o -i "$media_volume" ::OUT.TXT "$out/$emu-out.txt"
  cmp "$out/expected-out.txt" "$out/$emu-out.txt" || fail "$emu persisted write"
- if [ "$media_system" = C ]; then
-  mcopy -o -i "$media_data" ::OUT.TXT "$out/$emu-decoy"
-  cmp "$out/$emu/decoy" "$out/$emu-decoy" || fail "$emu overwrote A proof"
- fi
+ mcopy -o -i "$media_data" ::OUT.TXT "$out/$emu-decoy"
+ cmp "$out/$emu/decoy" "$out/$emu-decoy" || fail "$emu overwrote A proof"
  echo "ok $emu: handles, FCB, nested EXEC/INT20/exit codes, memory, clock, vectors, CON; mtools persisted bytes"
 }
 smoke_emulators qemu bochs

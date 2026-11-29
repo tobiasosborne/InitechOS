@@ -12,7 +12,7 @@ journey() {
     word_keys 'kf10'
     await_marker 's="Document to be Saved:'
     word_keys 'kw,ko,kr,kd,kdot,kw,kp,k5,kret'
-    await_marker 's="A:\WORD.WP5'
+    await_marker 's="C:\WORD.WP5'
     capture word-saved
     word_keys 'kshift-f1'
     await_marker 's="Setup '
@@ -28,29 +28,29 @@ journey() {
     word_keys 'kf7,kf7,kf7'
     inject 'w300'
     word_keys 'kspc,kr,ke,kv,k1,kf10,kret'
-    await_marker 's="Replace A:\WORD.WP5? No (Yes)'
+    await_marker 's="Replace C:\WORD.WP5? No (Yes)'
     word_keys 'ky'
     # The shared helper's FILE_REPLACE (gate 0x8b) commits the new version.
     await_marker 'ax=0x008b path="WORD.$$$" new="WORD.WP5" -> 0'
     capture word-second-save
     word_keys 'kspc,kr,ke,kv,k2,kf10,kret'
-    await_marker 's="Replace A:\WORD.WP5? No (Yes)'
+    await_marker 's="Replace C:\WORD.WP5? No (Yes)'
     word_keys 'ky'
     await_marker 'ax=0x008b path="WORD.$$$" new="WORD.WP5" -> 0'
     capture word-third-save
     word_keys 'kf7,kn,kn,kshift-f10'
     await_marker 's="Document to be Retrieved:'
     word_keys 'kw,ko,kr,kd,kdot,kb,kk,kshift-1,kret'
-    await_marker 's="A:\WORD.BK!'
+    await_marker 's="C:\WORD.BK!'
     capture word-retrieved-backup
     # Clear the edit screen, find the independently checked primary by its
     # real List Files Name Search route, retrieve and save an exact copy.
     word_keys 'kf7,kn,kn,kf5,kret,kn,kw,ko,kr,kd,kdot,kw,kp,k5,kret,k1'
-    await_marker 's="A:\WORD.WP5'
+    await_marker 's="C:\WORD.WP5'
     # WP5.1 prefix0x103 records whether the cursor precedes EOF (MINT17/19).
     # Put it at the same EOF position as the primary before byte comparison.
     word_keys 'khome,khome,kdown,kf10,ks,ke,ka,kr,kc,kh,kdot,kw,kp,k5,kret'
-    await_marker 's="A:\SEARCH.WP5'
+    await_marker 's="C:\SEARCH.WP5'
     restore_pointer
     word_keys 'kf7,kn'
     # Completion follows this key; no trailing wait may remain for Bochs.

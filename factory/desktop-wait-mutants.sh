@@ -21,7 +21,7 @@ tar -xf "$work/source.tar" -C "$scratch" || error extraction
 rm "$work/source.tar"
 (cd "$scratch" && nice make -j2 image) > "$work/baseline-build.log" 2>&1 || error "baseline build"
 probe "$scratch/build/image/boot.img" "$scratch/build/image/data.img" "$work/baseline" || error baseline
-sh apps/initech123/tests/smoke/verify.sh "$work/baseline/bochs-data.img" "$work/baseline/worksheet" > "$work/baseline-verifier.log" 2>&1 || error "baseline readback"
+sh apps/initech123/tests/smoke/verify.sh "$work/baseline/bochs-system.fat" "$work/baseline/worksheet" > "$work/baseline-verifier.log" 2>&1 || error "baseline readback"
 patch --batch --fuzz=0 -p1 -d "$scratch" < factory/mutants/desktop-wait/stall.patch > "$work/patch.log" 2>&1 || error patch
 (cd "$scratch" && nice make clean && nice make -j2 image) > "$work/build.log" 2>&1 || error build
 for pass in 1 2; do

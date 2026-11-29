@@ -21,6 +21,9 @@ sh dos/tests/runtime/execute.sh "$root" "$boot" "$out" "$(cat "$out/keys")" TRAN
     error 'EXEC secondary COMMAND transport failed'
 tr '[:lower:]' '[:upper:]' < "$out/text" > "$out/upper"
 awk '/^(INNER|PARENT-DONE|COMSPEC=.*|PATH=.*|PROMPT=.*|ZZ=.*)$/ { print }' "$out/upper" > "$out/actual"
-require 'Ctrl-C reprompts the EXEC secondary and EXIT leaves the parent environment' cmp "$ref/result.txt" "$out/actual"
+# The capture boots from A:. Keep its A: scenario and project just the
+# primary interpreter's identity to the installed C: boot drive.
+sed 's/^COMSPEC=A:/COMSPEC=C:/' "$ref/result.txt" > "$out/expected"
+require 'Ctrl-C reprompts the EXEC secondary and EXIT leaves the parent environment' cmp "$out/expected" "$out/actual"
 require 'EXIT returns to the program that started the secondary' grep -qx PARENT-BACK "$out/upper"
 echo 'GREEN EXEC secondary COMMAND: Ctrl-C reprompts, EXIT returns, SET stays private'

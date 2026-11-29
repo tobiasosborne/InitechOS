@@ -8,11 +8,14 @@ tenant=${SDK_ABI_TENANT:-build/sdk/abi-live}
 mkdir -p "$out"
 exec 9>/tmp/initech-sdk-gdb.lock
 flock 9
+cp build/image/boot.img "$out/boot.img"
 cp build/image/data.img "$out/data.img"
-mcopy -o -i "$out/data.img" "$tenant/SDKABI.EXE" ::APPS/SDKCHECK.EXE
+volume=$out/boot.img@@32256
+mcopy -o -i "$volume" "$tenant/SDKABI.EXE" ::APPS/SDKCHECK.EXE
 . factory/desktop-trace.sh
 emulator=qemu; markers=$out/markers; : > "$markers"
 trace=$(
+ start_flair
  inject "$open_disk";await_marker FINDER-OPEN-VOLUME
  inject "$open_apps";await_marker 'FINDER-OPEN-FOLDER name=APPS'
  # finder_windows.c:fw_key selects by name and reveals an offscreen icon.
@@ -86,7 +89,7 @@ end
 GDB
 } > "$out/check.gdb"
 INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 nice -n 10 build/factory/qemu_harness \
- --disk build/image/boot.img --disk2 "$out/data.img" --keys-after FLAIR-LIVE-READY \
+ --boot-rw --disk "$out/boot.img" --disk2 "$out/data.img" --keys-after SHELL-READY \
  --mouse "$trace" --expect 'TENANT-EXIT rc=79225 via=exit' --quit-after 'TENANT-EXIT rc=79225 via=exit' \
  --gdb --timeout-ms 90000 --out "$out" --name abi > "$out/stdout" 2> "$out/report" &
 pid=$!
@@ -103,7 +106,7 @@ wait "$pid"
 trap - EXIT HUP INT TERM
 grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$out/report"
 # Last pushed event must survive all six flat fields through the SDK callback.
-mcopy -o -i "$out/data.img" ::SDKEVT.BIN "$out/event.bin"
+mcopy -o -i "$volume" ::SDKEVT.BIN "$out/event.bin"
 awk '/^CALLBACK /{last=$0}END{sub(/^CALLBACK /,"",last);print last}' "$out/gdb.log" > "$out/event.expected"
 od -An -v -tx4 "$out/event.bin" | xargs > "$out/event.actual"
 cmp "$out/event.expected" "$out/event.actual"

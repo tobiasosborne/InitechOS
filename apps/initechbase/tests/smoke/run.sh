@@ -21,7 +21,7 @@ run_emulator() {
  emulator=$1
  dir=$out/$emulator
  mkdir -p "$dir"
- media_prepare staged with-data "$dir"
+ media_prepare with-data "$dir"
  # Keep the installed application, overlay and startup files intact.
  build/apps/initechbase/host/prog_diff --mint-parts "$dir/PARTS.DBF"
  build/apps/initechbase/host/mint_clients_dbf "$dir/BASE.DBF"
@@ -108,7 +108,7 @@ run_emulator() {
  line "$dir/serial.txt" 'initechbasesmokecomplete'
  # Read back AFTER exit; both parsers are independent of the product codecs.
  media_readback "$emulator" "$dir/report" || fail "$emulator written C: unavailable"
- cmp -s build/image/a-data.img "$media_data" || fail "$emulator changed A:"
+ cmp -s build/image/data.img "$media_data" || fail "$emulator changed A:"
  checks=$((checks+1))
  mcopy -o -i "$media_volume" ::APPS/RUN.OUT "$dir/RUN.OUT"
  mcopy -o -i "$media_volume" ::APPS/BANG.OUT "$dir/BANG.OUT"

@@ -16,10 +16,7 @@ for emulator in ${WORD_POWER_EMULATORS:-qemu bochs};do
   name=$emulator-$mode;d=$out/$name;mkdir -p "$d"
   boot=$d/boot.img;data=$d/data.img
   cp build/image/boot.img "$boot";cp build/image/data.img "$data"
-  # Current staged product binds app storage to A. Set c only after coordinated
-  # C activation; always use a cloned boot disk with --boot-rw for C readback.
-  volume=$data;drive=A
-  if [ "${WORD_POWER_VOLUME:-a}" = c ];then volume=$boot@@32256;drive=C;fi
+  volume=$boot@@32256;drive=C
   mcopy -o -i "$volume" "$readonly_source" ::READONLY.WP5
   mattrib -i "$volume" +r ::READONLY.WP5
   app_entries=$(mdir -b -i "$volume" ::APPS/)
@@ -35,6 +32,7 @@ for emulator in ${WORD_POWER_EMULATORS:-qemu bochs};do
   }
   saved(){ await_marker "s=\"$drive:\\$1"; }
   trace=$(
+   start_flair
    if [ "$emulator" = qemu ];then await_marker 'FLAIR-CLOCK 9:00 am';fi
    inject "$open_disk";await_marker FINDER-OPEN-VOLUME
    inject "$open_apps";await_marker 'FINDER-OPEN-FOLDER name=APPS'
@@ -74,6 +72,8 @@ for emulator in ${WORD_POWER_EMULATORS:-qemu bochs};do
     await_marker FLAIR-SHUTDOWN-SAFE;capture "$name-safe";inject kret;;
    esac
    await_marker FLAIR-RESTART
+   await_marker SHELL-READY
+   start_flair
   )
   trace=${trace%,};printf '%s\n' "$trace" > "$d/trace"
   driver=build/factory/qemu_harness;input=--mouse
@@ -81,10 +81,10 @@ for emulator in ${WORD_POWER_EMULATORS:-qemu bochs};do
   if [ "$emulator" = bochs ];then driver=build/factory/desktop-bochs;input=--keys;set -- --rtc-time0 699440400 --renew-ms 180000;fi
   export DESKTOP_SERIAL=$d/$name.serial
   "$driver" --disk "$boot" --disk2 "$data" "$@" --allow-reboot \
-   --keys-after FLAIR-LIVE-READY "$input" "$trace" --timeout-ms 180000 \
+   --keys-after SHELL-READY "$input" "$trace" --timeout-ms 180000 \
    --expect FLAIR-LIVE-READY --quit-after FLAIR-LIVE-READY --quit-after-count 2 \
    --name "$name" --out "$d" > "$d/stdout" 2> "$d/report" || { cat "$d/report";fail "$name journey"; }
-  if [ "$emulator" = bochs ]&&[ "${WORD_POWER_VOLUME:-a}" = c ];then boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$d/report");volume=$boot@@32256;fi
+  if [ "$emulator" = bochs ];then boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$d/report");volume=$boot@@32256;fi
   grep -F 'triple_fault=0' "$d/report" >/dev/null || fail "$name CPU fault"
   [ "$(grep -c 'FLAIR-LIVE-READY' "$d/$name.serial")" -eq 2 ] || fail "$name did not actually restart"
   [ "$(grep -c 'TENANT-EXIT rc=0 via=exit' "$d/$name.serial")" -eq 1 ] || fail "$name quit count"

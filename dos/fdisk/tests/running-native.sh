@@ -1,5 +1,5 @@
 #!/bin/sh
-# Replay against the staged C: system after C: startup lands (initech-5o7p3).
+# Replay against the installed C: system (initech-5o7p3).
 # Run from the product root after make image. Use a short, fresh output path.
 set -eu
 cpu=$1 mode=$2 out=$3
@@ -21,12 +21,12 @@ fail() { echo "FAIL FDISK $cpu $mode: $*" >&2; exit 1; }
     printf 'ECHO FDISK-SWITCH-REFUSED\r\nGOTO DONE\r\n:FAIL\r\nECHO FDISK-WRONG-STATUS\r\n'
     printf ':DONE\r\nECHO FDISK-NATIVE-DONE\r\n'
 } > "$out/C-AUTOEXEC.BAT"
-cp build/image/c.img "$out/boot.img"
+cp build/image/boot.img "$out/boot.img"
 mcopy -o -i "$out/boot.img@@32256" "$out/C-AUTOEXEC.BAT" ::AUTOEXEC.BAT
 cp "$out/boot.img" "$out/before-c.img"
 set -- --disk "$out/boot.img"
 if [ "$mode" = with-data ]; then
-    cp build/image/a-data.img "$out/data.img"
+    cp build/image/data.img "$out/data.img"
     printf 'Independent A volume\r\n' > "$out/FDISKA.TXT"
     printf '@ECHO OFF\r\nECHO FDISK-WRONG-AUTOEXEC\r\nECHO FDISK-NATIVE-DONE\r\n' > "$out/A-AUTOEXEC.BAT"
     mcopy -o -i "$out/data.img" "$out/A-AUTOEXEC.BAT" ::AUTOEXEC.BAT

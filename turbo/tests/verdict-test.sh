@@ -57,11 +57,12 @@ assert 'FPC control reached the reference compiler' test -f "$work/fpc.called"
 # Exercise the actual inherited producer and the new independent validator.
 # All guest resources live in this scratch root. Only the harness is a stub.
 fake=$work/no-emulator
-setup mkdir -p "$fake/factory" "$fake/turbo/tests" "$fake/build/factory" "$fake/build/dos"
+setup mkdir -p "$fake/factory" "$fake/turbo/tests" "$fake/build/factory" "$fake/build/image"
 setup cp "$root/factory/seed-guest.sh" "$fake/factory/"
 setup cp "$controls/checks.sh" "$fake/turbo/tests/"
 setup cp "$controls/frame-layout.awk" "$fake/turbo/tests/"
-printf 'unused host harness fixture\n' > "$fake/build/dos/COMMAND.COM"
+setup truncate -s $((20160*512)) "$fake/build/image/boot.img"
+setup mformat -i "$fake/build/image/boot.img@@32256" -T 16384 -h 16 -s 63 -c 8 -H 63 ::
 printf '#!/bin/sh\ncat\n' > "$fake/build/factory/keys"
 setup chmod +x "$fake/build/factory/keys"
 for variant in missing-serial harness-timeout harness-startup; do

@@ -6,8 +6,6 @@ prepare_session_boot() (
     cp "$source" "$target"
     volume=$target@@32256
     mdir -a -b -i "$volume" :: > "$target.files"
-    # The two-file master starts from A: until media cutover at step 20.
-    grep -Fxiq '::/COMMAND.COM' "$target.files" || exit 0
 
     mdir -a -b -i "$data" :: > "$target.workspace"
     # A broken startup can still complete transport from the C: prompt.

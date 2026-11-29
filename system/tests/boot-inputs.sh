@@ -15,13 +15,8 @@ check() {
 # C: activation plan step 4 and the accepted GM8 delivery design, first use.
 # COMMAND must reach the DOS prompt before the user types FLAIR.
 printf '%s\r\n' 'FILES=20' 'SHELL=COMMAND.COM /P' 'DEVICE=ANSI.SYS' > "$work/expected"
-check "$out/c-boot/CONFIG.SYS" 'C: CONFIG.SYS'
-check "$out/CONFIG.SYS" 'A: CONFIG.SYS'
+check "$out/CONFIG.SYS" 'C: CONFIG.SYS'
 
 printf '%s\r\n' '@ECHO OFF' 'PATH C:\;C:\APPS' 'SET COMSPEC=C:\COMMAND.COM' 'PROMPT $P$G' > "$work/expected"
-check "$out/c-boot/AUTOEXEC.BAT" 'C: AUTOEXEC.BAT'
-
-# The current A: working volume retains the exact startup files it ships.
-printf '%s\r\n' '@ECHO OFF' 'PATH A:\;A:\APPS' 'FLAIR' > "$work/expected"
-check "$out/AUTOEXEC.BAT" 'A: AUTOEXEC.BAT'
-echo 'system: A: and staged C: boot input bytes green'
+check "$out/AUTOEXEC.BAT" 'C: AUTOEXEC.BAT'
+echo 'system: installed C: boot input bytes green'

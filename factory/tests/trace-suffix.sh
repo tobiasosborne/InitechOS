@@ -10,15 +10,16 @@ failed=0
 for kind in short padded; do
  mkdir -p "$out/$kind"
  cp build/image/data.img "$out/$kind/data.img"
- spec=w1,WUNREACHABLE-SUFFIX-ASSERTION
+ start=kf,kl,ka,ki,kr,kret,WFLAIR-LIVE-READY
+ spec=$start,w1,WUNREACHABLE-SUFFIX-ASSERTION
  if [ "$kind" = padded ]; then
   padding=$(printf '%04100d' 0 | tr 0 ,)
-  spec="w1,$padding,WUNREACHABLE-SUFFIX-ASSERTION"
+  spec="$start,w1,$padding,WUNREACHABLE-SUFFIX-ASSERTION"
  fi
  rc=0
  INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 "$driver" \
   --disk build/image/boot.img --disk2 "$out/$kind/data.img" \
-  --keys-after FLAIR-LIVE-READY --expect FLAIR-LIVE-READY \
+  --keys-after SHELL-READY --expect FLAIR-LIVE-READY \
   --quit-after FLAIR-LIVE-READY --mouse "$spec" --timeout-ms 60000 \
   --out "$out/$kind" --name run > "$out/$kind/stdout" 2> "$out/$kind/report" || rc=$?
  if [ "$rc" -eq 1 ] && grep -F 'W marker '\''UNREACHABLE-SUFFIX-ASSERTION' "$out/$kind/report" >/dev/null &&

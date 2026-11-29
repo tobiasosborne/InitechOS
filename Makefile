@@ -117,11 +117,11 @@ smoke-selection:
 smoke: export INITECH_FULL_SMOKE := 1
 smoke: smoke-selection image
 	+$(MAKE) $(if $(filter -j%,$(MAKEFLAGS)),,-j16) -k --output-sync=target smoke-legs
-	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
+	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/first-start + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
 
 # The image is complete before these independent readers take their disk copies.
-.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS))
-smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop $(addprefix smoke-,$(SMOKE_COMPONENTS))
+.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS))
+smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start $(addprefix smoke-,$(SMOKE_COMPONENTS))
 smoke-dos:
 	sh factory/smoke.sh
 smoke-shell-fidelity:
@@ -131,6 +131,8 @@ smoke-frontend:
 	+$(MAKE) -s -f factory/desktop-tools.mk desktop-bochs
 smoke-programs:
 	+$(MAKE) -C factory smoke-programs
+smoke-first-start: | smoke-frontend
+	+$(MAKE) -C factory smoke-first-start
 smoke-desktop:
 	sh factory/smoke-desktop.sh
 $(addprefix smoke-,$(SMOKE_COMPONENTS)): smoke-%:

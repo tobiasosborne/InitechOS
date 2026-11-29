@@ -12,16 +12,18 @@ ${HOSTCC:-cc} -std=c11 -O1 -Wall -Wextra -Werror -Iflair/tests/goldens \
 "$out/pixels" positions > "$out/positions"
 edit_x=$(awk '$2=="Edit" {print $3}' "$out/positions")
 image_x=$(awk '$2=="Image" {print $3}' "$out/positions")
-cp build/image/data.img "$out/data.img"
+cp build/image/boot.img "$out/boot.img"
+volume=$out/boot.img@@32256
 markers=$out/markers; : > "$markers"
 emulator=qemu
 . factory/desktop-trace.sh
-app_entries=$(mdir -b -i "$out/data.img" ::APPS/)
+app_entries=$(mdir -b -i "$volume" ::APPS/)
 point() {
  inject 'm-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100'
  move_by "$1" "$2"
 }
 trace=$(
+  start_flair
  await_marker 'FLAIR-CLOCK 9:00 am'
  inject "$open_disk"; await_marker FINDER-OPEN-VOLUME
  inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'
@@ -44,8 +46,8 @@ trace=$(
 trace=${trace%,}
 printf '%s\n' "$trace" > "$out/trace"
 INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 build/factory/qemu_harness \
- --disk build/image/boot.img --disk2 "$out/data.img" --mouse "$trace" \
- --keys-after FLAIR-LIVE-READY --expect 'TENANT-EXIT rc=0 via=exit' \
+ --disk "$out/boot.img" --mouse "$trace" \
+ --keys-after SHELL-READY --expect 'TENANT-EXIT rc=0 via=exit' \
  --quit-after 'TENANT-EXIT rc=0 via=exit' --timeout-ms 90000 --name empty \
  --out "$out" > "$out/stdout" 2> "$out/report" || { cat "$out/report"; exit 1; }
 while read -r id title x; do

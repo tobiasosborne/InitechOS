@@ -1,6 +1,6 @@
 #!/bin/sh
 # Accepted GM8 layout and DOS 3.30 primary processor rules, tested on copies
-# of the factory's staged C: system disk and optional ATA data volume.
+# of the factory's installed C: system disk and optional ATA data volume.
 set -eu
 cd "$(dirname "$0")/../.."
 export SOURCE_DATE_EPOCH=315532800 TZ=UTC LC_ALL=C MTOOLS_SKIP_CHECK=1
@@ -12,8 +12,8 @@ fail() { echo "FAIL C startup: $*" >&2; exit 1; }
 
 # The staged media still carry factory's AUTOEXEC. Install the sentinels on
 # private copies so the product masters remain pristine.
-cp "${CSTART_BOOT_IMAGE:-build/image/c.img}" "$out/master.img"
-cp "${CSTART_DATA_IMAGE:-build/image/a-data.img}" "$out/data.img"
+cp "${CSTART_BOOT_IMAGE:-build/image/boot.img}" "$out/master.img"
+cp "${CSTART_DATA_IMAGE:-build/image/data.img}" "$out/data.img"
 nasm -f bin kernel/tests/programs/startup_drive.asm -o "$out/STARTCHK.COM"
 build/turbo/seed/initechc --emit-asm -o "$out/cargs.s" turbo/tests/ide/runtime/arguments-all.pas
 sh turbo/compiler/tests/package.sh "$out/cargs.s" "$out/cargs" > "$out/cargs-build.log" 2>&1

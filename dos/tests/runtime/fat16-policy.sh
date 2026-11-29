@@ -56,8 +56,7 @@ for cpu in ${DOS_POLICY_EMULATORS:-qemu bochs}; do
  for attachment in alone with-data; do
  run=$out/$cpu-$attachment
  mkdir -p "$run"
- media_prepare "${DOS_TEST_MEDIA:-staged}" "$attachment" "$run"
- [ "$media_system" = C ] || fail 'installed C: source required'
+ media_prepare "$attachment" "$run"
  truncate -s $((40320*512)) "$media_boot"
  printf 'label: dos\nunit: sectors\nstart=63,size=16384,type=1,bootable\nstart=20160,size=16384,type=4\n' | sfdisk --no-reread --no-tell-kernel "$media_boot" > "$run/sfdisk.log" 2>&1
  dd if="$out/import.img" of="$media_boot" bs=512 seek=20160 conv=notrunc status=none

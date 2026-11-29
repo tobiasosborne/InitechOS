@@ -1,6 +1,6 @@
 #!/bin/sh
 # The Finder belongs to the installed system volume (C activation plan step
-# 8). Boot the staged installed C: with the DATA A: attached; on this test
+# 8). Boot the installed C: with the DATA A: attached; on this test
 # clone only, AUTOEXEC switches the default drive to A: before FLAIR, so a
 # Finder bound to the DOS default drive would open, create and save on A:.
 # Then repeat with C: alone and its AUTOEXEC as installed, typing FLAIR at
@@ -10,28 +10,27 @@
 # checks the alert for opening Scrapbook while Note Pad is running.
 # mtools reads C: back at byte offset 32256 and Note Pad's own
 # independent reader decodes the save. A: must stay byte-for-byte unchanged.
-# Staged pair names (c.img, a-data.img) expire with plan step 20.
 set -eu
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 TZ=UTC LC_ALL=C
 out=${FINDER_VOLUME_SMOKE_OUT:-$(mktemp -d "$PWD/build/finder-volume.XXXXXX")}
 mkdir -p "$out"
 fail() { echo "FAIL Finder volume: $* ($out)" >&2; exit 1; }
 . factory/desktop-trace.sh
-for f in build/image/c.img build/image/a-data.img; do
- [ -f "$f" ] || fail "missing staged $f (make image)"
+for f in build/image/boot.img build/image/data.img; do
+ [ -f "$f" ] || fail "missing $f (make image)"
 done
 printf '@ECHO OFF\r\nPATH C:\\;C:\\APPS\r\nA:\r\nFLAIR\r\n' > "$out/autoexec-a"
 for emulator in qemu bochs; do
  for layout in ca c; do
   name=$emulator-$layout
-  cp build/image/c.img "$out/$name-boot.img"
+  cp build/image/boot.img "$out/$name-boot.img"
   boot=$out/$name-boot.img
   volume=$boot@@32256
   data=
   set --
   if [ "$layout" = ca ]; then
    mcopy -o -i "$volume" "$out/autoexec-a" ::AUTOEXEC.BAT
-   cp build/image/a-data.img "$out/$name-data.img"
+   cp build/image/data.img "$out/$name-data.img"
    data=$out/$name-data.img
    cp "$data" "$out/$name-data.before"
    set -- --disk2 "$data"

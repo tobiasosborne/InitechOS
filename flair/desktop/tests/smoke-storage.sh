@@ -8,32 +8,33 @@ mkdir -p "$out"
 fail() { echo "FAIL Finder storage: $* ($out)" >&2; exit 1; }
 . factory/desktop-trace.sh
 printf 'Finder source bytes\r\n' > "$out/source.txt"
-printf '@ECHO OFF\r\nFLAIR\r\n' > "$out/autoexec"
 for spec in 12 16 12c8; do
  kind=$spec; spc=1
  [ "$spec" != 12c8 ] || { kind=12; spc=8; }
  sectors=2880; [ "$spec" = 12 ] || sectors=16384
  truncate -s $((sectors*512)) "$out/fat$spec.img"
- mformat -i "$out/fat$spec.img" -T "$sectors" -h 16 -s 63 -c "$spc" -N 0x19910330 ::
+ mformat -i "$out/fat$spec.img" -T "$sectors" -h 16 -s 63 -c "$spc" -N 0x19910330 -v FIXTURE ::
  mmd -i "$out/fat$spec.img" ::FOLDER ::TRASH
  mcopy -i "$out/fat$spec.img" "$out/source.txt" ::SOURCE.TXT
  mcopy -i "$out/fat$spec.img" "$out/source.txt" ::TRASH/GONE.TXT
- mcopy -i "$out/fat$spec.img" "$out/autoexec" ::AUTOEXEC.BAT
- mattrib -i "$out/fat$spec.img" +h ::AUTOEXEC.BAT ::TRASH
+ mattrib -i "$out/fat$spec.img" +h ::TRASH
  for emulator in qemu bochs; do
   name=$emulator-fat$spec; markers=$out/$name.markers; : > "$markers"
   cp "$out/fat$spec.img" "$out/$name.img"
   trace=$(
-   if [ "$kind" = 16 ]; then
-    await_marker 'FINDER-ALERT-LINE Write protect error.'; inject kret
-   elif [ "$emulator" = qemu ]; then await_marker 'FLAIR-CLOCK 9:00 am'; fi
-   inject "$open_disk"; await_marker FINDER-OPEN-VOLUME
+   start_flair
+   if [ "$emulator" = qemu ]; then await_marker 'FLAIR-CLOCK 9:00 am'; fi
+   move_by 280 -132
+   inject 'l1,l0'
+   await_marker 'FINDER-ICON-SELECT name=FIXTURE'
+   inject kctrl-o
+   await_marker FINDER-OPEN-VOLUME
    inject kctrl-n
    if [ "$kind" = 16 ]; then
     await_marker 'FINDER-NEW-FOLDER-FAIL rc=-21'
     await_marker 'FINDER-ALERT-LINE Write protect error.'; inject kret
     # Root listing: FOLDER, SOURCE.TXT; fixed fixture, full-name grid.
-    move_by -386 38
+    move_by -386 -26
     inject 'l1,m-100:0,m-28:0,l0'
     await_marker 'FINDER-MOVE-REFUSED reason=write-protect name=SOURCE.TXT'
     await_marker 'FINDER-ALERT-LINE Write protect error.'; inject kret
@@ -51,8 +52,8 @@ for spec in 12 16 12c8; do
     # Pointer is at (170,42); return to the common exit anchor (112,102).
     move_by -58 60
    else
-    await_marker 'FINDER-NEW-FOLDER name=NEWFOLD parent=0'
-    move_by -488 58
+    await_marker 'FINDER-NEW-FOLDER name=NEWFOLD parent=65536'
+    move_by -488 -6
    fi
    inject "$exit_desktop"; await_marker FINDER-EXIT-DOS-ALERT; inject kret
   )
@@ -66,7 +67,7 @@ for spec in 12 16 12c8; do
   export DESKTOP_SERIAL="$out/$name.serial"
   "$driver" --disk build/image/boot.img --disk2 "$out/$name.img" \
    "$@" \
-   --keys-after FLAIR-LIVE-READY "$args" "$trace" --timeout-ms 60000 \
+   --keys-after SHELL-READY "$args" "$trace" --timeout-ms 60000 \
    --expect FLAIR-EXIT-TO-DOS --quit-after FLAIR-EXIT-TO-DOS --name "$name" --out "$out" \
    > "$out/$name.stdout" 2> "$out/$name.report" || fail "$name journey"
   sort "$markers" | uniq -c | while read -r count marker; do

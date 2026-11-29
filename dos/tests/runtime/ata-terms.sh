@@ -12,8 +12,7 @@ for cpu in ${DOS_ATA_EMULATORS:-qemu bochs}; do
  for scenario in alone format DISKCOPY DISKCOMP; do
   d=$(mktemp -d "$out/$cpu-$scenario.XXXXXX")
   case $scenario in alone) attachment=alone;; *) attachment=with-data;; esac
-  media_prepare "${DOS_TEST_MEDIA:-staged}" "$attachment" "$d"
-  [ "$media_system" = C ] || fail 'installed C: source required'
+  media_prepare "$attachment" "$d"
   if [ -n "$media_data" ]; then
    printf 'Independent ATA data\r\n' > "$d/known"
    mcopy -i "$media_data" "$d/known" ::KNOWN.TXT

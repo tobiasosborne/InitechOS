@@ -70,7 +70,7 @@ for emulator in qemu bochs; do
  for mode in cancel copy; do
   name=$emulator-$mode; markers=$out/$name.markers; : > "$markers"
   boot=$out/$name-boot.img; data=$out/$name-data.img
-  cp build/image/c.img "$boot"; cp build/image/a-data.img "$data"
+  cp build/image/boot.img "$boot"; cp build/image/data.img "$data"
   seed "$boot@@32256" c; seed "$data" a
   trace=$(
    enter_flair
@@ -108,7 +108,7 @@ for emulator in qemu bochs; do
 
  name=$emulator-frame; markers=$out/$name.markers; : > "$markers"
  boot=$out/$name-boot.img; data=$out/$name-data.img
- cp build/image/c.img "$boot"; cp build/image/a-data.img "$data"
+ cp build/image/boot.img "$boot"; cp build/image/data.img "$data"
  read_back "$data" DESKTOP.DB flair/desktop/data/DESKTOP.DB
  cp "$data" "$out/$name-before.img"
  app_entries=$(mdir -b -i "$boot@@32256" ::APPS)

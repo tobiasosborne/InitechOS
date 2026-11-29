@@ -339,7 +339,7 @@ smoke-c-command-startup:
 .PHONY: smoke-shell-c-sessions
 smoke-shell-c-sessions: $(OUT)/host/tool_dos_parity_host
 	+$(MAKE) -C $(TOP) image
-	@set -eu; root="$(abspath $(TOP))"; boot="$$root/build/image/c.img"; \
+	@set -eu; root="$(abspath $(TOP))"; boot="$$root/build/image/boot.img"; \
 	out=$$(mktemp -d "$(abspath $(OUT))/shell-c-sessions.XXXXXX"); \
 	for emulator in qemu bochs; do \
 	    export DOS_SESSION_EMULATOR=$$emulator; \
@@ -352,7 +352,7 @@ smoke-shell-c-sessions: $(OUT)/host/tool_dos_parity_host
 .PHONY: smoke-shell-c-files
 smoke-shell-c-files:
 	+$(MAKE) -C $(TOP) image
-	@set -eu; root="$(abspath $(TOP))"; boot="$$root/build/image/c.img"; \
+	@set -eu; root="$(abspath $(TOP))"; boot="$$root/build/image/boot.img"; \
 	out=$$(mktemp -d "$(abspath $(OUT))/shell-c-files.XXXXXX"); \
 	export DOS_SESSION_BOOT="$$boot"; \
 	for emulator in qemu bochs; do \
@@ -370,7 +370,7 @@ smoke-shell-c-files:
 .PHONY: mutants-shell-c
 mutants-shell-c: $(OUT)/host/tool_dos_parity_host
 	+$(MAKE) -C $(TOP) image
-	@set -eu; root="$(abspath $(TOP))"; export DOS_SESSION_BOOT="$$root/build/image/c.img"; \
+	@set -eu; root="$(abspath $(TOP))"; export DOS_SESSION_BOOT="$$root/build/image/boot.img"; \
 	patches="$(filter command/%,$(SESSION_MUTANT_PATCHES))"; \
 	DOS_SESSION_EMULATOR=qemu sh tests/runtime/mutants.sh "$$root" $$patches; \
 	set --; \

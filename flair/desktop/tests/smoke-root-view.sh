@@ -1,7 +1,7 @@
 #!/bin/sh
 # The C: root window keeps its own saved position across a cold restart while
 # the optional DATA A: (with its frame seed DESKTOP.DB) stays untouched (C
-# activation plan step 9). Each emulator boots the staged installed C: with
+# activation plan step 9). Each emulator boots the installed C: with
 # DATA attached twice from the same written C: master. Each boot opens the
 # root, drags its title bar by the same horizontal amount, and exits to DOS,
 # which commits DESKTOP.DB. mtools decodes C:'s root view record (kind 4,
@@ -44,9 +44,9 @@ trace=$(
 trace=${trace%,}
 for emulator in qemu bochs; do
  boot=$out/$emulator-boot.img
- cp build/image/c.img "$boot"; cp "$boot" "$out/$emulator-boot.pristine"
+ cp build/image/boot.img "$boot"; cp "$boot" "$out/$emulator-boot.pristine"
  data=$out/$emulator-data.img
- cp build/image/a-data.img "$data"; cp "$data" "$out/$emulator-data.before"
+ cp build/image/data.img "$data"; cp "$data" "$out/$emulator-data.before"
  for run in 1 2; do
   name=$emulator-$run
   if [ "$run" = 2 ] && [ "${ROOT_VIEW_CONTROL:-}" = pristine ]; then cp "$out/$emulator-boot.pristine" "$boot"; fi

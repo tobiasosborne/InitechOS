@@ -14,7 +14,7 @@ sha256sum factory/desktop-bochs-sessions.sh factory/desktop-sessions.sh > "$out/
 INITECH_FULL_SMOKE=1 sh factory/desktop-bochs-sessions.sh build/image/boot.img build/image/data.img "$out" $journeys
 for dir in $journeys; do
  app=$(basename "$(dirname "$(dirname "$dir")")")
- sh "$dir/verify.sh" "$out/bochs-data.img" "$out/bochs-$app"
+ sh "$dir/verify.sh" "$out/bochs-system.fat" "$out/bochs-$app"
  echo "ok Bochs independent verifier $app"
 done
 uptime > "$out/load-after.txt"

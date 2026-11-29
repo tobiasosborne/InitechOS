@@ -17,11 +17,12 @@ probe() {
  cpu=$1 style=$2 boot=$3 volume=$4 dir=$5 target=$6 expected=$7
  mkdir -p "$dir"
  cp "$volume" "$dir/data.img"
- app_entries=$(mdir -b -i "$volume" ::APPS/)
+ app_entries=$(mdir -b -i "$boot@@32256" ::APPS/)
  markers=$dir/markers
  : > "$markers"
  trace=$(
   . factory/desktop-trace.sh
+  start_flair
   open_volume
   inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'
   inject m22:20
@@ -40,7 +41,7 @@ probe() {
   set -- build/factory/desktop-bochs --keys "$trace" --rtc-time0 699440400
  fi
  DESKTOP_SERIAL="$dir/run.serial" INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 "$@" --disk "$boot" --disk2 "$dir/data.img" \
-  --keys-after FLAIR-LIVE-READY --expect "$expected" --quit-after "$expected" \
+  --keys-after SHELL-READY --expect "$expected" --quit-after "$expected" \
   --timeout-ms "${NAVIGATION_TIMEOUT_MS:-45000}" --name run --out "$dir" \
   > "$dir/stdout" 2> "$dir/report"
 }
@@ -55,7 +56,7 @@ make image > "$work/pristine-build.log" 2>&1 || fail 'pristine image build'
 make -f factory/desktop-tools.mk all > "$work/pristine-tools.log" 2>&1 || fail 'pristine desktop frontend build'
 cp build/image/boot.img "$work/pristine-boot.img"
 cp build/image/data.img "$work/pristine-data.img"
-first=$(mdir -b -i "$work/pristine-data.img" ::APPS/ | sed -n '1p')
+first=$(mdir -b -i "$work/pristine-boot.img@@32256" ::APPS/ | sed -n '1p')
 [ "$first" = '::/APPS/123.EXE' ] || fail 'positional control requires 123.EXE in the first cell'
 probe qemu position "$work/pristine-boot.img" "$work/pristine-data.img" \
  "$work/pristine-position" 123.EXE 'FLAIR-DISPATCH app=123' || fail 'pristine positional baseline'

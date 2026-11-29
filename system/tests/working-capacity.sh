@@ -25,15 +25,4 @@ if [ "$rc" != 0 ]; then
  echo 'FAIL working capacity: installed C capacity must pass despite small A' >&2; exit 1
 fi
 
-# The boot-only layout still falls back to legacy A:, which is too small.
-mdel -i "$c" ::COMMAND.COM
-rc=0
-sh system/tests/capacity.sh > "$work/result" 2>&1 || rc=$?
-if [ "$rc" = 0 ]; then
- echo 'FAIL working capacity: legacy small A must refuse capacity' >&2; exit 1
-fi
-if [ "$rc" != 1 ] || ! grep -q '^FAIL installed capacity:' "$work/result"; then
- cat "$work/result"
- echo 'ERROR working capacity: incomplete refusal grader' >&2; exit 2
-fi
-echo 'INITECH_CHECKS 2 failures=0'
+echo 'INITECH_CHECKS 1 failures=0'

@@ -29,16 +29,15 @@ printf 'Ctrl-Break evidence: %s\n' "$out"
 for scenario in break continue; do
  dir=$out/$scenario
  mkdir -p "$dir"
- truncate -s 1474560 "$dir/data.img"
- mformat -i "$dir/data.img" -f 1440 ::
+ cp build/image/boot.img "$dir/boot.img"
+ volume=$dir/boot.img@@32256
  printf '@echo off\r\npause\r\necho AFTER>AFTER.OUT\r\necho CAPTURE-DONE\r\n' > "$dir/AUTOEXEC.BAT"
- mcopy -i "$dir/data.img" "$dir/AUTOEXEC.BAT" ::AUTOEXEC.BAT
- cp "$dir/data.img" "$dir/before.img"
+ mcopy -o -i "$volume" "$dir/AUTOEXEC.BAT" ::AUTOEXEC.BAT
+ cp "$dir/boot.img" "$dir/before.img"
  mkfifo "$dir/monitor"
  exec 3<>"$dir/monitor"
  qemu-system-i386 -cpu 486 -m 8 -machine acpi=off -display none -nic none \
-  -drive "file=$root/build/image/boot.img,format=raw,if=ide,index=0,snapshot=on" \
-  -drive "file=$dir/data.img,format=raw,if=ide,index=1" \
+  -drive "file=$dir/boot.img,format=raw,if=ide,index=0" \
   -serial "file:$dir/result.serial" -monitor stdio -no-reboot \
   -rtc base=1992-03-02T09:30:00,clock=vm \
   -d int,guest_errors,cpu_reset -D "$dir/qemu.log" <&3 > "$dir/monitor.log" 2>&1 &
@@ -51,18 +50,18 @@ for scenario in break continue; do
   sleep 0.2
  fi
  printf 'sendkey y\n' >&3
- if [ "$scenario" = break ]; then wait_for 'A:\>'; else wait_for 'CAPTURE-DONE'; fi
+ if [ "$scenario" = break ]; then wait_for 'C:\>'; else wait_for 'CAPTURE-DONE'; fi
  printf 'quit\n' >&3
  wait "$ctrl_break_pid"
  ctrl_break_pid=
  exec 3>&-
  rm "$dir/monitor"
  if [ "$scenario" = break ]; then
-  if mdir -i "$dir/data.img" ::AFTER.OUT >/dev/null 2>&1; then exit 1; fi
+  if mdir -i "$volume" ::AFTER.OUT >/dev/null 2>&1; then exit 1; fi
   if grep -F 'CAPTURE-DONE' "$dir/result.serial"; then exit 1; fi
-  cmp "$dir/before.img" "$dir/data.img"
+  cmp "$dir/before.img" "$dir/boot.img"
  else
-  mcopy -i "$dir/data.img" ::AFTER.OUT "$dir/after.txt"
+  mcopy -o -i "$volume" ::AFTER.OUT "$dir/after.txt"
   printf 'AFTER\r\n' > "$dir/expected.txt"
   cmp "$dir/after.txt" "$dir/expected.txt"
  fi

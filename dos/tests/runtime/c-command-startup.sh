@@ -27,8 +27,7 @@ for emulator in ${DOS_CSTART_EMULATORS:-qemu bochs}; do
     for attachment in alone with-data; do
         run=$out/$emulator-$attachment
         mkdir -p "$run"
-        media_prepare "${DOS_CSTART_MEDIA:-staged}" "$attachment" "$run"
-        [ "$media_system" = C ] || fail 'expected an installed C: system volume'
+        media_prepare "$attachment" "$run"
         mmd -i "$media_work" ::PROBES
         mcopy -i "$media_work" "$out/STARTCHK.COM" ::PROBES
         mcopy -o -i "$media_work" "$out/AUTOEXEC.BAT" "$out/CONFIG.SYS" "$out/DONE.COM" ::

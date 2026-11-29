@@ -9,7 +9,7 @@ fail() { echo "FAIL Finder keyboard: $* ($out)" >&2; exit 1; }
 truncate -s 1474560 "$out/data.img"
 mformat -i "$out/data.img" -f 1440 -v KEYS ::
 mmd -i "$out/data.img" ::ALPHA ::BETA
-cp build/image/c.img "$out/boot.img"
+cp build/image/boot.img "$out/boot.img"
 emulator=qemu
 markers=/dev/null
 trace=$(

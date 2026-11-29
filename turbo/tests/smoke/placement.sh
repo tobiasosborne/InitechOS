@@ -11,7 +11,7 @@ export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 MTOOLS_SKIP_CHECK=1
 for emulator in qemu bochs; do
  dir=$out/$emulator
  mkdir -p "$dir/host"
- media_prepare staged with-data "$dir"
+ media_prepare with-data "$dir"
  disk=$media_work
  mcopy -i "$disk" turbo/compiler/fixtures/gen_control_deep.pas ::TURBOIN.PAS
  mcopy -i "$media_data" turbo/compiler/fixtures/gen_tiny.pas ::TURBOIN.PAS

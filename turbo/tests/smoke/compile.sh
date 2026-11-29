@@ -9,8 +9,8 @@ mkdir -p "$out"
 rm -f "$out/program.COM" "$out/attempted.COM" "$out/files.list"
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 MTOOLS_SKIP_CHECK=1
 . factory/image/test-media.sh
-sha256sum build/image/c.img > "$out/boot.sha256"
-media_prepare staged with-data "$out"
+sha256sum build/image/boot.img > "$out/boot.sha256"
+media_prepare with-data "$out"
 disk=$media_work
 mmd -i "$disk" ::PROOF
 mcopy -i "$disk" "$compiler" ::PROOF/TURBO.COM

@@ -13,7 +13,7 @@ boot_inputs() {
     sh tests/boot-inputs.sh "$work/installed"
 }
 if ! { sh tests/manifest.sh && boot_inputs install-inputs.sh &&
-       sh tests/data-volume.sh && sh tests/working-capacity.sh; } > "$work/baseline" 2>&1; then
+       sh tests/data-volume.sh --fixture && sh tests/working-capacity.sh; } > "$work/baseline" 2>&1; then
     cat "$work/baseline"; echo '!!! BASELINE FAILED'
     errors=$#; n=$#
 else
@@ -36,7 +36,7 @@ else
                 SYSTEM_VOLUME_HELPER="$work/copy/tests/work-volume.sh" sh tests/working-capacity.sh > "$work/verdict" 2>&1 || rc=$?
                 signature='^FAIL working capacity: installed C capacity must pass despite small A$'
             elif grep -q '^# test: data-volume$' "$fault"; then
-                sh tests/data-volume.sh "$work/copy/install-data.sh" "$work/copy/data-volume.list" > "$work/verdict" 2>&1 || rc=$?
+                sh tests/data-volume.sh --fixture "$work/copy/install-data.sh" "$work/copy/data-volume.list" > "$work/verdict" 2>&1 || rc=$?
                 signature='^FAIL data volume:'
             else
                 sh tests/manifest.sh "$work/copy/working-volume.list" > "$work/verdict" 2>&1 || rc=$?

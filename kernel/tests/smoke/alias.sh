@@ -24,11 +24,14 @@ awk 'BEGIN {for(i=0;i<100;i++)printf "Z"}' > "$out/poison"
 build/kernel/host/tool_test_commit_outcome "$out/base.img" replace root 1 2 0
 mcopy -i "$out/base.img" ::DEST.BIN "$out/committed"
 cmp "$out/new" "$out/committed"
+cp "${ALIAS_SMOKE_BOOT:-build/image/boot.img}" "$out/boot.img"
+printf '%s\r\n' '@ECHO OFF' 'A:' 'A:\AUTOEXEC.BAT' > "$out/startup.bat"
+mcopy -o -i "$out/boot.img@@32256" "$out/startup.bat" ::AUTOEXEC.BAT
 for emu in qemu bochs; do
     dir=$out/$emu
     mkdir -p "$dir"
     cp "$out/base.img" "$dir/data.img"
-    "build/factory/${emu}_harness" --disk "${ALIAS_SMOKE_BOOT:-build/image/boot.img}" \
+    "build/factory/${emu}_harness" --disk "$out/boot.img" \
       --disk2 "$dir/data.img" --out "$dir" --name result \
       --expect ALIAS-END --quit-after ALIAS-END --timeout-ms 60000 > "$dir/driver.log" 2>&1
     tr -d '\r' < "$dir/result.serial" > "$dir/transcript"
@@ -42,7 +45,7 @@ for emu in qemu bochs; do
     dir=$out/$emu-positive
     mkdir -p "$dir"
     cp "$out/unique.img" "$dir/data.img"
-    "build/factory/${emu}_harness" --disk "${ALIAS_SMOKE_BOOT:-build/image/boot.img}" \
+    "build/factory/${emu}_harness" --disk "$out/boot.img" \
       --disk2 "$dir/data.img" --out "$dir" --name result \
       --expect ALIAS-END --quit-after ALIAS-END --timeout-ms 60000 > "$dir/driver.log" 2>&1
     tr -d '\r' < "$dir/result.serial" > "$dir/transcript"

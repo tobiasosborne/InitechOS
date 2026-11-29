@@ -21,7 +21,7 @@ run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged with-data "$dir"
+ setup media_prepare with-data "$dir"
  disk=$media_work
  setup mmd -i "$disk" ::TP55
  setup mcopy -i "$disk" "$corpus/mint/src/MINT07/EXIT7.PAS" ::TP55/

@@ -8,8 +8,9 @@ mkdir -p "$out"
 echo "Desktop smoke evidence: $out"
 fail() { echo "FAIL desktop: $*" >&2; exit 1; }
 . factory/desktop-trace.sh
+. factory/image/test-media.sh
 make -s -f factory/desktop-tools.mk test
-export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1
+export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 LC_ALL=C
 list=${DESKTOP_JOURNEYS:-factory/desktop-journeys.list}
 # Reject missing/empty entries; list ordering is also the journey ordering.
 journeys=$(sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' "$list")
@@ -22,7 +23,7 @@ for dir in $journeys; do
  count=$(journey_exits=1; . "./$dir/journey.sh"; printf '%s' "$journey_exits")
  exits=$((exits+count))
 done
-app_entries=$(mdir -b -i build/image/data.img ::APPS/)
+app_entries=$(mdir -b -i build/image/boot.img@@32256 ::APPS/)
 checks=0
 . factory/smoke-emulators.sh
 run_emulator() {
@@ -33,6 +34,7 @@ run_emulator() {
   sh factory/desktop-bochs-sessions.sh build/image/boot.img build/image/data.img "$out" $journeys || fail 'Bochs session'
  else
  trace=$(
+  start_flair
   if [ "$emulator" = qemu ]; then await_marker 'FLAIR-CLOCK 9:00 am'; fi
   capture desktop
   open_volume
@@ -51,13 +53,15 @@ run_emulator() {
   fi
  )
  trace=${trace%,}
- cp build/image/data.img "$out/qemu-data.img"
- build/factory/qemu_harness --disk build/image/boot.img --disk2 "$out/qemu-data.img" \
-  --keys-after FLAIR-LIVE-READY --mouse "$trace" --expect FLAIR-EXIT-TO-DOS \
+ media_prepare with-data "$out"
+ media_run qemu build/factory/qemu_harness \
+  --keys-after SHELL-READY --mouse "$trace" --expect FLAIR-EXIT-TO-DOS \
   --quit-after FLAIR-LIVE-READY --quit-after-count 2 --screendump \
   --screendump-after FLAIR-LIVE-READY --screendump-after-count 2 \
   --timeout-ms "${DESKTOP_SMOKE_TIMEOUT_MS:-180000}" --name qemu --out "$out" \
   > "$out/qemu.stdout" 2> "$out/qemu.report" || { cat "$out/qemu.report"; fail 'QEMU session'; }
+ cp "$media_data" "$out/qemu-data.img"
+ media_extract "$media_boot" "$out/qemu-system.fat"
  fi
  if [ "${INITECH_FULL_SMOKE:-0}" != 1 ]; then verify_emulator "$emulator"; fi
 }
@@ -71,7 +75,7 @@ verify_emulator() {
  done
  if [ "$emulator" = qemu ]; then
   [ "$(grep -c FLAIR-LIVE-READY "$out/qemu.serial")" -eq 2 ] || fail 'QEMU FLAIR restart'
-  grep -F 'A:\>' "$out/qemu.serial" >/dev/null || fail 'QEMU DOS prompt'
+  grep -F 'C:\>' "$out/qemu.serial" >/dev/null || fail 'QEMU DOS prompt'
  fi
  echo "ok $emulator: Finder disk/APPS, all journeys exited cleanly; desktop lifecycle"
  checks=$((checks+1))
@@ -80,7 +84,7 @@ verify_emulator() {
   # Keep the original worksheet failure diagnostic for red-desktop.sh.
   label="$app saved content"
   [ "$app" != initech123 ] || label='worksheet content'
-  sh "$dir/verify.sh" "$out/$emulator-data.img" "$out/$emulator-$app" || case $emulator in qemu) fail "QEMU $label";; bochs) fail "Bochs $label";; esac
+  sh "$dir/verify.sh" "$out/$emulator-system.fat" "$out/$emulator-$app" || case $emulator in qemu) fail "QEMU $label";; bochs) fail "Bochs $label";; esac
   echo "ok $emulator: $app independent saved-file verifier"
   checks=$((checks+1))
  done

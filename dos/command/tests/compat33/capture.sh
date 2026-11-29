@@ -93,6 +93,8 @@ for case in "$@"; do
   "$out/drive" "$d" "$d/boot.img" "$d/data.img" - "$d/steps" > "$d/driver.log" 2>&1 || capture_rc=$?
   mcopy -o -i "$d/boot.img" ::VERSION.TXT "$d/VERSION.TXT" 2>/dev/null || true
  else
+  cp "$root/build/image/boot.img" "$d/boot.img"
+  volume=$d/boot.img@@32256
   for f in "$root/build/dos/"*.COM; do mcopy -o -i "$d/data.img" "$f" ::; done
   printf '@echo off\r\ncall %s.BAT one two three four five six seven eight nine ten > TRACE.TXT\r\necho CAPTURE-DONE\r\n' "$batch" > "$d/AUTOEXEC.BAT"
   case "$case" in CFG*)
@@ -101,15 +103,17 @@ for case in "$@"; do
     awk '{sub(/\r$/, ""); if($0=="set")$0="set > TRACE.TXT"; printf "%s\r\n",$0}' "$out/inputs-$mode/ENV.BAT" >> "$d/AUTOEXEC.BAT"
    fi
    printf 'echo CAPTURE-DONE\r\n' >> "$d/AUTOEXEC.BAT"
-   mcopy -o -i "$d/data.img" "$out/inputs-$mode/$case.CFG" ::CONFIG.SYS;; esac
+   mcopy -o -i "$volume" "$out/inputs-$mode/$case.CFG" ::CONFIG.SYS;; esac
   mcopy -o -i "$d/data.img" "$d/AUTOEXEC.BAT" ::AUTOEXEC.BAT
+  printf '%s\r\n' '@echo off' 'A:' 'A:\AUTOEXEC.BAT' > "$d/STARTUP.BAT"
+  mcopy -o -i "$volume" "$d/STARTUP.BAT" ::AUTOEXEC.BAT
   if [ "$case" = FULL ]; then
    free=$(mdir -i "$d/data.img" :: | sed -n 's/^ *\([0-9 ][0-9 ]*\) bytes free$/\1/p' | tr -d ' ')
    truncate -s "$((free - 4096))" "$d/FILL.BIN"
    mcopy -i "$d/data.img" "$d/FILL.BIN" ::FILL.BIN
   fi
   mdir -a -i "$d/data.img" :: > "$d/before.mdir"
-  INITECH_QMP_STDIO=1 "$root/build/factory/qemu_harness" --disk "$root/build/image/boot.img" --disk2 "$d/data.img" --out "$d" --name result --timeout-ms "${DOS33_TIMEOUT_MS:-60000}" --expect CAPTURE-DONE --quit-after "$(printf '\nCAPTURE-DONE\r\n')" --rtc-base 1992-03-02T09:30:00 --rtc-deterministic > "$d/driver.log" 2>&1 || capture_rc=$?
+  INITECH_QMP_STDIO=1 "$root/build/factory/qemu_harness" --disk "$d/boot.img" --disk2 "$d/data.img" --out "$d" --name result --timeout-ms "${DOS33_TIMEOUT_MS:-60000}" --expect CAPTURE-DONE --quit-after "$(printf '\nCAPTURE-DONE\r\n')" --rtc-base 1992-03-02T09:30:00 --rtc-deterministic > "$d/driver.log" 2>&1 || capture_rc=$?
  fi
  printf '%s\n' "$capture_rc" > "$d/driver.rc"
  mdir -a -i "$d/data.img" :: > "$d/after.mdir"

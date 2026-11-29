@@ -68,16 +68,11 @@ keep every original application visible in the default Finder window. The
 host layout check compares APPS against its pre-example inventory; desktop
 smoke exercises the resulting icons on both emulators.
 
-`make installed-inputs` also writes `CONFIG.SYS` and `AUTOEXEC.BAT` under
-`build/system/installed/c-boot/` for the staged C: system disk. The approved
-GM8 delivery design sets C: PATH, COMSPEC and PROMPT and leaves the user at
-the DOS prompt to type FLAIR. The working-volume manifest still selects the A:
-files directly in `installed/`. The staged builder uses the C: files.
-The separate `c-boot/` path expires at activation step 20.
-
-Both working systems carry `ANSI.SYS` alongside `CONFIG.SYS`. The file
-selects the resident ANSI console interpreter under the DEVICE contract
-in `kernel/README.md`. Its contents explain that role to a user at DOS.
+The working-volume manifest installs CONFIG.SYS and AUTOEXEC.BAT from
+`build/system/installed/`. The approved GM8 delivery design sets C: PATH,
+COMSPEC and PROMPT, then lets the user type FLAIR at the DOS prompt.
+ANSI.SYS selects the resident ANSI console interpreter under the DEVICE
+contract in `kernel/README.md`.
 
 `make test` additionally checks the required workflow inventory, independently
 reads the three DBFs in Python, verifies source/protocol/canon input identity,
@@ -89,7 +84,7 @@ have a fixed 1993-07-19 update date. Recovered
 TPS bytes retain the original table date. These examples have no memo/index
 dependency, so no DBT/NDX is installed.
 
-`make smoke` builds the product images and drives the staged C: system on
+`make smoke` builds the product images and drives the installed C: system on
 QEMU and Bochs at 8 MiB. The test checks the active FAT12 partition, the
 hidden boot entries and their bytes, the visible files against their producers,
 and the available working space before boot. Each run uses disposable disk
@@ -118,19 +113,16 @@ Evidence remains in `build/system/installed-smoke.*`. For focused runs, set
 `make capacity` builds the image set and measures the installed C: partition
 with mtools. It requires 2 MiB free for the compiler's listing, two output
 generations, the full source input copy, reports and save stages. The check
-uses the staged `c.img` and `a-data.img`. With a boot-only master it grades
-the legacy A: volume; use `SYSTEM_BOOT_IMAGE` and `SYSTEM_DATA_IMAGE` to
-select another pair or `SYSTEM_WORK_IMAGE` to grade a volume explicitly.
-The host fixture checks a roomy C: beside a 1.44 MB A:, and requires refusal
-when A: is the working volume. A hosted run of the exact shipped source
+reads C: from `boot.img`. Use `SYSTEM_BOOT_IMAGE` to select another master
+or `SYSTEM_WORK_IMAGE` to grade a volume explicitly. The host fixture makes
+sure a small A: cannot substitute for the roomy C: in the capacity check.
+A hosted run of the exact shipped source
 produced a 954720-byte listing and 164263-byte native executable, before the
 source copy and retained second generation. Capacity is separate from the
 ordinary Hello workflow so a passing short program cannot certify the finale.
 
-The boot/working disk split is unchanged here. IO.SYS and composed INITDOS.SYS
-remain the boot-volume builder's responsibility. Consolidating to C:, expanding
-the working volume, removing the builder's DOS wildcard, and scheduling Turbo
-before image assembly belong to the image composition owner.
+The factory installs IO.SYS and the composed INITDOS.SYS before the ordinary
+C: files. Its independent image check verifies both manifests.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate

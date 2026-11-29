@@ -1,5 +1,5 @@
 #!/bin/sh
-# A bounded ordinary Bochs boot per group, one shared persisted working volume.
+# A bounded ordinary Bochs boot per group, carry forward the guest-written disks.
 set -eu
 cd "$(dirname "$0")/.."
 root=$PWD
@@ -25,6 +25,7 @@ cp "$data" "$out/bochs-data.img"
 for file in serial stdout report markers; do : > "$out/bochs.$file"; done
 printf 'session elapsed_s limit_ms exits journeys\n' > "$out/bochs-times.txt"
 . factory/desktop-trace.sh
+. factory/image/test-media.sh
 emulator=bochs
 : > "$out/executed.list"
 index=0 total_exits=0
@@ -42,8 +43,9 @@ while IFS= read -r group; do
   exits=$((exits+count))
  done
  [ "$exits" -gt 0 ] || fail 'empty exit receipt'
- app_entries=$(mdir -b -i "$out/bochs-data.img" ::APPS/)
+ app_entries=$(mdir -b -i "$boot@@32256" ::APPS/)
  trace=$(
+  start_flair
   open_volume
   inject m-100:0; inject m100:0
   inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'
@@ -58,7 +60,7 @@ while IFS= read -r group; do
  rc=0
  DESKTOP_SERIAL="$run/bochs.serial" INITECH_TEST_RAM_MB=8 \
  "$root/build/factory/desktop-bochs" --disk "$boot" --disk2 "$run/data.img" \
- --keys-after FLAIR-LIVE-READY --rtc-time0 699440400 --allow-reboot --keys "$trace" \
+ --keys-after SHELL-READY --rtc-time0 699440400 --allow-reboot --keys "$trace" \
  --expect 'TENANT-EXIT rc=0 via=exit' --quit-after 'TENANT-EXIT rc=0 via=exit' \
  --quit-after-count "$exits" --timeout-ms "$session_timeout" --renew-ms "${DESKTOP_RENEW_MS:-30000}" \
  --name bochs --out "$run" > "$run/bochs.stdout" 2> "$run/bochs.report" || rc=$?
@@ -76,6 +78,8 @@ while IFS= read -r group; do
   seen=$(grep -Fc "$marker" "$run/bochs.serial" || :)
   [ "$seen" -ge "$count" ] || fail "session $index missing $marker ($seen/$count)"
  done < "$run/marker-counts"
+ boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$run/bochs.report")
+ [ -f "$boot" ] || fail "session $index missing written C: disk"
  cp "$run/data.img" "$out/bochs-data.img"
  for dir in $group; do printf "%s\n" "$dir" >> "$out/executed.list"; done
  total_exits=$((total_exits+exits))
@@ -84,4 +88,5 @@ done < "$out/bochs-sessions.list"
 [ "$index" -gt 0 ] || fail "no sessions executed"
 sort "$out/executed.list" > "$out/executed.sorted"
 cmp -s "$out/selected.sorted" "$out/executed.sorted" || fail "incomplete executed journey receipts"
+media_extract "$boot" "$out/bochs-system.fat"
 echo "Bochs desktop sessions: $index completed, $total_exits normal exits; hard limit ${session_timeout}ms per boot"

@@ -82,11 +82,11 @@ for emulator in qemu bochs; do
  for layout in ca c; do
   base=$emulator-$layout
   seed=$out/$base-seed.img
-  cp build/image/c.img "$seed"
+  cp build/image/boot.img "$seed"
   put_fixture "$seed@@32256" ZZZC "$out/c.txt"
   if [ "$layout" = ca ]; then
    data=$out/$base-stage-data.img
-   cp build/image/a-data.img "$data"
+   cp build/image/data.img "$data"
    put_fixture "$data" ZZZADATA "$out/a.txt"
   fi
   name=$base-stage; markers=$out/$name.markers; : > "$markers"

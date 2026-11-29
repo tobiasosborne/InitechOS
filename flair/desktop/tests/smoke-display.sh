@@ -11,13 +11,13 @@ BOOT_TEST_ROM=$PWD/build/boot/novbe.rom
 mkdir "$out/bin"
 cp boot/tests/emulator-wrapper.sh "$out/bin/qemu-system-i386"
 chmod +x "$out/bin/qemu-system-i386"
-mcopy -i build/image/c.img@@32256 ::AUTOEXEC.BAT "$out/autoexec.bat"
+mcopy -i build/image/boot.img@@32256 ::AUTOEXEC.BAT "$out/autoexec.bat"
 printf 'FLAIR\r\n' >> "$out/autoexec.bat"
 
 failed=0
 for emulator in qemu bochs; do
     disk=$out/$emulator.img
-    cp build/image/c.img "$disk"
+    cp build/image/boot.img "$disk"
     mcopy -o -i "$disk@@32256" "$out/autoexec.bat" ::AUTOEXEC.BAT
     set --
     emulator_path=$PATH

@@ -14,10 +14,9 @@ echo "system installed workflow evidence: $out"
 fail() { echo "FAIL installed workflow: $* (evidence: $out)" >&2; exit 1; }
 line() { grep -Fx -- "$2" "$1" >/dev/null || fail "missing [$2] in $1"; }
 
-# The staged distribution names expire at activation step 20.
 images=${1:-build/image}
-boot=$images/c.img
-data=$images/a-data.img
+boot=$images/boot.img
+data=$images/data.img
 volume=$boot@@32256
 sha256sum "$boot" "$data" > "$out/masters.sha256"
 sfdisk -d "$boot" > "$out/partition"
@@ -41,9 +40,6 @@ extract() {
 while read -r source destination rest; do
  case "$source" in ''|\#*) continue;; esac
  test -z "$rest" || fail 'invalid manifest'
- case "$destination" in
- CONFIG.SYS|AUTOEXEC.BAT) source=build/system/installed/c-boot/$destination;;
- esac
  extract "$source" "$destination"
 done < system/working-volume.list
 cmp -s turbo/compiler/turbo.pas "$out/installed/TURBO/TURBO.PAS" ||
@@ -81,7 +77,7 @@ for emulator in $emulators; do
   [ "$workflow" != tps ] || attachment=with-data
   dir=$out/$emulator-$workflow
   mkdir -p "$dir"
-  media_prepare staged "$attachment" "$dir" "$images"
+  media_prepare "$attachment" "$dir" "$images"
   # Ordinary commands. Retain CONFIG, AUTOEXEC and the PATH under test.
   printf '%s\n' set > "$dir/session"
   case $workflow in

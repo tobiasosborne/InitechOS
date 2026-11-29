@@ -37,10 +37,10 @@ readback() {
 for emulator in qemu bochs; do
  for layout in ca c; do
   name=$emulator-$layout; markers=$out/$name.markers; : > "$markers"
-  boot=$out/$name-boot.img; cp build/image/c.img "$boot"
+  boot=$out/$name-boot.img; cp build/image/boot.img "$boot"
   set --
   if [ "$layout" = ca ]; then
-   data=$out/$name-data.img; cp build/image/a-data.img "$data"
+   data=$out/$name-data.img; cp build/image/data.img "$data"
    mcopy -i "$data" "$original" ::WTEST
    seed_large_directory "$boot@@32256" ZZBULK 270
    seed_large_directory "$boot@@32256" ZZFULL 510

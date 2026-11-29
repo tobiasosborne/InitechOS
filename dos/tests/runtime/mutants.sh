@@ -9,14 +9,9 @@ mkdir -p "$base"
 out=$(mktemp -d "$base/run.XXXXXX")
 mkdir -p "$out"
 stock_boot=${DOS_SESSION_BOOT:-$root/build/image/boot.img}
-mdir -a -b -i "$stock_boot@@32256" :: > "$out/boot-files"
-installed=0
-if grep -Fxiq '::/COMMAND.COM' "$out/boot-files"; then
- installed=1
- mkdir "$out/c-tree"
- mcopy -s -m -i "$stock_boot@@32256" '::*' "$out/c-tree"
- rm -f "$out/c-tree/IO.SYS" "$out/c-tree/INITDOS.SYS"
-fi
+mkdir "$out/c-tree"
+mcopy -s -m -i "$stock_boot@@32256" '::*' "$out/c-tree"
+rm -f "$out/c-tree/IO.SYS" "$out/c-tree/INITDOS.SYS"
 failed=0; survived=0; killed=0; total=0
 for patch_file do
  total=$((total+1))
@@ -60,12 +55,7 @@ for patch_file do
   boot=$d/boot.img
   set -- "$boot" "$root/build/boot/mbr.bin" "$root/build/boot/stage2.bin" \
    "$root/build/boot/IO.SYS" "$d/INITDOS.SYS" "$root/build/factory/boot_system"
-  builder=$root/factory/image/mk_boot_system.sh
-  if [ "$installed" = 1 ]; then
-   builder=$root/factory/image/mk_system_c.sh
-   set -- "$@" "$out/c-tree"
-  fi
-  if ! sh "$builder" "$@" > "$d/image.log"; then
+  if ! sh "$root/factory/image/mk_system_c.sh" "$@" "$out/c-tree" > "$d/image.log"; then
    echo "ERROR image $name";failed=$((failed+1));continue
   fi
  esac

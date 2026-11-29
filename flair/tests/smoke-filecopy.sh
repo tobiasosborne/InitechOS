@@ -13,10 +13,11 @@ case_list=${FILECOPY_CASES:-'escape empty control button close success readonly 
 for mode in $case_list; do
  d=$out/$mode
  mkdir -p "$d"
- cp build/image/data.img "$d/data.img"
+ cp build/image/boot.img "$d/boot.img"
+ volume=$d/boot.img@@32256
  # Reuse a visible entry on this disposable disk; the product does not ship
  # CTENANT.EXE, and appending it would put it beyond the first icon page.
- mcopy -o -i "$d/data.img" "$out/tenant/COPYTEST.EXE" ::APPS/CALC.EXE
+ mcopy -o -i "$volume" "$out/tenant/COPYTEST.EXE" ::APPS/CALC.EXE
  printf 'Previous saved document.\r\n' > "$d/before.txt"
  printf 'Replacement document.\r\n' > "$d/source.txt"
  [ "$mode" != empty ] || : > "$d/source.txt"
@@ -24,21 +25,22 @@ for mode in $case_list; do
  # a snapshot inside ShieldCursor is not a cursor oracle.
  printf 'PROGRESS_BAR_RATE=5\r\n' > "$d/rate.cfg"
  [ "$mode" != bad-rate ] || printf 'PROGRESS_BAR_RATE=0\r\n' > "$d/rate.cfg"
- mcopy -o -i "$d/data.img" "$d/before.txt" ::TARGET.DAT
- mcopy -o -i "$d/data.img" "$d/source.txt" ::SOURCE.DAT
- mcopy -o -i "$d/data.img" "$d/rate.cfg" ::APPS/MICHAEL.CFG
- [ "$mode" != readonly ] || mattrib -i "$d/data.img" +r ::TARGET.DAT
- [ "$mode" != missing ] || mdel -i "$d/data.img" ::SOURCE.DAT
+ mcopy -o -i "$volume" "$d/before.txt" ::TARGET.DAT
+ mcopy -o -i "$volume" "$d/source.txt" ::SOURCE.DAT
+ mcopy -o -i "$volume" "$d/rate.cfg" ::APPS/MICHAEL.CFG
+ [ "$mode" != readonly ] || mattrib -i "$volume" +r ::TARGET.DAT
+ [ "$mode" != missing ] || mdel -i "$volume" ::SOURCE.DAT
  markers=$d/markers; : > "$markers"
  emulator=qemu
  . factory/desktop-trace.sh
- app_entries=$(mdir -b -i "$d/data.img" ::APPS/)
+ app_entries=$(mdir -b -i "$volume" ::APPS/)
  # Clamp to (0,0) before each absolute position using ordinary mouse packets.
  point() {
   inject 'm-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100,m-100:-100'
   move_by "$1" "$2"
  }
  trace=$(
+  start_flair
   await_marker 'FLAIR-CLOCK 9:00 am'
   inject "$open_disk"; await_marker FINDER-OPEN-VOLUME
   inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'
@@ -64,8 +66,8 @@ for mode in $case_list; do
  trace=${trace%,}
  printf '%s\n' "$trace" > "$d/trace"
  INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 build/factory/qemu_harness \
-  --disk build/image/boot.img --disk2 "$d/data.img" --mouse "$trace" \
-  --keys-after FLAIR-LIVE-READY --expect 'TENANT-EXIT rc=0 via=exit' \
+  --disk "$d/boot.img" --boot-rw --mouse "$trace" \
+  --keys-after SHELL-READY --expect 'TENANT-EXIT rc=0 via=exit' \
   --quit-after 'TENANT-EXIT rc=0 via=exit' --timeout-ms 45000 \
   --name copy --out "$d" > "$d/stdout" 2> "$d/report" || { cat "$d/report"; exit 1; }
  [ "$(grep -c 'TENANT-EVT what=145' "$d/copy.serial")" -eq 1 ]
@@ -79,10 +81,10 @@ for mode in $case_list; do
  # The delivered event carries the result in hexadecimal; the modal/refusal
  # serial line independently records it in decimal.
  grep -E "TENANT-FILECOPY-(DONE|REFUSED) rc=$expected( |$)" "$d/copy.serial" >/dev/null
- mcopy -o -i "$d/data.img" ::TARGET.DAT "$d/after.txt"
+ mcopy -o -i "$volume" ::TARGET.DAT "$d/after.txt"
  if [ "$mode" = success ]; then cmp "$d/source.txt" "$d/after.txt"; else cmp "$d/before.txt" "$d/after.txt"; fi
  if [ "$mode" != missing ]; then
-  mcopy -o -i "$d/data.img" ::SOURCE.DAT "$d/source-after.txt"
+  mcopy -o -i "$volume" ::SOURCE.DAT "$d/source-after.txt"
   cmp "$d/source.txt" "$d/source-after.txt"
  fi
  copy_frame=$d/copy.ppm

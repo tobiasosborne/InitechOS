@@ -8,7 +8,7 @@ out=$root/build/turbo/ddc
 mkdir -p "$out/host" "$out/changed"
 sha256sum turbo/compiler/turbo.pas > "$out/source.sha256"
 cmp "$out/source.sha256" build/turbo/selfhost/source.sha256
-sha256sum build/image/c.img > "$out/boot.sha256"
+sha256sum build/image/boot.img > "$out/boot.sha256"
 cmp "$out/boot.sha256" build/turbo/selfhost/boot.sha256
 fpc -iV > "$out/fpc-version.txt"
 sha256sum build/turbo/compiler/turbo_fpc build/turbo/compiler/TURBO.COM > "$out/bootstraps.sha256"

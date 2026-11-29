@@ -26,7 +26,7 @@ run_emulator() {
  emulator=$1
  dir=$out/$emulator
  setup mkdir -p "$dir"
- setup media_prepare staged alone "$dir"
+ setup media_prepare alone "$dir"
  disk=$media_work
  setup mcopy -i "$disk" "$out/package/program.exe" ::DRIVER.COM
  setup mcopy -i "$disk" "$out/PAGE.COM" ::

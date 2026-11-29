@@ -64,7 +64,12 @@ check_marker() {
 }
 
 master_hashes() {
-    sha256sum build/image/boot.img build/image/data.img build/image/c.img build/image/a-data.img
+    set -- build/image/*.img
+    [ "$*" = 'build/image/boot.img build/image/data.img' ] || {
+        echo "launch test: unexpected distribution images: $*" >&2
+        return 1
+    }
+    sha256sum "$@"
 }
 
 start run
@@ -99,6 +104,9 @@ cmp "$work/before" "$work/after"
 
 make clean
 start run
+make image
+master_hashes > "$work/clean"
+cmp "$work/before" "$work/clean"
 check_marker "$data" 'A: following make clean'
 check_marker "${boot}@@32256" 'C: following make clean'
 echo 'Launch persistence: both drives survive QEMU, Bochs, make image and make clean'
