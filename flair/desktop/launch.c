@@ -1,5 +1,6 @@
 /* Extracted production launch; reference: legacy-final kmain.c. */
 #include "desktop_internal.h"
+#include "fat_path.h"
 #include "initechmz_extended.h"
 
 void flair_live_tenant_service(flair_live_ctx_t *ctx, const boot_info_t *bi)
@@ -62,6 +63,27 @@ static int finder_is_dos_image(const char *name83, finder_dir_id_t dir)
         INITECHMZ_EXT_TAG;
 }
 
+/* DOS 3.30 Technical Reference, AH=0Eh and AH=3Bh. Finder supplies the
+ * program's folder as its working directory (installed-pair audit, rkglu). */
+static int finder_dos_directory(finder_dir_id_t dir)
+{
+    unsigned drive = finder_dir_drive(dir, g_finder_drive);
+    uint16_t cluster = finder_dir_cluster(dir);
+    char path[1u + INT21_CWD_MAX] = { '\\' };
+    if (fat_directory_path(g_finder_vol, g_finder_dirbuf, g_finder_fat,
+                           g_finder_fat_len, cluster, path + 1, INT21_CWD_MAX))
+        return 0;
+
+    int_frame_t f = { .eax = 0x0e00u, .edx = drive };
+    int21_dispatch(&f);
+    if (int21_current_drive() != drive) return 0;
+
+    f.eax = 0x3b00u;
+    f.edx = (uint32_t)(uintptr_t)path;
+    int21_dispatch(&f);
+    return !(f.eflags & 1u) && int21_cwd_save().start_cluster == cluster;
+}
+
 /* Legacy text-app handoff (kmain_legacy.c, App Contract O-7). The DOS
  * child's memory is disjoint from FLAIR's heap. Hand over the console and
  * the keys queued after Open, then present the preserved desktop again. */
@@ -74,9 +96,8 @@ static void finder_run_dos(flair_live_ctx_t *ctx, const boot_info_t *bi,
     }
 
     int21_cwd_snapshot_t caller = int21_cwd_save();
-    char drive[] = { (char)('A' + finder_dir_drive(dir, g_finder_drive)), ':', 0 };
-    const char *path = drive;
-    if (int21_select_path(&path) != 0u) {
+    if (!finder_dos_directory(dir)) {
+        int21_cwd_restore(&caller);
         (void)finder_notice(ctx, bi, FINDER_WIN_ERR_LAUNCH, name83);
         return;
     }

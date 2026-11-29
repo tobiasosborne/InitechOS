@@ -373,6 +373,7 @@ Interface use-binding: kernel/include/devices.h
 Interface use-binding: kernel/include/dos_structs.h
 Interface use-binding: kernel/include/environment.h
 Interface use-binding: kernel/include/fat12.h
+Interface use-binding: kernel/include/fat_path.h
 Interface use-binding: kernel/include/fileio_fat.h
 Interface use-binding: kernel/include/find_data.h
 Interface use-binding: kernel/include/idt.h

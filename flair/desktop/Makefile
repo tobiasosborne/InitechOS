@@ -121,6 +121,7 @@ smoke-dos-launch:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	cd $(TOP) && sh flair/desktop/tests/smoke-dos-launch.sh
+	cd $(TOP) && sh flair/desktop/tests/smoke-dos-programs.sh
 .PHONY: smoke-keyboard
 smoke-keyboard:
 	+$(MAKE) -C $(TOP) image
