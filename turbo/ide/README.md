@@ -66,7 +66,7 @@ back with mtools and graded by the same `screens` tool and `cmp`. With the
 tab-stop mutant applied, the QEMU run reports 26 differences on
 `load_verify` and others (seen red 2026-11-14).
 
-`make mutants` grades 28 patches covering chrome, navigation, compile/run,
+`make mutants` grades 26 patches covering chrome, navigation, compile/run,
 save conservation, checked page reload and unnamed-save continuation.
 
 The four fragments are embedded verbatim in `compiler/turbo.pas`; its main

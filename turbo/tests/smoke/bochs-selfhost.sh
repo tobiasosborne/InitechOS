@@ -40,7 +40,7 @@ grep -Fx '[bochs] triple_fault=0' "$out/corrupt/report"
 grep -Fx 'compile-complete' "$out/corrupt/serial.txt"
 grep -Fx 'Bad command or file name' "$out/corrupt/serial.txt"
 test "$(grep -c '^TICK=' "$out/corrupt/serial.txt")" -eq 2
-if grep -E 'PANIC|^TURBO-NATIVE-OK ' "$out/corrupt/serial.txt"; then exit 1; fi
+if grep -E 'PANIC|^TURBOIN[.]PAS$' "$out/corrupt/serial.txt"; then exit 1; fi
 # compile.sh extracts the attempted compiler and inventory from written C:.
 cmp "$out/corrupt-K2.COM" "$out/corrupt/attempted.COM"
 test -s "$out/corrupt/files.list"

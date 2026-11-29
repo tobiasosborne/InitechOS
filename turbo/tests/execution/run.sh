@@ -68,8 +68,11 @@ run_emulator() {
  setup mkdir -p "$dir"
  setup media_prepare staged with-data "$dir"
  disk=$media_work
- setup mmd -i "$media_data" ::TURBO
- setup mcopy -i "$media_data" build/turbo/smoke/TIMER.COM ::TURBO/TURBO.COM
+ case " $paths " in
+  *' resident '*|*' resident-flat '*)
+   setup mmd -i "$media_data" ::TURBO
+   setup mcopy -i "$media_data" build/turbo/smoke/TIMER.COM ::TURBO/TURBO.COM ;;
+ esac
  dispatcher=$dir/RUN.BAT
  segment=0; in_batch=0
  printf '@echo off\r\n' > "$dispatcher"

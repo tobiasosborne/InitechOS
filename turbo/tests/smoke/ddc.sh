@@ -15,7 +15,7 @@ sha256sum build/turbo/compiler/turbo_fpc build/turbo/compiler/TURBO.COM > "$out/
 cp turbo/compiler/turbo.pas "$out/host/TURBOIN.PAS"
 (cd "$out/host" && "$root/build/turbo/compiler/turbo_fpc" TURBOIN.PAS > transcript)
 tr -d '\r' < "$out/host/transcript" > "$out/host/normalized"
-grep -E '^TURBO-NATIVE-OK form=1 ' "$out/host/normalized"
+grep -Fx TURBOIN.PAS "$out/host/normalized"
 if grep -E '^TURBO-.*(ERROR|SKIP)' "$out/host/normalized"; then exit 1; fi
 cp "$out/host/TURBOOUT.EXE" "$out/D1.COM"
 build/factory/mz/mzcheck "$out/D1.COM" > "$out/D1.mzcheck"
@@ -34,7 +34,7 @@ if build/turbo/smoke/compare "$out/contaminated.COM" "$out/D2.COM" > "$out/conta
 sed 's/SourceMax = 294912;/SourceMax = 294911;/' turbo/compiler/turbo.pas > "$out/changed/TURBOIN.PAS"
 if cmp -s turbo/compiler/turbo.pas "$out/changed/TURBOIN.PAS"; then exit 1; fi
 (cd "$out/changed" && "$root/build/turbo/compiler/turbo_fpc" TURBOIN.PAS > transcript)
-grep -E '^TURBO-NATIVE-OK form=1 ' "$out/changed/transcript"
+grep -Fx TURBOIN.PAS "$out/changed/transcript"
 build/factory/mz/mzcheck "$out/changed/TURBOOUT.EXE" > "$out/changed/mzcheck.log"
 if build/turbo/smoke/compare "$out/D1.COM" "$out/changed/TURBOOUT.EXE" > "$out/changed-source.log" 2>&1; then exit 1; fi
 cat "$out/contaminated.log" "$out/changed-source.log"

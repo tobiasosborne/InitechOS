@@ -121,7 +121,7 @@ setup failures, harness timeouts and absent serial are errors, never kills.
 Host-only controls in `tests/` include a catch-all-exit mutation. The original
 strict sweeps killed all 20 seed, 17 compiler and 17 IDE patches with zero
 survivors or errors; the assertion-control patch also had a semantic kill.
-The current inventory has 28 compiler and 28 IDE patches, including the
+The current inventory has 28 compiler and 26 IDE patches, including the
 save/reload and compiler/IDE batch regressions; added defects have semantic kills.
 The comment-only control survives, while injected NASM/FPC failures, missing
 serial and harness timeouts are errors with zero kills (initech-kkqbw).
@@ -245,8 +245,9 @@ a different source of the same name present on A:.
 
 The compiler and IDE are one single-file Pascal program. No arguments opens
 the editor; a source filename compiles to TURBOOUT.EXE and, when it fits,
-TURBOOUT.COM. `/DUMP filename` explicitly enables the host lexer/parser
-protocol and assembly listing; ordinary compilation and proof runs omit them.
+TURBOOUT.COM. A successful command-line compile reports the source name,
+line count, module size and global storage. `/DUMP filename` enables the
+lexer/parser protocol, native emitter records and assembly listing.
 The semantic precheck still supplies canonical type errors in ordinary mode.
 Input aliases of the compiler's output names are refused before any write.
 The saved

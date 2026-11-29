@@ -71,10 +71,10 @@ cmp "$compiler" "$out/attempted.COM"
 cmp "$source" "$out/source.PAS"
 mdir -b -i "$disk" ::PROOF/ > "$out/files.list"
 if grep -E 'TURBO-.*(ERROR|SKIP)|PANIC|Bad command|File not found' "$out/serial.txt"; then exit 1; fi
-if grep -E '^TURBO-(LEX|PARSE)-(BEGIN|END)$' "$out/serial.txt"; then
+if grep -E '^TURBO-((LEX|PARSE)-(BEGIN|END)$|NATIVE-OK )' "$out/serial.txt"; then
  echo 'FAIL: proof compile emitted a factory trace' >&2; exit 1
 fi
-test "$(grep -c '^TURBO-NATIVE-OK form=1 ' "$out/serial.txt")" -eq 1
+test "$(grep -Fxc TURBOIN.PAS "$out/serial.txt")" -eq 1
 if [ "$emulator" = qemu ]; then
  grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$out/report"
  test "$(grep -c 'CPU Reset' "$out/run.qemu.log")" -eq 2

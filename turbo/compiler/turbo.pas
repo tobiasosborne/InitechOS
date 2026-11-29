@@ -5948,7 +5948,7 @@ begin
     GenFlush();
     {$I-} Close(OutputFile); CompilerIoError := IOResult(); {$I+}
     CompilerIO(CompilerIoError);
-    if (not GenFlags[2]) and (not QuietCompile) then
+    if DumpMode and (not GenFlags[2]) and (not QuietCompile) then
       Writeln('TURBO-NATIVE-OK form=', Native[10], ' bytes=', GenData[2],
               ' end=', Native[9] + Native[5])
   end
@@ -8469,6 +8469,20 @@ begin
   CompilerInputSafe := Safe
 end;
 
+{ TP 5.5 TPC reports the source and the compile totals. Sizes describe
+  the emitted InitechMZ module and its global variables. }
+procedure ReportCompile();
+var ReportName: string;
+    Lines: integer;
+begin
+  ReportName := InputName;
+  Upper(ReportName);
+  Lines := ScanLine;
+  if ScanCol = 1 then Lines := Lines - 1;
+  Writeln(ReportName);
+  Writeln(Lines, ' lines, ', Native[3] + 31, ' bytes code, ', GlobalBytes, ' bytes data.')
+end;
+
 begin
   CompilerDefaults();
   if ParamCount() > 0 then
@@ -8481,7 +8495,11 @@ begin
     end;
     if not CompilerInputSafe() then begin CompilerIO(5); Halt(1) end;
     CompileSource();
-    if (FirstKind <> 0) and (not DumpMode) then Halt(1)
+    if not DumpMode then
+    begin
+      if FirstKind <> 0 then Halt(1);
+      ReportCompile()
+    end
   end
   else ProductMain()
 end.
