@@ -313,28 +313,42 @@ static void t_wide(void)
 
 static void t_bars(void)
 {
+    /* Review reproduction and Toolbox gate §15: arrows add 16 pixels,
+     * track clicks add height minus 16. Rows 1–19 start visible. */
+    const int arrow = 16, page = 397 - 16;
     resize(Z_FULL);
-    CHECK(m_setscroll && tbx_host.scroll_len == 24970 && tbx_host.scroll_val == 0,
+    CHECK(m_setscroll && tbx_host.scroll_len > 397 && tbx_host.scroll_val == 0,
           "R10", "register the full worksheet range and start at the top");
-    tbx_host.scroll_val = 16; ev(updateEvt, 0);
-    CHECK(at(0, 5, 0, 5) && rownum(0, 6) && pointer_only(4, 4, 9),
-          "R10", "an arrow moves five rows and keeps the pointer in view");
-    tbx_host.scroll_val = 397; ev(updateEvt, 0);
-    CHECK(at(0, 132, 0, 132) && rownum(0, 133),
-          "R10", "a page track click moves the worksheet view");
-    tbx_host.scroll_val = 24567; ev(updateEvt, 0);
-    CHECK(at(0, 8189, 0, 8189) && rownum(0, 8190) && rownum(2, 8192),
-          "R10", "a thumb move reaches the same bottom rows as R2.2 Go To A8190");
+    tbx_host.scroll_val += page; ev(updateEvt, 0);
+    CHECK(at(0, 18, 0, 18) && rownum(0, 19) && rownum(1, 20),
+          "R10", "one track click leaves one row of overlap");
+    tbx_host.scroll_val += arrow; ev(updateEvt, 0);
+    CHECK(at(0, 19, 0, 19) && rownum(0, 20) && pointer_only(4, 4, 9),
+          "R10", "one arrow click advances one row");
+    tbx_host.scroll_val -= arrow; ev(updateEvt, 0);
+    CHECK(i123_view_top(&g_sheet) == 18 && rownum(0, 19),
+          "R10", "the opposite arrow reverses the row step");
+    tbx_host.scroll_val -= page; ev(updateEvt, 0);
+    CHECK(i123_view_top(&g_sheet) == 0 && rownum(0, 1),
+          "R10", "the opposite track click returns to the first page");
+    kev(0x3F, 0, 0); tks("A8150\r");
+    tbx_host.scroll_val += page;
+    if (tbx_host.scroll_val > tbx_host.scroll_len - 397)
+        tbx_host.scroll_val = tbx_host.scroll_len - 397;
+    ev(updateEvt, 0);
+    CHECK(at(0, 8167, 0, 8167) && rownum(0, 8168),
+          "R10", "a track click near the bottom still advances only one page");
+    kev(0x3F, 0, 0); tks("A8190\r");
     resize(Z_NARROW);
-    CHECK(at(0, 8189, 0, 8189) && tbx_host.scroll_len == 24680,
+    CHECK(at(0, 8189, 0, 8189) && rownum(0, 8190),
           "R10", "resizing preserves the pointer and scroll position");
-    tbx_host.scroll_val = 24573; ev(updateEvt, 0);
+    tbx_host.scroll_val = tbx_host.scroll_len - 107; ev(updateEvt, 0);
     CHECK(at(0, 8191, 0, 8191) && rownum(0, 8192),
           "R10", "the last scrollbar position reaches the last row");
     home();
     CHECK(at(0, 0, 0, 0) && tbx_host.scroll_val == 0,
           "R10", "Home restores the worksheet and bar to the top");
-    tk('1'); tbx_host.scroll_val = 16; ev(updateEvt, 0);
+    tk('1'); tbx_host.scroll_val += arrow; ev(updateEvt, 0);
     CHECK(at(0, 0, 0, 0) && line_has(1, "1_") && tbx_host.scroll_val == 0,
           "R10", "scrolling while typing keeps the pending entry on its cell");
 }

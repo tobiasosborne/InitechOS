@@ -185,6 +185,37 @@ static void t_grow(void)
     CHECK(g_mode == M_READY && holds(135, t), "C8", "Ctrl-Break leaves the old A136");
 }
 
+/* Review reproduction (initech-ekft2). A growing cache costs one live byte. */
+static void t_cache_growth(void)
+{
+    char filler[240], got[16];
+    memset(filler, 'L', sizeof filler);
+    tks("20\r"); right(); tks("@REPEAT(\"x\",A1)\r"); f5("A1");
+    for (uint16_t row = 0; g_sheet.pool_cap - g_sheet.pool_live > 8; row++) {
+        uint32_t n = g_sheet.pool_cap - g_sheet.pool_live - 8;
+        if (n > sizeof filler + 1) n = sizeof filler + 1;
+        if (i123_set_label(&g_sheet, 2, row, '\'', filler, n - 1) != I123_OK)
+            _exit(2);
+    }
+    tks("21\r");
+    cell(0, 0, got, sizeof got);
+    const i123_cell_t *b = i123_find(&g_sheet, 1, 0);
+    CHECK(g_mode == M_READY && !strcmp(got, "21") && b && b->has_str &&
+          b->slen == 21 && !memcmp(i123_cell_bytes(&g_sheet, b) + b->len,
+                                  "xxxxxxxxxxxxxxxxxxxxx", 21) &&
+          g_sheet.pool_cap - g_sheet.pool_live == 7,
+          "Cache growth", "a 20-to-21 byte formula result fits");
+    const i123_cell_t *c = i123_find(&g_sheet, 2, 0);
+    CHECK(c && c->len == 241 &&
+          !memcmp(i123_cell_bytes(&g_sheet, c) + 1, filler, sizeof filler),
+          "Cache growth", "compaction preserves the next cell's label");
+    tks("29\r");
+    cell(0, 0, got, sizeof got);
+    CHECK(!strcmp(got, "21") && line_has(LINE_STATUS, "Memory full") &&
+          line_has(1, "29_") && g_sheet.pool_cap - g_sheet.pool_live == 7,
+          "Cache growth", "a true overflow keeps the sheet and pending edit");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) return 2;
@@ -196,6 +227,7 @@ int main(int argc, char **argv)
     launch("PROTECT", t_protect);
     launch("POOL", t_pool);
     launch("GROW", t_grow);
+    launch("CACHE GROWTH", t_cache_growth);
     printf("i123-cells: %d checks, %d failures\n", g_ctr[0], g_ctr[1]);
     return g_ctr[1] ? 1 : 0;
 }

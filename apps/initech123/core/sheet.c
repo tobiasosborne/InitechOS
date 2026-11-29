@@ -490,15 +490,35 @@ int i123_cell_set_cache(i123_sheet_t *sh, uint32_t idx, const uint8_t v[8],
         sh->pool_live -= (uint32_t)c->slen - n;
         c->slen = (uint16_t)n;
     } else {
-        uint32_t off, old_total = (uint32_t)c->len + (uint32_t)c->slen;
-        int rc = pool_alloc(sh, (uint32_t)c->len + n, &off);
-        if (rc != I123_OK) return rc;
-        /* pool_alloc may have compacted: c->off is current */
-        for (uint32_t k = 0; k < c->len; k++) sh->pool[off + k] = sh->pool[c->off + k];
-        bcopy_up(sh->pool + off + c->len, s, n);
-        sh->pool_live -= old_total;
+        uint32_t old_total = (uint32_t)c->len + c->slen;
+        uint32_t free_bytes = sh->pool_cap - sh->pool_live;
+        if (n - c->slen > free_bytes) return I123_E_FULL;
+        if ((uint32_t)c->len + n <= free_bytes) {
+            uint32_t off;
+            int rc = pool_alloc(sh, (uint32_t)c->len + n, &off);
+            if (rc != I123_OK) return rc;
+            bcopy_up(sh->pool + off, sh->pool + c->off, c->len);
+            sh->pool_live -= old_total;
+            c->off = off;
+        } else {
+            /* The final live size fits (initech-ekft2). Compact away the
+             * old string, then open a gap after the code for its new cache. */
+            c->slen = 0;
+            pool_compact(sh);
+            if (!c->len) c->off = sh->pool_used;
+            uint32_t end = c->off + c->len;
+            for (uint32_t k = sh->pool_used; k > end; k--)
+                sh->pool[k - 1 + n] = sh->pool[k - 1];
+            for (uint32_t i = 0; i < sh->ncells; i++) {
+                i123_cell_t *other = &sh->cells[i];
+                if ((other->len || other->slen) && other->off >= end)
+                    other->off += n;
+            }
+            sh->pool_used += n;
+            sh->pool_live += n;
+        }
+        bcopy_up(sh->pool + c->off + c->len, s, n);
         if (!c->has_str) c->str_fmt = c->fmt;
-        c->off = off;
         c->slen = (uint16_t)n;
         c->has_str = 1;
     }

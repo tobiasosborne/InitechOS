@@ -225,10 +225,10 @@ static const char *const ZERO_NAMES[]={"No","Yes","Label"};
 static const char *const ZERO_DESCS[]={"Display zero values",
     "Display blanks for zero values","Replace zeros with a specified label"};
 
-enum { M_READY, M_LABEL, M_VALUE, M_EDIT, M_MAIN, M_FILE, M_GET, M_SAVE, M_REPLACE, M_QUIT, M_NOTICE, M_RANGE, M_ZERO, M_BROWSE, M_DIRECTORY, M_FILE_ERASE };
+enum { M_READY, M_LABEL, M_VALUE, M_EDIT, M_MAIN, M_FILE, M_GET, M_SAVE, M_REPLACE, M_QUIT, M_NOTICE, M_RANGE, M_ZERO, M_BROWSE, M_DIRECTORY, M_FILE_ERASE, M_GET_MISSING };
 static int      g_mode TBX_IN_IMAGE = M_READY;
 static const char MODE_TEXT[][6] = { "READY", "LABEL", "VALUE", " EDIT",
-    "MENU", "MENU", "FILES", "FILES", "MENU", "MENU", "ERROR", "POINT", "MENU", "FILES", " EDIT", "MENU" };
+    "MENU", "MENU", "FILES", "FILES", "MENU", "MENU", "ERROR", "POINT", "MENU", "FILES", " EDIT", "MENU", "ERROR" };
 /* B11: an error 1-2-3 shows on the STATUS line (manual p. 1-5, PDF 21: "in
  * place of the date-and-time indicator"; ESC or ENTER clears it). */
 static const char *g_error;
@@ -285,6 +285,8 @@ static double g_fill_values[3];
 static char g_fill_range[ENTRY_MAX+1],g_fill_text[3][ENTRY_MAX+1];
 static uint32_t g_rlen;
 static uint16_t g_ac, g_ar, g_pc, g_pr;
+static uint16_t g_goto_left, g_goto_top;
+static int g_goto_edit;
 static int g_anchor;
 static const char *g_prompt;
 enum { A_COPY=1, A_MOVE, A_VALUE, A_TRANS, A_ERASE, A_FORMAT, A_LABEL,
@@ -433,6 +435,25 @@ static void paint_command(void)
         panel_line(LINE_PANEL2, line+skip);
         put_line(LINE_PANEL2, (int)(x-skip), nm, slen(nm), TBX_COLOR_WHITE, TBX_COLOR_NAVY);
         paint_menu_description(i123_menu_string(it->desc));
+    } else if (g_mode == M_GET || g_mode == M_SAVE || g_mode == M_GET_MISSING) {
+        int missing = g_mode == M_GET_MISSING;
+        const char *prompt = g_mode == M_SAVE ? "Enter name of file to save: " : "Name of file to retrieve: ";
+        const char *name = missing ? g_path : g_name, *pattern = "";
+        if (!g_nlen && !missing) {
+            if (g_mode == M_SAVE && g_current[0]) name = g_current;
+            else {
+                name = g_directory;
+                pattern = g_mode == M_GET ? "*.wk?" : "*.wk1";
+            }
+        }
+        char tmp[SCR_COLS + 1]; uint32_t n = 0;
+        for (uint32_t i = 0; prompt[i] && n < SCR_COLS; i++) tmp[n++] = prompt[i];
+        for (uint32_t i = 0; name[i] && n < SCR_COLS; i++) tmp[n++] = name[i];
+        if (*pattern && n < SCR_COLS && n && tmp[n - 1u] != '\\') tmp[n++] = '\\';
+        for (uint32_t i = 0; pattern[i] && n < SCR_COLS; i++) tmp[n++] = pattern[i];
+        if (!missing && g_nlen && n < SCR_COLS) tmp[n++] = '_';
+        tmp[n] = 0; panel_line(LINE_PANEL2, tmp);
+        panel_line(LINE_PANEL3, missing ? "" : "Type a file name; Enter accepts, Esc backs up");
     } else if(g_action==A_FILL&&g_stage>0&&(g_mode==M_RANGE||g_error)) {
         paint_fill();
     } else if (g_mode == M_RANGE || g_error) {
@@ -442,7 +463,7 @@ static void paint_command(void)
         for (uint32_t k = 0; g_prompt[k] && n < SCR_COLS; k++) line[n++] = g_prompt[k];
         if (g_rlen) {
             for (uint32_t k = 0; k < g_rlen && n < SCR_COLS; k++) line[n++] = g_range_text[k];
-        } else {
+        } else if (!(g_action == A_GOTO && g_goto_edit)) {
             char addr[32]; point_text(addr); uint32_t k = slen(addr);
             for (uint32_t j = 0; j < k && n < SCR_COLS; j++) line[n++] = addr[j];
         }
@@ -455,24 +476,6 @@ static void paint_command(void)
         put_line(LINE_PANEL2,(int)x,REPLACE_NAMES[g_menu_index],slen(REPLACE_NAMES[g_menu_index]),TBX_COLOR_WHITE,TBX_COLOR_NAVY);
         panel_line(LINE_PANEL3,g_menu_index==0?"Cancel command -- Leave existing file on disk intact":
             "Update the file on disk with the current file");
-    } else if (g_mode == M_GET || g_mode == M_SAVE) {
-        const char *prompt = g_mode == M_GET ? "Name of file to retrieve: " : "Enter name of file to save: ";
-        const char *name = g_name, *pattern = "";
-        if (!g_nlen) {
-            if (g_mode == M_SAVE && g_current[0]) name = g_current;
-            else {
-                name = g_directory;
-                pattern = g_mode == M_GET ? "*.wk?" : "*.wk1";
-            }
-        }
-        char tmp[SCR_COLS + 1]; uint32_t n = 0;
-        for (uint32_t i = 0; prompt[i] && n < SCR_COLS; i++) tmp[n++] = prompt[i];
-        for (uint32_t i = 0; name[i] && n < SCR_COLS; i++) tmp[n++] = name[i];
-        if (*pattern && n < SCR_COLS && n && tmp[n - 1u] != '\\') tmp[n++] = '\\';
-        for (uint32_t i = 0; pattern[i] && n < SCR_COLS; i++) tmp[n++] = pattern[i];
-        if (g_nlen && n < SCR_COLS) tmp[n++] = '_';
-        tmp[n] = 0; panel_line(LINE_PANEL2, tmp);
-        panel_line(LINE_PANEL3, "Type a file name; Enter accepts, Esc backs up");
     } else {
         panel_line(LINE_PANEL2, g_notice);
         panel_line(LINE_PANEL3, "Press Enter or Esc to return to the worksheet");
@@ -546,17 +549,29 @@ static void geometry(void)
     g_lines = (uint8_t)h;
 }
 
-/* Toolbox Sec 15 uses pixels and caps the extent at 32767. Initech 123
- * assigns three units per worksheet row so the last row can be the top
- * row, as in the R2.2 A8190 keyboard capture. The shell tracks the bar. */
+/* Toolbox Sec 15 reports a value only. Interpret its 16-pixel arrow and
+ * height-minus-16 page deltas as row steps. A page retains one visible row
+ * (initech-cr024). Interpret other values as thumb positions over the full
+ * sheet, with three units per row to fit the gate's 32767 limit. Leave one
+ * track step at either end so the gate cannot clip those deltas. */
 #define SCROLL_ROW_UNITS 3
+#define SCROLL_ARROW_UNITS 16
+static int32_t scroll_page_units(void)
+{
+    int32_t page = g_content_height - SCROLL_ARROW_UNITS;
+    return page > SCROLL_ARROW_UNITS ? page : SCROLL_ARROW_UNITS;
+}
+
 static void sync_scroll(void)
 {
     int32_t row = i123_view_top(&g_sheet);
-    if (g_scroll_height == g_content_height && g_scroll_value >= 0 &&
-        g_scroll_value / SCROLL_ROW_UNITS == row) return;
-    int32_t extent = g_content_height + SCROLL_ROW_UNITS * (I123_MAX_ROWS - 1);
-    g_scroll_value = tbx_set_scroll(g_win, extent, row * SCROLL_ROW_UNITS);
+    int32_t margin = scroll_page_units();
+    int32_t max = 2 * margin + SCROLL_ROW_UNITS * (I123_MAX_ROWS - 1);
+    int32_t value = margin + row * SCROLL_ROW_UNITS;
+    if (!row) value = 0;
+    if (row == I123_MAX_ROWS - 1) value = max;
+    if (g_scroll_height == g_content_height && g_scroll_value == value) return;
+    g_scroll_value = tbx_set_scroll(g_win, g_content_height + max, value);
     if (g_scroll_value >= 0) g_scroll_height = g_content_height;
 }
 
@@ -567,9 +582,21 @@ static void read_scroll(void)
     if (g_scroll_height != g_content_height) return;
     int32_t value = tbx_get_scroll(g_win);
     if (value < 0 || value == g_scroll_value) return;
+    int32_t delta = value - g_scroll_value;
     g_scroll_value = value;
     if (g_mode != M_READY || g_asking) return;
-    uint16_t top = (uint16_t)(value / SCROLL_ROW_UNITS);
+    int32_t page = scroll_page_units();
+    int32_t rows = VIS_ROWS > 1 ? (int32_t)VIS_ROWS - 1 : 1;
+    int32_t target = i123_view_top(&g_sheet);
+    if (delta == SCROLL_ARROW_UNITS || delta == -SCROLL_ARROW_UNITS)
+        target += delta > 0 ? 1 : -1;
+    else if (delta == page || delta == -page)
+        target += delta > 0 ? rows : -rows;
+    else
+        target = (value - page) / SCROLL_ROW_UNITS;
+    if (target < 0) target = 0;
+    if (target >= (int32_t)I123_MAX_ROWS) target = I123_MAX_ROWS - 1;
+    uint16_t top = (uint16_t)target;
     uint16_t row = i123_cursor_row(&g_sheet);
     if (row < top) row = top;
     if (row >= top + VIS_ROWS) row = (uint16_t)(top + VIS_ROWS - 1);
@@ -585,7 +612,8 @@ static void paint_panel(void)
     uint32_t n, k;
     /* Prompted for an address, 1-2-3 shows POINT until a character is
      * typed, then EDIT (manual p. 1-6; mint keys 06/07, COPY01 04_copy_from). */
-    const char *mode = MODE_TEXT[(g_mode == M_RANGE && (g_rlen||(g_action==A_FILL&&g_stage))) ||
+    const char *mode = MODE_TEXT[(g_mode == M_RANGE && (g_rlen||(g_action==A_FILL&&g_stage)||
+                                (g_action==A_GOTO&&g_goto_edit))) ||
                                 (g_mode==M_BROWSE&&file_front_editing()) ? M_EDIT : g_mode];
     uint32_t mlen = slen(mode);
 
@@ -799,43 +827,57 @@ static void file_status(const char *verb)
     for (uint32_t i = 0; g_path[i] && n < SCR_COLS; i++) g_status[n++] = g_path[i];
     g_status[n] = 0;
 }
-/* Match the DOS 8.3 fields after resolving directory separators and dot
- * segments. DOS 3.30 Guide p. 17 and Reference pp. 9-10. */
-static int valid_save_path(const char *path)
+/* Validate DOS 8.3 fields, including characters beyond the copied length.
+ * R2.2 Save truncates the final stem and extension (initech-fyjsi). */
+static int save_name_fields(char *path, int truncate)
 {
+    char *write = path;
     uint32_t len = 0, limit = 8;
-    for (const char *part = path + 3; ; part++) {
+    for (const char *part = path; ; part++) {
         char c = *part;
         if (!c || c == '\\') {
             if (!len && limit == 8) return 0;
+            *write++ = c;
             if (!c) return 1;
             len = 0;
             limit = 8;
         } else if (c == '.') {
             if (!len || limit == 3) return 0;
+            *write++ = c;
             len = 0;
             limit = 3;
-        } else if (++len > limit || (uint8_t)c < '!' || c == '"' ||
+        } else if ((uint8_t)c < '!' || c == '"' ||
                    c == '*' || c == '+' || c == ',' || c == ':' ||
                    c == ';' || c == '<' || c == '=' || c == '>' ||
                    c == '?' || c == '[' || c == ']' || c == '|') {
             return 0;
+        } else if (len++ < limit) {
+            *write++ = c;
+        } else if (!truncate) {
+            return 0;
         }
     }
 }
-static int file_name(void)
+/* The returned length excludes the implicit suffix for the Retrieve prompt. */
+static uint32_t file_name(void)
 {
     const char *s = g_nlen ? g_name : g_mode == M_SAVE ? g_current : "";
     /* R2.2 123.RI offset 25151. Retrieve retains its own error wording. */
     const char *invalid = g_mode == M_SAVE ? "Invalid character in file name" : "Invalid file name";
-    uint32_t n = 0, dot = 0;
+    uint32_t n = 0, dot = 0, leaf = 0;
     if (!s[0]) { notice("Enter a file name"); return 0; }
     while (s[n]) {
         if(n>=sizeof g_path-1u){notice("File name too long");return 0;}
         if (s[n] == '*' || s[n] == '?' || s[n] == ' ') { notice(invalid); return 0; }
-        if (s[n] == '\\' || s[n] == '/' || s[n] == ':') dot = 0;
+        if (s[n] == '\\' || s[n] == '/' || s[n] == ':') { dot = 0; leaf = n + 1; }
         if (s[n] == '.') dot = 1;
         g_path[n] = s[n]; n++;
+    }
+    g_path[n] = 0;
+    /* Shorten the leaf before adding the default extension or directory. */
+    if (g_mode == M_SAVE) {
+        if (!save_name_fields(g_path + leaf, 1)) { notice(invalid); return 0; }
+        n = slen(g_path);
     }
     /* Ref: Reference Manual p. 5-21 (default .WK1 extension). */
     if (!dot) {
@@ -846,16 +888,26 @@ static int file_name(void)
     g_path[n] = 0;
     /* Session Directory is a prefix over the public root-resolved file gate. */
     if (!resolve_path(g_path, g_directory, g_path) ||
-        (g_mode == M_SAVE && !valid_save_path(g_path))) {
+        (g_mode == M_SAVE && !save_name_fields(g_path + 3, 0))) {
         notice(invalid);
         return 0;
     }
-    return 1;
+    return slen(g_path) - (dot ? 0u : 4u);
 }
 static void retrieve(void)
 {
-    if (!file_name()) return;
+    uint32_t typed_path_len = file_name();
+    if (!typed_path_len) return;
     int32_t h = tbx_file_open(g_path, TBX_FILE_READ_ONLY);
+    if (h == TBX_ERR_DOS(2)) {
+        /* R2.2 missing.txt keeps the attempted path above the diagnostic. */
+        g_path[typed_path_len] = 0;
+        g_error = "File does not exist";
+        g_mode = M_GET_MISSING;
+        command_paint();
+        paint_status();
+        return;
+    }
     if (h < 0) { file_error(h); return; }
     int32_t n = tbx_file_seek(h, 0, TBX_FILE_FROM_END);
     int32_t rc = n < 0 ? n : tbx_file_seek(h, 0, TBX_FILE_FROM_START);
@@ -960,7 +1012,14 @@ static void point_begin(void)
     paint_all();
 }
 static void prompt(int action, const char *text)
-{ g_action=action; g_stage=0; g_prompt=text; g_mode=M_RANGE; point_begin(); }
+{
+    if (action == A_GOTO) {
+        g_goto_edit = 0;
+        g_goto_left = i123_view_left(&g_sheet);
+        g_goto_top = i123_view_top(&g_sheet);
+    }
+    g_action=action; g_stage=0; g_prompt=text; g_mode=M_RANGE; point_begin();
+}
 static int fill_scalar(const char *input,double *value)
 {
     uint32_t len=slen(input),n=0,code_len=0;
@@ -1240,21 +1299,37 @@ static void command_key(char ch, uint8_t vk)
     }
     if(ch==3 || vk==0x46) {ready();return;} /* Ctrl-Break/Ctrl-C */
     if(vk==VK_ESC||ch==0x1b) {
+        if (g_mode == M_RANGE && g_action == A_GOTO) {
+            /* R2.2 gotoesc1/2 and pointesc: erase EDIT, return to POINT,
+             * then cancel the preview and restore the starting view. */
+            if (g_goto_edit) {
+                if (!g_rlen) g_goto_edit = 0;
+                g_rlen = 0;
+                g_range_text[0] = 0;
+                command_paint();
+            } else {
+                ready();
+                place(g_pc, g_pr, g_goto_left, g_goto_top);
+            }
+            return;
+        }
         if(g_mode==M_RANGE&&!g_rlen&&g_anchor) {g_anchor=0;i123_set_cursor(&g_sheet,g_ac,g_ar);follow_pointer();paint_all();return;}
         if(slash_menu()){g_desc_offset=0;menu_back();return;}
         if(g_mode==M_SAVE&&g_quit_after_save){ready();return;}
-        if(g_mode==M_RANGE && g_action==A_GOTO){ready();return;}
         if(g_mode==M_GET||g_mode==M_SAVE||g_mode==M_RANGE){menu_mode();command_paint();return;}
         if(g_mode==M_REPLACE){g_mode=M_SAVE;g_nlen=0;command_paint();return;}
         ready();return;
     }
     /* R2.2 Reference p. 1-5: Enter or Esc clears a diagnostic. */
-    if(g_mode==M_NOTICE){if(vk==VK_ENTER||ch=='\r')ready();return;}
+    if(g_mode==M_NOTICE||g_mode==M_GET_MISSING){if(vk==VK_ENTER||ch=='\r')ready();return;}
     if(g_mode==M_RANGE) {
         if(vk==VK_ENTER||ch=='\r'){range_accept();return;}
         if(vk==VK_BSPC||ch==8){if(g_rlen)g_rlen--;else if(pointable()) {g_anchor=0;i123_set_cursor(&g_sheet,g_pc,g_pr);follow_pointer();}}
         else if(ch=='.'&&!g_rlen&&pointable()) {g_anchor=1;g_ac=i123_cursor_col(&g_sheet);g_ar=i123_cursor_row(&g_sheet);}
-        else if(ch>=' '&&ch<='~'&&g_rlen<sizeof g_range_text-1){g_anchor=0;g_range_text[g_rlen++]=ch;}
+        else if(ch>=' '&&ch<='~'&&g_rlen<sizeof g_range_text-1){
+            if (g_action == A_GOTO) g_goto_edit = 1;
+            g_anchor=0;g_range_text[g_rlen++]=ch;
+        }
         else if(vk==VK_UP||vk==VK_DOWN||vk==VK_LEFT||vk==VK_RIGHT) {
             int c=i123_cursor_col(&g_sheet),r=i123_cursor_row(&g_sheet);
             c+=vk==VK_RIGHT?1:vk==VK_LEFT?-1:0;r+=vk==VK_DOWN?1:vk==VK_UP?-1:0;

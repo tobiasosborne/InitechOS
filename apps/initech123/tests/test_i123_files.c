@@ -235,7 +235,7 @@ static void save_diagnostics(void)
     /* R2.2 123.RI offsets 25151 and 24356. The latter also appears when
      * saving a new file on the reference runtime with zero free clusters. */
     static const char *const bad[] = {
-        "TOOLONGNAME", "12345678.1234", "BAD+NAME", "BAD NAME", "BAD?NAME",
+        "BAD+NAME", "BAD NAME", "BAD?NAME", "ABCDEFGH9+",
         "C:\\LOTUS\\FILES\\BAD..WK1"
     };
     tks("1\r");
@@ -277,6 +277,28 @@ static void save_diagnostics(void)
     tks("/fsNEW\r");
     CHECK(line_has(1, "File I/O error") && g_dirty, "Save disk", "access failure retains its diagnosis");
 }
+static void long_save_names(void)
+{
+    /* R2.2, review-123-day4-evidence/lotus-neighbors/saved-names.txt. */
+    tks("1\r/fsABCDEFGHIJK\r");
+    CHECK(file_exists("C:\\LOTUS\\ABCDEFGH.WK1") && !g_dirty,
+          "Long Save", "R2.2 truncates the stem and supplies .WK1");
+    tks("/fsLCHECK.ABCD\r");
+    CHECK(file_exists("C:\\LOTUS\\LCHECK.ABC") && !g_dirty,
+          "Long Save", "R2.2 truncates a supplied extension");
+    tks("2\r/fsABCDEFGHIJK\r");
+    CHECK(line_has(1, "Cancel  Replace") && g_dirty,
+          "Long Save", "a truncated name collides with the existing file");
+    tk('r');
+    CHECK(file_exists("C:\\LOTUS\\ABCDEFGH.WK1") && !g_dirty,
+          "Long Save", "Replace saves under the 8.3 name");
+    char longest[TBX_FILE_PATH_MAX];
+    memset(longest, 'L', sizeof longest - 1);
+    longest[sizeof longest - 1] = 0;
+    tks("/fs"); tks(longest); tk('\r');
+    CHECK(file_exists("C:\\LOTUS\\LLLLLLLL.WK1"),
+          "Long Save", "shorten before adding the default directory and extension");
+}
 int main(int argc,char **argv)
 {
     if(argc!=2)return 2;
@@ -300,5 +322,7 @@ int main(int argc,char **argv)
     drive_fixture=1; launch("captured CELL filename",filename_context);
     snprintf(dir,sizeof dir,"%s/save",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
     launch("Save diagnostics",save_diagnostics);
+    snprintf(dir,sizeof dir,"%s/long-save",argv[1]);if(mkdir(dir,0700))return 2;m_dir=dir;
+    launch("R2.2 Save name truncation",long_save_names);
     printf("Initech 123 files: %d checks, %d failures\n",g_ctr[0],g_ctr[1]);return g_ctr[1]?1:0;
 }

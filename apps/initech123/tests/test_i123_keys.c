@@ -192,8 +192,7 @@ static void t_goto(void)
 
 static void t_prompt_return(void)
 {
-    /* R2.2 QEMU emptygotoesc and the 29 Nov audit's gotoesc and
-     * missingreturn captures. Manual p. 1-5 permits either key. */
+    /* R2.2 QEMU emptygotoesc and review-123-day4-evidence/lotus. */
     tks("'Keep\r/fr");
     tk(27); tk(27); tk(27);
     go("B2");
@@ -202,11 +201,42 @@ static void t_prompt_return(void)
           at(1, 1, 0, 0) && label_is(0, 0, "'Keep"),
           "GOTO Escape", "cancel returns straight to the worksheet");
 
-    tks("/frMISSING\r");
-    CHECK(mode_is("ERROR") && line_has(1, "File not found"),
-          "Notice Return", "missing file displays its ordinary diagnostic");
+    home();
+    f5(); tks("D10"); tk(27);
+    CHECK(mode_is("EDIT") && starts(1, "Enter address to go to: _"),
+          "GOTO EDIT Escape", "gotoesc1: erase the address and remain in EDIT");
+    tk(27);
+    CHECK(mode_is("POINT") && starts(1, "Enter address to go to: A1"),
+          "GOTO EDIT Escape", "gotoesc2: an empty EDIT returns to POINT");
+    tk(27);
+    f5(); tks("D10"); tk(27); tks("D11\r");
+    CHECK(mode_is("READY") && at(3, 10, 0, 0) && label_is(0, 0, "'Keep"),
+          "GOTO EDIT Escape", "a correction stays an address");
+
+    home(); f5(); right(); tk(27);
+    CHECK(mode_is("READY") && at(0, 0, 0, 0),
+          "GOTO POINT Escape", "pointesc: restore the original cell");
+    go("Z100"); go("AG118");
+    f5(); right(); down();
+    CHECK(mode_is("POINT") && at(33, 118, 26, 100),
+          "GOTO POINT Escape", "preview moves the viewport on both axes");
+    tk(27);
+    CHECK(mode_is("READY") && at(32, 117, 25, 99),
+          "GOTO POINT Escape", "cancel an off-screen preview on both axes");
+}
+
+static void t_missing_retrieve(void)
+{
+    /* R2.2 missing.txt and missingreturn.txt, using the host's A: root. */
+    tks("'Keep\r");
+    go("B2");
+    tks("/frABSENT\r");
+    CHECK(mode_is("ERROR") && starts(1, "Name of file to retrieve: A:\\ABSENT ") &&
+          starts(SCR_H - 1, "File does not exist"),
+          "Notice Return", "missing: show the attempted path and the status diagnostic");
     tk('\r');
-    CHECK(mode_is("READY") && !line_has(1, "File not found") &&
+    CHECK(mode_is("READY") && !line_has(1, "Name of file") &&
+          !line_has(SCR_H - 1, "File does not exist") &&
           at(1, 1, 0, 0) && label_is(0, 0, "'Keep"),
           "Notice Return", "dismiss the message without changing the worksheet");
 }
@@ -289,6 +319,7 @@ int main(int argc, char **argv)
     launch("EDIT 240", t_edit240);
     launch("GOTO", t_goto);
     launch("Return to worksheet", t_prompt_return);
+    launch("Missing Retrieve", t_missing_retrieve);
     launch("PGDN/PGUP", t_page);
     launch("TAB", t_tab);
     printf("i123-keys: %d checks, %d failures\n", g_ctr[0], g_ctr[1]);

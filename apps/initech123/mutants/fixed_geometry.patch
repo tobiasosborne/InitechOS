@@ -21,4 +21,4 @@
 +    (void)w;
  }
  
- /* Toolbox Sec 15 uses pixels and caps the extent at 32767. Initech 123
+ /* Toolbox Sec 15 reports a value only. Interpret its 16-pixel arrow and
