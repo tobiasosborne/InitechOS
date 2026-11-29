@@ -1,0 +1,16 @@
+
+REPEAT-A[]
+STR-ERROR         63 STR() : Out of range.
+REPEAT-B[]
+REPEAT-C[]
+CHANGE[]
+VALID[  7]
+BACK[]
+STR-ERROR         63 STR() : Out of range.
+TIE-1[10.77]
+TIE-2[9.99]
+TIE-3[2.3]
+TIE-4[-2.2]
+SC-0[ .1000E+21]
+W0[]
+NEG-D[   10]

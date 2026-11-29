@@ -235,7 +235,7 @@ int main(void)
     ok_c("STR(7,1)",         "7",     1, "G5: STR(7,1)='7'");
     /* width too small -> '*'-fill (minted overflow rule, dec_format) */
     ok_c("STR(12345,3)",     "***",   3, "G6: STR overflow -> '*'-fill");
-    err_is("STR(1,0)", XBEE_STR_RANGE, "G7: STR width<1 -> #63");
+    ok_c("STR(1,0)", "", 0, "G7: genuine III+ width zero returns the empty string");
 
     /* =================================================================== */
     /* H. VAL -- char->numeric (leading numeric portion; non-numeric -> 0)  */

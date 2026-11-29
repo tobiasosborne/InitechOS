@@ -329,14 +329,28 @@ static int fn_str(xb_ctx *ctx, const xb_val *args, int nargs,
     if (nargs == 3) {
         dec = to_int_trunc(args[2].u.n);   /* 3-arg always overrides */
     }
-    /* Field-width sanity: width 1..254, dec 0..15, dec must leave room for at
-     * least one integer digit + sign space. Out of range -> #63. */
-    if (width < 1 || width > XB_STR_MAX) return fn_fail(err, XBEE_STR_RANGE);
-    if (dec   < 0 || dec   > 15)         return fn_fail(err, XBEE_STR_RANGE);
-    if (dec > 0 && width < dec + 2)      return fn_fail(err, XBEE_STR_RANGE);
+    if (width == 0) {
+        *out = xb_c("", 0);
+        *err = XBEE_OK;
+        return 0;
+    }
+    if (dec < 0) dec = 0;
+    /* Real III+ numfmt, numfmtwide and the phase 4 STR capture: a width
+     * above 19 or decimals at least as wide as the field yields the empty
+     * string and reports #63 after the surrounding output statement. */
+    if (width < 0 || width > 19 || dec >= width) {
+        if (!ctx->deferred_error) ctx->deferred_error = XBEE_STR_RANGE;
+        *out = xb_c("", 0);
+        *err = XBEE_OK;
+        return 0;
+    }
     dst = fn_scratch(ctx, (uint32_t)width);
     if (dst == 0) return fn_fail(err, XBEE_SCRATCH_FULL);
-    dec_format(args[0].u.n, (int)width, (int)dec, dst); /* '*'-fill on overflow */
+    /* Keep STR's positive tie rule when reducing decimal columns. Give an
+     * overflowing number the same scientific display fallback as ?. */
+    dec_format_fit(args[0].u.n, width, dec, dst, 0);
+    if (dst[0] == '*')
+        dec_format_display(args[0].u.n, width, dec, dst);
     *out = xb_c(dst, (uint16_t)width);
     *err = XBEE_OK;
     return 0;

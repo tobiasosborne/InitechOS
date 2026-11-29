@@ -134,6 +134,7 @@ typedef struct {
     void  *saved_user;
 
     int       last_error;          /* dBASE ordinal / interp_err of last run */
+    int       str_range_reported;  /* preceding statement raised STR range */
 } flow_state;
 
 /* The registry. */
@@ -169,6 +170,7 @@ static void flow_reset(flow_state *fs)
     fs->saved_resolve = (int (*)(void *, const char *, uint16_t, xb_val *))0;
     fs->saved_user   = (void *)0;
     fs->last_error   = 0;
+    fs->str_range_reported = 0;
     fs->cur_level    = 0;
     fs->program      = (const char *)0;
     for (i = 0; i < FLOW_MAX_MEMVARS; i++) {
@@ -1275,8 +1277,16 @@ static int flow_expand(xb_interp *ip, char *line, int *ec)
 static int fl_finish_statement(xb_interp *ip, int rc, int *ec)
 {
     xb_ctx *ctx = xb_interp_ctx(ip);
+    flow_state *fs = flow_lookup(ip);
     int pending = ctx->deferred_error;
     ctx->deferred_error = 0;
+    /* Genuine numfmt and the phase 4 STR probe report #63 once across
+     * consecutive invalid statements, even when the arguments change. */
+    if (fs) {
+        int repeats = pending == XBEE_STR_RANGE && fs->str_range_reported;
+        fs->str_range_reported = pending == XBEE_STR_RANGE && rc == INTERP_OK;
+        if (repeats) pending = 0;
+    }
     if (rc == INTERP_OK && pending) {
         if (ec) *ec = pending;
         return -INTERP_ERR_EVAL;
@@ -1559,11 +1569,16 @@ static int fl_catalog(xb_interp *ip, int rc, int ec)
 static int fl_trap(xb_interp *ip, int rc, int *ec)
 {
     xb_ctx *c = xb_interp_ctx(ip);
+    flow_state *fs = flow_lookup(ip);
     int t;
-    if (rc < 0 && rc >= -INTERP_ERR_DEPTH && c->on_error &&
-        (t = c->on_error(ip, fl_catalog(ip, rc, ec ? *ec : 0))) != 0) {
-        if (ec) *ec = 0;
-        return t;
+    if (rc < 0 && rc >= -INTERP_ERR_DEPTH && c->on_error) {
+        int reported = fs ? fs->str_range_reported : 0;
+        t = c->on_error(ip, fl_catalog(ip, rc, ec ? *ec : 0));
+        if (fs) fs->str_range_reported = reported;
+        if (t) {
+            if (ec) *ec = 0;
+            return t;
+        }
     }
     return 0;
 }
