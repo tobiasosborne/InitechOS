@@ -46,12 +46,13 @@ void flair_live_tenant_service(flair_live_ctx_t *ctx, const boot_info_t *bi)
     flair_desktop_present(bi, &ctx->off);
 }
 
-static int finder_is_dos_image(const char *name83, finder_dir_id_t dir)
+static int finder_uses_dos_loader(const char *name83, finder_dir_id_t dir)
 {
     finder_shell_t *sh = g_finder_shell;
     uint8_t header[INITECHMZ_TAG_OFF + 2u];
     uint32_t got = 0u;
 
+    if (finder_win_has_extension(name83, "COM")) return 1;
     if (!sh || !sh->have_fs || !sh->fs.read_partial ||
         sh->fs.read_partial(sh->fs.user, name83, dir, 0u,
                             sizeof header, header, &got) != FINDER_WIN_OK ||
@@ -168,7 +169,7 @@ void flair_live_launch_app(flair_live_ctx_t *ctx, const boot_info_t *bi,
         (void)finder_notice(ctx,bi,FINDER_WIN_ERR_LAUNCH,name83);
         return;
     }
-    if (finder_is_dos_image(name83, dir_start)) {
+    if (finder_uses_dos_loader(name83, dir_start)) {
         finder_run_dos(ctx, bi, name83, dir_start);
         return;
     }

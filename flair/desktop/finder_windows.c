@@ -173,21 +173,21 @@ static void fw_rgn_attach(finder_win_rgn_t *s)
  * 9. PURE HELPERS
  * ===========================================================================*/
 
+int finder_win_has_extension(const char *name83, const char *ext)
+{
+    uint32_t n = fw_len(name83);
+    return n >= 4u && name83[n - 4u] == '.' && fw_ieq(name83 + n - 3u, ext);
+}
+
 finder_icon_kind_t finder_win_kind_of(const char *name83, uint8_t attribute)
 {
-    uint32_t n;
-
     if ((attribute & (uint8_t)FINDER_ATTR_DIRECTORY) != 0u)
         return FINDER_ICON_FOLDER;
 
-    /* ".EXE" suffix, case-insensitive (design F1.1: the V1 app heuristic; the
-     * extension is COSMETIC -- DEC-08a.4 dispatches on content). */
-    n = fw_len(name83);
-    if (n >= 4u &&
-        name83[n - 4] == '.' &&
-        fw_upper(name83[n - 3]) == 'E' &&
-        fw_upper(name83[n - 2]) == 'X' &&
-        fw_upper(name83[n - 1]) == 'E')
+    /* DOS 3.30 uses COM and EXE for programs. Turbo Initech ships as an
+     * extended InitechMZ image with a .COM name (installed-pair audit). */
+    if (finder_win_has_extension(name83, "EXE") ||
+        finder_win_has_extension(name83, "COM"))
         return FINDER_ICON_APP;
 
     return FINDER_ICON_FILE;

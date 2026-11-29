@@ -657,12 +657,11 @@ void finder_shell_sync_ctx(finder_shell_t *sh);
  * 9. PURE HELPERS  (graded directly by the host oracle)
  * ===========================================================================*/
 
-/* The icon-kind heuristic (design F1.1):
- *      attribute & FINDER_ATTR_DIRECTORY   -> FINDER_ICON_FOLDER
- *      name83 ends ".EXE" (case-insensitive)-> FINDER_ICON_APP
- *      otherwise                            -> FINDER_ICON_FILE
- * The extension test is COSMETIC ONLY (ADR-0003-AMENDMENT-DEC-08a.4 makes
- * dispatch content-based); it decides which sprite is drawn, nothing else. */
+/* Compare a final three-letter extension without regard to case. */
+int finder_win_has_extension(const char *name83, const char *ext);
+
+/* Directories take precedence. DOS .COM and .EXE names get program icons
+ * and can be opened. The selected loader checks the executable contents. */
 finder_icon_kind_t finder_win_kind_of(const char *name83, uint8_t attribute);
 
 int finder_shell_trash_dir(const finder_shell_t *sh, finder_dir_id_t dir);
