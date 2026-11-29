@@ -267,17 +267,23 @@ void sf_text(flair_live_ctx_t *ctx, int x, int y, const char *s,
                         (const text_clip_t *)0);
 }
 
-void sf_dos_path(const char *name, char *out)
+int sf_dos_path(const char *name, char *out)
 {
-    int k = 0;
     const char *p = g_sf.path;
+    unsigned dir_len = 0, name_len = 0, k = 0;
     while (*p == '/') p++;
-    for (; *p != '\0' && k < (int)TBX_SF_REPLY_BYTES - 14; p++)
+    while (p[dir_len] != '\0') dir_len++;
+    while (name[name_len] != '\0') name_len++;
+    /* Toolbox Gate §13: the good reply holds the complete DOS path and NUL. */
+    if (dir_len + (dir_len != 0) + name_len >= TBX_SF_REPLY_BYTES)
+        return FLAIR_SF_ERR_PATH;
+
+    for (; *p != '\0'; p++)
         out[k++] = (*p == '/') ? '\\' : *p;
     if (k > 0) out[k++] = '\\';
-    for (int i = 0; name[i] != '\0' && k < (int)TBX_SF_REPLY_BYTES - 1; i++)
-        out[k++] = (char)sf_upper(name[i]);
+    for (; *name != '\0'; name++) out[k++] = (char)sf_upper(*name);
     out[k] = '\0';
+    return FLAIR_SF_OK;
 }
 
 const char *sf_vol(void)
@@ -460,6 +466,9 @@ int sf_name_ok(const char *n)
     int i = 0, base = 0, ext = -1;
     if (n[0] == '\0' || n[0] == '.') return 0;
     for (; n[i] != '\0'; i++) {
+        /* Toolbox Gate §13 takes a leaf name in the displayed folder.
+         * A DOS path or drive prefix would change the destination. */
+        if (n[i] == '\\' || n[i] == '/' || n[i] == ':') return 0;
         if (n[i] == '.') { if (ext >= 0) return 0; ext = 0; continue; }
         if (ext >= 0) ext++; else base++;
     }
@@ -483,7 +492,36 @@ static void sf_directory_error(flair_live_ctx_t *ctx, const boot_info_t *bi, int
     else if (error == FLAIR_SF_ERR_PATH)
         text[0] = "The folder path is too long.";
     flair_live_alert_open(ctx, bi, text, 1, ok, 1, 1);
+    if (error == FLAIR_SF_ERR_PATH) serial_puts("TENANT-SF path too long\n");
     (void)flair_live_alert_run(ctx, bi);
+}
+
+static int sf_confirm_save(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                           const char *name, const char *path)
+{
+    /* Inside Macintosh: Files, p. 3-7 and Fig. 3-4: confirm a name
+     * conflict at the destination, independent of the displayed list. */
+    int32_t attr = tbx_sf_attributes(path);
+    if (attr == TBX_ERR_DOS(INT21_ERR_FILE_NOT_FOUND)) return 1;
+    if (attr < 0) {
+        sf_directory_error(ctx, bi, FLAIR_SF_ERR_PROVIDER);
+        return 0;
+    }
+    if (attr & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)) return 0;
+
+    static char line[FINDER_ALERT_LINE_MAX];
+    static const char *const buttons[] = { "Replace", "Cancel" };
+    const char *text[] = { line };
+    const char prefix[] = "Replace existing \"";
+    int i = 0;
+    for (; prefix[i] != '\0'; i++) line[i] = prefix[i];
+    for (const char *p = name; *p != '\0'; p++) line[i++] = *p;
+    line[i++] = '"'; line[i++] = '?'; line[i] = '\0';
+    flair_live_alert_open(ctx, bi, text, 1, buttons, 2, 1);
+    serial_puts("TENANT-SF replace ");
+    serial_puts(name);
+    serial_putc('\n');
+    return flair_live_alert_run(ctx, bi) == 1;
 }
 
 static void sf_track_name(flair_live_ctx_t *ctx, const boot_info_t *bi,
@@ -629,48 +667,17 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                 directory_error = FlairSF_navigate(&g_sf, (int16_t)u->sel);
                 if (directory_error == FLAIR_SF_OK)
                     sf_reset_view(u);
-            } else if (!u->put && u->sel >= 0) {
-                sf_dos_path(g_sf.entries[u->sel].name, out);
-                good = 1;
-                break;
-            } else if (u->put && sf_name_ok(name)) {
-                /* Inside Macintosh: Files, p. 3-7 and Fig. 3-4: confirm a
-                 * name conflict at the destination, independent of the
-                 * displayed list. */
-                sf_dos_path(name, out);
-                int32_t attr = tbx_sf_attributes(out);
-                if (attr < 0 && attr != TBX_ERR_DOS(INT21_ERR_FILE_NOT_FOUND)) {
-                    sf_directory_error(ctx, bi, FLAIR_SF_ERR_PROVIDER);
+            } else if (u->put ? sf_name_ok(name) : u->sel >= 0) {
+                const char *leaf = u->put ? name : g_sf.entries[u->sel].name;
+                directory_error = sf_dos_path(leaf, out);
+                if (directory_error == FLAIR_SF_OK) {
+                    if (!u->put || sf_confirm_save(ctx, bi, leaf, out)) {
+                        good = 1;
+                        break;
+                    }
                     sf_draw_static(ctx, u);
-                    sf_draw_dynamic(ctx, u);
-                    flair_desktop_present(bi, &ctx->off);
-                    continue;
                 }
-                if (attr >= 0) {
-                    if (attr & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)) continue;
-                    static char line[FINDER_ALERT_LINE_MAX];
-                    static const char *const rl[2] = { "Replace", "Cancel" };
-                    const char *txt[1];
-                    int i = 0;
-                    const char *pre = "Replace existing \"";
-                    for (; pre[i] != '\0'; i++) line[i] = pre[i];
-                    for (k = 0; name[k] != '\0'; k++) line[i++] = name[k];
-                    line[i++] = '"'; line[i++] = '?'; line[i] = '\0';
-                    txt[0] = line;
-                    flair_live_alert_open(ctx, bi, txt, 1, rl, 2, 1);
-                    serial_puts("TENANT-SF replace ");
-                    serial_puts(name);
-                    serial_putc('\n');
-                    k = (int)flair_live_alert_run(ctx, bi);
-                    sf_draw_static(ctx, u);
-                    sf_draw_dynamic(ctx, u);
-                    flair_desktop_present(bi, &ctx->off);
-                    if (k != 1) continue;
-                }
-                good = 1;
-                break;
-            } else if (u->put
-                       ) {
+            } else if (u->put) {
                 static const char *const nl[2] = {
                     "That is not a valid DOS file name.",
                     "Use up to 8 letters, a dot, then 3 more." };

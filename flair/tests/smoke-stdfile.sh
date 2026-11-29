@@ -36,6 +36,20 @@ case $scenario in
         mattrib -i "$data" +h ::UNTITLED
         ;;
     scroll) mcopy -i "$data" "$out/child" ::LAST.TXT ;;
+    deep)
+        deep_dir=
+        for folder in AAAAAAAA BBBBBBBB CCCCCCCC DDDDDDDD EEEEEEEE FFFFFFFF GGGGGGGG HHHHHHHH IIIIIIII; do
+            deep_dir=${deep_dir:+$deep_dir/}$folder.DIR
+            mmd -i "$data" "::$deep_dir"
+        done
+        # The old reply named this sibling, which also has the same file.
+        alias_dir=${deep_dir%IR}
+        mmd -i "$data" "::$alias_dir"
+        mcopy -i "$data" "$out/parent" "::$alias_dir/1234567.TXT"
+        mcopy -i "$data" "$out/child" "::$deep_dir/1234567.TXT"
+        mcopy -i "$data" "$out/child" "::$deep_dir/123456.TXT"
+        exact_path=$(printf '%s/123456.TXT' "$deep_dir" | tr / '\\')
+        ;;
     editname) ;;
     *) fail 'unknown fixture' ;;
 esac
@@ -109,6 +123,16 @@ trace=$(
             await_marker 'TENANT-SF-REPLY good=1 path='
             inject w500
             ;;
+        deep)
+            inject kctrl-o
+            await_marker 'TENANT-SF get up dir=/ n=25'
+            down 24
+            for folder in 1 2 3 4 5 6 7 8 9; do inject 'kret,w175'; done
+            inject kret
+            await_marker 'TENANT-SF path too long'
+            inject 'kret,w250,kdown,kret'
+            await_marker "TENANT-SF-REPLY good=1 path=$exact_path"
+            ;;
         editname)
             inject 'ke,kd,ki,kt,kctrl-s'
             await_marker 'TENANT-SF put up'
@@ -122,7 +146,7 @@ trace=$(
             await_marker 'new="AZC.TXG" -> 0'
             ;;
     esac
-    case $scenario in child|root|scroll|editname) inject kctrl-w ;; esac
+    case $scenario in child|root|scroll|deep|editname) inject kctrl-w ;; esac
 )
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.serial"
 case $emulator in
@@ -160,6 +184,12 @@ case $scenario in
         last=$(mdir -b -i "$data" ::/ | tail -n 1)
         grep -Fxq "TENANT-SF-REPLY good=1 path=${last#::/}" "$DESKTOP_SERIAL" ||
             fail "drag did not reach ${last#::/}"
+        ;;
+    deep)
+        replies=$(grep -c 'TENANT-SF-REPLY good=' "$DESKTOP_SERIAL")
+        [ "$replies" -eq 1 ] || fail 'the overlong selection produced a reply'
+        check_file "$alias_dir/1234567.TXT" parent
+        check_file "$deep_dir/123456.TXT" child
         ;;
     editname)
         check_file W.TXT edit

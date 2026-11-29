@@ -289,7 +289,7 @@ void sf_fill(flair_live_ctx_t *ctx, int l, int t, int r, int b, int part);
 void sf_frame(flair_live_ctx_t *ctx, int l, int t, int r, int b);
 void sf_text(flair_live_ctx_t *ctx, int x, int y, const char *s,
                     int fg, int bg);
-void sf_dos_path(const char *name, char *out);
+int sf_dos_path(const char *name, char *out);
 const char *sf_vol(void);
 void sf_draw_static(flair_live_ctx_t *ctx, const sf_ui_t *u);
 void sf_draw_dynamic(flair_live_ctx_t *ctx, sf_ui_t *u);

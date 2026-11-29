@@ -205,6 +205,10 @@ HOST_TESTS += test_copy_modal
 test_copy_modal_SRCS := tests/test_copy_modal.c $(addprefix $(TOP)/kernel/,int21.c devices.c mcb.c sft.c psp.c irq.c fat12.c fileio_fat.c) event.c dialog.c control.c text.c surface.c blitter.c chrome.c window.c heap.c flair_look.c cursor.c $(TOP)/flair/region/region.c
 test_copy_modal_CFLAGS := $(test_filecopy_disk_CFLAGS)
 
+HOST_TESTS += test_sf_reply
+test_sf_reply_SRCS := tests/test_sf_reply.c desktop/dialogs.c
+test_sf_reply_CFLAGS := -Idesktop -I$(TOP)/kernel/include -ffunction-sections -fdata-sections -Wl,--gc-sections
+
 HOST_TESTS += test_menu_empty
 HOST_TESTS += test_frame_copy_colour
 test_menu_empty_SRCS := $(subst tests/test_menu.c,tests/test_menu_empty.c,$(test_menu_SRCS))
@@ -239,7 +243,7 @@ smoke-stdfile:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk desktop-bochs
 	cd $(TOP) && for emulator in qemu bochs; do \
-	    for scenario in child root hidden scroll editname; do \
+	    for scenario in child root hidden scroll deep editname; do \
 	        sh flair/tests/smoke-stdfile.sh "$$emulator" "$$scenario" || exit; \
 	    done; \
 	done
