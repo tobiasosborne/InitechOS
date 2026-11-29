@@ -22,10 +22,17 @@ restart and readback. **The A: system fallback expired in 84b84960**
 Interpreter" and startup files on A: never run. Step 22 (prove the
 ready-made start from outside the checkout) remains; initech-tlhqy.
 
-Closing certificate: strict, on e7ef8a8e, started 16:23; result
-recorded below when it finishes. (A strict run started 14:26 on
-84b84960 was terminated after five minutes by an outside signal and
-proves nothing.)
+Closing certificate: strict, on e7ef8a8e, 2,678 s: **red on two
+stages, both faults in the checks, no product failure observed**.
+image-smoke, repro, selfhost-ddc, status, bigkernel and tracked-files
+green. clean-test ran all 21 suites green, then failed "host execution
+did not cover the complete registry" (initech-gsqgw; likely the new
+manuals/ component). mutants: no survivor anywhere, but dos had 6
+errors (the TPS session baselines, initech-p5c42) and turbo/seed 16
+errors (initech-zbygh). Evidence:
+~/w/cert-evidence/2026-11-29T152310Z-e7ef8a8e/. (A strict run started
+14:26 on 84b84960 was terminated after five minutes by an outside
+signal and proves nothing.)
 
 ## InitechDOS release candidate
 
@@ -37,8 +44,8 @@ and 2). Today's DOS work: bare batch transfers no longer nest
 critical-error prompt offers Ignore and Abort returns to the prompt
 (a8a858e4); audible BEL (e55e2199); loy1q (aa7c5058); 19-line text
 rows on 640x480 (51ab2942). No product tier A is open in the DOS
-scope. If the closing certificate is green, e7ef8a8e is the next
-candidate.
+scope. e7ef8a8e becomes the next candidate once gsqgw, p5c42 and
+zbygh are fixed and a strict certificate is green.
 
 ## Open work, tier A first
 
