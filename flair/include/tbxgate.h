@@ -201,8 +201,10 @@ int  tbx_take_bar_dirty(void);
  * running total or error. It never publishes, even for an empty source.
  * tbx_fc_commit closes, verifies and publishes the complete stage. Call it
  * only when the modal completes, then answer without another input turn.
- * tbx_fc_close cancels an incomplete transfer and removes only its stage.
- * Call close before answering cancellation (TBX_ERR_BUSY).
+ * tbx_fc_close releases the copy handles and removes only its owned stage.
+ * It returns TBX_OK on complete cleanup, a DOS close error for a retained
+ * handle, or TBX_ERR_BUSY while the stage still needs removal. Cleanup can
+ * be retried. Answer TBX_ERR_CANCELLED only after cleanup succeeds.
  * Every handle is in
  * the tenant's kernel-owned JFT. tbx_filecopy_answer pushes
  * TBX_EVT_FILECOPY (Message = bytes copied or the error). */
@@ -211,7 +213,7 @@ int32_t tbx_fc_rate(void);
 int32_t tbx_fc_open(uint32_t *size);
 int32_t tbx_fc_step(uint32_t upto);
 int32_t tbx_fc_commit(void);
-void    tbx_fc_close(void);
+int32_t tbx_fc_close(void);
 void    tbx_filecopy_answer(int32_t result);
 
 /* THE GATE (called by os/initechdos/tbx_gate.asm with &int_frame_t). The stub

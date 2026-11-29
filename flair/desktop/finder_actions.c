@@ -475,7 +475,13 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
         }
         if (dt > limit) { serial_puts("FILECOPY-STALL\n"); done = TBX_ERR_BUSY; break; }
     }
-    tbx_fc_close();
+    int32_t closed = tbx_fc_close();
+    if (done == TBX_ERR_CANCELLED && closed < 0) {
+        /* GM4: accept Cancel only after the owned stage is gone. Retry a
+         * transient cleanup refusal before returning to the application. */
+        closed = tbx_fc_close();
+        if (closed < 0) done = closed;
+    }
     flair_cursor_set_busy(was_busy);
     serial_puts("TENANT-FILECOPY-DONE rc=");
     serial_puti(done);

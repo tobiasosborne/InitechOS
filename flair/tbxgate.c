@@ -1902,16 +1902,22 @@ fail:
     return rc;
 }
 
-void tbx_fc_close(void)
+int32_t tbx_fc_close(void)
 {
     g_fc.closing=1;
-    (void)fc_close_owned(&g_fc.src);
-    (void)fc_close_owned(&g_fc.dst);
-    (void)fc_close_owned(&g_fc.cfg);
-    if(g_fc.src>=0 || g_fc.dst>=0 || g_fc.cfg>=0) { g_fc.active=1; return; }
+    int32_t src=fc_close_owned(&g_fc.src);
+    int32_t dst=fc_close_owned(&g_fc.dst);
+    int32_t cfg=fc_close_owned(&g_fc.cfg);
+    if(g_fc.src>=0 || g_fc.dst>=0 || g_fc.cfg>=0) {
+        g_fc.active=1;
+        if(g_fc.src>=0) return src;
+        if(g_fc.dst>=0) return dst;
+        return cfg;
+    }
     flair_file_discard(&g_fc.tx,fc_op);
-    if(g_fc.tx.staged) { g_fc.active=1; return; }
+    if(g_fc.tx.staged) { g_fc.active=1; return TBX_ERR_BUSY; }
     g_fc.active=g_fc.closing=0;
+    return TBX_OK;
 }
 
 static void fc_files_reaped(void)

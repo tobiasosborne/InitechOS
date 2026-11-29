@@ -44,7 +44,8 @@ static void tick(void)
 {
  flair_tick_advance();
  if(++ticks!=50) return;
- if(mode<2) raw(FLAIR_RAW_KEYBOARD,1); /* physical Escape, ASCII zero */
+ if(mode>=5) fail_deletes=mode-4;
+ if(mode<2 || mode>=5) raw(FLAIR_RAW_KEYBOARD,1); /* physical Escape, ASCII zero */
  else if(mode==2) { raw(FLAIR_RAW_KEYBOARD,0x1d); raw(FLAIR_RAW_KEYBOARD,0x34); }
  else {
   /* Cancel (394,255)-(466,275) or the close box at the live box (150,171)+10. */
@@ -68,7 +69,7 @@ int main(void)
  for(unsigned i=0;i<4;i++) fta_rgn(&backing[i]);
  WindowMgr_init(&wm,(rgn_rect_t){0,0,480,640},&backing[0].r,&backing[1].r,&backing[2].r,&backing[3].r);
  ctx.wm=&wm; ctx.off=(bitmap_t){.base=pixels,.pitch=640,.width=640,.height=480,.bpp=8,.bytes_per_pixel=1};
- for(mode=0;mode<5;mode++) {
+ for(mode=0;mode<7;mode++) {
   setup();
   if(mode==1) {
    int32_t h=fc_dos(0x3c00,0,0,flair_file_ptr("SOURCE.DAT"));
@@ -84,11 +85,20 @@ int main(void)
   finder_filecopy_run(&ctx,0,"Copying test data...","SOURCE.DAT","TARGET.DAT");
   CHECK(busy_presentations && flair_cursor_is_busy()==(mode==4),"cancellation restores previous cursor selection");
   flair_cursor_set_busy(0);
-  CHECK(replies==1 && answer==TBX_ERR_CANCELLED,"all live cancel routes deliver exactly one cancelled completion");
+  CHECK(replies==1 && (mode==6 ? answer<0 && answer!=TBX_ERR_CANCELLED
+                              : answer==TBX_ERR_CANCELLED),
+        "only completed cleanup delivers one cancelled completion");
   if(mode==1) {
    recovered_stream("mcopy -o -i copy.img ::TARGET.DAT recovered.dat",old,sizeof old-1);
    recovered_stream("mcopy -o -i copy.img ::SOURCE.DAT recovered.dat","",0);
   } else verify(old,sizeof old-1);
+  if(mode==6) {
+   CHECK(hit==2 && !absent("::TARGET.$00"),"persistent DELETE refusal leaves an owned stage");
+   fail_deletes=0;
+   tbx_fc_close();
+  }
+  if(mode==5) CHECK(hit==1,"single DELETE refusal reached");
+  CHECK(absent("::TARGET.$00"),"mtools finds no cancelled transfer stage after cleanup");
   CHECK(tbxf_live(&g_slot.files)==0,"modal cancel releases file handles");
   fclose(disk);
  }
