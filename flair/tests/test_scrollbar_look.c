@@ -27,6 +27,17 @@ static void draw(GrafPort *p)
     control_init(&ctrl,scrollBar,r,0,0,100,1,"");
     DrawControl(p,&ctrl);
 }
+static void draw_held_arrows(GrafPort *port)
+{
+    ControlRecord ctrl;
+    rgn_rect_t up = {81, 400, 260, 416}, down = {81, 420, 260, 436};
+    control_init(&ctrl, scrollBar, up, 0, 0, 100, 1, "");
+    ctrl.contrlHilite = inUpButton;
+    DrawControl(port, &ctrl);
+    control_init(&ctrl, scrollBar, down, 0, 0, 100, 1, "");
+    ctrl.contrlHilite = inDownButton;
+    DrawControl(port, &ctrl);
+}
 static int grade(const render_ctx_t *r,const scroll_look_crop *c,int x,int y)
 {
     int bad=0;
@@ -93,6 +104,17 @@ int main(int argc,char **argv)
         }
         CHECK(white==49 && face==102 && dark==54 && cap==5 && grips==28,
               "SL5 mapped shade counts 49/102/(26+28)/5; exactly28 dark grip pixels");
+        /* Finder's held arrow face is #A5A5A5 with a black glyph
+         * (test_chrome_fidelity SCROLL-PRESSED). Its opposite stays #E7E7E7. */
+        render_run(&r, draw_held_arrows);
+        CHECK(render_pixel_rgb(&r, 408, 83) == 0xA5A5A5 &&
+              render_pixel_rgb(&r, 408, 87) == 0x000000 &&
+              render_pixel_rgb(&r, 408, 246) == 0xE7E7E7,
+              "held up arrow uses the Finder face and keeps the down arrow idle");
+        CHECK(render_pixel_rgb(&r, 428, 246) == 0xA5A5A5 &&
+              render_pixel_rgb(&r, 428, 250) == 0x000000 &&
+              render_pixel_rgb(&r, 428, 83) == 0xE7E7E7,
+              "held down arrow uses the Finder face and keeps the up arrow idle");
         render_ctx_free(&r);
     }
     return TEST_SUMMARY("test-scrollbar-look");

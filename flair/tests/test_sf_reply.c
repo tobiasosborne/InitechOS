@@ -1,8 +1,14 @@
 #include <string.h>
 
-#include "desktop_internal.h"
+#include "stdfile.h"
+#include "toolbox_gate.h"
 #include "test_assert.h"
 TEST_HARNESS();
+
+/* Host binding to the chooser implementation in desktop/dialogs.c. */
+extern FlairStandardFile g_sf;
+int sf_dos_path(const char *name, char *out);
+int sf_name_ok(const char *name);
 
 int main(void)
 {

@@ -9,9 +9,10 @@ markers=$out/markers
 . factory/desktop-trace.sh
 
 fail() { echo "FAIL Standard File $emulator $scenario: $* ($out)" >&2; exit 1; }
-data=$out/data.img
-cp build/image/data.img "$data"
-app_entries=$(mdir -b -i "$data" ::APPS/)
+boot=$out/system.img
+cp build/image/boot.img "$boot"
+volume=$boot@@32256
+app_entries=$(mdir -b -i "$volume" ::APPS/)
 printf 'parent original\r\n' > "$out/parent"
 printf 'child original\r\n' > "$out/child"
 printf 'edit' > "$out/edit"
@@ -19,38 +20,38 @@ printf 'edit' > "$out/edit"
 add_files() {
     i=0
     while [ "$i" -lt "$1" ]; do
-        mcopy -i "$data" "$out/child" "::$2F$i.TXT"
+        mcopy -i "$volume" "$out/child" "::$2F$i.TXT"
         i=$((i + 1))
     done
 }
 case $scenario in
     child)
-        mmd -i "$data" ::BULK
-        mcopy -i "$data" "$out/parent" ::MEMO.TXT
-        mcopy -i "$data" "$out/child" ::BULK/MEMO.TXT
+        mmd -i "$volume" ::BULK
+        mcopy -i "$volume" "$out/parent" ::MEMO.TXT
+        mcopy -i "$volume" "$out/child" ::BULK/MEMO.TXT
         add_files 32 BULK/
         ;;
     root) add_files 9 '' ;;
     hidden)
-        mcopy -i "$data" "$out/parent" ::UNTITLED
-        mattrib -i "$data" +h ::UNTITLED
+        mcopy -i "$volume" "$out/parent" ::UNTITLED
+        mattrib -i "$volume" +h ::UNTITLED
         ;;
-    scroll) mcopy -i "$data" "$out/child" ::LAST.TXT ;;
+    scroll) mcopy -i "$volume" "$out/child" ::LAST.TXT ;;
     deep)
         deep_dir=
         for folder in AAAAAAAA BBBBBBBB CCCCCCCC DDDDDDDD EEEEEEEE FFFFFFFF GGGGGGGG HHHHHHHH IIIIIIII; do
             deep_dir=${deep_dir:+$deep_dir/}$folder.DIR
-            mmd -i "$data" "::$deep_dir"
+            mmd -i "$volume" "::$deep_dir"
         done
         # The old reply named this sibling, which also has the same file.
         alias_dir=${deep_dir%IR}
-        mmd -i "$data" "::$alias_dir"
-        mcopy -i "$data" "$out/parent" "::$alias_dir/1234567.TXT"
-        mcopy -i "$data" "$out/child" "::$deep_dir/1234567.TXT"
-        mcopy -i "$data" "$out/child" "::$deep_dir/123456.TXT"
+        mmd -i "$volume" "::$alias_dir"
+        mcopy -i "$volume" "$out/parent" "::$alias_dir/1234567.TXT"
+        mcopy -i "$volume" "$out/child" "::$deep_dir/1234567.TXT"
+        mcopy -i "$volume" "$out/child" "::$deep_dir/123456.TXT"
         exact_path=$(printf '%s/123456.TXT' "$deep_dir" | tr / '\\')
         ;;
-    editname) ;;
+    editname|savename) ;;
     *) fail 'unknown fixture' ;;
 esac
 
@@ -70,6 +71,7 @@ case $scenario in
     hidden) done_mark='TENANT-SF-REPLY good=0' ;;
 esac
 trace=$(
+    start_flair
     open_volume
     inject "$open_apps"
     await_marker 'FINDER-OPEN-FOLDER name=APPS'
@@ -145,14 +147,24 @@ trace=$(
             inject 'khome,kdelete,ka,kshift-right,kz,kend,kshift-left,kg,kret'
             await_marker 'new="AZC.TXG" -> 0'
             ;;
+        savename)
+            inject 'ke,kd,ki,kt,kctrl-s'
+            await_marker 'TENANT-SF put up'
+            inject 'ka,kp,kp,ks,kret'
+            await_marker 'TENANT-SF name conflict APPS'
+            inject 'kret,w250,kctrl-a,ka,kp,kp,ks,kbackslash,kx,kdot,kt,kx,kt,kret'
+            await_marker 'TENANT-SF badname APPS\X.TXT'
+            inject 'kret,w250,kctrl-a,kf,ki,kx,ke,kd,kdot,kt,kx,kt,kret'
+            await_marker 'new="FIXED.TXT" -> 0'
+            ;;
     esac
-    case $scenario in child|root|scroll|deep|editname) inject kctrl-w ;; esac
+    case $scenario in child|root|scroll|deep|editname|savename) inject kctrl-w ;; esac
 )
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.serial"
 case $emulator in
     qemu)
         driver=build/factory/qemu_harness
-        set -- --mouse "${trace%,}"
+        set -- --mouse "${trace%,}" --boot-rw
         ;;
     bochs)
         driver=build/factory/desktop-bochs
@@ -160,13 +172,18 @@ case $emulator in
         ;;
     *) fail 'unknown emulator' ;;
 esac
-"$driver" --disk build/image/boot.img --disk2 "$data" --keys-after FLAIR-LIVE-READY \
+"$driver" --disk "$boot" --keys-after SHELL-READY \
     "$@" --expect "$done_mark" --quit-after "$done_mark" --timeout-ms 65000 \
     --name "$emulator" --out "$out" > "$out/stdout" 2> "$out/report" ||
     fail "$(tail -n 3 "$DESKTOP_SERIAL")"
+if [ "$emulator" = bochs ]; then
+    boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$out/report")
+    [ -f "$boot" ] || fail 'Bochs did not retain its boot disk'
+    volume=$boot@@32256
+fi
 
 check_file() {
-    mcopy -i "$data" "::$1" "$out/actual"
+    mcopy -i "$volume" "::$1" "$out/actual"
     cmp -s "$out/actual" "$out/$2" || fail "$1 differs from $2"
     rm "$out/actual"
 }
@@ -181,7 +198,7 @@ case $scenario in
         ;;
     hidden) check_file UNTITLED parent ;;
     scroll)
-        last=$(mdir -b -i "$data" ::/ | tail -n 1)
+        last=$(mdir -b -i "$volume" ::/ | tail -n 1)
         grep -Fxq "TENANT-SF-REPLY good=1 path=${last#::/}" "$DESKTOP_SERIAL" ||
             fail "drag did not reach ${last#::/}"
         ;;
@@ -194,6 +211,11 @@ case $scenario in
     editname)
         check_file W.TXT edit
         check_file AZC.TXG edit
+        ;;
+    savename)
+        check_file FIXED.TXT edit
+        [ "$(mdir -b -i "$volume" ::APPS/)" = "$app_entries" ] ||
+            fail 'the refused names changed the APPS folder'
         ;;
 esac
 printf 'ok Standard File %s %s (%s)\n' "$emulator" "$scenario" "$out"

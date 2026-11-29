@@ -782,8 +782,20 @@ static void draw_ctrl_triangle(GrafPort *port, int cx, int top, int grow, int pa
 #define draw_ctrl_down_triangle(p, cx, top, part) draw_ctrl_triangle((p), (cx), (top), 0, (part))
 
 static void draw_ctrl_scroll_tile(GrafPort *port,
-                                  int x0, int y0, int x1, int y1)
+                                  int x0, int y0, int x1, int y1, int pressed)
 {
+    /* Match the Finder's held tile in chrome.c. */
+    static const ctrl_rect_t held[] = {
+        CRX(0, 0, 0, 0, CR_X1R | CR_Y1B, FLAIR_PART_PLAT_WIDGET_EDGE),
+        CRX(0, 0, -1, 1, CR_X1R, FLAIR_PART_PLAT_STRIPE_DARK),
+        CRX(0, 0, 1, 0, CR_Y1B, FLAIR_PART_PLAT_STRIPE_DARK),
+        CRX(1, -1, 0, 0, CR_Y0B | CR_X1R | CR_Y1B, FLAIR_PART_PLAT_WELL),
+        CRX(-1, 1, 0, 0, CR_X0R | CR_X1R | CR_Y1B, FLAIR_PART_PLAT_WELL)
+    };
+    if (pressed) {
+        ctrl_rects(port, x0, y0, x1, y1, held, (int)(sizeof held / sizeof held[0]));
+        return;
+    }
     /* The same raised tile as chrome.c draw_scroll_tile, as a rect table. */
     static const ctrl_rect_t tile[] = {
         CRX(0, 0, 0, 0, CR_X1R | CR_Y1B, FLAIR_PART_PLAT_FACE),
@@ -902,9 +914,10 @@ static void draw_scrollbar(GrafPort *port, const ControlRecord *ctrl)
     draw_ctrl_scroll_well(port, x0 + 1, trailing_sep + 1,
                           x1 - 1, track_bot);
     draw_ctrl_scroll_thumb(port, x0 + 1, x1 - 1, ty, thumb_h);
-    draw_ctrl_scroll_tile(port, x0 + 1, y0 + 1, x1 - 1, top_sep);
+    draw_ctrl_scroll_tile(port, x0 + 1, y0 + 1, x1 - 1, top_sep,
+                          ctrl->contrlHilite == inUpButton);
     draw_ctrl_scroll_tile(port, x0 + 1, bottom_sep + 1,
-                          x1 - 1, y1 - 1);
+                          x1 - 1, y1 - 1, ctrl->contrlHilite == inDownButton);
 
     cfill_ctrl(port, x0 + 1, top_sep, x1 - x0 - 2, sep_part);
     cfill_ctrl(port, x0 + 1, bottom_sep, x1 - x0 - 2, sep_part);

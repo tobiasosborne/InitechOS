@@ -403,7 +403,8 @@ void sf_reset_view(sf_ui_t *u)
 
 /* Inside Macintosh: Macintosh Toolbox Essentials, "Scrolling Through a
  * Document." An arrow moves one row, the track moves one page, and the thumb
- * follows the pointer with its original grab offset. */
+ * follows the pointer with its original grab offset. An arrow stays
+ * highlighted while the button is held with the pointer inside it. */
 static void sf_track_scroll(flair_live_ctx_t *ctx, const boot_info_t *bi,
                             sf_ui_t *u, int part, int16_t start_y)
 {
@@ -412,6 +413,7 @@ static void sf_track_scroll(flair_live_ctx_t *ctx, const boot_info_t *bi,
     uint32_t repeat = start + WSCROLL_REPEAT_DELAY;
     int page = u->g->rows - 1;
     int delta = 0, cancel = 0;
+    int is_arrow = part == inUpButton || part == inDownButton;
     int grab = start_y - ctrl_thumb_y(bar);
     int16_t last_y = start_y;
     switch (part) {
@@ -421,6 +423,7 @@ static void sf_track_scroll(flair_live_ctx_t *ctx, const boot_info_t *bi,
     case inPageDown:   delta =  page; break;
     }
     if (delta) {
+        if (is_arrow) bar->contrlHilite = (int16_t)part;
         SetControlValue(bar, (int16_t)(GetControlValue(bar) + delta));
         sf_draw_dynamic(ctx, u);
         flair_desktop_present(bi, &ctx->off);
@@ -430,22 +433,31 @@ static void sf_track_scroll(flair_live_ctx_t *ctx, const boot_info_t *bi,
         int got = WaitNextEvent(&g_flair_kbd_ring, everyEvent, &ev, 1u);
         int released = got && ev.what == mouseUp;
         int16_t old = GetControlValue(bar);
+        int16_t old_hilite = bar->contrlHilite;
         flair_live_cursor_track(&ev);
         if (got) flair_live_emit_evt(&ev);
         if (flair_live_track_cut(start, &cancel)) break;
         if (part == inThumb && ev.where.v != last_y) {
             SetControlValue(bar, ctrl_value_from_thumb_y(bar, (int16_t)(ev.where.v - grab)));
             last_y = ev.where.v;
-        } else if (!released && delta && TestControl(bar, ev.where) == part &&
-                   (int32_t)(ev.when - repeat) >= 0) {
-            SetControlValue(bar, (int16_t)(old + delta));
-            repeat = ev.when + WSCROLL_REPEAT_RATE;
+        } else if (delta) {
+            int inside = !released && TestControl(bar, ev.where) == part;
+            if (is_arrow) bar->contrlHilite = (int16_t)(inside ? part : 0);
+            if (inside && (int32_t)(ev.when - repeat) >= 0) {
+                SetControlValue(bar, (int16_t)(old + delta));
+                repeat = ev.when + WSCROLL_REPEAT_RATE;
+            }
         }
-        if (GetControlValue(bar) != old) {
+        if (GetControlValue(bar) != old || bar->contrlHilite != old_hilite) {
             sf_draw_dynamic(ctx, u);
             flair_desktop_present(bi, &ctx->off);
         }
         if (released) break;
+    }
+    if (bar->contrlHilite != 0) {
+        bar->contrlHilite = 0;
+        sf_draw_dynamic(ctx, u);
+        flair_desktop_present(bi, &ctx->off);
     }
 }
 
@@ -507,7 +519,19 @@ static int sf_confirm_save(flair_live_ctx_t *ctx, const boot_info_t *bi,
         sf_directory_error(ctx, bi, FLAIR_SF_ERR_PROVIDER);
         return 0;
     }
-    if (attr & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)) return 0;
+    if (attr & (DIR_ATTR_DIRECTORY | DIR_ATTR_VOLLABEL)) {
+        static const char *const ok[] = { "OK" };
+        static const char *const conflict[] = {
+            "That name is already in use.",
+            "Choose another file name."
+        };
+        flair_live_alert_open(ctx, bi, conflict, 2, ok, 1, 1);
+        serial_puts("TENANT-SF name conflict ");
+        serial_puts(name);
+        serial_putc('\n');
+        (void)flair_live_alert_run(ctx, bi);
+        return 0;
+    }
 
     static char line[FINDER_ALERT_LINE_MAX];
     static const char *const buttons[] = { "Replace", "Cancel" };
