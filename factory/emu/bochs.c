@@ -1372,6 +1372,10 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
     (void)rfb_input_quiet(&rfb);
     if(rfb.input_log)fclose(rfb.input_log);
     snprintf(out->rfb_error, sizeof(out->rfb_error), "%s", rfb.err);
-    out->ok = bochs_verdict(cfg, out, !key_next && !rfb.err[0]);
+    /* IRQ1 can acknowledge every scan while the cooked queue fills. The
+     * diagnostic in kernel/kbd.c can follow echoed input on the same line. */
+    out->keys_dropped = cfg->keys_script && out->serial_text &&
+                       strstr(out->serial_text, "KBD-RING-DROP\n");
+    out->ok = bochs_verdict(cfg, out, !key_next && !rfb.err[0] && !out->keys_dropped);
     return 0;
 }

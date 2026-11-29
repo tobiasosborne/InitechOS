@@ -184,8 +184,11 @@ int main(int argc, char **argv)
     if (abnormal)
         fprintf(stderr, "[bochs] INCOMPLETE: bochs ended abnormally (exit=%d signal=%d harness_stopped=%d reaped=%d)\n",
                 res.exit_code, res.term_signal, res.harness_stopped, res.reaped);
-    int rc = emu_run_status(res.ok, res.launched, res.timed_out, res.serial_len, res.triple_fault, abnormal);
-    emu_record_infra("bochs_harness", rc, res.launched, res.timed_out, res.serial_len, abnormal);
+    if (res.keys_dropped)
+        fputs("[bochs] INCOMPLETE: guest keyboard queue overflowed during replay (KBD-RING-DROP)\n", stderr);
+    int incomplete = abnormal || res.keys_dropped;
+    int rc = emu_run_status(res.ok, res.launched, res.timed_out, res.serial_len, res.triple_fault, incomplete);
+    emu_record_infra("bochs_harness", rc, res.launched, res.timed_out, res.serial_len, incomplete);
     bochs_result_free(&res);
     return rc;
 }

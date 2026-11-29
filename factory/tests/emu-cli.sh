@@ -31,4 +31,6 @@ done
 # (transport, send, capture, screendump) after partial output is no verdict;
 # a missing marker ('stopped' above) still is.
 case_ "$1" qemu qmpfail 3 1
+# A complete marker can follow a replay that overflowed the guest queue.
+case_ "$2" bochs keydrop 3 1
 summary

@@ -57,6 +57,13 @@ static void script(RESULT *out)
         out->harness_stopped = true; out->exit_code = -1; out->term_signal = SIGTERM;
         out->qmp_infra = true;
     }
+#else
+    else if (!strcmp(k, "keydrop")) {
+        out->harness_stopped = out->shutdown_requested = true;
+        out->quit_marker_found = out->marker_found = true;
+        out->exit_code = -1; out->term_signal = SIGTERM;
+        out->keys_dropped = true;
+    }
 #endif
 }
 
