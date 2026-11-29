@@ -98,6 +98,10 @@ current directory.
 Type \cmd{CD} with no parameter to display the drive and full path of the
 current directory.
 
+Type \type{CD C:} to display the current directory on drive~C. To change
+that drive's directory, type a path, for example \type{CD C:\bs WORK}.
+To select drive~C afterward, type \type{C:} at the prompt.
+
 The command prompt shows the current directory, so a successful \cmd{CD}
 displays nothing more.  If the directory does not exist, \cmd{CD} displays
 \texttt{Invalid directory} and the current directory does not change.
@@ -337,7 +341,7 @@ deletes the copy, and shows that it is gone:
   \opt{\kw{/P}} \opt{\kw{/W}}}
 \Type{Internal}
 \Remarks
-\Param{d:} is the drive; it can only be drive~A.  Any other drive displays
+\Param{d:} names the drive to list. An unavailable drive displays
 \texttt{Invalid drive specification}.
 
 \Param{path} names the directory to list.  If you leave it out, \cmd{DIR}

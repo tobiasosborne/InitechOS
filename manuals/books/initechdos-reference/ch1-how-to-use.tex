@@ -94,8 +94,24 @@ the screen looks like this:
 
 \section{Drives}
 \index{drives}
-In this version of InitechDOS your files are kept on one disk, drive~A,
-whether it is a diskette or a \Slip{VO30-11}{hard disk}, and the command prompt always begins with \file{A:}.  Where a format in this
-book shows a drive letter, \ph{d}\kw{:}, the drive is drive~A; you may
-type \type{A:} or leave the drive out.  Typing another drive letter, such
-as \type{B:}, at the prompt displays \texttt{Bad command or file name}.
+In the standard association of drives, \file{A:} names the volume on the
+second drive of the primary controller. On the first drive, \file{C:}
+names the first DOS partition, and \file{D:} names the second if present.
+The examples in this book show the practice volume on drive~A.
+
+To select an available drive, type its letter and a colon at the prompt.
+For example, type \type{C:} to select drive~C. InitechDOS remembers the
+current directory of each available drive. If a drive is unavailable,
+InitechDOS displays \texttt{Invalid drive specification} and the current
+drive stays selected.
+
+Where a format shows a drive letter, \ph{d}\kw{:}, type the letter of the
+drive you want. If you leave it out, the command uses the current drive.
+A path beginning with a backslash starts at the named drive's root.
+InitechDOS can read and write FAT12 volumes. FAT16 volumes can be read.
+
+In this example all three drives are mounted. With drive~A selected,
+\type{CD C:} displays drive~C's directory. Changing that directory
+leaves drive~A selected. After selecting drive~D, then drive~C, the
+prompt shows drive~C's saved directory.
+\VerbatimInput[fontsize=\small]{screens/drive-directories.txt}

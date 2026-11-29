@@ -1,0 +1,5 @@
+InitechOS 1fbe523e kernel, QEMU 486/8 MiB. Start the staged C: system
+with DATA A: and a second, FAT16 partition labelled IMPORT (D:). The
+disposable C: AUTOEXEC changes to C:\SAMPLES, switches to A:, queries
+and changes C:'s directory, switches to D: and then back to C:.
+Line breaks are preserved and serial CR is removed.

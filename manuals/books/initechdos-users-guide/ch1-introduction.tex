@@ -53,7 +53,7 @@ talk to.  It displays the command prompt, reads each command you type, and
 either carries the command out itself or finds the program you named and
 runs it.  When it starts, it carries out the commands in the file
 \file{AUTOEXEC.BAT}\index{AUTOEXEC.BAT@\texttt{AUTOEXEC.BAT}} if that file
-is on drive~A (Chapter~5).
+is in the root directory of the system drive (Chapter~5).
 
 \section{What You Need}
 \index{system requirements}
@@ -77,8 +77,11 @@ followed by a colon: the first drive is drive~A, written \file{A:}.
 The letter of the drive you are working with appears in the command prompt,
 \file{A:\bs>}, which you will see in Chapter~2.
 
-In this version of InitechDOS, the disk that holds your files is always
-drive~A, and you never need to type another drive letter.
+Drive~A is on the second drive of the primary controller. On the first
+drive, the first DOS partition is drive~C and the second, if present,
+is drive~D. Type a letter and a colon, such as \type{C:}, to select a
+drive. Each drive remembers its own current directory. See the
+\doctitle{InitechDOS Reference} for drive letters in commands.
 
 \SideHead{Volume label}A disk may be given a name of up to eleven characters,
 called its \term{volume label}\index{volume label}.  InitechDOS shows the

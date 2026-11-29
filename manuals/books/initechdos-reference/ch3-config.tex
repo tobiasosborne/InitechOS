@@ -14,7 +14,7 @@
 \section{The CONFIG.SYS File}
 \index{CONFIG.SYS@\texttt{CONFIG.SYS}}
 When InitechDOS starts, before it displays the command prompt, it reads the
-file \file{CONFIG.SYS} in the root directory of drive~A.  The file holds
+file \file{CONFIG.SYS} in the root directory of the system drive. The file holds
 \emph{configuration commands}, one to a line, that set up the system: how
 many files can be open at once, which device drivers are used, and so on.
 
@@ -43,12 +43,12 @@ to use the new file.
 
 \section{The Standard Settings}
 \index{standard settings}
-If drive~A has no \file{CONFIG.SYS} file, InitechDOS uses these standard
+If the system drive has no \file{CONFIG.SYS} file, InitechDOS uses these standard
 settings, exactly as if they were in the file:
 \begin{TypeIn}
 FILES=20
 BUFFERS=20
-LASTDRIVE=Z
+LASTDRIVE=E
 DEVICE=ANSI.SYS
 DEVICE=INITNET.SYS
 INSTALL=SHARE.EXE
@@ -155,16 +155,17 @@ INSTALL=SHARE.EXE
 \end{TypeIn}
 \end{DosEntry}
 
-% LASTDRIVE= -- config_sys.c (A..Z); sysinit.c "accepted(deferred)".
+% LASTDRIVE: kernel/sysinit.c and kernel/int21.c, AH=0Eh.
 \begin{DosEntry}{LASTDRIVE}{}{config}
-\Purpose Sets the last drive letter InitechDOS can use.
+\Purpose Sets the extent of the logical drive letters reported to programs.
 \Format \SyntaxLine{\kw{LASTDRIVE=}\ph{x}}
 \Remarks
-\Param{x} is a letter from A to Z.  The standard setting is Z.
+\Param{x} is a letter from A to Z. The default is E.
 
-InitechDOS checks and records the letter when the system starts.  In this
-version the disk is always drive~A, so the setting does not change the
-drives you can use.
+InitechDOS reports the drive count through function 0EH. A mounted
+drive beyond the specified letter extends the count to include it.
+Increasing \kw{LASTDRIVE} reserves more logical letters. A letter
+can be selected when a volume is available for it.
 \Example
 \begin{TypeIn}
 LASTDRIVE=E
