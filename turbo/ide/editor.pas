@@ -708,12 +708,23 @@ end;
 
 procedure NameAccept;
 var L: string;
+    I: integer;
+    HasExtension: boolean;
 begin
   Upper(NameText);
   if Length(NameText) = 0 then UiMode := ModeEditor
   else if Wild(NameText) then NameFresh := false
   else if NameKind = NameLoad then
   begin
+    { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
+    LeafName(NameText, L);
+    I := 1; HasExtension := false;
+    while I <= Length(L) do
+    begin
+      if L[I] = '.' then HasExtension := true;
+      I := I + 1
+    end;
+    if (Length(L) > 0) and (not HasExtension) then NameText := NameText + '.PAS';
     if EdModified then
     begin
       PendingName := NameText;

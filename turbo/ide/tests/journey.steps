@@ -51,7 +51,7 @@ key esc
 shot f10_esc
 key f3
 shot load_dialog
-type LONG.PAS
+type LONG
 key ret
 shot long
 key pgdn
