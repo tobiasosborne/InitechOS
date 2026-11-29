@@ -34,7 +34,9 @@ trace=$(
     # chooses the window's contents for Ctrl-O, which opens both folders.
     move_by 510 -38
     inject 'l1,l0'; await_marker 'FINDER-ICON-SELECT name=INITECH'
+    capture desktop_selected
     inject kctrl-a; await_marker 'FINDER-SELECT-ALL win=0 n=2'
+    capture window_selected
     inject kctrl-o
 )
 export DESKTOP_SERIAL="$out/keyboard.serial"
@@ -49,7 +51,8 @@ band_rgb() {
     file=$out/$1.ppm
     [ -f "$file" ] || fail "missing $1 screenshot"
     header=$(($(wc -c < "$file") - 640 * 480 * 3))
-    od -An -v -tu1 -j "$((header + (100 * 640 + $2) * 3))" -N 3 "$file" |
+    y=${3:-100}
+    od -An -v -tu1 -j "$((header + (y * 640 + $2) * 3))" -N 3 "$file" |
         awk '{print $1, $2, $3}'
 }
 # y=100 is the first scanline of both label bands, above their letters.
@@ -62,6 +65,11 @@ black='0 0 0'
     fail 'Shift-Left must present both selected items'
 [ "$(band_rgb prefix 90)" = "$black" ] && [ "$(band_rgb prefix 218)" != "$black" ] ||
     fail 'type-ahead must present ALPHA before Open'
+[ "$(band_rgb desktop_selected 600 65)" = "$black" ] &&
+    [ "$(band_rgb window_selected 600 65)" != "$black" ] &&
+    [ "$(band_rgb window_selected 90)" = "$black" ] &&
+    [ "$(band_rgb window_selected 218)" = "$black" ] ||
+    fail 'Ctrl-A must transfer the visible selection from C: to the A: window'
 grep -Fx 'FINDER-OPEN-COUNT n=2' "$out/keyboard.serial" >/dev/null ||
     fail 'Ctrl-O must open both selected A: folders'
 grep -F 'triple_fault=0' "$out/keyboard.report" >/dev/null || fail 'CPU fault verdict'

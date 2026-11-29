@@ -973,6 +973,7 @@ finder_win_status_t finder_win_populate(finder_shell_t *sh, int slot)
      * (bead initech-tdnl.34: a New Folder in a moved window). */
     (void)finder_win_sync_geometry(w);
     w->view.n  = 0u;             /* rebuild from scratch; the array is reused  */
+    w->key_focus = 0u;
     w->dropped = 0u;
 
     ec.w = w;
@@ -1073,7 +1074,7 @@ static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
     fw_copy83(w->name83, is_root ? "" : name83);
     finder_click_reset(&w->click);
     w->view.bounds = content; w->view.n = 0u;
-    w->key_prefix[0] = '\0'; w->key_when = 0u;
+    w->key_prefix[0] = '\0'; w->key_when = 0u; w->key_focus = 0u;
     w->applied_sx = 0;
     w->applied_sy = 0;
 
@@ -1657,10 +1658,21 @@ static void fw_do_open(finder_shell_t *sh, finder_cmd_id id, int slot)
 }
 
 /* Edit > Select All (bead initech-tdnl.36, audit F03): every icon of the
- * front disk window, or of the desktop when no disk window is front. */
+ * front disk window, or of the desktop when no disk window is front.
+ * Apple Macintosh System Software User's Guide V6.0, pp. 59, 119: a
+ * selection is on one surface. Damage the desktop cells losing it. */
 static void fw_do_select_all(finder_shell_t *sh, finder_cmd_id id, int slot)
 {
     finder_desk_t *fd = (slot >= 0) ? finder_win_view(sh, slot) : &sh->desk;
+    if (slot >= 0) {
+        sh->windows[slot].key_focus = 0u;
+        for (int i = 0; i < sh->desk.n; i++) {
+            if (!sh->desk.icons[i].selected) continue;
+            rgn_rect_t cell = finder_desk_cell_rect(&sh->desk, i);
+            sh->desk.icons[i].selected = 0u;
+            finder_desk_invalidate(sh->wm, cell, cell);
+        }
+    }
     sh->desktop_selection = (uint8_t)(slot < 0);
     for (int i = 0; i < (int)fd->n; i++) fd->icons[i].selected = 1u;
     fw_outcome(sh, id, FINDER_WIN_OK, slot);
@@ -1995,7 +2007,14 @@ static void fw_key(finder_shell_t *sh, const EventRecord *ev)
     if (slot < 0 || (ev->modifiers & (FLAIR_EVT_MOD_CMD_KEY | FLAIR_EVT_MOD_CONTROL_KEY))) return;
     w = &sh->windows[slot]; v = finder_win_view(sh, slot);
     if (!v->n) return;
-    for (int i=0; i<v->n; i++) if (v->icons[i].selected) old=i;
+    /* Shift adds to the selection, so its last array member need not be
+     * the item the previous key reached (for example, Shift-Up). */
+    if (w->key_focus > 0u && w->key_focus <= v->n &&
+        v->icons[w->key_focus - 1u].selected) {
+        old = (int)w->key_focus - 1;
+    } else {
+        for (int i=0; i<v->n; i++) if (v->icons[i].selected) old=i;
+    }
     if (vk==0x48 || vk==0x50 || vk==0x4b || vk==0x4d) {
         uint32_t best = 0xffffffffu;
         w->key_prefix[0]='\0';
@@ -2026,6 +2045,7 @@ static void fw_key(finder_shell_t *sh, const EventRecord *ev)
     sh->desktop_selection = 0u;
     if (!(ev->modifiers & FLAIR_EVT_MOD_SHIFT_KEY)) finder_desk_deselect_all(v);
     v->icons[chosen].selected=1u;
+    w->key_focus = (uint16_t)(chosen + 1);
     fw_reveal_key_selection(w, chosen);
     finder_win_invalidate_all(sh,slot);
     finder_shell_sync_ctx(sh);

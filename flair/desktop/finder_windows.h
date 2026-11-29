@@ -494,6 +494,7 @@ typedef struct finder_window {
     finder_desk_icon_t  *icons;       /* existing DATA arena, sized to listing */
     char                key_prefix[FINDER_DESK_NAME_MAX];
     uint32_t            key_when;
+    uint16_t            key_focus;   /* last keyboard target index plus one */
     finder_click_track_t click;       /* this surface's double-click tracker   */
     /* THE ICON VIEW SCROLLS (bead initech-tdnl.35; Sec 10c). The window's two
      * standard bars, attached to `rec` through the Window Manager registry

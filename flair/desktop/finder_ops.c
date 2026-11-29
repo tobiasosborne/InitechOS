@@ -294,6 +294,8 @@ static void fo_remove_icon(finder_window_t *w, int idx)
         if (w->meta != (finder_win_meta_t *)0) w->meta[i] = w->meta[i + 1];
     }
     w->view.n = (uint16_t)(w->view.n - 1u);
+    if (w->key_focus == idx + 1) w->key_focus = 0u;
+    else if (w->key_focus > idx + 1) w->key_focus--;
     finder_click_reset(&w->click);       /* stored indices shifted             */
 }
 

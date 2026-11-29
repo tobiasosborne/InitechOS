@@ -447,6 +447,7 @@ void flair_live_do_finder_content(flair_live_ctx_t *ctx,
         finder_report_view(slot);
         return;
     }
+    g_finder_shell->windows[slot].key_focus = 0u;
     flair_live_do_surface(ctx, bi, ev, &s);
 }
 

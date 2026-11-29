@@ -31,10 +31,19 @@ static void reveal(void)
  if (slot < 0) return;
  app.userData=&s.sh;
  finder_window_t *w=&s.sh.windows[slot];
+ /* The two-column grid puts ECHO, CHARLIE and ALPHA in one column. */
+ key(&app,'E',1,0);
+ key(&app,0x4800,2,FLAIR_EVT_MOD_SHIFT_KEY);
+ CHECK(w->view.icons[2].selected && w->view.icons[4].selected &&
+       finder_desk_selection_count(&w->view)==2, "first Shift-Up extends to CHARLIE");
+ key(&app,0x4800,3,FLAIR_EVT_MOD_SHIFT_KEY);
+ CHECK(w->view.icons[0].selected && w->view.icons[2].selected &&
+       w->view.icons[4].selected && finder_desk_selection_count(&w->view)==3,
+       "second Shift-Up extends from CHARLIE to ALPHA");
  SizeWindow(&s.wm,&w->rec,100,110);
- key(&app,'A',100,0);
+ key(&app,'A',110,0);
  WindowMgr_validate(&w->rec);
- key(&app,0x4d00,101,0);
+ key(&app,0x4d00,111,0);
  rgn_rect_t viewport=region_get_bbox(w->rec.contRgn);
  rgn_rect_t cell=finder_desk_cell_rect(&w->view,1);
  int right_scroll=w->scroll.axis[WSCROLL_H].value;
@@ -44,12 +53,12 @@ static void reveal(void)
  rgn_rect_t bar = wscroll_bar_rect(WindowFrameRect(&w->rec),WSCROLL_H);
  CHECK(region_contains_point(w->rec.updateRgn,bar.left+1,bar.top+1),
        "keyboard scroll damages the horizontal scrollbar as well as the icons");
- key(&app,0x4b00,102,0);
+ key(&app,0x4b00,112,0);
  cell=finder_desk_cell_rect(&w->view,0);
  CHECK(w->view.icons[0].selected && w->applied_sx<right_scroll &&
        cell.left>=viewport.left && cell.right<=viewport.right,
        "Left reveals the first column again");
- key(&app,'Z',103,0);
+ key(&app,'Z',113,0);
  cell=finder_desk_cell_rect(&w->view,5);
  CHECK(w->view.icons[5].selected && w->applied_sy>0 && w->applied_sx>0 &&
        cell.top>=viewport.top && cell.bottom<=viewport.bottom &&
