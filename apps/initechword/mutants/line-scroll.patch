@@ -4,7 +4,7 @@
 @@ -671,6 +671,9 @@
              uint32_t nr;
              (void)iw_ed_lines(&g_ed, g_top, 1u, lines);
-             nr = line_rows(&lines[0], 0, &bar);
+             nr = iw_line_rows(&lines[0], 0, &bar);
 +            /* MUTANT (test-iword-face-mutant): the window always
 +             * starts on a line, never on a blank row. NEVER real. */
 +            bar = nr - 1u;

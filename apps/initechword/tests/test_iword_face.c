@@ -742,6 +742,56 @@ static void t_home(void)
     CHECK(m_exit_calls == 0, "F13", "still running");
 }
 
+/* Finder sends update after the published scrollbar value changes. The
+ * visible labels and the independently decoded save grade the viewport. */
+static void scroll_to(int value)
+{
+    (void)tbx_set_scroll(1, tbx_host.scroll_len, value);
+    ev(updateEvt, 1, 0);
+}
+
+static void click_cell(int row, int col)
+{
+    tbx_event_t e = {
+        .what = mouseDown, .message = 1,
+        .whereh = tbx_host.origin_h + 1 + 8 * col + 2,
+        .wherev = tbx_host.origin_v + 16 * row + 8,
+    };
+    tbx_app_event(&e);
+}
+
+static void t_viewport(void)
+{
+    for (int i = 1; i <= 60; i++) {
+        char label[8];
+        snprintf(label, sizeof label, "ROW%02d", i);
+        if (i > 1) tk('\r');
+        tks(label);
+    }
+    fkey(HOME, 0); fkey(HOME, 0); fkey(UP, 0);
+    CHECK(tbx_host.scroll_len > tbx_host.ch, "viewport", "a long document enables the bar");
+    scroll_to(16);
+    CHECK(row_is(0, "ROW02"), "viewport", "arrow down scrolls one row");
+    scroll_to(tbx_host.scroll_val + tbx_host.ch - 16);
+    CHECK(row_is(0, "ROW24"), "viewport", "page down retains one line of overlap");
+    scroll_to(tbx_host.scroll_len - tbx_host.ch);
+    CHECK(row_is(0, "ROW38") && row_is(22, "ROW60"), "viewport", "the thumb reaches the bottom");
+    tbx_host.origin_h += 5; tbx_host.origin_v += 11;
+    click_cell(0, 2); tk('X');
+    CHECK(row_is(0, "ROXW38"), "viewport", "a click follows the scrolled and moved window");
+    scroll_to(0);
+    click_cell(0, 2); tk('Y');
+    CHECK(row_is(0, "ROYW01"), "viewport", "a click returns the caret to the first line");
+    fkey(F10, 0); tks("POINT.WP5\r");
+
+    doc_reset();
+    tks("alpha\r"); fkey(F6, 0); tks("bold"); fkey(F6, 0);
+    fkey(F3, ALT);
+    click_cell(1, 0); tk('Z');
+    CHECK(row_is(1, "Zbold") && (m_face[1][0] & 1),
+          "viewport", "clicking the first styled cell visits the styled text in Reveal");
+}
+
 /* WP5.1 03-09-92, phase 4 audit: word-right. */
 static void t_word_right(void)
 {
@@ -1083,6 +1133,7 @@ int main(int argc, char **argv)
     launch("spacing", t_spacing);
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);
+    launch("viewport", t_viewport);
     launch("word_right", t_word_right);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);

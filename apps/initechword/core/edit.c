@@ -553,6 +553,64 @@ uint32_t iw_ed_pos_at(const iw_ed_t *e, uint32_t line, uint32_t col)
     return pos_in_line(&e->doc, &w.ln, col);
 }
 
+/* A click on a printed cell lands on its unit, past any codes at the
+ * same column. A tab's cells belong to the tab. */
+void iw_ed_click(iw_ed_t *e, const iw_line_t *ln, uint32_t screen_col)
+{
+    uint32_t left = IW_SCREEN_COL(ln->x0);
+    uint32_t col = ln->col0 + (screen_col > left ? screen_col - left : 0u);
+    uint32_t pos = pos_in_line(&e->doc, ln, col);
+    while (pos < ln->text_end) {
+        uint32_t next;
+        int kind = iw_unit_step(&e->doc, pos, &next);
+        if (kind != IW_U_CODE && kind != IW_U_LEAD && kind != IW_U_HIDDEN) break;
+        pos = next;
+    }
+    e->cur = pos;
+    e->goal = NONE;
+}
+
+/* MINT25/26/30: line spacing rounded to display rows. MINT09 08_edit_top:
+ * a hard page adds a bar. There is no padding after the final line. */
+uint32_t iw_line_rows(const iw_line_t *ln, int last, uint32_t *bar)
+{
+    *bar = !last && ln->term == IW_U_HPG;
+    return last ? 1u : iw_spacing_rows(ln->sp) + *bar;
+}
+
+uint32_t iw_ed_screen_extent(const iw_ed_t *e, uint32_t top, uint32_t *above)
+{
+    walk_t w;
+    uint32_t rows = 0;
+    walk_first(e, &w);
+    for (;;) {
+        uint32_t bar;
+        int last = is_last(&e->doc, &w.ln);
+        if (w.index == top) *above = rows;
+        rows += iw_line_rows(&w.ln, last, &bar);
+        if (last) return rows;
+        (void)walk_next(e, &w);
+    }
+}
+
+void iw_ed_screen_seek(const iw_ed_t *e, uint32_t row, uint32_t *top, uint32_t *skip)
+{
+    walk_t w;
+    walk_first(e, &w);
+    for (;;) {
+        uint32_t bar;
+        int last = is_last(&e->doc, &w.ln);
+        uint32_t rows = iw_line_rows(&w.ln, last, &bar);
+        if (row < rows || last) {
+            *top = w.index;
+            *skip = last ? 0u : row;
+            return;
+        }
+        row -= rows;
+        (void)walk_next(e, &w);
+    }
+}
+
 uint32_t iw_ed_lines(const iw_ed_t *e, uint32_t first, uint32_t n, iw_line_t *out)
 {
     walk_t w;

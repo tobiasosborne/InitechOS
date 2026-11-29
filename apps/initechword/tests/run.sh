@@ -125,6 +125,12 @@ case "$name" in
  test_iword_face)
     rc=0
     "$bin" "$dir" || rc=$?
+    point_text=$(awk 'BEGIN { for (i=1; i<=60; i++) {
+        if (i==1) printf "ROYW01";
+        else if (i==38) printf "ROXW38";
+        else printf "ROW%02d", i;
+    }}')
+    read_text "$dir/POINT.WP5" "$point_text"
     read_text "$dir/ZERO.WP5" margins
     grep -qF '[LRMargin size=12 conv=size=after-hdr b004b00400000000]' "$dir/ZERO.WP5.ref"
     test "$rc" -eq 0

@@ -261,6 +261,11 @@ int      iw_ed_goto_char(iw_ed_t *e, uint8_t ch);
 uint32_t iw_ed_pos_at(const iw_ed_t *e, uint32_t line, uint32_t col);
 /* Lines [first, first + n) into out; returns how many exist. */
 uint32_t iw_ed_lines(const iw_ed_t *e, uint32_t first, uint32_t n, iw_line_t *out);
+/* Native viewport geometry. Display rows include spacing and page bars. */
+uint32_t iw_line_rows(const iw_line_t *ln, int last, uint32_t *bar);
+uint32_t iw_ed_screen_extent(const iw_ed_t *e, uint32_t top, uint32_t *above);
+void     iw_ed_screen_seek(const iw_ed_t *e, uint32_t row, uint32_t *top, uint32_t *skip);
+void     iw_ed_click(iw_ed_t *e, const iw_line_t *ln, uint32_t screen_col);
 
 /* ---- tabs, indents, hard pages (bead initech-jojk, P2 slice 2; edit.c) ---- *
  * WordPerfect 5.1's Tab, F4 (->Indent) and Ctrl-Enter (hard page), each a code

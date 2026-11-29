@@ -297,6 +297,10 @@ typedef struct row {
     uint8_t blk_col, blk_len;           /* the block's run (BLACK on GRAY) */
 } row_t;
 static int32_t  g_win TBX_IN_IMAGE = 0;
+static uint32_t g_content_width, g_content_height;
+static uint32_t g_scroll_row, g_scroll_limit, g_scroll_stride;
+static int32_t  g_scroll_extent, g_scroll_value;
+static uint8_t  g_scrolled;
 static char     g_line[SCR_COLS + 1] TBX_IN_IMAGE = { 0 };
 static row_t    g_shadow[SCR_LINES];
 static uint8_t  g_shadow_ok[SCR_LINES];
@@ -456,6 +460,7 @@ static void doc_reset(void)
     g_prefix = iw_wp5_default_prefix(&g_prefix_len);
     g_top = 0;
     g_skip = 0;
+    g_scrolled = 0;
     g_undo_count = 0; g_undo_join = 0;
     g_prev = NO_PREV;
 }
@@ -640,22 +645,6 @@ static void row_text(const iw_line_t *ln, uint32_t *state, row_t *r, uint32_t bs
     if (b0 < b1) { r->blk_col = (uint8_t)b0; r->blk_len = (uint8_t)(b1 - b0); }
 }
 
-/* The screen rows line `ln` takes: its own, the blank rows of its line
- * spacing below it -- the spacing rounded to the nearest whole row (spec/
- * iword/wp5_format.h "line spacing" SCREEN: MINT25 1.5 -> 2, MINT26 1.33 ->
- * 1, 3 -> 3; MINT30 2.25 -> 2) -- and a hard page's bar (MINT09 08_edit_top;
- * the bar after the blank rows is inferred, W-17). `last` = the document's
- * last line, which has nothing below it. */
-static uint32_t line_rows(const iw_line_t *ln, int last, uint32_t *bar)
-{
-    uint32_t n = 1u;
-    *bar = 0;
-    if (last) return n;
-    n += iw_spacing_rows(ln->sp) - 1u;
-    if (ln->term == IW_U_HPG) { *bar = 1u; n++; }
-    return n;
-}
-
 /* Keep the cursor's line among the `rows` screen rows, scrolling by rows as
  * WordPerfect does (MINT25 04_reveal: the window may start on a spaced
  * line's blank row; never on a hard page's bar -- a line and its bar go
@@ -670,7 +659,7 @@ static void follow(const iw_where_t *w, uint32_t rows)
         int32_t d;
         if (n > EDIT_ROWS) n = EDIT_ROWS;
         got = iw_ed_lines(&g_ed, g_top, n, lines);
-        for (k = 0; k < got && k < n; k++) r += line_rows(&lines[k], 0, &bar);
+        for (k = 0; k < got && k < n; k++) r += iw_line_rows(&lines[k], 0, &bar);
         r -= g_skip;
         if (r < rows) return;
         d = (int32_t)(r - (rows - 1u));
@@ -678,7 +667,7 @@ static void follow(const iw_where_t *w, uint32_t rows)
         while (d > 0) {
             uint32_t nr;
             (void)iw_ed_lines(&g_ed, g_top, 1u, lines);
-            nr = line_rows(&lines[0], 0, &bar);
+            nr = iw_line_rows(&lines[0], 0, &bar);
             if (g_skip + (uint32_t)d <= nr - bar - 1u) { g_skip += (uint32_t)d; d = 0; }
             else { d -= (int32_t)(nr - g_skip); g_top++; g_skip = 0; }
         }
@@ -700,8 +689,98 @@ static void screen_lines(uint32_t rows, uint32_t *first, uint32_t *last)
             *last = g_top + k;
             any = 1;
         }
-        r += (int32_t)line_rows(&lines[k], k + 1u == got && got < rows + 1u, &bar);
+        r += (int32_t)iw_line_rows(&lines[k], k + 1u == got && got < rows + 1u, &bar);
     }
+}
+
+static uint32_t doc_rows(void) { return g_reveal ? RV_TOP_ROWS : EDIT_ROWS; }
+
+/* The native bar follows Toolbox Gate Sec 15. Its range covers the
+ * document's display rows, including spacing and hard page bars. */
+static void publish_scroll(void)
+{
+    uint32_t room = g_content_height < 32767u ? 32767u - g_content_height : 0u;
+    int32_t extent = 0, value = 0;
+    g_scroll_limit = 0;
+    if (g_mode == M_EDIT && room && g_content_height) {
+        uint32_t above = 0, rows = doc_rows();
+        uint32_t total = iw_ed_screen_extent(&g_ed, g_top, &above);
+        g_scroll_limit = total > rows ? total - rows : 0u;
+        uint32_t px = g_scroll_limit * CH;
+        g_scroll_stride = px > room ? (px + room - 1u) / room : 1u;
+        uint32_t range = px / g_scroll_stride;
+        g_scroll_row = above + g_skip;
+        if (g_scroll_row > g_scroll_limit) g_scroll_row = g_scroll_limit;
+        if (range) {
+            extent = (int32_t)(g_content_height + range);
+            value = (int32_t)(g_scroll_row * CH / g_scroll_stride);
+        }
+    }
+    if (extent != g_scroll_extent || value != g_scroll_value) {
+        int32_t actual = tbx_set_scroll(g_win, extent, value);
+        if (actual >= 0) {
+            g_scroll_extent = extent;
+            g_scroll_value = actual;
+        }
+    }
+}
+
+static void update_view(void)
+{
+    int32_t size = tbx_content_size(g_win);
+    if (size < 0) return;
+    uint32_t height = (uint32_t)size >> 16;
+    g_content_width = (uint32_t)size & 0xFFFFu;
+    if (height != g_content_height) {
+        /* The shell can clamp the bar while resizing. Preserve the view. */
+        g_content_height = height;
+        g_scroll_extent = -1;
+        return;
+    }
+    if (g_mode != M_EDIT || !g_scroll_limit) return;
+    int32_t value = tbx_get_scroll(g_win);
+    if (value < 0 || value == g_scroll_value) return;
+    int32_t delta = value - g_scroll_value;
+    int32_t row = (int32_t)g_scroll_row;
+    int32_t page = height > 2u * CH ? (int32_t)height - CH : CH;
+    int32_t overlap = doc_rows() > 1u ? (int32_t)doc_rows() - 1 : 1;
+    if (!value) row = 0;
+    else if (value >= g_scroll_extent - (int32_t)height) row = (int32_t)g_scroll_limit;
+    else if (delta == CH || delta == -CH) row += delta / CH;
+    else if (delta == page || delta == -page) row += delta > 0 ? overlap : -overlap;
+    else row = (int32_t)(((uint32_t)value * g_scroll_stride + CH / 2u) / CH);
+    if (row < 0) row = 0;
+    if ((uint32_t)row > g_scroll_limit) row = (int32_t)g_scroll_limit;
+    iw_ed_screen_seek(&g_ed, (uint32_t)row, &g_top, &g_skip);
+    g_scrolled = 1;
+    g_scroll_value = value;
+}
+
+/* WP5.1 Reference, Mouse Support: the cursor moves to a clicked character.
+ * FLAIR delivers a global point; the viewport can be moved independently. */
+static void click_document(const tbx_event_t *event)
+{
+    if (g_mode != M_EDIT) return;
+    int32_t point = tbx_global_to_local(g_win, event->whereh, event->wherev);
+    int32_t x = (int16_t)point, y = (int16_t)((uint32_t)point >> 16);
+    uint32_t rows = doc_rows();
+    if (x < 0 || y < 0 || (uint32_t)x >= g_content_width ||
+        (uint32_t)y >= g_content_height || (uint32_t)y / CH >= rows) return;
+
+    static iw_line_t lines[EDIT_ROWS + 1];
+    uint32_t got = iw_ed_lines(&g_ed, g_top, rows + 1u, lines);
+    uint32_t r = (uint32_t)y / CH + g_skip, i = 0, bar;
+    if (!got) return;
+    while (i + 1u < got) {
+        uint32_t span = iw_line_rows(&lines[i], 0, &bar);
+        if (r < span) break;
+        r -= span;
+        i++;
+    }
+    uint32_t col = x > X0 ? (uint32_t)(x - X0) / CW : 0;
+    if (i + 1u == got && r) col = SCR_COLS;
+    iw_ed_click(&g_ed, &lines[i], col);
+    g_scrolled = g_undo_join = g_home = 0;
 }
 
 /* WP Reference 698-700; raw VGA fixtures/status-units. Coordinates enter
@@ -859,14 +938,14 @@ static void paint_doc(const iw_where_t *w, uint32_t rows)
     static row_t r;
     uint32_t got, li, i = 0, state = 0, bs = 1u, bt = 0, skip;
     int ccol;
-    follow(w, rows);
+    if (g_mode != M_EDIT || !g_scrolled) follow(w, rows);
     skip = g_skip;
     got = iw_ed_lines(&g_ed, g_top, rows + 1u, lines);
     if (got) state = iw_attr_state(&g_ed.doc, lines[0].start);
     if (g_ed.blk != IW_NO_BLOCK) iw_ed_block_span(&g_ed, &bs, &bt);
     ccol = (int)(IW_SCREEN_COL(w->x) < SCR_COLS ? IW_SCREEN_COL(w->x) : SCR_COLS - 1u);
     for (li = 0; li < got && i < rows; li++) {
-        uint32_t bar, n = line_rows(&lines[li], li + 1u == got && got < rows + 1u, &bar), k;
+        uint32_t bar, n = iw_line_rows(&lines[li], li + 1u == got && got < rows + 1u, &bar), k;
         row_text(&lines[li], &state, &r, bs, bt);
         if (g_top + li == w->line) {
             r.inv_col = (uint8_t)ccol;
@@ -1065,7 +1144,7 @@ static void paint_setup(void)
 
 static int lf_mode(void);
 static void paint_lf(void);
-static void paint(void)
+static void paint_face(void)
 {
     iw_where_t w;
     if (setup_mode()) { paint_setup(); return; }
@@ -1102,6 +1181,12 @@ static void paint(void)
     paint_doc(&w, RV_TOP_ROWS);
     paint_status(&w, RV_STATUS);
     paint_reveal(&w);
+}
+
+static void paint(void)
+{
+    paint_face();
+    publish_scroll();
 }
 
 static void paint_all(void)
@@ -2886,6 +2971,7 @@ static void key(int32_t message, int32_t mods)
     g_caps = (mods & (int32_t)FLAIR_EVT_MOD_ALPHA_LOCK) != 0;
     g_ed.reveal = g_reveal;                       /* a new document resets it */
     g_kmods = mods;
+    g_scrolled = 0;
     g_hin = g_home;                               /* Home is a prefix: it waits */
     g_home = 0;                                   /* for the next key (slice 3) */
     if (vk == VK_LEFT || vk == VK_RIGHT || vk == VK_UP || vk == VK_DOWN || vk == VK_HOME || vk == VK_END)
@@ -2933,7 +3019,12 @@ void tbx_app_event(const tbx_event_t *ev)
 {
     switch (ev->what) {
     case updateEvt:
+        update_view();
         paint_all();
+        break;
+    case mouseDown:
+        click_document(ev);
+        paint();
         break;
     case keyDown:
     case autoKey:
