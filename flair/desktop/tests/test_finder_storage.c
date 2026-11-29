@@ -110,6 +110,20 @@ int main(int argc,char **argv)
     finder_shell_bind_fs(&scene.sh,&g_finder_fs_binding);
     CHECK(finder_win_open(&scene.sh,0,0,"",1,&root,NULL)==FINDER_WIN_OK,"Finder opens volume");
     {
+        /* The mtools fixture gives GONE.TXT and NEST one cluster each.
+         * INSIDE.TXT occupies one cluster on FAT12 and five on FAT16. */
+        unsigned expected = kind == 16 ? 3584u : v.bpb.sectors_per_cluster == 8u ? 12288u : 1536u;
+        CHECK(finder_shell_recount_trash(&scene.sh) == 1 && scene.sh.trash_items == 3u,
+              "Trash counts the folder and both files once");
+        CHECK(scene.sh.trash_bytes == expected,"Trash shows FAT allocation, including the folder chain");
+        if(expected == 1536u) {
+            char lines[FINDER_ALERT_LINES][FINDER_ALERT_LINE_MAX];
+            finder_trash_alert_text(scene.sh.trash_items,scene.sh.trash_bytes,lines);
+            CHECK(!strcmp(lines[0],"The Trash contains 3 items, which use 2K"),
+                  "three 512-byte clusters show 2K in the confirmation");
+        }
+    }
+    {
         FinderCtx context={0};finder_file_info_t info;char lines[4][64];
         finder_shell_bind_ctx(&scene.sh,&context);
         int index=item_index(&scene.sh.windows[root].view,"SOURCE.TXT");

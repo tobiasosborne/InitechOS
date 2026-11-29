@@ -21,6 +21,10 @@ for spec in 12 16 12c8; do
  awk 'BEGIN {for(i=0;i<100;i++) printf "Finder source bytes\r\n"}' > "$w/chain.txt"
  mcopy -i "$image" "$w/chain.txt" ::FOLDER/CHAIN.TXT
  mcopy -i "$image" "$w/source.txt" ::TRASH/GONE.TXT
+ mmd -i "$image" ::TRASH/NEST
+ inside=$w/source.txt
+ [ "$kind" != 16 ] || inside=$w/chain.txt
+ mcopy -i "$image" "$inside" ::TRASH/NEST/INSIDE.TXT
  cp "$image" "$w/fat$spec.before"
  if [ "$kind" = 16 ]; then
   "$bin" "$image" "$kind" "$w/fat12.img"

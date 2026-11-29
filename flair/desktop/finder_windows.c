@@ -1497,15 +1497,29 @@ int finder_shell_recount_trash(finder_shell_t *sh)
         st[0].dir  = dirs[i];
         st[0].next = 0u;
         while (d >= 0) {
-            if (fw_item(sh, st[d].dir, (int)st[d].next, &it) <= 0) { d--; continue; }
+            int rc = fw_item(sh, st[d].dir, (int)st[d].next, &it);
+            if (rc <= 0) {
+                if (rc < 0) bytes = FINDER_TRASH_BYTES_UNKNOWN;
+                d--;
+                continue;
+            }
             st[d].next = (uint16_t)(st[d].next + 1u);
             items = (uint16_t)(items + 1u);
-            bytes += it.size;
-            if ((it.attr & (uint8_t)FINDER_ATTR_DIRECTORY) != 0u &&
-                d + 1 < FINDER_TRASH_DEPTH) {
-                d++;
-                st[d].dir  = it.cl;
-                st[d].next = 0u;
+            if (bytes != FINDER_TRASH_BYTES_UNKNOWN) {
+                uint32_t allocation = sh->fs.allocated_bytes
+                    ? sh->fs.allocated_bytes(sh->fs.user, it.cl, it.size, it.attr)
+                    : FINDER_TRASH_BYTES_UNKNOWN;
+                bytes = allocation >= FINDER_TRASH_BYTES_UNKNOWN - bytes
+                    ? FINDER_TRASH_BYTES_UNKNOWN : bytes + allocation;
+            }
+            if ((it.attr & (uint8_t)FINDER_ATTR_DIRECTORY) != 0u) {
+                if (d + 1 == FINDER_TRASH_DEPTH) {
+                    bytes = FINDER_TRASH_BYTES_UNKNOWN;
+                } else {
+                    d++;
+                    st[d].dir  = it.cl;
+                    st[d].next = 0u;
+                }
             }
         }
     }
@@ -2383,12 +2397,14 @@ int finder_trash_alert_text(uint16_t items, uint32_t bytes,
      * reference shows it. */
     n = fw_cat(msg, n, "The Trash contains ");
     n += fw_utoa(msg + n, items);
-    n = fw_cat(msg, n, one ? " item, which uses " : " items, which use ");
-    n += fw_utoa(msg + n, (bytes + 1023u) / 1024u);
-    n = fw_cat(msg, n, one ? "K of disk space. Are you sure you want to remove "
-                             "this item permanently?"
-                           : "K of disk space. Are you sure you want to remove "
-                             "these items permanently?");
+    n = fw_cat(msg, n, one ? " item" : " items");
+    if (bytes != FINDER_TRASH_BYTES_UNKNOWN) {
+        n = fw_cat(msg, n, one ? ", which uses " : ", which use ");
+        n += fw_utoa(msg + n, bytes / 1024u + (bytes % 1024u != 0u));
+        n = fw_cat(msg, n, "K of disk space");
+    }
+    n = fw_cat(msg, n, one ? ". Are you sure you want to remove this item permanently?"
+                           : ". Are you sure you want to remove these items permanently?");
     msg[n] = '\0';
     return fw_alert_wrap(msg, out);
 }

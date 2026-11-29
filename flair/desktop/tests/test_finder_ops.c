@@ -816,8 +816,8 @@ static void leg_trash_window(void)
 
 /* ===========================================================================
  * O14 -- EMPTY TRASH (bead initech-6k12). Hand-authored throughout:
- *   - the count is every item at every depth: README.TXT (114 B), the APPS
- *     folder, and APPS\TENANTFX.EXE (684 B) = 3 items, 798 B;
+ *   - the count is every item at every depth: README.TXT, the APPS folder,
+ *     and APPS\TENANTFX.EXE = 3 items. This fixture has no allocation data;
  *   - Special > Empty Trash (menu 515 item 2) through the ONE spine reports 3
  *     and deletes NOTHING -- the purge is the alert's OK, not the dispatch;
  *   - the alert's words, wrapped by hand at 285 px from the corpus Chicago 12
@@ -867,9 +867,9 @@ static void leg_empty_trash(void)
     k = idx_of(&S.sh.windows[ROOT].view, "APPS");
     t = finder_ops_resolve(&S.sh, ROOT, k, 600, 420);
     CHECK(finder_ops_drop(&S.sh, ROOT, k, &t, 0, 0, &r) == FINDER_WIN_OK &&
-          S.sh.trash_items == 3u && S.sh.trash_bytes == 798u &&
+          S.sh.trash_items == 3u && S.sh.trash_bytes == FINDER_TRASH_BYTES_UNKNOWN &&
           S.sh.trash_icon_dirty == 0u,
-          "O14 the Trash counts 3 items at every depth, 798 bytes; still FULL, no flip");
+          "O14 the Trash counts 3 items at every depth; still FULL, no flip");
     finder_shell_sync_ctx(&S.sh);
     CHECK(fx.trash_nonempty == 1u, "O14 TRASH_NONEMPTY follows the count");
 

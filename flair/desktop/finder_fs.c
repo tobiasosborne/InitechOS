@@ -287,6 +287,35 @@ int finder_fat_trash_dir(void *fs_user, unsigned drive)
     return (int)(root | e.start_cluster);
 }
 
+/* Count through EOC using the mounted BPB and the FAT decoder. See
+ * kernel/include/fat12.h, FAT12/FAT16 entry decode and cluster-chain walk. */
+static uint32_t finder_fat_allocated_bytes(void *fs_user, finder_dir_id_t start,
+                                          uint32_t size, uint8_t attr)
+{
+    finder_fs_target_t t;
+    (void)fs_user;
+    if (!finder_fs_target(start, &t)) return FINDER_TRASH_BYTES_UNKNOWN;
+    uint16_t cluster = t.cluster;
+    if (cluster == 0u && size == 0u && !(attr & DIR_ATTR_DIRECTORY)) return 0u;
+    int fat16 = t.vol->fat_type == FAT_TYPE_FAT16;
+    uint16_t reserved = fat16 ? 0xfff0u : 0x0ff0u;
+    uint32_t cluster_bytes =
+        (uint32_t)t.vol->bpb.bytes_per_sector * t.vol->bpb.sectors_per_cluster;
+    for (uint32_t i = 0; i < t.vol->total_clusters; i++) {
+        uint16_t next;
+        if (cluster < FAT12_FIRST_DATA_CLUSTER || cluster >= reserved ||
+            (uint32_t)cluster - FAT12_FIRST_DATA_CLUSTER >= t.vol->total_clusters ||
+            fat12_next_cluster(t.vol, t.fat, t.fat_len, cluster, &next) != FAT12_OK)
+            break;
+        if (fat16 ? fat16_is_eoc(next) : fat12_is_eoc(next)) {
+            uint32_t allocation = (i + 1u) * cluster_bytes;
+            return allocation >= size ? allocation : FINDER_TRASH_BYTES_UNKNOWN;
+        }
+        cluster = next;
+    }
+    return FINDER_TRASH_BYTES_UNKNOWN;
+}
+
 static int finder_fat_reserve_trash(void *fs_user, finder_dir_id_t dir)
 {
     (void)fs_user;
@@ -310,7 +339,8 @@ const finder_fs_t g_finder_fs_binding __attribute__((unused)) = {
     .read_partial = finder_fat_read_partial,
     .write_partial = finder_fat_write_partial,
     .dir_ident = finder_fat_dir_ident,
-    .reserve_trash = finder_fat_reserve_trash
+    .reserve_trash = finder_fat_reserve_trash,
+    .allocated_bytes = finder_fat_allocated_bytes
 };
 
 /* GM3 safe copy: write only to a free stage on the named destination, then

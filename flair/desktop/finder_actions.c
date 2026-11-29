@@ -262,7 +262,9 @@ int finder_trash_confirm(flair_live_ctx_t *ctx, const boot_info_t *bi,
         serial_puts("FINDER-TRASH-ALERT n=");
         serial_putu((uint32_t)items);
         serial_puts(" k=");
-        serial_putu((g_finder_shell->trash_bytes + 1023u) / 1024u);
+        uint32_t bytes = g_finder_shell->trash_bytes;
+        if (bytes == FINDER_TRASH_BYTES_UNKNOWN) serial_puts("unknown");
+        else serial_putu(bytes / 1024u + (bytes % 1024u != 0u));
         serial_putc('\n');
     }
     return flair_live_alert_run(ctx, bi) == 1u;

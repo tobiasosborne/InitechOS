@@ -381,7 +381,13 @@ typedef struct finder_fs {
     /* Create the hidden Trash on the volume containing dir, if needed.
      * Only called while committing an approved replacement. */
     int (*reserve_trash)(void *fs_user, finder_dir_id_t dir);
+
+    /* Allocation of one file or directory chain, or FINDER_TRASH_BYTES_UNKNOWN. */
+    uint32_t (*allocated_bytes)(void *fs_user, finder_dir_id_t start,
+                                uint32_t size, uint8_t attr);
 } finder_fs_t;
+
+#define FINDER_TRASH_BYTES_UNKNOWN UINT32_MAX
 
 /* DEVIATION FROM THE BRIEF, STATED: the brief's example binding also carried a
  * volume_label() entry. It has no consumer this slice -- design F3.3 rules the
@@ -1043,10 +1049,10 @@ int finder_shell_save_view(finder_shell_t *sh, int slot);
  * of test-flair-empty-trash-mutant (mtools: the items are gone) go RED.
  *
  * COUNTS. items = every entry under \TRASH at every depth (files and folders;
- * "." / ".." and volume labels are not items); bytes = the sum of their FAT
- * byte sizes, shown as K rounded UP (a STATED deviation: the period Finder
- * reported allocation-block usage; the binding exposes byte sizes, not the
- * cluster size). The purge reports purged = entries deleted and refused =
+ * "." / ".." and volume labels are not items); bytes = the allocation of
+ * their FAT chains, shown as K rounded UP. If the allocation is unavailable,
+ * the confirmation shows the item count alone. The purge reports purged =
+ * entries deleted and refused =
  * entries that would not go -- including a folder whose contents could not
  * all go (it then cannot be removed either). On a clean purge purged == the
  * items count the alert showed.
@@ -1076,7 +1082,7 @@ int finder_shell_save_view(finder_shell_t *sh, int slot);
  *
  * SERIAL (emitted by os/initechdos/kmain.c):
  *   DESK-TRASH-ICON full|empty            the Trash's fullness flipped (once)
- *   FINDER-TRASH-ALERT n=<items> k=<K>    the confirm alert is up
+ *   FINDER-TRASH-ALERT n=<items> k=<K or unknown>    the confirm alert is up
  *   FINDER-TRASH-EMPTY-CANCEL             Cancel / Escape: nothing purged
  *   FINDER-TRASH-EMPTIED purged=<n> refused=<n>   OK: the purge ran
  *
