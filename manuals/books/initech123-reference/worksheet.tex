@@ -12,18 +12,22 @@ pointer.
 Use the arrow keys to move a cell at a time, \key{PgUp} and \key{PgDn}
 to move by a screen, or \key{Tab} and \key{Shift-Tab} to move by a
 screen's width. \key{Home} returns to A1. Click a visible cell to
-select it. Use the vertical scroll bar to move through the rows. Drag
-the thumb for a long move. The cell pointer follows when its row
+select it. Click a scroll bar arrow to move one row. Click the bar
+above or below the thumb to move by a screen with one row of overlap.
+Drag the thumb for a long move. The cell pointer follows when its row
 leaves the display.
 
 \SideHead{Go To (F5)}
 \index{Go To}
 Press \key{F5}, type a cell address, and press \key{Enter}. A range
-or range name takes you to its upper left cell. To leave the prompt
-without accepting an address, press \key{Esc}. If the address is
-invalid, the status line shows \texttt{Invalid cell or range address}.
-Press \key{Enter} or \key{Esc} to clear the notice and use \key{F5}
-to enter another address.
+or range name takes you to its upper left cell. To correct a typed
+address, press \key{Esc} to clear it and type the new address. To
+leave Go To, press \key{Esc} until READY returns. From POINT, one
+press restores the original cell and view.
+
+If the address is invalid, the status line shows
+\texttt{Invalid cell or range address}. Press \key{Enter} or
+\key{Esc} to clear the notice and use \key{F5} to enter another address.
 
 \section{Entering and Editing Data}
 \index{entries}

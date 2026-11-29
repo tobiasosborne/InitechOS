@@ -91,21 +91,25 @@ before retrieving. Press \key{Enter} at the default pattern to
 browse, or type the name of a file. A drive or path can be supplied
 with the name. Use \texttt{/File Directory} to set the directory
 for subsequent file prompts in this session. It leaves the InitechDOS
-working directory alone.
+working directory alone. If the status line reads
+\texttt{File does not exist}, check the path in the prompt. Press
+\key{Enter} or \key{Esc} to return to the worksheet.
 
 \texttt{/File Save} writes the worksheet. Supply an InitechDOS name
 of up to eight characters followed by an optional extension of up
 to three characters. Initech 123 supplies \file{.WK1} when no
 extension is given. The prompt offers the name last saved or
-retrieved. If a file already has that name, choose Cancel to keep it
-or Replace to save over it. To keep both worksheets, cancel and
-choose a different name.
+retrieved. If you enter a longer name or extension, Initech 123
+uses the first eight characters of the name and the first three of
+the extension. If a file already has the resulting name, choose
+Cancel to keep it or Replace to save over it. To keep both
+worksheets, cancel and choose a different name.
 
 \SideHead{Save messages}
 \index{Disk full}\index{Invalid character in file name}
 \begin{description}
-\item[\texttt{Invalid character in file name}] Check the name and
-  extension lengths, punctuation and path.
+\item[\texttt{Invalid character in file name}] Check the spelling,
+  punctuation and path.
 \item[\texttt{Disk full}] Make space on the destination disk or
   choose another writable disk, then save again.
 \item[\texttt{File I/O error}] Check that the disk and directory
