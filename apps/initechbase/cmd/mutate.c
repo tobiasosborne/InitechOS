@@ -1485,12 +1485,24 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
     dbf_field_spec schema[128];xb_val row[128];char name[128],field[32];
     const char *p=m_skip_ws(args);d_sort_row *rows;uint32_t n=0,count;
+    int descending = 0;
     if(!src)return d_fail(ec,52);
     if(!m_match_kw(p,"TO"))return d_fail(ec,10);
     p=m_skip_ws(p+2);
     if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON"))return d_fail(ec,10);
     p=m_skip_ws(p+2);
     if(!d_word(&p,field,sizeof field) || *p || !d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
+    /* III+ phase 4 SORT capture: /D reverses the key order and /A is
+     * explicit ascending order. Keep equal keys in source order. */
+    for (char *modifier = field; *modifier; modifier++) {
+        if (*modifier != '/') continue;
+        char direction = m_up1(modifier[1]);
+        if ((direction != 'A' && direction != 'D') || modifier[2])
+            return d_fail(ec, 10);
+        descending = direction == 'D';
+        *modifier = '\0';
+        break;
+    }
     fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
     if(dbf_field(src,fi)->type=='M' || dbf_field(src,fi)->type=='L')return d_fail(ec,9);
     nf=d_schema(src,schema,ec);if(nf<0)return nf;
@@ -1516,7 +1528,7 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
             int cmp;
             if(dbf_field(src,fi)->type=='C')cmp=rt_memcmp(rows[j-1].key,v.key,dbf_field(src,fi)->field_len);
             else cmp=(rows[j-1].number>v.number)-(rows[j-1].number<v.number);
-            if(cmp<=0)break;
+            if(descending ? cmp>=0 : cmp<=0)break;
             rows[j]=rows[j-1];j--;
         }
         rows[j]=v;

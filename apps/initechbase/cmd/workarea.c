@@ -803,12 +803,9 @@ int wa_select_alias(wa_env *env, const char *alias)
             return WA_OK;
         }
     }
-    /* 2) match the A..J letter form against an OPEN area. */
+    /* III+ SELECT accepts A..J as area numbers even before USE. */
     letter = alias_letter_area(alias);
-    if (letter >= 1 && letter <= WA_NAREAS && env->area[letter - 1].open) {
-        env->cur = letter - 1;
-        return WA_OK;
-    }
+    if (letter >= 1 && letter <= WA_NAREAS) return wa_select(env, letter);
     return -WA_ERR_NO_ALIAS;
 }
 

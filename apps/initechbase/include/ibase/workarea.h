@@ -407,7 +407,7 @@ int wa_close_all(wa_env *env);
 int wa_select(wa_env *env, int area);
 
 /*
- * wa_select_alias: SELECT the open area whose alias == `alias` (case-insensitive).
+ * wa_select_alias: SELECT the area whose alias matches, or the A..J area.
  *
  *   alias : NUL-terminated alias name (e.g. "TRAVEL", "B"). Matching folds case
  *           (dBASE aliases are case-insensitive) and also matches the single
