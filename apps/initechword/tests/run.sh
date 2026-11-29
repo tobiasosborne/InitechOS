@@ -124,6 +124,7 @@ case "$name" in
  test_iword_reveal_codes) "$bin" "$root" ;;
  test_iword_face)
     rc=0
+    cp tests/fixtures/word-wrap-motion/LONG.WP5 "$dir/LONG.WP5"
     "$bin" "$dir" || rc=$?
     point_text=$(awk 'BEGIN { for (i=1; i<=60; i++) {
         if (i==1) printf "ROYW01";
@@ -133,6 +134,7 @@ case "$name" in
     read_text "$dir/POINT.WP5" "$point_text"
     read_text "$dir/RESIZE.WP5" 'Keep resize text.'
     read_text "$dir/WORDS.WP5" 'one-two  '
+    read_text "$dir/LONGEDIT.WP5" "$(printf '%072d' 0 | tr 0 a) Xtail"
     read_text "$dir/ZERO.WP5" margins
     grep -qF '[LRMargin size=12 conv=size=after-hdr b004b00400000000]' "$dir/ZERO.WP5.ref"
     test "$rc" -eq 0

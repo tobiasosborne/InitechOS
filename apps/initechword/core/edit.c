@@ -776,7 +776,8 @@ static int word_kind(const iw_doc_t *d, uint32_t pos, int kind)
 {
     if (kind == IW_U_TEXT) return iw_doc_byte(d, pos) == ' ' ? WORD_SPACE : WORD_CHAR;
     if (kind == IW_U_HSPACE || kind == IW_U_SRT) return WORD_SPACE;
-    if (kind == IW_U_CODE || kind == IW_U_LEAD || kind == IW_U_HIDDEN) return WORD_CODE;
+    /* WP5.1 LONG.WP5 wraps a word at DSRt without adding a space. */
+    if (kind == IW_U_CODE || kind == IW_U_LEAD || kind == IW_U_HIDDEN || kind == IW_U_DSRT) return WORD_CODE;
     return WORD_BREAK;
 }
 

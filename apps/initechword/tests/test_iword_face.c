@@ -896,6 +896,15 @@ static void t_word_keys(void)
     CHECK(row_is(0, "end") && m_face[0][0] == 0, "word-keys", "appearance changes do not split a word");
 }
 
+static void t_word_wrapped(void)
+{
+    fkey(F10, SHIFT); tks("LONG.WP5\r");
+    fkey(HOME, 0); fkey(HOME, 0); fkey(UP, 0);
+    fkey(RIGHT, CTRL); tk('X');
+    CHECK(row_is(1, "aaaaaaa Xtail"), "word-wrap", "Ctrl-Right crosses a wrapped word");
+    fkey(F10, 0); tks("LONGEDIT.WP5\r");
+}
+
 /* F14 ATTRIBUTES GIVEN TO A BLOCK; THE SIZE MENU (MINT28 01..13, 17..19). */
 static void t_block_attr(void)
 {
@@ -1220,6 +1229,7 @@ int main(int argc, char **argv)
     launch("resize", t_resize);
     launch("word_right", t_word_right);
     launch("word_keys", t_word_keys);
+    launch("word_wrapped", t_word_wrapped);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);
     launch("pages", t_pages);
