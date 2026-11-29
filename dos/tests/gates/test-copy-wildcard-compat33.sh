@@ -28,7 +28,7 @@ done
 ref=dos/command/tests/dos33/reference/copywild-per-file
 gzip -dc "$ref/before-data.img.gz" > build/actual.img
 { printf "cd example\n"; cat "$ref/commands.txt"; } > build/command
-build/shell_files build/actual.img build/command > build/text
+build/shell_files build/actual.img build/command > build/copy-output
 sh dos/command/tests/copywild-per-file-check.sh "$ref" build build/actual.img || fail "per-file wildcard targets"
 echo 'GREEN COPY wildcard: captured concatenation and per-file wildcard copies'
 echo "INITECH_CHECKS 7 failures=0"

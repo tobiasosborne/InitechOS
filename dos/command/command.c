@@ -3334,7 +3334,11 @@ static void builtin_copy(const char *arg)
                     if(!copy_path(source,spec,base))return;
                 } else for(unsigned i=0;(source[i]=spec[i])!=0;i++){}
                 int ascii=plan.mode[s]==1 || (!plan.mode[s] && combined);
-                if(combined){dos_puts_raw(source);dos_print("\r\n$");}
+                /* DOS 3.30 reference/copywild-per-file displays each wildcard match. */
+                if(combined || cmd_has_wildcard(spec)) {
+                    dos_puts_raw(source);
+                    dos_print("\r\n$");
+                }
                 if(combined && !per_file && cmd_has_wildcard(spec)) {
                     /* Captured DOS 3.30 (copywild-*): the destination in
                      * its own source set is neither refused nor recopied.

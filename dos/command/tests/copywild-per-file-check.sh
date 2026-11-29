@@ -7,6 +7,6 @@ for name in ONE TWO BOTH; do
         cmp "$ref/$name.$ext" "$out/$name.$ext"
     done
 done
-tr -d '\r' < "$ref/TRACE.TXT" | sed -n '/ File(s) copied$/p' > "$out/count.expected"
-tr -d '\r' < "$out/text" | sed -n '/ File(s) copied$/p' > "$out/count.actual"
-diff -u "$out/count.expected" "$out/count.actual"
+tr -d '\r' < "$ref/TRACE.TXT" > "$out/console.expected"
+tr -d '\r' < "$out/copy-output" > "$out/console.actual"
+diff -u "$out/console.expected" "$out/console.actual"

@@ -33,7 +33,10 @@ for cpu in ${DOS_COPYWILD_EMULATORS:-qemu bochs}; do
     session_report_ok "$d/report"
     tr -d '\r' < "$d/run.serial" > "$d/text"
     grep -qx copy-proof-done "$d/text"
+    awk '/^C:\\EXAMPLE>copy / { copying=1 }
+         copying && !/^C:\\EXAMPLE>/ && $0 != "copy-proof-done" { print }' \
+        "$d/text" > "$d/copy-output"
     media_readback "$cpu" "$d/report"
     sh dos/command/tests/copywild-per-file-check.sh "$ref" "$d" "$media_volume"
-    echo "GREEN $cpu wildcard COPY: both counts, all six destinations and prompt return"
+    echo "GREEN $cpu wildcard COPY: names, counts, all six destinations and prompt return"
 done
