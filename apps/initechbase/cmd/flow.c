@@ -2079,6 +2079,23 @@ int ibase_do(xb_interp *ip, const char *prg)
     return ibase_do_n(ip, prg, rt_strlen(prg));
 }
 
+/* Genuine III+ prompts for a database at these command boundaries. A bare
+ * Enter cancels the command. USE must run outside any overlay. */
+int xb_interp_ensure_table(xb_interp *ip)
+{
+    static const char prompt[] = "\r\nNo database is in USE. Enter file name: ";
+    wa_env *env = xb_interp_env(ip);
+    char cmd[FLOW_MAX_LINELEN + 1u] = "USE ";
+    int32_t len;
+
+    if (wa_is_open(env, wa_selected(env))) return 1;
+    xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
+    len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
+    xb_interp_output(ip, "\r", 1u);
+    return len > 0 && ibase_do(ip, cmd) == INTERP_OK &&
+           wa_is_open(env, wa_selected(env));
+}
+
 int ibase_do_n(xb_interp *ip, const char *prg, uint32_t plen)
 {
     flow_state *fs;

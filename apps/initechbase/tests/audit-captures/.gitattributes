@@ -1,1 +1,2 @@
 *.REF -diff
+*.BIN -diff

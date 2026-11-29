@@ -485,20 +485,6 @@ static IBASE_OVL_TEXT(set) int do_set_filter(xb_interp *ip, set_state *ss, const
     return INTERP_OK;
 }
 
-/* Genuine III+ prompts for a table before installing a relation or indexes. */
-static int set_prompt_table(xb_interp *ip)
-{
-    static const char prompt[] = "\r\nNo database is in USE. Enter file name: ";
-    char cmd[260] = "USE ";
-    int32_t len;
-
-    xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
-    len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
-    xb_interp_output(ip, "\r", 1u);
-    return len > 0 && ibase_do(ip, cmd) == INTERP_OK &&
-           wa_is_open(xb_interp_env(ip), wa_selected(xb_interp_env(ip)));
-}
-
 /* HELP.DBS SET RELATION: a single expression and target alias, or clear. */
 static IBASE_OVL_TEXT(set) int do_set_relation(xb_interp *ip, set_state *ss, const char *args, int *err_code)
 {
@@ -1251,7 +1237,7 @@ static int set_cmd_hook(void *user, xb_interp *ip,
     rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
     /* USE can run the command chain. Return from the overlay before prompting. */
     if (rc == SET_NEEDS_TABLE) {
-        if (!set_prompt_table(ip)) return CMD_OK;
+        if (!xb_interp_ensure_table(ip)) return CMD_OK;
         rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
     }
     return rc;

@@ -372,6 +372,7 @@ void xb_interp_key_handler(xb_interp *, int (*handler)(xb_interp *, int *));
 /* Report an unhandled error before unwinding its program. */
 void xb_interp_program_error(xb_interp *, int (*handler)(xb_interp *, int, const char *));
 void xb_interp_show_command(xb_interp *, const char *, uint32_t prompt_width);
+int xb_interp_ensure_table(xb_interp *);
 
 /*
  * xb_interp_set_cmd_hook: CLEAR the chain, then register (hook,user) as its sole

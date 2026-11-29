@@ -1745,6 +1745,7 @@ static int m_replace(xb_interp *ip, const char *args, int *ec)
     wa_env *env=xb_interp_env(ip);
     int old,rc;
     if(m_split_clauses(args,&mc)) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
+    if (!xb_interp_ensure_table(ip)) return INTERP_OK;
     old=wa_include_deleted(env,mc.scope_kind==MS_RECORD || mc.scope_kind==MS_NEXT || (mc.scope_kind==MS_DEFAULT && !mc.has_for && !mc.has_while));
     rc=m_replace_impl(ip,args,ec);
     wa_include_deleted(env,old);
@@ -1756,9 +1757,11 @@ static int m_delete_recall(xb_interp *ip, const char *args, int want_delete, int
     m_clauses mc;
     wa_env *env=xb_interp_env(ip);
     int area=wa_selected(env);
-    uint32_t recno=wa_recno(env,area);
+    uint32_t recno;
     int old,rc;
     if(m_split_clauses(args,&mc)) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
+    if (!xb_interp_ensure_table(ip)) return INTERP_OK;
+    recno=wa_recno(env,area);
     old=wa_include_deleted(env,mc.scope_kind==MS_RECORD || mc.scope_kind==MS_NEXT || (mc.scope_kind==MS_DEFAULT && !mc.has_for && !mc.has_while));
     rc=m_delete_recall_impl(ip,args,want_delete,ec);
     if(rc)m_reject_records(env,area,recno);
@@ -1782,9 +1785,14 @@ MUT_COLD(mv_sort, MUT_OP_SORT)
 MUT_COLD(mv_total, MUT_OP_TOTAL)
 MUT_COLD(mv_index, MUT_OP_INDEX)
 MUT_COLD(mv_reindex, MUT_OP_REINDEX)
-MUT_COLD(mv_pack, MUT_OP_PACK)
 MUT_COLD(mv_zap, MUT_OP_ZAP)
 #undef MUT_COLD
+
+static int mv_pack(xb_interp *ip, const char *args, int *ec)
+{
+    if (!xb_interp_ensure_table(ip)) return CMD_OK;
+    return mutate_cold(ip, args, ec, MUT_OP_PACK);
+}
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {
