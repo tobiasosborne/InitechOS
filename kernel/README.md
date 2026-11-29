@@ -30,13 +30,11 @@ The interactive handler is installed only after the keyboard is bound
 (`startup_disks_enable_prompts`). Until then, as with SYSINIT's INT 24h in
 MS-DOS 4.0 `SYSINIT2.ASM`, which answers Fail, a disk error during the root
 listing or CONFIG.SYS fails the read without a prompt.
-The legacy A: system fallback expires at C activation plan step 21
-(initech-tlhqy). Until then it applies only to the old two-file master
-(factory/image/mk_boot_system.sh): a cleanly read FAT12 C: whose root holds
-IO.SYS and INITDOS.SYS and no COMMAND.COM. A C: mount or root read error, or
-any other C: layout, refuses startup rather than running the data disk. Host tests exercise the production mount sequence with mtools
-disks over file-backed ATA transport. `make smoke-startup` checks the staged
-factory disk with and without A: on both emulators, including the executable
+C: is the only system. A C: without a cleanly read FAT12 COMMAND.COM binds
+no system, whatever A: carries; startup then halts with DOS 3.30's
+"Bad or missing Command Interpreter" (compat33 capture CFG3). Host tests exercise the production mount sequence with mtools
+disks over file-backed ATA transport. `make smoke-startup` checks the product
+C: with and without A: on both emulators, and the refusal with decoys on A:, including the executable
 path reported by the Turbo Pascal runtime probe from initech-311t2.
 
 Public machine/DOS contracts, including the existing physical-disk/INT13 host

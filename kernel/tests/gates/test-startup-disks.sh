@@ -12,8 +12,8 @@ mformat -i "$w/c-base.img@@32256" -T 16384 -h 16 -s 63 -c 8 -H 63 ::
 printf 'system C bytes\n' > "$w/c-root"
 mcopy -o -i "$w/c-base.img@@32256" "$w/c-root" ::ROOT.BIN
 cp "$w/c-base.img" "$w/c-plain.img"
-# The old two-file master (factory/image/mk_boot_system.sh): hidden system
-# IO.SYS and INITDOS.SYS, no COMMAND.COM. Only this layout may start from A:.
+# An otherwise bootable C: (hidden IO.SYS and INITDOS.SYS) without
+# COMMAND.COM. It is no system, whatever an attached A: carries.
 printf 'loader\n' > "$w/io"
 printf 'kernel\n' > "$w/initdos"
 mcopy -i "$w/c-base.img@@32256" "$w/io" ::IO.SYS
@@ -24,13 +24,12 @@ printf 'resident command entry\n' > "$w/command"
 mcopy -i "$w/c-installed.img@@32256" "$w/command" ::COMMAND.COM
 truncate -s 1474560 "$w/a-base.img"
 mformat -i "$w/a-base.img" -f 1440 ::
-printf 'legacy A bytes\n' > "$w/a-root"
+printf 'data A bytes\n' > "$w/a-root"
 mcopy -i "$w/a-base.img" "$w/a-root" ::ROOT.BIN
 
-for scenario in c-alone c-with-data a-legacy; do
+for scenario in c-alone c-with-data; do
     master=c-installed
     want=2
-    if [ "$scenario" = a-legacy ]; then master=c-base; want=0; fi
     cp "$w/$master.img" "$w/$scenario-c.img"
     cp "$w/a-base.img" "$w/$scenario-a.img"
     slave=$w/$scenario-a.img
@@ -66,20 +65,29 @@ assert fsck.fat -n "$w/padded-c.raw"
 c_vbr=$(od -An -tu1 -j32256 -N24 "$w/c-installed.img" | tr -s ' \n' ' ')
 set -- $c_vbr
 c_root=$((63 + ${15} + ${16}*256 + ${17} * (${23} + ${24}*256)))
-# A clean C: with neither COMMAND.COM nor the old system files is no system.
-for fault in c-root-fault:$c_root c-vbr-fault:63 legacy-root-fault:$c_root c-unidentified:0; do
+# A clean C: without COMMAND.COM is no system, with or without IO.SYS and
+# INITDOS.SYS. A decoy COMMAND, CONFIG and AUTOEXEC on A: change nothing.
+printf 'decoy A interpreter\n' > "$w/a-command"
+printf 'FILES=16\r\nSHELL=COMMAND.COM /P\r\n' > "$w/a-config"
+printf '@ECHO OFF\r\nECHO WRONG-A\r\n' > "$w/a-autoexec"
+cp "$w/a-base.img" "$w/a-decoy.img"
+mcopy -i "$w/a-decoy.img" "$w/a-command" ::COMMAND.COM
+mcopy -i "$w/a-decoy.img" "$w/a-config" ::CONFIG.SYS
+mcopy -i "$w/a-decoy.img" "$w/a-autoexec" ::AUTOEXEC.BAT
+for fault in c-root-fault:$c_root c-vbr-fault:63 c-unidentified:0 c-no-command:0; do
     scenario=${fault%%:*}
     master=c-installed
-    if [ "$scenario" = legacy-root-fault ]; then master=c-base; fi
+    data=a-base
     if [ "$scenario" = c-unidentified ]; then master=c-plain; fi
+    if [ "$scenario" = c-no-command ]; then master=c-base; data=a-decoy; fi
     cp "$w/$master.img" "$w/$scenario-c.img"
-    cp "$w/a-base.img" "$w/$scenario-a.img"
+    cp "$w/$data.img" "$w/$scenario-a.img"
     echo "startup scenario: $scenario (LBA ${fault#*:})"
     case_status=0
     build/test_startup_disks "$w/$scenario-c.img" "$w/$scenario-a.img" 2 "c-fault=${fault#*:}" ||
         case_status=$?
     assert cmp "$w/$master.img" "$w/$scenario-c.img"
-    assert cmp "$w/a-base.img" "$w/$scenario-a.img"
+    assert cmp "$w/$data.img" "$w/$scenario-a.img"
     [ "$case_status" -eq 0 ]
 done
 

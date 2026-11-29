@@ -21,6 +21,15 @@ org 0x40100
     mov eax, 0x3e00
     int 0x21
     jc fail
+    ; INT 13h AH=60h (DEC-17): C: is the running physical disk 80h.
+    mov eax, 0x6002
+    mov ebx, map
+    int 0x13
+    jc fail
+    cmp dword [map], 0x80
+    jne fail
+    cmp dword [map+16], 1
+    jne fail
     mov eax, 0x0e00
     xor edx, edx
     int 0x21
@@ -29,9 +38,18 @@ org 0x40100
     mov edx, absent
     cmp al, 2
     je report
-    mov edx, present
     test al, al
     jnz fail
+    ; An attached A: is removable data on disk 81h, never the running pair.
+    mov eax, 0x6000
+    mov ebx, map
+    int 0x13
+    jc fail
+    cmp dword [map], 0x81
+    jne fail
+    cmp dword [map+16], 2
+    jne fail
+    mov edx, present
 report:
     mov eax, 0x0900
     int 0x21
@@ -56,3 +74,4 @@ absent: db 'CSTART-A-ABSENT',13,10,'$'
 present: db 'CSTART-A-PRESENT',13,10,'$'
 okay: db 'CSTART-OK',13,10,'$'
 bad: db 'CSTART-FAIL',13,10,'$'
+map: times 20 db 0

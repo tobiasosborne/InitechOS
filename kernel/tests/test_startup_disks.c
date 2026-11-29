@@ -266,7 +266,7 @@ static void check_fixed_system(int mounted_a)
               "A and C have separately sized FAT caches");
         CHECK(fileio_fat_fat_buffer(&selected_size) == a_fat && selected_size == a_size,
               "drive selection uses the named A cache");
-        read_file("ROOT.BIN", "legacy A bytes\n");
+        read_file("ROOT.BIN", "data A bytes\n");
         int a_media = allocation_media(1), c_media = allocation_media(3);
         CHECK(a_media == image_media(a_image, 0) && c_media == image_media(c_image, 63 * 512) &&
               a_media != c_media,
@@ -416,7 +416,7 @@ int main(int argc, char **argv)
     } else if (c_fault) {
         CHECK(faulted, "the injected C read fault fired");
         CHECK(!system && !fileio_fat_drive_volume(0, NULL, NULL),
-              "only a cleanly read old C layout may select data A");
+              "a C without COMMAND.COM binds no system and never data A");
         fault_lba = 0;
         system = 0;
     } else {
@@ -436,7 +436,7 @@ int main(int argc, char **argv)
               "system mount has the independently minted origin");
         CHECK(fileio_fat_drive_volume(want, NULL, NULL) == system,
               "named mount matches the startup result");
-        read_file("ROOT.BIN", want == 2 ? "system C bytes\n" : "legacy A bytes\n");
+        read_file("ROOT.BIN", want == 2 ? "system C bytes\n" : "data A bytes\n");
         du_map map;
         CHECK(!block_device_map(want, &map) && (map.flags & 1),
               "the actual system pair is marked running");

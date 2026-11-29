@@ -110,4 +110,47 @@ for emu in ${CSTART_EMULATORS:-qemu bochs}; do
         echo "ok $emu $data: C CONFIG, COMSPEC, PATH, EXEC, persisted bytes and A identity"
     done
 done
+# Step 21: a C: without COMMAND.COM is not a system. DOS 3.30 halts with
+# "Bad or missing Command Interpreter" (compat33 capture CFG3). A decoy
+# COMMAND, CONFIG and AUTOEXEC on an attached A: must not start, and
+# neither disk may change.
+mcopy -i "$out/master.img@@32256" ::COMMAND.COM "$out/decoy-command"
+cp "$out/data.img" "$out/decoy-data.img"
+mcopy -o -i "$out/decoy-data.img" "$out/decoy-command" ::COMMAND.COM
+for emu in ${CSTART_EMULATORS:-qemu bochs}; do
+    run=$out/$emu-no-command
+    mkdir "$run"
+    cp "$out/master.img" "$run/boot.img"
+    mdel -i "$run/boot.img@@32256" ::COMMAND.COM
+    cp "$run/boot.img" "$run/before.img"
+    cp "$out/decoy-data.img" "$run/data.img"
+    set -- --disk "$run/boot.img" --disk2 "$run/data.img"
+    case $emu in
+        qemu) driver=build/factory/qemu_harness; set -- "$@" --boot-rw ;;
+        bochs) driver=build/factory/desktop-bochs ;;
+    esac
+    marker='Bad or missing Command Interpreter'
+    export DESKTOP_SERIAL="$run/$emu.serial" DESKTOP_WAIT_MS=30000
+    "$driver" "$@" --expect "$marker" --quit-after "$marker" \
+        --timeout-ms "${CSTART_TIMEOUT_MS:-90000}" --name "$emu" --out "$run" \
+        > "$run/stdout" 2> "$run/report" || {
+            cat "$run/report"
+            fail "$emu no-command did not refuse to start"
+        }
+    tr -d '\r' < "$run/$emu.serial" > "$run/serial.txt"
+    grep '^SYSTEM-SELECT-FAIL' "$run/serial.txt" >/dev/null ||
+        fail "$emu no-command selected a system"
+    if grep -E 'FILEIO-BIND-OK|LOADER-FAT-BIND-OK|SHELL-READY|Directory of|CSTART-WRONG-A|FILES=16|PANIC' \
+        "$run/serial.txt"; then
+        fail "$emu no-command started from a disk"
+    fi
+    grep 'triple_fault=0' "$run/report" >/dev/null || fail "$emu no-command CPU fault"
+    written=$run/boot.img
+    if [ "$emu" = bochs ]; then
+        written=$(sed -n 's/^\[bochs\] private_boot=//p' "$run/report")
+    fi
+    cmp "$run/before.img" "$written" || fail "$emu no-command changed C"
+    cmp "$out/decoy-data.img" "$run/data.img" || fail "$emu no-command changed A"
+    echo "ok $emu no-command: refused, nothing on A ran, both disks unchanged"
+done
 echo 'C STARTUP: 0 failures'

@@ -195,28 +195,19 @@ const fat12_volume_t *startup_disks_init(void)
         block_device_watch(letter, &fixed_maps[index], fixed_volume_written);
     }
 
-    fat12_volume_t *system = 0;
-    unsigned drive = 2;
+    /* C: is the only system. Without a cleanly read COMMAND.COM there is
+     * none, whatever A: carries (C activation plan step 21). */
+    const unsigned drive = 2;
     int lookup = FAT12_ERR_PARTITION; /* C: unmapped, unmounted or FAT16 */
     if (fixed_mounted[0] && fixed_volumes[0].fat_type == FAT_TYPE_FAT12)
         lookup = root_file(&fixed_volumes[0], "COMMAND.COM");
-    if (lookup == FAT12_OK)
-        system = &fixed_volumes[0];
-    /* Temporary fallback for old images with only IO/INITDOS on C.
-     * Remove at C activation plan step 21 (initech-tlhqy). Only a cleanly
-     * read old two-file master qualifies; a read or mount error never does. */
-    else if (lookup == FAT12_ERR_NOT_FOUND && have_data &&
-             root_file(&fixed_volumes[0], "IO.SYS") == FAT12_OK &&
-             root_file(&fixed_volumes[0], "INITDOS.SYS") == FAT12_OK) {
-        system = &data_vol;
-        drive = 0;
-    }
-    if (!system) {
+    if (lookup != FAT12_OK) {
         serial_puts("SYSTEM-SELECT-FAIL rc=");
         serial_puti(lookup);
         serial_putc('\n');
         return 0;
     }
+    fat12_volume_t *system = &fixed_volumes[0];
     int rc = fileio_fat_bind_drive(drive, system);
     if (rc) {
         serial_puts("FILEIO-BIND-FAIL rc=");
@@ -224,17 +215,13 @@ const fat12_volume_t *startup_disks_init(void)
         serial_putc('\n');
         return 0;
     }
-    if (have_data) {
-        int added = drive == 0 ? 0 : fileio_fat_add_drive(0, &data_vol);
-        if (!added) bind_absdisk_volume(&data_vol, &data_dev);
-    }
-    for (unsigned letter = 2; letter < 4; letter++) {
-        if (fixed_mounted[letter - 2] && system != &fixed_volumes[letter - 2]) {
-            rc = fileio_fat_add_drive(letter, &fixed_volumes[letter - 2]);
-            if (rc) {
-                fileio_fat_drop_drive(letter);
-                bind_fixed_absdisk(letter, 0);
-            }
+    if (have_data && !fileio_fat_add_drive(0, &data_vol))
+        bind_absdisk_volume(&data_vol, &data_dev);
+    if (fixed_mounted[1]) {
+        rc = fileio_fat_add_drive(3, &fixed_volumes[1]);
+        if (rc) {
+            fileio_fat_drop_drive(3);
+            bind_fixed_absdisk(3, 0);
         }
     }
     int_frame_t select = {0};
@@ -242,7 +229,7 @@ const fat12_volume_t *startup_disks_init(void)
     select.edx = drive;
     int21_dispatch(&select);
     /* A's cache watch also sets the running pair. Record the actual system. */
-    block_device_running(drive == 2 ? 0x80 : 0x81, system->base_lba);
+    block_device_running(0x80, system->base_lba);
     serial_puts("FILEIO-BIND-OK\nABSDISK-BIND-OK\n");
     return system;
 }

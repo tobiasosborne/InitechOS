@@ -417,6 +417,9 @@ uint8_t sysinit_apply_config(const fat12_volume_t *vol, void *sector_buf,
     (void)config_sys_parse_report(cfg_buf, src_len, &cfg,
                                   sysinit_config_unrecognized, 0);
     g_shell_env_bytes = cfg.shell_present ? sysinit_shell_env(cfg.shell) : COMMAND_ENV_DEFAULT_BYTES;
+    /* No system volume means no COMMAND.COM to load. DOS 3.30 then halts
+     * with the same refusal (compat33 capture CFG3). */
+    if (!vol) g_shell_env_bytes = 0;
     if (!g_shell_env_bytes) {
         sysinit_config_puts(MSG_DOS_0014);
         sysinit_config_puts("\r\n");
