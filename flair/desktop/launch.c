@@ -1,5 +1,6 @@
 /* Extracted production launch; reference: legacy-final kmain.c. */
 #include "desktop_internal.h"
+#include "initechmz_extended.h"
 
 void flair_live_tenant_service(flair_live_ctx_t *ctx, const boot_info_t *bi)
 {
@@ -44,6 +45,94 @@ void flair_live_tenant_service(flair_live_ctx_t *ctx, const boot_info_t *bi)
     flair_desktop_present(bi, &ctx->off);
 }
 
+static int finder_is_dos_image(const char *name83, finder_dir_id_t dir)
+{
+    finder_shell_t *sh = g_finder_shell;
+    uint8_t header[INITECHMZ_TAG_OFF + 2u];
+    uint32_t got = 0u;
+
+    if (!sh || !sh->have_fs || !sh->fs.read_partial ||
+        sh->fs.read_partial(sh->fs.user, name83, dir, 0u,
+                            sizeof header, header, &got) != FINDER_WIN_OK ||
+        got != sizeof header)
+        return 0;
+    /* The tag selects the execution ABI. The DOS loader checks the image. */
+    return header[0] == 'M' && header[1] == 'Z' &&
+        (header[INITECHMZ_TAG_OFF] | (header[INITECHMZ_TAG_OFF + 1u] << 8)) ==
+        INITECHMZ_EXT_TAG;
+}
+
+/* Legacy text-app handoff (kmain_legacy.c, App Contract O-7). The DOS
+ * child's memory is disjoint from FLAIR's heap. Hand over the console and
+ * the keys queued after Open, then present the preserved desktop again. */
+static void finder_run_dos(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                           const char *name83, finder_dir_id_t dir)
+{
+    if (tbx_resident_name()) {
+        (void)finder_notice(ctx, bi, FINDER_WIN_ERR_APPBUSY, name83);
+        return;
+    }
+
+    int21_cwd_snapshot_t caller = int21_cwd_save();
+    char drive[] = { (char)('A' + finder_dir_drive(dir, g_finder_drive)), ':', 0 };
+    const char *path = drive;
+    if (int21_select_path(&path) != 0u) {
+        (void)finder_notice(ctx, bi, FINDER_WIN_ERR_LAUNCH, name83);
+        return;
+    }
+
+    int cursor_visible = g_flair_cursor_visible;
+    if (cursor_visible) flair_cursor_hide();
+    desktop_console_restore();
+
+    unsigned long flags;
+    __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
+    kbd_state_t replay = g_flair_consumed_keys;
+    kbd_set_input_owner(KBD_OWNER_DOS);
+    int21_conin_handoff();
+    uint32_t end = g_flair_kbd_ring.head;
+    for (uint32_t i = g_flair_kbd_ring.tail; i != end; i++) {
+        const flair_raw_event_t *raw = &g_flair_kbd_ring.slots[i & FLAIR_RAW_RING_MASK];
+        if (raw->kind == FLAIR_RAW_KEYBOARD)
+            kbd_console_replay(&replay, (uint8_t)raw->payload);
+    }
+    __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
+
+    serial_puts("FLAIR-TEXT name=");
+    serial_puts(name83);
+    serial_putc('\n');
+    /* The resident EXEC backend uses this same public loader and caller
+     * environment. The selected I/O drive and directory also qualify the
+     * executable path in that environment for sibling overlay lookup. */
+    uint8_t rc = 0u;
+    loader_bind_fat_volume(g_finder_vol, g_finder_fat, g_finder_fat_len);
+    loader_status_t st = load_program_from_fat(name83, finder_dir_cluster(dir),
+                                              0, 0u, 0u, &rc);
+    int21_cwd_restore(&caller);
+    loader_bind_fat_volume(g_finder_vol, g_finder_fat, g_finder_fat_len);
+
+    __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
+    /* Cook physical releases while suppressing delivery to the Finder. */
+    EventRecord ignored;
+    while (g_flair_kbd_ring.tail != g_flair_kbd_ring.head)
+        (void)GetNextEvent(&g_flair_kbd_ring, 0u, &ignored);
+    kbd_set_input_owner(KBD_OWNER_GUI);
+    int21_conin_handoff();
+    __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
+
+    flair_desktop_present(bi, &ctx->off);
+    if (cursor_visible) flair_cursor_show(g_flair_cursor_x, g_flair_cursor_y);
+    if (st == LOADER_OK) {
+        serial_puts("FLAIR-TEXT-EXIT rc=");
+        serial_putu(rc);
+    } else {
+        serial_puts("FLAIR-TEXT-FAIL rc=");
+        serial_putu(st);
+    }
+    serial_puts("\nFLAIR-RESUME\n");
+    if (st != LOADER_OK) (void)finder_notice(ctx, bi, FINDER_WIN_ERR_LAUNCH, name83);
+}
+
 void flair_live_launch_app(flair_live_ctx_t *ctx, const boot_info_t *bi,
                                   const char *name83, finder_dir_id_t dir_start)
 {
@@ -56,6 +145,10 @@ void flair_live_launch_app(flair_live_ctx_t *ctx, const boot_info_t *bi,
         serial_puts(name83);
         serial_puts(" other-volume\n");
         (void)finder_notice(ctx,bi,FINDER_WIN_ERR_LAUNCH,name83);
+        return;
+    }
+    if (finder_is_dos_image(name83, dir_start)) {
+        finder_run_dos(ctx, bi, name83, dir_start);
         return;
     }
     rc=tbx_launch(name83, finder_dir_cluster(dir_start));

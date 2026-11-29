@@ -376,6 +376,7 @@ Interface use-binding: kernel/include/fat12.h
 Interface use-binding: kernel/include/fileio_fat.h
 Interface use-binding: kernel/include/find_data.h
 Interface use-binding: kernel/include/idt.h
+Interface use-records: kernel/include/initechmz_extended.h
 Interface use-binding: kernel/include/int21.h
 Interface use-binding: kernel/include/io.h
 Interface use-binding: kernel/include/kbd.h

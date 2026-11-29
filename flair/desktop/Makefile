@@ -116,6 +116,11 @@ smoke-display:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP)/boot smoke-build
 	cd $(TOP) && sh flair/desktop/tests/smoke-display.sh
+.PHONY: smoke-dos-launch
+smoke-dos-launch:
+	+$(MAKE) -C $(TOP) image
+	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
+	cd $(TOP) && sh flair/desktop/tests/smoke-dos-launch.sh
 .PHONY: smoke-keyboard
 smoke-keyboard:
 	+$(MAKE) -C $(TOP) image
