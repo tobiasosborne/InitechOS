@@ -1387,10 +1387,9 @@ static void retrieve_named(void)
  *   Look          "File: <path>  WP5.1  Revised: <stamp>" band, the
  *                 document from row 3 as the editing screen wraps it, "Look:
  *                 1 Next Doc; 2 Prev Doc: 0" (LF11_09); Esc and Space back
- *                 to the list (LF11_10, LF04_07), F7 too (Reference PDF p.
- *                 381); Up / Down move the cursor (p. 381 step 3). 1 / 2 (Next
- *                 / Previous Doc) are not performed. A file that is not a 5.1
- *                 document shows its text lines (LF04_06 README.TXT).
+ *                 to the list (LF11_10, LF04_07), F7 too (Reference Look).
+ *                 Cursor keys scroll both document types. F1 and 1/2 at
+ *                 the end of the list return to it (tests/fixtures/look).
  * Hidden entries are listed (LF11_06 HIDDEN.SYS); the find attribute is
  * hidden + system + directory. */
 /* FILE_FIND returns the number written, so leave one record to detect a
@@ -1403,7 +1402,7 @@ static char        g_lf_mask[13];
 static char        g_lf_sub[TBX_FILE_PATH_MAX];    /* the directory offered       */
 static cp_time_t   g_lf_clock;
 static iw_lf_clock_t g_lf_now;
-static uint32_t    g_look_n, g_look_cur;
+static uint32_t    g_look_n, g_look_cur, g_look_top, g_look_skip;
 static uint8_t     g_look_wp;
 static iw_wp5_t    g_look_w;
 static uint16_t    g_look_date, g_look_time;
@@ -1720,20 +1719,77 @@ static void lf_look(void)
     uint8_t *buf = g_bank[1u - g_live];
     int32_t h, rc = 1;
     uint32_t pos = 0;
-    if (!lf_file_path(g_look_path)) return;
+    if (!lf_file_path(g_look_path)) { lf_error(TBX_ERR_DOS(3)); return; }
     h = tbx_file_open(g_path, TBX_FILE_READ_ONLY);
     if (h < 0) { error("ERROR: File Not Found", M_LIST); return; }
     while (pos < BANK && rc > 0) {
         rc = tbx_file_read(h, buf + pos, BANK - pos);
         if (rc > 0 && (uint32_t)rc <= BANK - pos) pos += (uint32_t)rc; else break;
     }
-    (void)tbx_file_close(h);
+    int32_t closed = tbx_file_close(h);
+    if (rc < 0 || (rc > 0 && pos < BANK) || closed < 0) {
+        lf_error(TBX_ERR_DOS(5));
+        return;
+    }
     g_look_n = pos;
     g_look_wp = iw_wp5_read(buf, pos, &g_look_w) == IW_OK;
     g_look_date = g_lf_ent[g_lf_sel - 2u].date;
     g_look_time = g_lf_ent[g_lf_sel - 2u].time;
     g_look_cur = 0xFFFFFFFFu;                    /* placed at the first paint */
+    g_look_top = g_look_skip = 0;
     g_mode = M_LOOK;
+}
+
+/* Selection follows the preview, including when the next file is gone.
+ * At either end of the directory, return to List Files on the current file. */
+static void lf_look_adjacent(int dir)
+{
+    for (int slot = (int)g_lf_sel + dir; slot >= 2 && slot < (int)lf_slots(); slot += dir) {
+        if (!lf_is_file((uint32_t)slot)) continue;
+        g_lf_sel = (uint32_t)slot;
+        lf_look();
+        return;
+    }
+    g_mode = M_LIST;
+}
+
+/* Plain-text positions are byte offsets at each LF-delimited line start.
+ * A final CRLF terminates the last line without adding a blank line. */
+static uint32_t look_text_step(uint32_t pos, int dir)
+{
+    const uint8_t *text = g_bank[1u - g_live];
+    if (dir < 0) {
+        if (pos) pos--;
+        while (pos && text[pos - 1u] != '\n') pos--;
+        return pos;
+    }
+    uint32_t next = pos;
+    while (next < g_look_n && text[next] != '\n') next++;
+    return next + 1u < g_look_n ? next + 1u : pos;
+}
+
+static void look_move(uint8_t vk)
+{
+    int dir = vk == VK_UP || vk == VK_PGUP ? -1 : 1;
+    uint32_t steps = vk == VK_PGUP || vk == VK_PGDN ? IW_LF_FACE_LOOK_ROWS - 1u : 1u;
+    if (!g_look_wp) {
+        while (steps--) g_look_cur = look_text_step(g_look_cur, dir);
+        return;
+    }
+    iw_ed_t saved = g_ed;
+    iw_piece_t pc;
+    iw_where_t w;
+    iw_line_t line;
+    iw_doc_init(&g_ed.doc, 0, 0, &pc, 1, BANK);
+    iw_doc_load(&g_ed.doc, g_look_w.body, g_look_w.body_len);
+    g_ed.cur = g_look_cur;
+    iw_ed_where(&g_ed, &w);
+    uint32_t target = dir < 0 ? w.line - (steps < w.line ? steps : w.line) : w.line + steps;
+    uint32_t got = iw_ed_lines(&g_ed, target, 1u, &line);
+    while (!got && target > w.line) got = iw_ed_lines(&g_ed, --target, 1u, &line);
+    if (got && target != w.line) g_look_cur = line.start;
+    g_ed = saved;
+    iw_doc_invalidate();
 }
 
 static void name_edit(char ch, uint8_t vk)
@@ -1771,21 +1827,12 @@ static void lf_key(char ch, uint8_t vk)
         if (up == 'Y') lf_retrieve(); else g_mode = M_LIST;
         return;
     case M_LOOK:
-        if (vk == VK_ESC || ch == 0x1B || ch == ' ' || vk == VK_F7) g_mode = M_LIST;
-        else if (g_look_wp && (vk == VK_DOWN || vk == VK_UP)) {
-            iw_line_t ln[2];
-            iw_ed_t saved = g_ed;
-            iw_piece_t pc;
-            iw_where_t w;
-            iw_doc_init(&g_ed.doc, 0, 0, &pc, 1, BANK);
-            iw_doc_load(&g_ed.doc, g_look_w.body, g_look_w.body_len);
-            g_ed.cur = g_look_cur <= g_look_w.body_len ? g_look_cur : g_look_w.body_len;
-            iw_ed_where(&g_ed, &w);
-            if (vk == VK_DOWN && iw_ed_lines(&g_ed, w.line + 1u, 1u, ln)) g_look_cur = ln[0].start;
-            if (vk == VK_UP && w.line && iw_ed_lines(&g_ed, w.line - 1u, 1u, ln)) g_look_cur = ln[0].start;
-            g_ed = saved;
-            iw_doc_invalidate();
+        if (vk == VK_F1 || vk == VK_ESC || ch == 0x1B || ch == ' ' || vk == VK_F7) g_mode = M_LIST;
+        else if (ch == '1' || ch == '2') {
+            lf_look_adjacent(ch == '1' ? 1 : -1);
+            goto selection_visible;
         }
+        else if (vk == VK_DOWN || vk == VK_UP || vk == VK_PGUP || vk == VK_PGDN) look_move(vk);
         return;
     default:
         break;
@@ -1889,17 +1936,26 @@ static void paint_look(void)
                 g_ed.cur = lines[IW_LF_FACE_LOOK_ROWS - 1u].start;
             g_look_cur = g_ed.cur;
         } else g_ed.cur = g_look_cur;
-        g_top = 0; g_skip = 0;
+        g_top = g_look_top; g_skip = g_look_skip;
         iw_ed_where(&g_ed, &w);
         g_row_off = (int)IW_LF_LOOK_BODY_ROW;
         paint_doc(&w, IW_LF_FACE_LOOK_ROWS);
         g_row_off = 0;
+        g_look_top = g_top; g_look_skip = g_skip;
         g_ed = saved; g_top = top; g_skip = skip;
         iw_doc_invalidate();
     } else {
         /* a text file's lines (LF04_06), CR LF ends a line, cut at 76 */
         const uint8_t *b = g_bank[1u - g_live];
-        uint32_t p = 0;
+        uint32_t last = g_look_top, p;
+        for (i = 1; i < IW_LF_FACE_LOOK_ROWS; i++) last = look_text_step(last, 1);
+        if (g_look_cur == 0xFFFFFFFFu) g_look_cur = last;
+        if (g_look_cur < g_look_top) g_look_top = g_look_cur;
+        else if (g_look_cur > last) {
+            g_look_top = g_look_cur;
+            for (i = 1; i < IW_LF_FACE_LOOK_ROWS; i++) g_look_top = look_text_step(g_look_top, -1);
+        }
+        p = g_look_top;
         for (i = 0; i < IW_LF_FACE_LOOK_ROWS; i++) {
             row_clear(&r);
             for (uint32_t c = 0; p < g_look_n && b[p] != '\n'; p++) {

@@ -316,6 +316,62 @@ static void listfiles_test(void)
 
 /* WordPerfect 5.1 phase 4 captures: APPS lists its files, *.TXT selects
  * MARKER.TXT alone, and Parent offers the root's *.* again. */
+/* Real WP 5.1 03-09-92, DOS 3.30, QEMU. See fixtures/look/README.md. */
+static void look_navigation_test(void)
+{
+    char text[80 * 9 + 1];
+    fixture_import();
+    m_dir = NULL;
+    m_dirents = NULL;
+    const tbx_host_file_t *first = tbx_host_file("DOCS\\MEMO");
+    const tbx_host_file_t *last = tbx_host_file("DOCS\\LETTER.WP5");
+    for (int i = 0; i < 80; i++) snprintf(text + 9 * i, 10, "LINE%03d\r\n", i + 1);
+    if (!first || !last ||
+        !tbx_host_put_file("LOOK\\FIRST.WP5", first->data, first->size) ||
+        !tbx_host_put_file("LOOK\\LAST.WP5", last->data, last->size) ||
+        !tbx_host_put_file("LOOK\\LONG.TXT", text, sizeof text - 1u)) exit(2);
+    fkey(F1, 0);                             /* acknowledge the large-list refusal */
+    doc_reset();
+    tks("Keep active.");
+    fkey(F5, 0); tks("\\LOOK\\*.*\rnFIRST\r6");
+    CHECK(strstr(m_scr[0], "FIRST.WP5"), "look", "starts on the selected WP document");
+    tk('2');
+    CHECK(strstr(m_scr[0], "Directory"), "look", "previous at the first file returns to the list");
+    if (g_mode == M_LOOK) fkey(ESC, 0);
+    tks("61");
+    CHECK(strstr(m_scr[0], "LAST.WP5"), "look", "next opens the next WP document");
+    tk('1');
+    CHECK(strstr(m_scr[0], "LONG.TXT") && row_is(3, "LINE001"),
+          "look", "next opens text at its first screen");
+    fkey(DOWN, 0);
+    CHECK(row_is(3, "LINE002") && row_is(22, "LINE021"), "look", "down scrolls one line");
+    fkey(UP, 0);
+    CHECK(row_is(3, "LINE002"), "look", "up first moves within the visible screen");
+    for (int i = 0; i < 19; i++) fkey(UP, 0);
+    CHECK(row_is(3, "LINE001"), "look", "up returns to the start");
+    for (int i = 0; i < 81; i++) fkey(DOWN, 0);
+    CHECK(row_is(22, "LINE080"), "look", "down reaches the final line and stops");
+    fkey(F1, 0);
+    CHECK(strstr(m_scr[0], "Directory"), "look", "F1 returns to List Files");
+    if (g_mode == M_LOOK) fkey(ESC, 0);
+    tk('6');
+    CHECK(strstr(m_scr[0], "LONG.TXT") && row_is(3, "LINE001"),
+          "look", "reopening starts over on the last viewed file");
+    tk('2');
+    CHECK(strstr(m_scr[0], "LAST.WP5"), "look", "previous opens the preceding file");
+    tks("11");
+    CHECK(strstr(m_scr[0], "Directory"), "look", "next at the last file returns to the list");
+    if (g_mode == M_LOOK) fkey(ESC, 0);
+    /* The file can disappear or become unreadable after Find listed it. */
+    tbx_host.file_error[TBX_FILE_READ] = 5;
+    tk('6');
+    CHECK(row_is(23, "ERROR: Access denied"), "look", "a read failure is reported");
+    tbx_host.file_error[TBX_FILE_READ] = 0;
+    fkey(F1, 0); fkey(F7, 0);
+    CHECK(row_is(0, "Keep active.") && m_inv[0][12],
+          "look", "Look leaves the unsaved document and caret intact");
+}
+
 static void listfiles_typed_test(void)
 {
     doc_reset();
@@ -511,6 +567,7 @@ int main(int argc, char **argv)
     listfiles_test();
     listfiles_typed_test();
     listfiles_large_test();
+    look_navigation_test();
     printf("test-iword-listfiles: %d checks, %d failures\n", counters[0], counters[1]);
     if (counters[1]) fprintf(stderr, "RED-REASON listfiles: the real WP 5.1 List Files screens (mint 005)\n");
     return counters[1] ? 1 : 0;
