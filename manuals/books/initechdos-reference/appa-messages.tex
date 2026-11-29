@@ -261,7 +261,8 @@ was running.}{Type \type{Y} to end the batch job, including files nested
 with \cmd{CALL}, or \type{N} to continue with the next command.  You need
 not press \key{Enter}.  Any other key repeats the question.}
 \MessageDetail{MSG-DOS-0064}{The command was given an invalid switch or
-parameter.}{Check the command's Format line and type it again.}
+parameter. FORMAT, SYS, DISKCOPY and DISKCOMP also use this message.}{Check
+its Format line and type the command again.}
 \MessageDetail{MSG-DOS-0065}{A batch command has an invalid expression or
 syntax.}{Correct the line in the batch file, then run the file again.}
 \MessageDetail{MSG-DOS-0066}{The pipe could not be completed because its
@@ -280,8 +281,6 @@ These messages are displayed by particular commands.  The command is shown
 at the right.
 \OtherMessage{All specified file(s) are contiguous}{CHKDSK}{Every file you
 named is stored in one piece.}{None.}
-\OtherMessage{Invalid parameter}{FORMAT, SYS, DISKCOPY}{A switch is not
-one the command accepts.}{Check the Format line of the command.}
 \OtherMessage{No Path}{PATH}{No search path is set: only the current
 directory is searched for commands.}{Set one with \cmd{PATH} if you need
 it.}
@@ -289,3 +288,58 @@ it.}
 a \cmd{PAUSE} subcommand.}{Do what the batch file asks, then press any key.
 Press \key{Ctrl-C} to ask whether to end the batch job; answer \type{Y}
 to end it or \type{N} to continue after the pause.}
+
+\OtherMessage{Format complete}{FORMAT}{The volume has been formatted.}
+{Follow any remaining instructions about system files or the volume label.}
+
+\OtherMessage{Format failure}{FORMAT}{The volume could not be formatted.
+A message on the preceding line may give the reason.}{Check the drive
+and format options. If the failure recurs, use another volume.}
+
+\OtherMessage{Insert new volume for drive \ph{d}:\\and strike ENTER when ready}
+{FORMAT}{FORMAT is ready for the volume it will erase and prepare.}
+{Insert the intended volume and press \key{Enter}.}
+
+\OtherMessage{Invalid Volume ID Format failure}{FORMAT}{The supplied
+volume label did not match the label on the fixed disk.}{Check the
+disk and its label before trying again.}
+
+\OtherMessage{System transferred}{FORMAT, SYS}{The system files have
+been transferred to the target volume.}{Keep the volume with its
+startup files.}
+
+\OtherMessage{No room for system on destination disk}{FORMAT, SYS}{The
+system files could not be placed on the selected volume.}{Check the
+source and the destination volume. Make room on the destination or
+choose a different volume.}
+
+\OtherMessage{Compare OK}{DISKCOMP}{The sectors selected by the command
+matched.}{None.}
+
+\OtherMessage{Compare error on disk\\side \ph{n}, track \ph{n}}{DISKCOMP}
+{The two volumes differ at the indicated side and track.}
+{Check that the intended volumes were compared. If one is a backup,
+make a new copy from the original.}
+
+\OtherMessage{Compare process ended}{DISKCOMP}{The second volume could
+not be read.}{Check the volume and the drive, then try again.}
+
+\OtherMessage{FIRST volume bad or incompatible}{DISKCOPY, DISKCOMP}
+{The first volume cannot be read or has an incompatible format.}
+{Check the source volume and try again.}
+
+\OtherMessage{Target volume may be unusable}{DISKCOPY}{A write to the
+destination failed before the copy finished.}{Try a different
+destination volume and make the copy again.}
+
+\OtherMessage{Specified drive does not exist,\\or is non-removable}
+{DISKCOPY, DISKCOMP}{A selected drive cannot be used by this command.}
+{Choose the letter of an available removable drive.}
+
+\OtherMessage{Primary DOS partition already exists}{FDISK}{The selected
+disk already has a primary DOS partition.}{Press \key{Esc} to return
+to the options menu. Use the partition display to inspect the disk.}
+
+\OtherMessage{Cannot use FDISK on the system disk}{FDISK}{FDISK cannot
+change the disk from which InitechDOS was started.}{Leave the system
+disk in place. Select another fixed disk for partition work.}

@@ -40,6 +40,8 @@ awk -F'|' '
 sh tests/tps-start.sh books/tps-report-generator/s2-leaving-flair.tex \
     books/tps-report-generator/screens/first-start.txt
 
+sh tests/utility-messages.sh books/initechdos-reference/appa-messages.tex
+
 shift_ref=../dos/command/tests/dos33/reference/shift-window
 pdftotext -layout "$out/initechdos-reference/main.pdf" "$work/reference.txt"
 sed -n "/^OPEN=/p;/^TEN=/p" "$shift_ref/trace.txt" > "$work/shift.want"
