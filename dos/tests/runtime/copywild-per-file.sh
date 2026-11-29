@@ -25,9 +25,12 @@ for cpu in ${DOS_COPYWILD_EMULATORS:-qemu bochs}; do
     done
     printf '@echo off\r\necho COPYWILD-READY\r\n' > "$d/AUTOEXEC.BAT"
     mcopy -o -i "$media_work" "$d/AUTOEXEC.BAT" ::AUTOEXEC.BAT
+    completion=copy-proof-done
+    # QEMU searches for a substring. Match the executed ECHO's output line.
+    if [ "$cpu" = qemu ]; then completion=$(printf '\n%s\r' "$completion"); fi
     media_run "$cpu" "build/factory/${cpu}_harness" \
         --keys-after COPYWILD-READY --keys "$(cat "$out/keys")" \
-        --expect copy-proof-done --quit-after copy-proof-done --timeout-ms 30000 \
+        --expect "$completion" --quit-after "$completion" --timeout-ms 30000 \
         --out "$d" --name run > "$d/stdout" 2> "$d/report" ||
         { cat "$d/report" >&2; exit 2; }
     session_report_ok "$d/report"
