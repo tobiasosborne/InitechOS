@@ -252,6 +252,16 @@ static int32_t h_conin_poll(ibase_pal_t *p)
     return -1;
 }
 static int h_escape(ibase_pal_t *p) { (void)p; return 0; }
+static int h_program_key(ibase_pal_t *p, int mode)
+{
+    (void)p;
+    if (mode != PAL_KEY_QUERY) return PAL_KEY_NONE;
+    /* These cases still model a program error as a stream. Their recorded
+     * keys feed the known forms differences, without a recovery dialog. */
+    if (!strcmp(case_name,"forms-f15d-memorange") || !strcmp(case_name,"forms-f20c-eof") ||
+        !strcmp(case_name,"forms-f20g-eofsecond")) return PAL_KEY_NONE;
+    return PAL_KEY_CONSOLE;
+}
 /* The mint's clock: QEMU's RTC is 1992-03-02 (goldens/dataloss/drive.c).
  * RUN DATE mm-dd-yyyy is DOS 3.30's DATE command with a date argument,
  * which sets the system date; the replay models it here, as the operating
@@ -522,6 +532,7 @@ static void replay(const char *dir)
     pal->paint = h_paint; pal->say_screen = h_say; pal->gotoxy = h_gotoxy; pal->set_attr = h_attr;
     pal->conout = h_conout; pal->prompt = h_prompt; pal->status = h_status;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
+    pal->program_key = h_program_key;
     pal->conin_command = h_command; pal->conin_line = h_command;
     host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today;
     clock_y = 1992; clock_m = 3; clock_d = 2;

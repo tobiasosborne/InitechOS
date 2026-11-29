@@ -625,6 +625,7 @@ static IBASE_OVL_TEXT(set) void set_init_defaults(xb_interp *ip, set_state *ss)
     xb_interp_ctx(ip)->set_heading=1;
     xb_interp_ctx(ip)->set_console=1;
     xb_interp_ctx(ip)->set_status=0;
+    xb_interp_ctx(ip)->help_off=0;
 
     /* SET SAFETY default = ON [verified: set-commands.md Sec 2]. */
     ss->safety = 1;
@@ -1035,6 +1036,14 @@ static IBASE_OVL_TEXT(set) int set_opt_console(xb_interp *ip, set_state *ss, con
 { (void)ss; return set_opt_onoff_ctx(ip,s,err_code,1); }
 static IBASE_OVL_TEXT(set) int set_opt_status(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 { (void)ss; return set_opt_onoff_ctx(ip,s,err_code,2); }
+static IBASE_OVL_TEXT(set) int set_opt_help(xb_interp *ip, set_state *ss, const char *s, int *err_code)
+{
+    int on;
+    (void)ss;
+    if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
+    xb_interp_ctx(ip)->help_off=(uint8_t)!on;
+    return CMD_OK;
+}
 static IBASE_OVL_TEXT(set) int set_opt_scoreboard(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 { (void)ss; return set_opt_onoff_ctx(ip,s,err_code,3); }
 

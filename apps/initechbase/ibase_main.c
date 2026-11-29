@@ -477,6 +477,61 @@ static int repl_register_modules(xb_interp *ip)
 
 #define REPL_LINE_CAP 256   /* dBASE line cap is 254; +slack for NUL */
 
+/* F27: the ordinary dot-prompt help offer, including the acknowledgement
+ * when the running installation has no HELP text. */
+static void repl_error_help(ibase_pal_t *pal, xb_ctx *ctx)
+{
+    char blank[80];
+    int32_t key;
+    repl_puts(pal,"\r\nDo you want some help? (Y/N) ");
+    do {
+        key=pal->conin_char(pal);
+        if(key==0) (void)pal->conin_char(pal);
+    } while(key>=0 && key!='Y' && key!='y' && key!='N' && key!='n');
+    if(key<0)return;
+    if(key=='N' || key=='n') { repl_puts(pal,"No");return; }
+    repl_puts(pal,"Yes\r\nHELP text not found.  Press any key to continue.");
+    if(pal->conin_char(pal)==0) (void)pal->conin_char(pal);
+    rt_memset(blank,' ',sizeof blank);
+    for(uint8_t row=0;row<25;row++) (void)pal->paint(pal,row,0,blank,sizeof blank);
+    (void)pal->paint(pal,0,0,"",0);
+    ctx->screen_row=ctx->screen_col=0;
+    ctx->screen_cleared=1;
+}
+
+/* F15/F19/F27: display the catalogue text on its own row, point into the
+ * input, and repeat the command before the next prompt. */
+static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line, int code)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    char message[128], marker[REPL_LINE_CAP+4];
+    if(!pal_console_attached(pal) || !pal->paint ||
+       code==56 || !ibase_message((unsigned)code,message,sizeof message)) {
+        repl_mutation_error(pal,ip,code);
+        return;
+    }
+    uint32_t len=rt_strlen(line);
+    uint32_t col=1u+len-(ctx->error_tail<=len?ctx->error_tail:0u);
+    if(code==16) {
+        const char *next=line;
+        while(repl_isspace(*next))next++;
+        while(*next && !repl_isspace(*next))next++;
+        while(repl_isspace(*next))next++;
+        /* F31 marks the first operand, or the column after a bare verb. */
+        col=2u+(uint32_t)(next-line);
+    }
+    rt_memset(marker,' ',col);
+    marker[col++]='?';
+    marker[col++]='\r';
+    marker[col++]='\n';
+    repl_puts(pal,"\r\n");
+    repl_puts(pal,message);
+    repl_puts(pal,"\r\n");
+    pal->conout(pal,marker,col);
+    repl_puts(pal,line);
+    if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ctx);
+}
+
 /*
  * ibase_repl: the dot-prompt read/eval/print loop. See the file header for the
  * full contract. Returns INTERP_OK on a clean exit (EOF / QUIT / EXIT), or a
@@ -535,9 +590,10 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
 
         /* (2) RESUME continues a suspended program; with none suspended it
          * is #101 "Not suspended." (Using III+ U5-273; DBASE.MSG). */
+        xb_interp_ctx(ip)->error_tail=0;
         if (repl_verb_eq(s, "RESUME", (const char **)0)) {
             if (nested) return INTERP_OK;
-            repl_render_error(pal, 101);
+            repl_command_error(pal,ip,line,101);
             continue;
         }
 
@@ -554,16 +610,7 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
         }
         if (rc != INTERP_OK) {
             int code = ibase_last_error(ip);
-            if (code == 16 && pal_console_attached(pal)) {
-                char message[128];
-                unsigned len = ibase_message(16, message, sizeof(message));
-                xb_interp_output(ip, "\r\n", 2);
-                xb_interp_output(ip, message, len);
-                xb_interp_output(ip, "\r\n", 2);
-                xb_interp_show_command(ip, s, 2u);
-            } else {
-                repl_mutation_error(pal, ip, code != 0 ? code : 16);
-            }
+            repl_command_error(pal,ip,line,code != 0 ? code : 16);
             /* continue the loop -- a bad line never aborts the session. */
         }
     }

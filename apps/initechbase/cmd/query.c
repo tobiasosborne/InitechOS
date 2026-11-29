@@ -1308,6 +1308,10 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
     const char *p=q_skip_ws(tail);
     xb_get g;xb_val v;
     rt_memset(&g,0,sizeof g);g.field=-1;g.area=wa_selected(env);
+    /* F15/F19: the question mark follows the token the parser consumed,
+     * or marks the start of a token it cannot use. */
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    ctx->error_tail=(uint16_t)rt_strlen(p);
     if(!q_get_ident(p,first,&n1,0)) { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
     p+=n1;
     if(p[0]=='-'&&p[1]=='>') {
@@ -1315,11 +1319,13 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
         if(!q_get_ident(p,name,&n2,0)) { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
         p+=n2;
     } else { rt_memcpy(name,first,(uint32_t)n1+1u); }
+    ctx->error_tail=(uint16_t)rt_strlen(p);
     /* Trailing PICTURE/FUNCTION clauses are composed after the binding
      * fixes the source type; everything else is the frozen refusal set. */
     {
         const char *t=q_skip_ws(p);
         if(*t&&!q_clause_at(t)&&!(q_match_kw(t,"PICTURE")||q_match_kw(t,"FUNCTION"))) {
+            ctx->error_tail=(uint16_t)rt_strlen(t);
             if(ec)*ec=36;
             return -INTERP_ERR_SYNTAX;
         }
@@ -1355,6 +1361,7 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
         g.type=(uint8_t)v.t;g.dec=v.num_dec;
     }
     rt_memcpy(g.name,name,(uint32_t)rt_strlen(name)+1u);
+    ctx->error_tail=0;
     rc=q_pic_compose(ip,q_skip_ws(p),g.pic,ec);if(rc)return rc;
     rc=q_pic_validate(g.type,g.pic,1,ec);if(rc)return rc;
     /* A GET shows and edits its template without the @( wrapping that SAY
@@ -1965,6 +1972,8 @@ static int q_say(xb_interp *ip,const char *args,int *ec)
         const char *start=j?comma+1:args,*end=j?bound:comma;
         n=(uint32_t)(end-start);
         if(n>Q_MAX_EXPR) { if(ec)*ec=18;return -INTERP_ERR_SYNTAX; }
+        while(n && q_isspace(start[n-1]))n--;
+        ctx->error_tail=(uint16_t)rt_strlen(start+n);
         rt_memcpy(expr,start,n);expr[n]=0;
         rc=xb_interp_eval(ip,expr,&v,ec);if(rc)return rc;
         if(v.t!=XB_N) { if(ec)*ec=27;return -INTERP_ERR_EVAL; }
@@ -1973,6 +1982,7 @@ static int q_say(xb_interp *ip,const char *args,int *ec)
          * loud outside the specified grid rather than invent page geometry. */
         if(coordinate[j]<0 || coordinate[j]>=(j?80:25)) { if(ec)*ec=30;return -INTERP_ERR_EVAL; }
     }
+    ctx->error_tail=0;
     if(!say) /* bare @ r,c GET */
         return q_get_declare(ip,coordinate[0],coordinate[1],get+3,ec);
     p=q_skip_ws(say+3);

@@ -1,0 +1,16 @@
+WAIT 90
+TEXT lsit
+KEY ENTER
+WAIT 9
+DUMP bare
+TEXT lsit abcdef ghi
+KEY ENTER
+WAIT 9
+DUMP operands
+TEXT lsit  12
+KEY ENTER
+WAIT 9
+DUMP blanks
+TEXT QUIT
+KEY ENTER
+WAIT 18

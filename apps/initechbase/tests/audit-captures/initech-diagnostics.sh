@@ -13,7 +13,7 @@ printf '@echo off\r\necho AUDITFINISHED\r\n' > "$out/DONE.BAT"
 mcopy -o -i "$media_work" "$out/BAD.PRG" "$out/DONE.BAT" ::APPS/
 keys() { printf '%s\n' "$1" | "$root/build/factory/keys" | sed 's/\(^\|,\)/\1k/g'; }
 spec="$(keys 'cd apps'),w300,$(keys initbase),w600,$(keys 'do bad'),w500,kc,w300"
-spec="$spec,$(keys lsit),w300,kshift-slash,$(keys ' 8872'),w300,$(keys quit),w700,$(keys done),w600"
+spec="$spec,$(keys lsit),w300,kn,w200,kshift-slash,$(keys ' 8872'),w300,$(keys quit),w700,$(keys done),w600"
 media_run qemu "$root/build/factory/qemu_harness" --name run --out "$out" \
     --timeout-ms 25000 --mouse "$spec" --keys-after SHELL-READY \
     --expect AUDITFINISHED --legacy-quit > "$out/stdout" 2> "$out/report" ||
@@ -27,5 +27,6 @@ if grep -F 'NEVER' "$out/trace.txt"; then fail 'Cancel stops the program'; fi
 grep -Fx '*** Unrecognized command verb.' "$out/trace.txt" || fail 'dot-prompt error text'
 grep -Fx '      ?' "$out/trace.txt" || fail 'error marker below the command'
 grep -Fx 'lsit' "$out/trace.txt" || fail 'mistyped command is echoed again'
+grep -F 'Do you want some help? (Y/N) No' "$out/trace.txt" || fail 'dot-prompt help offered and declined'
 grep -Eq '^ *8872(\.|$)' "$out/trace.txt" || fail 'next dot command still runs'
-printf 'INITECH_CHECKS 8 failures=0\n'
+printf 'INITECH_CHECKS 9 failures=0\n'
