@@ -2,13 +2,10 @@
 # test: test_i123_resize
 --- a/app/face_a.c
 +++ b/app/face_a.c
-@@ -415,17 +415,9 @@
-  * update that comes with its re-expansion. */
- static void geometry(void)
- {
--    int32_t sz = tbx_content_size(g_win);
--    uint32_t w = (uint32_t)sz & 0xFFFFu, h = (uint32_t)sz >> 16;
--    if (sz < 0) return;
+@@ -513,14 +513,10 @@
+     uint32_t w = (uint32_t)sz & 0xFFFFu, h = (uint32_t)sz >> 16;
+     if (sz < 0) return;
+     g_content_height = (int32_t)h;
 -    w = w > X0 ? (w - X0) / CW : 0u;
 -    h /= CH;
 -    if (w < GEO_MIN_COLS) w = GEO_MIN_COLS;
@@ -20,6 +17,7 @@
 +    /* MUTANT (CLAUDE.md, The constitution; test-i123-resize-mutant, test-flair-i123-resize-
 +     * mutant): the face ignores the content and keeps the 76 x 24 screen, so
 +     * a resize only clips it (audit L018). NEVER real. */
++    (void)w;
  }
  
- /* ---- painting --------------------------------------------------------------- */
+ /* Toolbox Sec 15 uses pixels and a signed 15-bit extent. Initech 123

@@ -120,6 +120,9 @@ const char tbx_app_name[] = "123";
  * room for "A1:" and a 5-letter mode); a smaller window just clips. */
 #define GEO_MIN_COLS 8u
 static uint8_t g_cols = SCR_COLS, g_lines = SCR_LINES;
+static int32_t g_content_height;
+static int32_t g_scroll_height TBX_IN_IMAGE = -1;
+static int32_t g_scroll_value TBX_IN_IMAGE = -1;
 static uint32_t cols(void) { return g_cols; }
 static uint32_t vis_rows(void) { return g_lines - (LINE_ROW0 + 1u); }
 #define AREA_CHARS   (cols() - BORDER_W)
@@ -509,6 +512,7 @@ static void geometry(void)
     int32_t sz = tbx_content_size(g_win);
     uint32_t w = (uint32_t)sz & 0xFFFFu, h = (uint32_t)sz >> 16;
     if (sz < 0) return;
+    g_content_height = (int32_t)h;
     w = w > X0 ? (w - X0) / CW : 0u;
     h /= CH;
     if (w < GEO_MIN_COLS) w = GEO_MIN_COLS;
@@ -517,6 +521,37 @@ static void geometry(void)
     if (h > SCR_LINES) h = SCR_LINES;
     g_cols = (uint8_t)w;
     g_lines = (uint8_t)h;
+}
+
+/* Toolbox Sec 15 uses pixels and a signed 15-bit extent. Initech 123
+ * assigns three units per worksheet row so the last row can be the top
+ * row, as in the R2.2 A8190 keyboard capture. The shell tracks the bar. */
+#define SCROLL_ROW_UNITS 3
+static void sync_scroll(void)
+{
+    int32_t row = i123_view_top(&g_sheet);
+    if (g_scroll_height == g_content_height && g_scroll_value >= 0 &&
+        g_scroll_value / SCROLL_ROW_UNITS == row) return;
+    int32_t extent = g_content_height + SCROLL_ROW_UNITS * (I123_MAX_ROWS - 1);
+    g_scroll_value = tbx_set_scroll(g_win, extent, row * SCROLL_ROW_UNITS);
+    if (g_scroll_value >= 0) g_scroll_height = g_content_height;
+}
+
+static void read_scroll(void)
+{
+    /* SizeWindow can clamp the old bar before updateEvt arrives. Keep the
+     * worksheet's position and publish its new extent on a resize. */
+    if (g_scroll_height != g_content_height) return;
+    int32_t value = tbx_get_scroll(g_win);
+    if (value < 0 || value == g_scroll_value) return;
+    g_scroll_value = value;
+    if (g_mode != M_READY || g_asking) return;
+    uint16_t top = (uint16_t)(value / SCROLL_ROW_UNITS);
+    uint16_t row = i123_cursor_row(&g_sheet);
+    if (row < top) row = top;
+    if (row >= top + VIS_ROWS) row = (uint16_t)(top + VIS_ROWS - 1);
+    i123_set_cursor(&g_sheet, i123_cursor_col(&g_sheet), row);
+    i123_set_view(&g_sheet, i123_view_left(&g_sheet), top);
 }
 
 /* ---- painting --------------------------------------------------------------- */
@@ -669,6 +704,7 @@ static int sheet_has_formula(void)
 
 static void paint_all(void)
 {
+    sync_scroll();
     (void)tbx_fill_rect(g_win, 0, 0, WIN_R, WIN_B, TBX_COLOR_WHITE);
     paint_panel();
     paint_edit_line();
@@ -692,6 +728,7 @@ static void place(uint16_t c, uint16_t r, uint16_t left, uint16_t top)
     i123_set_view(&g_sheet, left, top);
     (void)follow_pointer();
     if (i123_view_left(&g_sheet) != ol || i123_view_top(&g_sheet) != ot) {
+        sync_scroll();
         paint_border();
         paint_rows();
     } else {
@@ -1684,6 +1721,7 @@ void tbx_app_event(const tbx_event_t *ev)
          * new size, then draw): re-read the content, keep the pointer in the
          * view it allows, then paint. */
         geometry();
+        read_scroll();
         (void)follow_pointer();
         paint_all();
         break;

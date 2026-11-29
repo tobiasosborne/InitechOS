@@ -32,9 +32,10 @@
  *     memory): after every move and every resize the current cell is
  *     visible -- the window scrolls the least that shows it; a grow that
  *     already shows it does not scroll.
- *   - the scroll bars: 123 never gives them a range (spec Sec 15: a tenant's
- *     bars are DISABLED until it does), so they show as unavailable
- *     controls, never as a fake bar over a 256 x 8192 sheet.
+ *   - the vertical bar uses the Toolbox Sec 15 pixel contract. A native
+ *     three-unit row keeps all 8192 positions inside the 32767-unit extent.
+ *     For the bottom rendering, see the real R2.2 keyboard capture
+ *     fixtures/i123-keys/42_a8190.png. The horizontal bar stays disabled.
  *   - B06 (bead initech-3qtt, audit L008): a column wider than the area.
  *     The REAL 1-2-3 R2.2 (fixtures/i123-width, minted under DOSBox-X: an
  *     80-column screen whose worksheet area is 72 characters, the same 72
@@ -310,15 +311,32 @@ static void t_wide(void)
     CHECK(at(0, 0, 0, 0) && pointer_only(4, 4, 72) && only_at(3, 39, "A"), "W9", "640x440 again: A clipped to 72");
 }
 
-/* R10: no fake bars -- through resizes, moves, pages and clicks 123 never
- * calls SETSCROLL, so the Toolbox keeps both bars DISABLED (spec Sec 15). */
 static void t_bars(void)
 {
-    resize(Z_L018); rt(9); dn(30); pgdn(); tab();
-    resize(Z_HIT); click(PX(4), PY(4));
-    resize(Z_NARROW); home();
-    resize(Z_FULL); rt(3);
-    CHECK(m_setscroll == 0, "R10", "123 never gives the scroll bars a range: they stay unavailable");
+    resize(Z_FULL);
+    CHECK(m_setscroll && tbx_host.scroll_len == 24970 && tbx_host.scroll_val == 0,
+          "R10", "register the full worksheet range and start at the top");
+    tbx_host.scroll_val = 16; ev(updateEvt, 0);
+    CHECK(at(0, 5, 0, 5) && rownum(0, 6) && pointer_only(4, 4, 9),
+          "R10", "an arrow moves five rows and keeps the pointer in view");
+    tbx_host.scroll_val = 397; ev(updateEvt, 0);
+    CHECK(at(0, 132, 0, 132) && rownum(0, 133),
+          "R10", "a page track click moves the worksheet view");
+    tbx_host.scroll_val = 24567; ev(updateEvt, 0);
+    CHECK(at(0, 8189, 0, 8189) && rownum(0, 8190) && rownum(2, 8192),
+          "R10", "a thumb move reaches the same bottom rows as R2.2 Go To A8190");
+    resize(Z_NARROW);
+    CHECK(at(0, 8189, 0, 8189) && tbx_host.scroll_len == 24680,
+          "R10", "resizing preserves the pointer and scroll position");
+    tbx_host.scroll_val = 24573; ev(updateEvt, 0);
+    CHECK(at(0, 8191, 0, 8191) && rownum(0, 8192),
+          "R10", "the last scrollbar position reaches the last row");
+    home();
+    CHECK(at(0, 0, 0, 0) && tbx_host.scroll_val == 0,
+          "R10", "Home restores the worksheet and bar to the top");
+    tk('1'); tbx_host.scroll_val = 16; ev(updateEvt, 0);
+    CHECK(at(0, 0, 0, 0) && line_has(1, "1_") && tbx_host.scroll_val == 0,
+          "R10", "scrolling while typing keeps the pending entry on its cell");
 }
 
 int main(int argc, char **argv)
