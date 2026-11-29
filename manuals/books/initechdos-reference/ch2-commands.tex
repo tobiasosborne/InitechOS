@@ -2,13 +2,13 @@
 % to all commands, then one AN-01 entry per command (IBM 3.10 Reference Ch. 7
 % order: alphabetical, one entry per page; docs/pubs/originals/ibm-dos.md
 % Sec 8.1).  The entry list is the shipped command table: the internal
-% commands of os/milton/command.c cmd_classify (25 names, 19 commands, PATH included) and
+% commands of dos/command/command.c cmd_classify (25 names, 19 commands, PATH included) and
 % the external utilities on the shipped disk (Makefile flair-data-rules:
 % DOS\CHKDSK.COM ATTRIB.COM LABEL.COM XCOPY.COM TREE.COM EDLIN.COM; the
 % shipped volume's application programs are documented in their own books).
-% Sources (Law 1): os/milton/command.c (cmd_parse, run_external,
+% Sources (Law 1): dos/command/command.c (cmd_parse, run_external,
 % cmd_path_candidates: .COM .EXE .BAT, current directory then PATH),
-% os/milton/devices.c (CON AUX PRN CLOCK$ NUL), os/milton/int21.c
+% kernel/devices.c (CON AUX PRN CLOCK$ NUL), kernel/int21.c
 % (8.3 search template, '*' and '?').
 % GATES: test-command test-shell test-devices test-pubs-screens
 \Gates{test-command, test-shell, test-devices, test-pubs-screens}

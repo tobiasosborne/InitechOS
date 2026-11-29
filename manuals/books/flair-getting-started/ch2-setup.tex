@@ -3,7 +3,7 @@
 % chapter of this book, so it opens with the slogan, operator directive
 % 2026-10-17).  Sources (Law 1): spec/hardware.json and spec/memory_map.h
 % INITECH_MIN_EXT_KB (7168 KiB above 1 MiB; the requirements, as the FLAIR User's Guide Appendix B);
-% os/milton/kmain.c (the startup disk: IO.SYS and INITDOS.SYS, FLAIR started
+% kernel/kmain.c (the startup disk: IO.SYS and INITDOS.SYS, FLAIR started
 % with no command; the data disk on the IDE primary slave mounted as drive
 % A, label INITECH; TRASH-CREATE and DESKTOP-DB-CREATE on a disk that has
 % neither); harness/emu/qemu.c (--disk the startup disk, --disk2 the data
@@ -28,8 +28,8 @@ To use FLAIR you need:
 \item A VGA display adapter with the VESA BIOS Extensions, Version~2.0,
   able to show 640 by 480 dots in 256 colours, and a VGA monitor.
 \item A keyboard and a mouse.
-\item Two disk drives on an AT-compatible (ATA) controller: one for the
-  startup disk and one for the data disk.
+\item A startup disk and a working disk on the primary AT-compatible
+  (ATA) controller.
 \end{itemize}
 A math coprocessor is not needed for FLAIR; Initech 123 needs one.
 
@@ -49,16 +49,13 @@ each cable goes.
 Before you use the InitechOS disks, make copies of them and keep the
 originals in a safe place.  Work with the copies.  If a disk is damaged or a
 file is deleted by mistake, you can make a new copy from the original.
-\draft{the package and a disk-copying command (DISKCOPY) are not built;
-see bead initech-aai2}
 
 \section{Putting the disks in place}
 \begin{TaskSteps}
-\Step Put the startup disk in the first drive.
-\Result{The computer starts InitechDOS and FLAIR from it.}
-\Step Put the data disk, labelled INITECH, in the second drive.
-\Result{FLAIR shows this disk on the desktop as the \texttt{INITECH} icon,
-and InitechDOS calls it drive A.}
+\Step Set the startup disk as the primary master.
+\Step Set the working disk, labelled INITECH, as the primary slave.
+\Result{The system uses the working disk as drive A. FLAIR shows it on
+the desktop as the \texttt{INITECH} icon.}
 \end{TaskSteps}
 Leave both disks in place while you use FLAIR.
 
@@ -67,9 +64,11 @@ Leave both disks in place while you use FLAIR.
 \begin{TaskSteps}
 \Step Turn on the display, then the computer.
 \Result{The computer checks its memory and loads InitechDOS from the
-startup disk.  InitechDOS starts FLAIR by itself.  After a few seconds the
-FLAIR desktop appears.}
+startup disk. The working disk's \file{AUTOEXEC.BAT} starts FLAIR.}
 \end{TaskSteps}
+
+If you have already left FLAIR for the InitechDOS prompt, type
+\type{FLAIR} and press \key{Enter} to return to the desktop.
 
 \FlairScreen[label=fig:gs-start]{g_desktop}{FLAIR, ready for work}
 

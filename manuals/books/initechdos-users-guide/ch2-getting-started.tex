@@ -1,7 +1,7 @@
 % Chapter 2 -- Getting Started.
-% Sources (Law 1): os/milton/command.c (builtin_dir/type/copy/del/cd/md/rd,
+% Sources (Law 1): dos/command/command.c (builtin_dir/type/copy/del/cd/md/rd,
 % the REPL prompt $P$G, read_line CTRL-C discard, AUTOEXEC.BAT probe);
-% os/milton/kmain.c (start-up order, SYSINIT CONFIG.SYS-or-standard
+% kernel/kmain.c (start-up order, SYSINIT CONFIG.SYS-or-standard
 % settings); command.c startup_datetime (the date and time questions when
 % there is no AUTOEXEC.BAT, initech-qskz); spec/dos_messages.json;
 % spec/dos_banner.txt; pubs/screens/disk/MANIFEST (the practice diskette).
@@ -23,21 +23,25 @@ The exercises use the InitechDOS practice diskette.  It holds three text
 files, \file{README.TXT}, \file{MEMO.TXT} and \file{PHONE.TXT}; the file
 \file{AUTOEXEC.BAT}; the directory \file{APPS}, which holds the utility
 programs; and the directory \file{SAMPLES}, which holds the batch files used
-in Chapter~5.  You will copy, delete and rename files, so use a copy of the
-practice diskette, not the original.
-\draft{see bead initech-aai2: the package and the diskette-copying command (DISKCOPY)
-are not built; the screens use a practice volume minted by
-pubs/screens/capture.sh as drive A}
+in Chapter~5. Use a working copy of the practice diskette for exercises
+that change files. If your practice files are missing, use the examples
+as illustrations before working with your own files.
 
 \section{Starting the System}
 \index{starting InitechDOS}
 \begin{Steps}
-\item Make sure the practice diskette is in place as drive~A.
+\item Set the startup disk as the primary master and the working disk as
+  the primary slave. InitechDOS uses the working disk as drive~A.
 \item Turn on the display, then the computer.
 \end{Steps}
-The computer checks its memory and then loads InitechDOS.  This takes a few
-seconds.  Figure~\ref{fig:startup} shows the screen when InitechDOS starts
-from a diskette that has no \file{AUTOEXEC.BAT} file.
+The computer checks its memory and loads InitechDOS. The working disk's
+\file{AUTOEXEC.BAT} starts FLAIR. To use InitechDOS commands, choose
+\textbf{Exit to InitechDOS} from the \textbf{Special} menu and click
+\textbf{Exit}. The \file{A:\bs>} prompt appears. To go back to FLAIR,
+type \type{FLAIR} and press \key{Enter}.
+
+Figure~\ref{fig:startup} shows a separate example of a startup from a
+practice volume without \file{AUTOEXEC.BAT}.
 
 \Screen[rows=8, label=fig:startup]{screens/startup.txt}{The start-up screen
   of a diskette without AUTOEXEC.BAT}
@@ -58,7 +62,7 @@ questions and goes straight to the command prompt.
 prompt.  It tells you that InitechDOS is waiting for a command.
 
 \SideHead{Configuration}Before the prompt appears, InitechDOS reads
-\file{CONFIG.SYS} from drive~A to learn how your system is set up; if there
+\file{CONFIG.SYS} from the system drive to learn how your system is set up; if there
 is no such file, it uses the standard Initech settings (Chapter~6).  Then
 the command processor carries out the commands in \file{AUTOEXEC.BAT}.  The
 practice diskette's \file{AUTOEXEC.BAT} tells InitechDOS where to find the

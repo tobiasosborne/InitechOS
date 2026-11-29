@@ -1,8 +1,8 @@
 % Chapter 2 entries SET .. XCOPY (AN-01).
 
-% SET -- os/milton/command.c builtin_set, cmd_set_parse (list; NAME=VALUE,
+% SET -- dos/command/command.c builtin_set, cmd_set_parse (list; NAME=VALUE,
 % name upcased; NAME= clears, silent; NAME alone queries:
-% "Environment variable not defined"); os/milton/env.c (512-byte arena:
+% "Environment variable not defined"); kernel/env.c (512-byte arena:
 % "Out of environment space"); command_repl (COMSPEC, PROMPT, PATH).
 % Gates: test-env, test-command, test-interp-set.
 \begin{DosEntry}{SET}{}{internal}
@@ -58,7 +58,7 @@ and a file name to save the sorted output.
 To save sorted lines, type \type{SORT < PHONE.TXT > SORTED.TXT}.
 \end{DosEntry}
 
-% SYS -- os/milton/diskutil.c sys_run (MS-DOS 3.3 UG p.119: the two system
+% SYS -- dos/diskutil/diskutil.c sys_run (MS-DOS 3.3 UG p.119: the two system
 % files, in order, into the first two root entries, fragmented sources
 % allowed, COMMAND.COM NOT copied; the destination BPB kept, the InitechDOS
 % boot code written; any failure "No room for system on destination
@@ -87,7 +87,7 @@ disk} and the disk is not changed.
 To transfer the system to the disk in drive~D, type \type{SYS D:}.
 \end{DosEntry}
 
-% TIME -- os/milton/command.c builtin_time, cmd_parse_time (hh:mm[:ss],
+% TIME -- dos/command/command.c builtin_time, cmd_parse_time (hh:mm[:ss],
 % 0..23 / 0..59; "Invalid time" then the unchanged time),
 % cmd_format_time ("Current time is hh:mm:ss.cc").  Gates: test-datetime,
 % test-command.
@@ -115,7 +115,7 @@ To set the clock to a quarter to two in the afternoon:
 \Shot{time}
 \end{DosEntry}
 
-% TREE -- os/milton/xcopy_tree.c du_main(tree) (one path operand, default
+% TREE -- kernel/xcopy_tree.c du_main(tree) (one path operand, default
 % the root; /F; volume heading; "Path:", "Sub-directories:", ":" at column
 % 16, "None", "Files:"; messages).  Shipped as APPS\TREE.COM.
 % Gates: test-xcopy-tree, test-xcopy-tree-emu.
@@ -149,7 +149,7 @@ To list the files in the directory \file{SAMPLES}:
 \Shot{treef}
 \end{DosEntry}
 
-% TYPE -- os/milton/command.c builtin_type (first token; open by name, no
+% TYPE -- dos/command/command.c builtin_type (first token; open by name, no
 % wildcard search; MSG-DOS-0003, MSG-DOS-0011; CR LF after the file).
 % Gates: test-command, test-shell.
 \begin{DosEntry}{TYPE}{}{internal}
@@ -170,7 +170,7 @@ To display the telephone list:
 \Shot{type}
 \end{DosEntry}
 
-% VER -- os/milton/command.c builtin_ver (AH=30h: 3.30; "InitechDOS
+% VER -- dos/command/command.c builtin_ver (AH=30h: 3.30; "InitechDOS
 % Version 3.30" after a blank line); spec/dos_banner.txt.  Gates:
 % test-command, test-shell.
 \begin{DosEntry}{VER}{Version}{internal}
@@ -184,7 +184,7 @@ operating system.  Parameters are ignored.
 \Shot{ver}
 \end{DosEntry}
 
-% VOL -- os/milton/command.c builtin_vol (drive A only, MSG-DOS-0004;
+% VOL -- dos/command/command.c builtin_vol (drive A only, MSG-DOS-0004;
 % extra parameters MSG-DOS-0010; MSG-DOS-0021/0022; read failure
 % MSG-DOS-0009).  Gates: test-label-vol, test-dir-volume.
 \begin{DosEntry}{VOL}{Volume}{internal}
@@ -203,7 +203,7 @@ cannot be read, \cmd{VOL} displays \texttt{Access denied}.
 \Shot{vol}
 \end{DosEntry}
 
-% XCOPY -- os/milton/xcopy_tree.c du_main (operands; /A /D:date /E /M /P /S
+% XCOPY -- kernel/xcopy_tree.c du_main (operands; /A /D:date /E /M /P /S
 % /V /W; F/D question; names copied; "n File(s) copied"; exit codes 0, 1,
 % 4, 5; cyclic and self-copy refusals; date/time kept via AH=57h; copies
 % get archive set, source read-only kept).  Relative source from a

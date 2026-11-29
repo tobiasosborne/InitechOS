@@ -1,25 +1,12 @@
-InitechDOS  Version 3.30
-Copyright (C) 1991 Initech Systems Corporation.  All Rights Reserved.
-Current date is Mon 3-02-1992
-Enter new date (mm-dd-yy):
-Current time is 9:30:00.00
-Enter new time:
-A:\>DIR *.DBF
+A:\SAMPLES>dir *.dbf
 
  Volume in drive A is INITECH
 
- Directory of A:\
+ Directory of A:\SAMPLES
 
-ARBATCH  DBF      264   3-01-92  12:00p
-DEPTS    DBF      337   3-01-92  12:00p
-INVOICE  DBF      334   3-01-92  12:00p
-STAFF    DBF     1167   3-01-92  12:00p
+CLIENTS  DBF      223   1-01-80  12:00a
+INVOICE  DBF      334   1-01-80  12:00a
+PARTS    DBF      170   1-01-80  12:00a
+TPS      DBF      940   1-01-80  12:00a
 
-        4 File(s)   1294336 bytes free
-A:\>
-
-
-
-
-
-
+        4 File(s)    381952 bytes free

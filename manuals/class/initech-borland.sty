@@ -14,9 +14,9 @@
 %% the inventory generated from os/tps/tps.pas, seed/ and seed/rt/ in BOTH
 %% directions.  KINDs: reserved routine production token message protocol
 %% dumprow limit switch rtlentry.  Printed diagnostic texts go to <job>.msgs
-%% (ID|text, GC-02, verbatim); inline \rw / \std names to <job>.tpsmentions;
+%% (ID|text, GC-02, verbatim); inline \rw / \std names to <job>.turbomentions;
 %% every printed program, program output, compiler output and assembly
-%% excerpt to <job>.tpsexamples, replayed by harness/pubs/turbo_replay.sh
+%% excerpt to <job>.turboexamples, replayed by harness/pubs/turbo_replay.sh
 %% through Free Pascal, the seed and Turbo Initech itself (GC-03).
 %% ASCII only (Rule 12).
 \NeedsTeXFormat{LaTeX2e}
@@ -39,10 +39,10 @@
 %% "Appendix A, Error messages", "Introduction", "Index"); verso foot: the
 %% book title.  Library Reference: guide word (first entry on the page) in
 %% the outer top corner.
-\newif\ifim@tpsnumbered
+\newif\ifim@turbonumbered
 \newif\ifim@booklet
-\renewcommand\FootTitle[1]{\gdef\im@foottitle{#1}\global\im@tpsnumberedfalse}
-\newcommand\im@borfootlabel{\ifim@tpsnumbered\im@chaptername\ \thechapter, \fi\im@foottitle}
+\renewcommand\FootTitle[1]{\gdef\im@foottitle{#1}\global\im@turbonumberedfalse}
+\newcommand\im@borfootlabel{\ifim@turbonumbered\im@chaptername\ \thechapter, \fi\im@foottitle}
 \fancypagestyle{im@text}{%
   \fancyhf{}%
   \renewcommand\headrulewidth{0pt}%
@@ -83,23 +83,23 @@
   {0pt}
   {\im@displaylabel{#1}\endgraf\im@fullhead{\raggedleft\itshape\fontsize{24}{28}\selectfont #1}}
 \titleformat{\chapter}[display]{\raggedleft\im@adventor}
-  {\global\im@tpsnumberedtrue\im@borlabel}
+  {\global\im@turbonumberedtrue\im@borlabel}
   {6pt}{\im@fullhead{\raggedleft\itshape\fontsize{24}{28}\selectfont #1}}
 \titlespacing*{\chapter}{0pt}{0pt}{14mm}
 \titlespacing*{name=\chapter,numberless}{0pt}{0pt}{9mm}
 
 %% Parts (PG-26: "P A R T", numeral, oblique title; counted, recto, folio
 %% printed).  Contents lines for parts are underlined (PG-35).
-\newcounter{tpspart}
+\newcounter{turbopart}
 \newcommand\BorlandPart[1]{\cleardoublepage
-  \stepcounter{tpspart}\gdef\im@draftfoot{}\gdef\im@foottitle{Part \arabic{tpspart}, #1}\global\im@tpsnumberedfalse
+  \stepcounter{turbopart}\gdef\im@draftfoot{}\gdef\im@foottitle{Part \arabic{turbopart}, #1}\global\im@turbonumberedfalse
   \gdef\im@tablabel{}%
-  \addcontentsline{toc}{part}{Part \arabic{tpspart}\quad #1}%
+  \addcontentsline{toc}{part}{Part \arabic{turbopart}\quad #1}%
   \thispagestyle{plain}%
   \noindent\hspace*{-\imHang}\begin{minipage}[t]{\imFullWidth}\raggedleft\im@adventor
     \vspace*{24mm}{\fontsize{11}{12}\selectfont\makebox[\imFullWidth][s]{P\hfill A\hfill R\hfill T}}\par
     \vspace{6mm}\rule{\imFullWidth}{1pt}\par\vspace{6pt}
-    {\fontsize{24}{28}\selectfont\arabic{tpspart}\par}\vspace{6pt}
+    {\fontsize{24}{28}\selectfont\arabic{turbopart}\par}\vspace{6pt}
     {\itshape\fontsize{24}{28}\selectfont #1\par}
   \end{minipage}\par\clearpage}
 
@@ -147,8 +147,8 @@
 %% ---- index (AN-24 F-BOR: Adventor 14 letter heads, Adventor Oblique
 %% locators).  \ix{entry} is the only index command of these books.
 \renewcommand\IndexLetter[1]{{\im@adventor\fontsize{14}{16}\selectfont #1}\par\nopagebreak}
-\newcommand\tpspage[1]{{\im@adventor\itshape #1}}
-\newcommand\ix[1]{\index{#1|tpspage}}
+\newcommand\turbopage[1]{{\im@adventor\itshape #1}}
+\newcommand\ix[1]{\index{#1|turbopage}}
 
 %% ---- tables and figures (TY-11, TY-12 F-BOR) --------------------------------
 \renewcommand\thetable{\ifnum\c@chapter=0 \arabic{table}\else\thechapter.\arabic{table}\fi}
@@ -182,26 +182,26 @@
 %% GC-09: the gates each chapter cites also go, one list per line, to
 %% <job>.gates (a \write to a file is never wrapped, unlike the log), which
 %% harness/pubs/turbo_gates_cited.sh checks against the Makefile targets.
-\newwrite\im@tpsgates
-\AtBeginDocument{\immediate\openout\im@tpsgates=\jobname.gates}
-\AtEndDocument{\immediate\closeout\im@tpsgates}
+\newwrite\im@turbogates
+\AtBeginDocument{\immediate\openout\im@turbogates=\jobname.gates}
+\AtEndDocument{\immediate\closeout\im@turbogates}
 \renewcommand\Gates[1]{\typeout{initech-manual: gates for this section: #1}%
-  \immediate\write\im@tpsgates{#1}}
+  \immediate\write\im@turbogates{#1}}
 
 %% ---- inline notation (NT railroad dialect; VO-14) ---------------------------
 %% \rw{begin}: a reserved word in running text, Heros Bold lower case;
 %% \std{writeln}{Writeln}: a standard routine (italic) -- the first argument
 %% is the lower-case name checked against the inventory; \id{x} an
 %% identifier (italic); \code{...} program text; \typed{...} what you type.
-\newwrite\im@tpsmentions
-\AtBeginDocument{\immediate\openout\im@tpsmentions=\jobname.tpsmentions}
+\newwrite\im@turbomentions
+\AtBeginDocument{\immediate\openout\im@turbomentions=\jobname.turbomentions}
 %% F-BOR is ragged right with a free margin, so long Cursor names and
 %% messages that cannot be broken move to the next line (PG-09).
 \emergencystretch=3em
 \setlength\RaggedRightRightskip{0pt plus 1fil}
-\AtEndDocument{\immediate\closeout\im@tpsmentions}
-\newcommand\rw[1]{\immediate\write\im@tpsmentions{#1|reserved}\mbox{\sffamily\bfseries #1}}
-\newcommand\std[2]{\immediate\write\im@tpsmentions{#1|routine}\mbox{\textit{#2}}}
+\AtEndDocument{\immediate\closeout\im@turbomentions}
+\newcommand\rw[1]{\immediate\write\im@turbomentions{#1|reserved}\mbox{\sffamily\bfseries #1}}
+\newcommand\std[2]{\immediate\write\im@turbomentions{#1|routine}\mbox{\textit{#2}}}
 \newcommand\id[1]{\textit{#1}}
 \newcommand\MarginFace{\im@adventor\itshape}
 %% VO-11 trademark marks at first use (the class renders them).
@@ -215,53 +215,53 @@
 %% harness/pubs/turbo_gate.c `keywords').
 \InputIfFileExists{turbo_keywords}{}{\PackageError{initech-borland}{turbo_keywords.tex
   missing: run make pubs-turbo-gen}{}}
-\edef\im@tpslang{\noexpand\lstdefinelanguage{TurboInitech}{morekeywords={\TurboKeywordList},
-  sensitive=false}}\im@tpslang
+\edef\im@turbolang{\noexpand\lstdefinelanguage{TurboInitech}{morekeywords={\TurboKeywordList},
+  sensitive=false}}\im@turbolang
 \lstdefinelanguage[x]{TurboInitech}[]{TurboInitech}{morecomment=[s]{\{}{\}},
   morecomment=[s]{(*}{*)}, morestring=[d]'}
 \lstset{language=[x]TurboInitech, basicstyle=\ttfamily\fontsize{9}{12}\selectfont,
   keywordstyle=\bfseries, commentstyle={}, stringstyle={}, columns=fixed,
   basewidth=0.6em, xleftmargin=4mm, aboveskip=6pt, belowskip=6pt,
   showstringspaces=false, upquote=false, tabsize=8}
-\newwrite\im@tpsexamples
-\AtBeginDocument{\immediate\openout\im@tpsexamples=\jobname.tpsexamples}
-\AtEndDocument{\immediate\closeout\im@tpsexamples}
+\newwrite\im@turboexamples
+\AtBeginDocument{\immediate\openout\im@turboexamples=\jobname.turboexamples}
+\AtEndDocument{\immediate\closeout\im@turboexamples}
 %% \Program{name}: the complete program examples/name.pas, replayed: Free
 %% Pascal, the seed and Turbo Initech must each run it to examples/name.out.
-\newcommand\Program[1]{\immediate\write\im@tpsexamples{program|#1}%
+\newcommand\Program[1]{\immediate\write\im@turboexamples{program|#1}%
   \lstinputlisting{examples/#1.pas}}
 %% \Source{err-name}: a program printed to show a compiler diagnostic; it is
 %% compiled (never run) by the replay of its \CompilerOutput.  Such files
 %% are named err-*.pas and stay out of the grammar recognition set.
-\newcommand\Source[1]{\immediate\write\im@tpsexamples{source|#1}%
+\newcommand\Source[1]{\immediate\write\im@turboexamples{source|#1}%
   \lstinputlisting{examples/#1.pas}}
 %% \DosProgram{name}: a program whose printed output is what it prints on
 %% InitechDOS only (a run-time error report that other compilers word
 %% differently); replayed by Turbo Initech and one InitechDOS boot.
-\newcommand\DosProgram[1]{\immediate\write\im@tpsexamples{dosprogram|#1}%
+\newcommand\DosProgram[1]{\immediate\write\im@turboexamples{dosprogram|#1}%
   \lstinputlisting{examples/#1.pas}}
 %% \ProgramLines{name}{first}{last}: lines of a replayed program.
-\newcommand\ProgramLines[3]{\immediate\write\im@tpsexamples{program|#1}%
+\newcommand\ProgramLines[3]{\immediate\write\im@turboexamples{program|#1}%
   \lstinputlisting[firstline=#2,lastline=#3]{examples/#1.pas}}
 %% \ProgramOutput{name}: what the program prints (examples/name.out).
-\newcommand\ProgramOutput[1]{\immediate\write\im@tpsexamples{output|#1}%
+\newcommand\ProgramOutput[1]{\immediate\write\im@turboexamples{output|#1}%
   \VerbatimInput[fontsize=\fontsize{9}{12},xleftmargin=4mm,formatcom=\ttfamily]{examples/#1.out}}
 %% \CompilerOutput{name}{REGION}: the region (LEX, PARSE, TYPE, GEN) of what
 %% Turbo Initech prints when it compiles examples/name.pas, from
 %% examples/name.REGION.txt (REGION ERR: only its status lines -- the
 %% TPS-x-OK, TPS-x-ERROR and TPS-x-SKIP lines); replayed through the compiler.
-\newcommand\CompilerOutput[2]{\immediate\write\im@tpsexamples{compiler|#1|#2}%
+\newcommand\CompilerOutput[2]{\immediate\write\im@turboexamples{compiler|#1|#2}%
   \begingroup\setlength\linewidth{\imFullWidth}%
   \VerbatimInput[fontsize=\fontsize{8}{10},xleftmargin=-\imHang,formatcom=\ttfamily]{examples/#1.#2.txt}\endgroup}
 %% \AssemblyOutput{name}{label}: the lines of TPSOUT.S for examples/name.pas
 %% from `label:' to the next top-level label, from examples/name.label.s.
-\newcommand\AssemblyOutput[2]{\immediate\write\im@tpsexamples{assembly|#1|#2}%
+\newcommand\AssemblyOutput[2]{\immediate\write\im@turboexamples{assembly|#1|#2}%
   \VerbatimInput[fontsize=\fontsize{8.5}{10.5},xleftmargin=4mm,formatcom=\ttfamily]{examples/#1.#2.s}}
 %% \Transcript-like development-system run (Self-Compilation Guide):
 %% examples/name.cmd holds one make target; examples/name.txt the lines of
 %% its output that begin with ">>> " or "!!! " or carry a pass rate.
 \newif\ifim@inproc
-\newcommand\MakeRun[1]{\immediate\write\im@tpsexamples{make|#1}%
+\newcommand\MakeRun[1]{\immediate\write\im@turboexamples{make|#1}%
   {\par\addvspace{4pt}\noindent\ifim@inproc\else\hspace*{4mm}\fi\ttfamily\fontsize{9}{12}\selectfont
    \$ \textbf{make \input{examples/#1.cmd}}\par}%
   \begingroup\def\im@mrsize{\fontsize{7.5}{9.5}}\ifim@inproc\def\im@mrmargin{0pt}%
@@ -382,12 +382,12 @@
 %% Error message entry (AN-13): run-in Heros Bold number, the message text
 %% exactly as the compiler prints it (Cursor), explanation in the body.  The
 %% text is written to <job>.msgs and compared with the shipped catalogue.
-\newwrite\im@tpsmsgs
-\AtBeginDocument{\immediate\openout\im@tpsmsgs=\jobname.msgs}
-\AtEndDocument{\immediate\closeout\im@tpsmsgs}
+\newwrite\im@turbomsgs
+\AtBeginDocument{\immediate\openout\im@turbomsgs=\jobname.msgs}
+\AtEndDocument{\immediate\closeout\im@turbomsgs}
 \newcommand\ErrorEntry[4]{% ID, number shown, exact text, placeholder tail
   \RegisterCommand{#1}{message}{GATED}{#1}%
-  \immediate\write\im@tpsmsgs{#1|\detokenize{#3}}%
+  \immediate\write\im@turbomsgs{#1|\detokenize{#3}}%
   \par\addvspace{7pt}\goodbreak\noindent
   {\sffamily\bfseries #2}\enspace\texttt{\detokenize{#3}}#4\par\nobreak\vspace{2pt}\noindent\ignorespaces}
 %% Items that are listed rather than given an entry each.

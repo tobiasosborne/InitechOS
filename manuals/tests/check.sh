@@ -37,6 +37,18 @@ awk -F'|' '
     END { if (!checked || bad) exit 1 }
 ' "$work/dos" "$out"/initechdos-*/main.cmds
 
+awk 'NF == 2 && $1 !~ /^#/ { print $2 }' ../system/working-volume.list > "$work/volume"
+awk -F'|' '
+    NR == FNR { shipped[$0] = 1; next }
+    $3 == "GATED" && $2 == "file" {
+        checked++
+        path = $1
+        gsub(/\\/, "/", path)
+        if (!shipped[path]) { print FILENAME ": absent from the system volume: " path > "/dev/stderr"; bad=1 }
+    }
+    END { if (!checked || bad) exit 1 }
+' "$work/volume" "$out/flair-users-guide/main.cmds"
+
 sh tests/tps-start.sh books/tps-report-generator/s2-leaving-flair.tex \
     books/tps-report-generator/screens/first-start.txt
 

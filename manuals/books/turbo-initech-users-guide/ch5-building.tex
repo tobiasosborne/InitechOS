@@ -1,50 +1,17 @@
-% Chapter 5 -- Building programs (model: TP 6.0 UG Ch 6 "Project
-% management": make and build become the compile-assemble-link cycle of a
-% single-file program).  AN-19.
-% Sources (Law 1): turbo/compiler/turbo.pas RunCodeGenerator (TURBOOUT.S rewritten only
-% by a clean fourth pass); the Makefile recipes of test-tps-gen-fpc and
-% test-tps-gen-os (nasm, ld with seed/rt/seed_dos.ld + start_dos + fileio
-% objects, objcopy to a flat .COM; TURBO.COM run on InitechDOS, TINY.COM run
-% on InitechDOS); spec/memory_map.h (image area 40100h..6F000h, 64 KiB
-% stack); turbo/compiler/CODEGEN.md s9 (the compiler's own size).
-\Gates{test-tps-gen-fpc, test-tps-gen-build, test-tps-gen-os, test-compiler-os, test-pubs-turbo}
 \chapter{Building programs}
 \ix{building programs}
 
-This chapter describes the steps between a program that compiles and a
-program file you can run, and the limits a program must keep within.
-
 \section{Compiling under InitechDOS}
 \ix{TURBO.COM}
-To compile the program in \file{PAYROLL.PAS}:
+To compile \file{PAYROLL.PAS}, type \typed{TURBO PAYROLL.PAS} and
+press \key{Enter}. The compiler writes \file{TURBOOUT.EXE} in the
+current directory. If the program fits in conventional memory, it also
+writes \file{TURBOOUT.COM}. With the editor, \key{F9} places the
+executable beside the source under the source's name.
 
-\begin{enumerate}
-\item Type \typed{COPY PAYROLL.PAS TURBOIN.PAS} and press \key{Enter}.
-\item Type \typed{TURBO} and press \key{Enter}.
-\item Check that the output on COM1 ends with \code{TURBO-GEN-OK}.
-\end{enumerate}
-
-You can put the two commands into a batch file (\doctitle{InitechDOS
-User's Guide}, Chapter 5) so that one command compiles any program.
-
-\ArrowNote{The compiler writes \file{TURBOOUT.S} only when the whole program
-has compiled.  After an error the \file{TURBOOUT.S} of an earlier
-compilation is left as it was; always check for \code{TURBO-GEN-OK} before
-you use it.}
-
-\section{From TURBOOUT.S to a program file}
-\ix{TURBOOUT.S}
-\ix{.COM file}
-\file{TURBOOUT.S} is assembled into an object module, and the object module
-is linked with the objects of the Turbo Initech run-time library: the
-InitechDOS start object, which must come first, and, when the program uses
-files, the file object.  The
-linked program, placed at address 40100h, is written out as a flat binary
-image with the extension \file{.COM}.  Give it the name you want to type at
-the prompt: \file{PAYROLL.COM} is run by typing \typed{PAYROLL}.
-\draft{the assembler and linker run on the development system (Self-
-Compilation Guide, Chapter 3); an InitechOS-resident assembler and linker
-are milestone M8, bead initech-ls4}
+Check the result of the compilation before running an output file. If
+you compile another program at the prompt, keep any output file you
+want to retain under a separate name.
 
 \section{Limits of a program}
 \ix{limits}

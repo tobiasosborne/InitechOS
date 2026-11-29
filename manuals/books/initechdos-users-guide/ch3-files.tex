@@ -1,9 +1,9 @@
 % Chapter 3 -- Working with Files and Directories.
-% Sources (Law 1): os/milton/command.c (builtin_ren AH=56h same directory;
-% builtin_cd; builtin_del wildcards); os/milton/int21.c (8.3 search template
+% Sources (Law 1): dos/command/command.c (builtin_ren AH=56h same directory;
+% builtin_cd; builtin_del wildcards); kernel/int21.c (8.3 search template
 % '*' '?', do_chdir: relative, absolute, "..", "\" alone = the root,
-% initech-33t2); os/milton/dosutil.c (ATTRIB
-% wildcard display); os/milton/xcopy_tree.c (TREE).
+% initech-33t2); kernel/dosutil.c (ATTRIB
+% wildcard display); kernel/xcopy_tree.c (TREE).
 % GATES: test-command test-ut6d test-fat-subdir test-attrib test-xcopy-tree test-pubs-screens
 \Gates{test-command, test-ut6d, test-fat-subdir, test-attrib, test-xcopy-tree, test-pubs-screens}
 \chapter{Working with Files and Directories}

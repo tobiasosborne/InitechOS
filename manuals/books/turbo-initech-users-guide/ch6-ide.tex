@@ -1,30 +1,23 @@
-% Chapter 6 -- The integrated environment (model: TP 6.0 UG Ch 7 "The IDE
-% reference", AN-13 IDE entries).  NOT SHIPPED: the resident "blue screen"
-% IDE is milestone M8 (ADR-0007 DEC-08; epic initech-ls4); its menus,
-% keys and window design are not decided (ADR-0007 OQ-3).  Per D-14 the
-% chapter is DRAFT and states only the scope DEC-08 ratifies; no menu,
-% command or key is invented, so no AN-13 entry can be written yet.
-\Gates{test-pubs-build}
+% Editor reference: the Turbo Initech IDE and its MINT06 through MINT08 runs.
 \chapter{The integrated environment}
 \ix{integrated environment}
 \ix{IDE}
+Type \typed{TURBO} at the InitechDOS prompt to open the full-screen editor.
+The File, Run and Compile menus are at the top. Press \key{F10} to
+select the menu bar, use the arrow keys to choose a menu and an item,
+and press \key{Enter} to carry out the item. \key{Esc} closes an open menu.
 
-\draft{the Turbo Initech integrated environment is not built: milestone M8,
-ADR-0007 DEC-08, bead initech-ls4; its menus and keys are not designed
-(ADR-0007 OQ-3)}
-The Turbo Initech integrated environment is a full-screen program that
-runs on InitechOS and brings the editor, the compiler and the running
-program together on one blue screen.  It will let you:
+\begin{BorTable}{Editing and running a program}{p{25mm}p{73mm}}
+\Hd{Key} & \Hd{Action}\EndHd
+\key{F2} & Save the source. A new file asks for its name.\\
+\key{F3} & Load a source file by name.\\
+\key{F9} & Make the program and put its executable on disk.\\
+\key{Alt-F9} & Compile the current program.\\
+\key{Ctrl-F9} & Make the program if needed and run it.\\
+\key{Alt-F5} & See the screen left by the program. Press a key to return.\\
+\key{Alt-X} & Leave Turbo Initech.
+\end{BorTable}
 
-\begin{itemize}
-\item edit a program, reading and writing its file through InitechDOS;
-\item compile it with the resident Turbo Initech compiler;
-\item run the compiled program.
-\end{itemize}
-
-The environment will also be where Turbo Initech compiles itself from
-inside InitechOS (the \doctitle{Self-Compilation Guide}).  Until it is
-available, programs are written with an editor such as EDLIN and compiled
-with \file{TURBO.COM} as Chapters 1 and 5 describe.  This chapter will
-describe each menu and command of the environment when its design is
-complete.
+The first error is displayed on the information line, and the editor
+positions the cursor at the error. Correct the source and compile
+again before running it.

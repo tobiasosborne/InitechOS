@@ -26,3 +26,10 @@ The legacy publications design reference is at
 `legacy-final:docs/pubs/DESIGN-REFERENCE.md`. The source titles remain
 drafts until the final-image captures and transcripts are checked under
 initech-ipu5.
+
+The current startup instructions are for the default distribution checked
+in the image build. Validation uses 8 MiB with ACPI disabled in QEMU and
+`megs: 8` in Bochs. The staged installed C: variant was also verified, both
+alone and with an attached A: data volume. Startup text and the current
+InitechBase directory figure follow the default selection. The original
+practice-volume and CHKDSK captures are retained for comparison.

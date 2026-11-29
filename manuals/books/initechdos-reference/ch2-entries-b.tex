@@ -2,7 +2,7 @@
 % (WL-0141, WL-0147) have prose examples: the capture route has no fixed
 % disk or second diskette to change.
 
-% ECHO -- os/milton/command.c builtin_echo (no arg: "ECHO is on"; else the
+% ECHO -- dos/command/command.c builtin_echo (no arg: "ECHO is on"; else the
 % text as typed).  ECHO ON/OFF in batch files: Chapter 4 (batch.c).
 % Gates: test-command, test-batch.
 \begin{DosEntry}{ECHO}{}{internal}
@@ -22,7 +22,7 @@ command lines of the batch file are displayed as they are carried out.  See
 \Shot{echo}
 \end{DosEntry}
 
-% EDLIN -- os/milton/edlin.c (edlin_run: name, /B, the .BAK refusal, "New
+% EDLIN -- kernel/edlin.c (edlin_run: name, /B, the .BAK refusal, "New
 % file" / "End of input file", the '*' prompt; commands(): line numbers
 % n . # +n -n, A C D E I L M P Q R S T W and a bare line number; readline:
 % the template keys through AH=07h, Ctrl-C ends insert, Ctrl-V quotes;
@@ -90,7 +90,7 @@ and lists the file and its backup:
 \Shot{edlin}
 \end{DosEntry}
 
-% EXIT -- os/milton/command.c dispatch_line CMD_EXIT (a permanent processor
+% EXIT -- dos/command/command.c dispatch_line CMD_EXIT (a permanent processor
 % ignores EXIT without a message; a secondary returns to its parent).
 % Gates: test-shell-permanent, test-exit-handles.
 \begin{DosEntry}{EXIT}{}{internal}
@@ -111,7 +111,7 @@ At the \texttt{A:\bs>} prompt of a freshly started system, type
 the command processor started with the system is permanent.
 \end{DosEntry}
 
-% FDISK -- os/milton/fdisk.c fdisk_run (Disk Options menu of MS-DOS 3.3
+% FDISK -- dos/fdisk/fdisk.c fdisk_run (Disk Options menu of MS-DOS 3.3
 % UG pp.66-71: 1 create primary only, 2 change active, 3 delete primary only,
 % 4 display, 5 next fixed disk when a second exists; ESC returns; a change
 % restarts the system; the loaded volume (81h) is never edited, DEC-17 PM
@@ -156,7 +156,7 @@ to the command prompt.
 \end{DosEntry}
 
 % initech-2kgh: shipped filters; scope matches the existing m0dc gates.
-% Ref: os/milton/find_program.asm; MS-DOS 3.3 Reference p.72/PDF157.
+% Ref: kernel/find_program.asm; MS-DOS 3.3 Reference p.72/PDF157.
 \Gates{test-find-filter, test-find-filter-mutant, test-dos-folder}
 \begin{DosEntry}{FIND}{}{external}
 \Purpose Displays input lines that contain a string.
@@ -171,7 +171,7 @@ Input may also come from a pipe. Use redirection to read a file.
 To display lines containing Help, type \type{FIND "Help" < PHONE.TXT}.
 \end{DosEntry}
 
-% FORMAT -- os/milton/diskutil.c format_run (MS-DOS 3.3 UG pp.74-76,
+% FORMAT -- dos/diskutil/diskutil.c format_run (MS-DOS 3.3 UG pp.74-76,
 % 332-337: /S /V /B /1 /4 /8 /T: /N:, /B not with /S or /V; the running
 % volume refused; diskette prompt; fixed disk label check and warning;
 % "Formatting...", "Format complete", "System transferred", the report;
@@ -234,7 +234,7 @@ Drive~A holds the files you are using, so it cannot be formatted.  Type
 drive A:} and nothing is changed.
 \end{DosEntry}
 
-% LABEL -- os/milton/dosutil.c label_main / label_read / label_write
+% LABEL -- kernel/dosutil.c label_main / label_read / label_write
 % MS-DOS 3.3 User's Guide LABEL, pp.86-87 / PDF171-172; DEC-15a;
 % initech-q45q drive operands (any mounted drive; default unchanged);
 % (prompts; the invalid characters; 11 characters,
@@ -282,7 +282,7 @@ the label remains \file{REPORTS}:
 \Shot{labelset}
 \end{DosEntry}
 
-% MD -- os/milton/command.c builtin_md (MSG-DOS-0011, MSG-DOS-0017; silent
+% MD -- dos/command/command.c builtin_md (MSG-DOS-0011, MSG-DOS-0017; silent
 % success); int21.c AH=39h.  Directory date stamp: initech-dwbl.
 % Gates: test-ut6d, test-fat12-mkdir, test-fat-subdir.
 \begin{DosEntry}{MD}{Make Directory}{internal}
@@ -326,7 +326,7 @@ Input may come from a file or a pipe. When the display fills, press
 To read a file one screen at a time, type \type{MORE < README.TXT}.
 \end{DosEntry}
 
-% PATH -- os/milton/command.c builtin_path (initech-sy5f: no parameter ->
+% PATH -- dos/command/command.c builtin_path (initech-sy5f: no parameter ->
 % "PATH=list" or "No Path"; "PATH ;" unsets; otherwise the list, in
 % capitals, into the PATH environment variable that run_external /
 % cmd_path_candidates search; "Out of environment space").  Gates:
@@ -356,7 +356,7 @@ sets it again:
 \Shot{path}
 \end{DosEntry}
 
-% PROMPT -- os/milton/command.c builtin_prompt (empty -> $P$G; env PROMPT;
+% PROMPT -- dos/command/command.c builtin_prompt (empty -> $P$G; env PROMPT;
 % "Out of environment space"), cmd_render_prompt ($P $G $L $B $Q $N $T $D
 % $$ $_; any other $x prints x).  Defects found: $D shows 00-00-0000 (the
 % REPL passed no date) and $$ cut the prompt (AH=09h '$' terminator) --
@@ -398,7 +398,7 @@ last restores the standard prompt:
 \Shot{prompt}
 \end{DosEntry}
 
-% RD -- os/milton/command.c builtin_rd (MSG-DOS-0011, MSG-DOS-0019; silent
+% RD -- dos/command/command.c builtin_rd (MSG-DOS-0011, MSG-DOS-0019; silent
 % success).  Gates: test-ut6d, test-fat-subdir.
 \begin{DosEntry}{RD}{Remove Directory}{internal}
 \AlsoNamed{RMDIR}
@@ -422,7 +422,7 @@ remove \file{SAMPLES}, which still holds files:
 \Shot{rd}
 \end{DosEntry}
 
-% REN -- os/milton/command.c builtin_ren (AH=56h, same directory; wildcard
+% REN -- dos/command/command.c builtin_ren (AH=56h, same directory; wildcard
 % source enumerated, destination mask substituted position by position,
 % MS-DOS 3.3 p.104; collision or no match MSG-DOS-0062, the other matches
 % still renamed; a path in the new name MSG-DOS-0002; MSG-DOS-0011; silent

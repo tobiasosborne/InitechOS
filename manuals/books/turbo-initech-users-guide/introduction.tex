@@ -18,8 +18,8 @@ reference for the compiler's command and for everything it prints.
 
 \section{What is in Turbo Initech}
 \begin{itemize}
-\item The compiler \file{TURBO.COM}, which reads a program from the file
-  \file{TURBOIN.PAS} and writes its translation to \file{TURBOOUT.S}.
+\item An editor and Pascal compiler in \file{TURBO.COM}. The compiler
+  produces a program that runs under InitechDOS.
 \item A language with integers, characters, Boolean values, strings,
   constants, arrays, records, procedures and functions with value and
   \rw{var} parameters, recursion, and files.
@@ -34,11 +34,9 @@ reference for the compiler's command and for everything it prints.
 \begin{itemize}
 \item A computer running InitechOS with InitechDOS, as described in the
   \doctitle{InitechDOS User's Guide}.
-\item A terminal, or a second computer with a communications program,
-  connected to the first serial port, COM1.  The compiler and the programs
-  it compiles write their output to COM1, not to the display.
-\item A text editor to write programs, such as the InitechDOS line editor
-  \cmd{EDLIN}.
+\item A terminal connected to the first serial port, COM1, to read
+  compiler listings and output from programs such as the examples in
+  this book. The editor uses the workstation display.
 \end{itemize}
 
 \section{The Turbo Initech manuals}
@@ -69,11 +67,9 @@ Appendix A.
 
 \section{Installing Turbo Initech}
 \ix{installing}
-Turbo Initech needs no installation program: copy \file{TURBO.COM} to the
-directory in which you keep your programs.
-\draft{the Turbo Initech distribution diskette is not produced, and
-TURBO.COM is not on the shipped InitechOS data diskette; it is built by the
-genesis compiler (Self-Compilation Guide, Chapter 3)}
+At the system drive's prompt, type \typed{CD \textbackslash TURBO}.
+That directory contains the installed editor and compiler and its Pascal
+example files.
 
 \section{Typefaces used in these books}
 \ix{typefaces}

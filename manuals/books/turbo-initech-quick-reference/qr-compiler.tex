@@ -6,8 +6,11 @@
 \ix{compiler summary}
 
 \QRHead{Compiling}
-\QRItem{TURBO}{Reads TURBOIN.PAS in the current directory; writes TURBOOUT.S when
-  all four passes succeed.  No options.  Output on COM1.  Exit code 0.}
+\QRItem{TURBO}{Opens the editor.}
+\QRItem{TURBO \textit{filename}}{Compiles to TURBOOUT.EXE and writes
+  TURBOOUT.COM if the program fits.}
+\QRItem{TURBO /DUMP \textit{filename}}{Also writes TURBOOUT.S and
+  displays the listings below on COM1.}
 \QRItem{TURBO-LEX-BEGIN ... TURBO-LEX-END}{One token per line.}
 \QRItem{TURBO-PARSE-BEGIN ... TURBO-PARSE-OK ... TURBO-PARSE-END}{ENTER and EXIT
   of each grammar rule, with the line reached.}
@@ -35,7 +38,5 @@ begins with \texttt{\{\$} is an ordinary comment.\par}
 
 \QRHead{Editor keys}
 \noindent{\fontsize{8.5}{10}\selectfont
-\draft{the integrated environment and its editor are milestone M8 (ADR-0007
-DEC-08); their keys are not designed (ADR-0007 OQ-3), so this section and
-the keyboard templates (PK-14) are not produced}
-Write programs with any text editor, such as EDLIN.\par}
+F2 Save, F3 Load, F9 Make, F10 Menu, Ctrl-F9 Run, Alt-F5 User screen,
+Alt-X Quit.\par}

@@ -1,8 +1,8 @@
 % ADR-0009 Amendment DEC-03a (RATIFIED 2026-11-06), initech-ayj36: global 8 MB floor.
 % Chapter 1 -- Introduction to InitechDOS.
-% Sources (Law 1): ADR-0003 DEC-01/02/06/07/09/11/12/13; os/milton/command.c
+% Sources (Law 1): ADR-0003 DEC-01/02/06/07/09/11/12/13; dos/command/command.c
 % (internal-command table cmd_classify, run_external search .COM .EXE .BAT,
-% AUTOEXEC.BAT probe); os/milton/devices.c (CON AUX PRN CLOCK$ NUL);
+% AUTOEXEC.BAT probe); kernel/devices.c (CON AUX PRN CLOCK$ NUL);
 % spec/hardware.json (cpu "486+ (386 desirable)", video VBE 2.0 LFB,
 % storage ATA PIO) and spec/memory_map.h INITECH_MIN_EXT_KB (7168 KiB of extended
 % memory; the global 8 MiB boot floor); spec/dos_banner.txt.

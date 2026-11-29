@@ -1,8 +1,8 @@
 % Chapter 3 -- Configuring Your System (the CONFIG.SYS commands; IBM 3.10
 % Reference Ch. 4 "Configuring Your System"; AN-01 "Configuration Command"
 % entries).  The entry list is the shipped directive table of
-% os/milton/config_sys.c config_sys_parse: BREAK BUFFERS DEVICE FILES INSTALL
-% LASTDRIVE SHELL.  What each one does is os/milton/sysinit.c (FILES applied
+% kernel/config_sys.c config_sys_parse: BREAK BUFFERS DEVICE FILES INSTALL
+% LASTDRIVE SHELL.  What each one does is kernel/sysinit.c (FILES applied
 % to the SFT cap of 20; BREAK applied; DEVICE=ANSI.SYS enables the ANSI
 % console, int21_set_ansi_gate; the others recorded "accepted(deferred)").
 % Standard settings: spec/dos_config_sys_baseline.txt (LOCKED).  The file is

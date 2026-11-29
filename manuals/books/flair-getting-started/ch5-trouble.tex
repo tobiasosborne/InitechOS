@@ -2,11 +2,11 @@
 % Chapter 5 -- Troubleshooting (Mac OS 8 Installation Ch. 6 form; AN-14:
 % bold symptom, then Cause / Solution).  The real messages, quoted from the
 % source: os/boot/stage2.asm (the Non-System disk message, then a halt);
-% os/milton/kmain.c (FLAIR-FAT-MOUNT-FAIL: the desktop starts without the
+% kernel/kmain.c (FLAIR-FAT-MOUNT-FAIL: the desktop starts without the
 % data disk -- the disk icon has no name, the clock reads 12:00 am because
 % the clock is read through InitechDOS; the PC LOAD LETTER lines "FLAIR
 % heap exhausted" and "FLAIR needs a 640x480 framebuffer"; MSG-DOS-0014
-% after a failed Exit to InitechDOS); os/milton/panic.c (PC LOAD LETTER
+% after a failed Exit to InitechDOS); kernel/panic.c (PC LOAD LETTER
 % (exception 0xhh), then the system halts); spec/dos_messages.json
 % MSG-DOS-0014 / 0015; os/flair/event.c (one mouse button).
 % GATES: test-flair-desktop test-flair-heap test-boot-system test-flair-exit-to-dos test-dosmsg test-pubs-flair-screens

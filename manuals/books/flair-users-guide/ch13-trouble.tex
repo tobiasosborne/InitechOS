@@ -2,14 +2,14 @@
 % troubleshooting form: bold symptom, then alternating Cause / Solution;
 % the Mac OS 8 Installation manual Ch. 6 and the 1991 guide Ch. 16,
 % apple-macintosh.md Sec 5.4, 9).
-% Sources (Law 1): os/milton/kmain.c (finder_surface_open: only .EXE files
+% Sources (Law 1): kernel/kmain.c (finder_surface_open: only .EXE files
 % are opened; FINDER-WIN-FULL when every Finder window slot (32) is in use;
 % FINDER-NEW-FOLDER-FAIL with no disk window front; FINDER_DBLCLICK_TICKS;
 % the Apple menu rebuilt from the disk; flair_live_finder_key and
 % flair_live_tenant_key; the move refusals and the zoom-back; the PC LOAD
 % LETTER lines of panic.c and kmain.c; MSG-DOS-0014 on a failed Exit);
 % os/flair/tbxgate.c (TENANT-SLOT-BUSY, TENANT-CRASH);
-% os/flair/finder_ops.c (the refusal reasons); os/milton/panic.c.
+% os/flair/finder_ops.c (the refusal reasons); kernel/panic.c.
 % GATES: test-flair-disk-windows test-flair-app-launch test-flair-finder-cmds test-flair-file-ops test-flair-apple-menu test-flair-exit-to-dos test-flair-heap test-pubs-flair
 \Gates{test-flair-disk-windows, test-flair-finder-cmds,
   test-flair-file-ops, test-flair-apple-menu, test-flair-exit-to-dos,

@@ -2,10 +2,10 @@
 % (Operating Procedure OP-7.3, which messages TPS-001 and TPS-002 name).
 % Law 1 sources: spec/tps_ritual.json R1 (TPSPARM.DAT opened through FCB
 % AH=0Fh in the current directory; TITLE=, DIVISION=, MEMO=, LINES=; refuse
-% TPS-001 / refuse_missing_key TPS-002; exit 1); os/milton/tpsrep_program.asm
+% TPS-001 / refuse_missing_key TPS-002; exit 1); dos/tpsrep/tpsrep_program.asm
 % (R1 before the table is opened; getparam asks TITLE, DIVISION, MEMO,
 % LINES in that order, so the first missing name is the one reported; the
-% banner first); os/milton/command.c (COPY CON, Ctrl-Z ends the file).
+% banner first); dos/command/command.c (COPY CON, Ctrl-Z ends the file).
 % Screens tps001, tps002, tpsstart: the journey route.
 % GATES: test-tps-report test-flair-tps-journey test-pubs-screens test-pubs-tps
 \Gates{test-tps-report, test-flair-tps-journey, test-pubs-screens, test-pubs-tps}

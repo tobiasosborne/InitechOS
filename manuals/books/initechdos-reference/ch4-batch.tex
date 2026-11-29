@@ -1,8 +1,8 @@
 % Chapter 4 -- Batch Files.  IBM 3.10 Reference nests the batch subcommands
 % under "Batch File Commands" with "... Subcommand" titles (ibm-dos.md
 % Sec 8.1; AN-01).  The entry list is the shipped directive table of
-% os/milton/batch.c batch_classify: REM ECHO GOTO IF FOR SHIFT CALL PAUSE
-% (+ :label and @).  Behaviour: os/milton/command.c run_batch (ECHO on at
+% dos/command/batch.c batch_classify: REM ECHO GOTO IF FOR SHIFT CALL PAUSE
+% (+ :label and @).  Behaviour: dos/command/command.c run_batch (ECHO on at
 % entry; @; %0..%9, %VAR%, %%; GOTO "Label not found" stops the file; IF and
 % FOR carry out any command, batch subcommands included (initech-s4e8);
 % FOR expands wildcard sets and runs at the prompt with %c (initech-iffk);

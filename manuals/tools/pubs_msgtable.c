@@ -15,7 +15,7 @@
  * the placeholder \ph{d}.
  *
  * Two CHKDSK messages are completed on the screen by a value the command
- * supplies (os/milton/chkdsk.c).  A text beginning with ',' is the tail of
+ * supplies (dos/chkdsk/chkdsk.c).  A text beginning with ',' is the tail of
  * the message of the catalogue id just before it, which ends in a space:
  * MSG-DOS-0044 "Cannot CHDIR to " + path + MSG-DOS-0045 ", tree past this
  * point not processed".  The tail is joined to its head as ONE list entry

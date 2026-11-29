@@ -1,13 +1,13 @@
 % Chapter 15 -- Adapting FLAIR to Your Work (Part II, Reference).  Sources
-% (Law 1): os/milton/desktop_db.c and os/flair/finder_desktop.c (DESKTOP.DB:
+% (Law 1): kernel/desktop_db.c and os/flair/finder_desktop.c (DESKTOP.DB:
 % the desktop icons' places and each Finder window's place, size and state,
 % written on an icon drag, a window move or close, Restart, Shut Down and
-% Exit to InitechDOS, read at start-up); os/milton/kmain.c
+% Exit to InitechDOS, read at start-up); kernel/kmain.c
 % (finder_desk_load_positions; a Finder window reopens at its recorded
 % place; flair_live_apple_refresh: the Apple menu re-read each time it is
 % pulled down, apple_menu_build lists the rows of spec/apple_menu_items.h
 % whose program is on the volume; the clock read from the RTC, MenuClock);
-% os/milton/rtc.c rtc_set (TIME and DATE at the prompt set the computer's
+% kernel/rtc.c rtc_set (TIME and DATE at the prompt set the computer's
 % clock); os/flair/finder_menu.c (Preferences, the View by-items other than
 % by Icons, and Sharing always dimmed); spec/assets/color_canon.json (the
 % desktop colour is fixed).  Captures: screens/t_*.mouse.  Model: Macintosh

@@ -2,7 +2,7 @@
 % Sources (Law 1): os/flair/tbxgate.c (the Toolbox Gate: one disk
 % application resident at a time, TENANT-SLOT-BUSY; a failing application
 % is closed, TENANT-CRASH, and its windows removed); os/flair/process.c
-% (the foreground application; its bar in band 2); os/milton/kmain.c
+% (the foreground application; its bar in band 2); kernel/kmain.c
 % (launch by double-click of an .EXE, flair_live_launch_app; the Apple-menu
 % launch; the close box of a window made to ask; tbx_ask_quit before the
 % power commands; sf_run: the Open and Save dialog boxes, sf_name_ok, the
@@ -127,11 +127,8 @@ math coprocessor.  \doctitle{Initech 123 Reference} and
 
 \section{Programs that run at the InitechDOS prompt}
 \index{InitechDOS programs}
-The \file{DOS} folder holds the InitechDOS utility programs (\file{ATTRIB},
-\file{CHKDSK}, \file{EDLIN}, \file{LABEL}, \file{TREE}, \file{XCOPY} and
-others), and the \file{APPS} folder the TPS Report Generator
-(\file{TPSREP}); their names end in \file{.COM}.  They are not opened from
-the desktop.  Leave FLAIR with \menuitem{Exit to InitechDOS}; at the prompt,
-type the name of a utility program; for the TPS Report Generator, type
-\type{CD APPS} to change to its folder first.  The \doctitle{InitechDOS Reference} describes the utility
-programs; the TPS Report Generator has its own book.
+The utility programs, including \file{ATTRIB}, \file{CHKDSK}, \file{EDLIN},
+\file{LABEL}, \file{TREE} and \file{XCOPY}, are in the root directory of
+the system drive. Leave FLAIR with \menuitem{Exit to InitechDOS} to
+run them. The \doctitle{InitechDOS Reference} describes the utility
+programs. Chapter~\ref{ch:dos} explains the TPS Report Generator route.

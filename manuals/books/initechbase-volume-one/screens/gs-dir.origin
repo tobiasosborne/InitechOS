@@ -1,0 +1,7 @@
+InitechOS de2a71e8, make image, QEMU 486/8 MiB. System drive A:.
+Start the distribution and let AUTOEXEC.BAT start FLAIR.
+Choose Special > Exit to InitechDOS, then enter CD SAMPLES and
+DIR *.DBF. The listing is from serial with CR removed.
+The historical practice-media figure is gs-dir-legacy.txt.
+4403a98bb04394d914fbcb4caa673f00a6c73d2290a240d54648610fc9f6507c  build/image/boot.img
+83feef76494f82711982dd46ec1604e49c381aed593a5bd2470ee765b246ea51  build/image/data.img

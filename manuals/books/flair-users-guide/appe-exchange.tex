@@ -2,9 +2,9 @@
 % Macintosh User's Guide Appendix B "Exchanging Files and Disks With MS-DOS
 % and Apple II Computers", apple-macintosh.md Sec 8.2, cut to the one disk
 % format FLAIR uses).  Sources (Law 1): os/flair/stdfile.c and
-% os/milton/kmain.c sf_name_ok (8.3 names, letters stored in capitals);
+% kernel/kmain.c sf_name_ok (8.3 names, letters stored in capitals);
 % os/apps/itext/itext.c (doc_load: CR LF and LF read as one line end;
-% doc_write: CR line ends; FLAIR_TE_TEXT_MAX); os/milton/kmain.c
+% doc_write: CR line ends; FLAIR_TE_TEXT_MAX); kernel/kmain.c
 % finder_surface_open (documents are not opened from the desktop); the data
 % volume (README.TXT has LF line ends: l_readme shows it read correctly).
 % GATES: test-flair-itext test-itext-route test-stdfile test-type test-pubs-flair-screens

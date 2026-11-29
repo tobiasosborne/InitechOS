@@ -2,12 +2,12 @@
 % Law 1 sources: spec/tps_ritual.json (every refusal and its exit code:
 % TPS-001/002 exit 1, TPS-003/004 ask again, TPS-005 exit 5, TPS-006 exit
 % 6, TPS-007 exit 7, TPS-008 exit 8, TPS-009 exit 9, TPS-010 exit 1,
-% TPS-011 exit 6, TPS-012 exit 10); os/milton/tpsrep_program.asm (the
+% TPS-011 exit 6, TPS-012 exit 10); dos/tpsrep/tpsrep_program.asm (the
 % table is opened after the parameter record and before the alignment, so
 % TPS-006/007 come before any ritual; TPS-006 names the first required field
 % missing, or SIGNATURE when the file is not a dBASE III table; TPS-008 after
 % the attestation, when TPSREPT.TXT cannot be created); spec/dos_messages.json
-% and os/milton/int21.c (the device error messages and Abort, Retry, Fail?,
+% and kernel/int21.c (the device error messages and Abort, Retry, Fail?,
 % as the InitechDOS Reference Appendix A documents them); COMMAND.COM's Bad
 % command or file name (MSG-DOS-0002).  The Help Desk is extension 2504
 % (README.md, PUB-REF-0001 D-12).  The program issues no printer I/O: this

@@ -1,11 +1,11 @@
 % Chapter 4 -- Diskettes and the Fixed Disk.
-% Sources (Law 1): os/milton/command.c builtin_vol; os/milton/dosutil.c
-% label_main; os/milton/chkdsk.c; os/milton/xcopy_tree.c (XCOPY into a new
+% Sources (Law 1): dos/command/command.c builtin_vol; kernel/dosutil.c
+% label_main; dos/chkdsk/chkdsk.c; kernel/xcopy_tree.c (XCOPY into a new
 % directory, names shown, keeps date and time); spec/hardware.json storage
 % (FAT12 diskette image, FAT16 fixed-disk image, ATA PIO).  FDISK, FORMAT,
 % DISKCOPY and DISKCOMP are shipped as DOS\FDISK.COM, DOS\FORMAT.COM,
 % DOS\DISKCOPY.COM and DOS\DISKCOMP.COM (Makefile FLAIR_DOS_EXTERNALS;
-% os/milton/fdisk.c, os/milton/diskutil.c; WL-0141, WL-0147) and have their
+% dos/fdisk/fdisk.c, dos/diskutil/diskutil.c; WL-0141, WL-0147) and have their
 % entries in the Reference.  DISKCOMP after COPY: MS-DOS 3.3 User's Guide,
 % Reference pp.59-62 (MS-DOS_3.3_Users_Guide_198707.pdf PDF 144-147),
 % "Compare OK" and the first Note (initech-090x).

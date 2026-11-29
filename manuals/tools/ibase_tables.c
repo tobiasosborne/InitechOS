@@ -1,34 +1,5 @@
-/* Generated tables of the InitechBase manuals (bead initech-ipu5.8;
- * PUB-REF-0001 AN-04 Limitations, CP-11 coercion appendix).  Nothing in
- * these tables is typed into a book: each value is read from the shipped
- * source or the locked spec data when the book is built.
- *
- *   ibase_tables limits
- *       the Item / Limitations table of Using InitechBase Chapter 5 and the
- *       specification table of Chapter 1: the capacity constants of the
- *       SHIPPED engine -- spec/samir/dbf_format.h (fields per database),
- *       samir/workarea.h (work areas, index files per database), and the
- *       defines of cmd/flow.c, cmd/proc.c, cmd/report.c and samir_main.c,
- *       which are included whole for that (the single-TU pattern of
- *       int21_inventory.c); the rest of the engine is linked.
- *   ibase_tables formats
- *       the byte layouts of Appendix C: the .DBF file header and field
- *       descriptor (spec/samir/dbf_format.h), the .NDX header page
- *       (spec/samir/ndx_format.h) and the .DBT block (samir/dbt.h) -- every
- *       offset and size from the locked headers; the descriptions are the
- *       books' words, kept here beside the constant they describe.
- *   ibase_tables messages
- *       the message list of the Quick Reference Guide: \QRMessage{n}{text}
- *       for every non-empty decoded catalogue entry (included above),
- *       the table the dot prompt prints from, TeX special characters
- *       escaped.
- *   ibase_tables coercion <xbase_coercion.json>
- *       the operator and assignment tables of Appendix E, row for row from
- *       apps/initechbase/spec/ibase/xbase_coercion.json (one row object per line, as the
- *       locked file is written; anything else is RED).  The rule of a row is
- *       printed through \CoercionRule{R_name}, whose text the book defines
- *       (an undefined rule is a TeX error, so no row loses its note).
- * Output: LaTeX on stdout.  Host C (Law 3). */
+/* Emit the InitechBase manual tables from the current format headers,
+ * limits, packed message catalogue and independent coercion reference. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

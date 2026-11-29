@@ -19,19 +19,17 @@ files it uses, everything it prints, and its capacities.
 
 \section{The TURBO command}
 \SyntaxLine{TURBO}
+\SyntaxLine{TURBO \textit{filename}}
+\SyntaxLine{TURBO /DUMP \textit{filename}}
 
-\file{TURBO.COM} takes no parameters and has no options.  It reads the
-program from the file \file{TURBOIN.PAS} in the current directory and, when
-the program compiles, writes the assembly language to \file{TURBOOUT.S} in
-the same directory.  Everything else it reports goes to COM1.
+With no argument, \file{TURBO.COM} opens the editor. With a file name
+it compiles that source and writes \file{TURBOOUT.EXE}. If the program
+fits the conventional memory area, it also writes \file{TURBOOUT.COM}.
+The files are placed in the current directory.
 
-If \file{TURBOIN.PAS} does not exist, \file{TURBO.COM} stops with the message
-\code{FILEIO-ERROR AX=2} on COM1, as every Turbo Initech program does when a
-file it opens is missing (the \doctitle{Programmer's Guide}, Chapter 12).
-\file{TURBO.COM} ends with exit code 0 whenever it has read the whole program,
-whether or not the program compiled; the lines it prints say whether it
-did.  \file{TURBOOUT.S} is written only by a compilation in which all four
-passes succeed.
+Use \code{/DUMP} with the source filename to see the listings on COM1
+and write the assembly listing \file{TURBOOUT.S}. The following
+sections describe the additional listings from that form of the command.
 
 \section{The output}
 \ix{compiler output}

@@ -25,7 +25,7 @@ ENTRY_INDEXES := $(foreach d,$(ENTRIES),$(GEN)/entries-$(word 2,$(subst /, ,$(d)
 GENERATED := $(addprefix $(GEN)/,dos_messages.tex dos_messages_device.tex dos_messages_other.tex \
 	tps_messages.tex ibase_limits.tex ibase_formats.tex ibase_messages.tex ibase_coercion.tex \
 	turbo_keywords.tex railroad.stamp) $(ENTRY_INDEXES) $(SCREEN_PNGS)
-BOOK_SOURCES := $(shell find books examples class common -type f)
+BOOK_SOURCES := $(shell find books examples class common)
 SHIFT_REFERENCE := $(wildcard $(TOP)/dos/command/tests/dos33/reference/shift-window/*.txt)
 COMMON_INPUTS := $(IBASE)/tests/examples/salary.prg $(IBASE)/tests/examples/salary.txt \
 	$(TOP)/kernel/include/dos_banner.txt \

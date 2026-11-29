@@ -1,5 +1,5 @@
 % Chapter 1 -- Starting and Stopping (Part I, Learning; AN-14 task form).
-% Sources (Law 1): os/milton/kmain.c (the flagship desktop bring-up: the
+% Sources (Law 1): kernel/kmain.c (the flagship desktop bring-up: the
 % INITECH volume mounted as drive A, TRASH and DESKTOP.DB created when
 % missing, FINDER then NOTES then HELLO launched, HELLO foreground; the
 % Special-menu power commands finder_power / finder_restart_now /
@@ -171,21 +171,13 @@ menu.
 \Step Click \texttt{Exit}, or press \key{Enter}.
 \Result{FLAIR asks an open application to quit and saves the arrangement
 of the desktop.  Then the desktop disappears and the InitechDOS screen
-takes its place.  InitechDOS runs the \file{AUTOEXEC.BAT} file of the data
-disk, shows its version and the command prompt.  To cancel instead, click
+takes its place and displays the command prompt. To cancel instead, click
 \texttt{Cancel} or press \key{Esc}; nothing changes.}
 \end{TaskSteps}
 
-\FlairText[fig:exitdate]{exitdate}{InitechDOS after Exit to InitechDOS}
-
 \begin{TaskSteps}[resume]
 \Step Read the screen.
-\Result{The command prompt \texttt{A:\textbackslash>} appears.  Drive A is
-the data disk; the InitechDOS programs are in its folder \file{DOS}, which
-\file{AUTOEXEC.BAT} puts on the command path, and the other programs that
-run at the prompt are in \file{APPS}.  The \doctitle{InitechDOS User's Guide} tells you how to use
-the prompt.}
+\Result{The command prompt shows the current drive and directory.
+The \doctitle{InitechDOS User's Guide} tells you how to use it.}
 \end{TaskSteps}
-FLAIR does not start again from the command prompt.  To return to FLAIR,
-restart the computer: press the computer's reset button, or turn it off
-and on again.
+To return to FLAIR, type \type{FLAIR} and press \key{Enter}.

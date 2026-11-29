@@ -1,7 +1,7 @@
 % Chapter 2 entries ATTRIB .. DISKCOPY (AN-01).  Sources per entry in the comment
 % above it; every Example is a capture listed in screens/SCREENS.
 
-% ATTRIB -- os/milton/dosutil.c attrib_main/attrib_walk (+R -R +A -A /S,
+% ATTRIB -- kernel/dosutil.c attrib_main/attrib_walk (+R -R +A -A /S,
 % display R col 1 / A col 4 / full path col 10; messages); shipped as
 % APPS\ATTRIB.COM.  Gates: test-attrib, test-dosutil-emu.
 \begin{DosEntry}{ATTRIB}{Attribute}{external}
@@ -50,7 +50,7 @@ disk, begin at the root directory and use \kw{/S}:
 \Shot{attribs}
 \end{DosEntry}
 
-% BREAK -- os/milton/command.c builtin_break (ON/OFF case-insensitive, other
+% BREAK -- dos/command/command.c builtin_break (ON/OFF case-insensitive, other
 % arguments leave the state; "BREAK is on|off"); sysinit.c (default ON
 % unless CONFIG.SYS BREAK=OFF); int21.c conin_cooked_line (CTRL-C on CON).
 % ADR-0003 Amendment DEC-16.  Gates: test-command, test-j1lu-control-emu.
@@ -79,7 +79,7 @@ or writes the disk, so a long operation can be stopped.
 \Shot{break}
 \end{DosEntry}
 
-% CD -- os/milton/command.c builtin_cd (no arg: cwd_display; failure:
+% CD -- dos/command/command.c builtin_cd (no arg: cwd_display; failure:
 % MSG-DOS-0018 "Invalid directory"); int21.c do_chdir (relative, absolute,
 % "..", "\" alone = the root since initech-33t2).  Gates: test-ut6d,
 % test-fat-subdir, test-shell.
@@ -115,7 +115,7 @@ with \type{CD \bs}:
 \Shot{cd}
 \end{DosEntry}
 
-% CHKDSK -- os/milton/chkdsk.c (parse: one file operand, /F /V; report
+% CHKDSK -- dos/chkdsk/chkdsk.c (parse: one file operand, /F /V; report
 % lines; contiguity; lost chains + FILE0000.CHK; cross-links reported, never
 % repaired; memory from the live MCB chain); chkdsk_program.c.  Shipped as
 % DOS\CHKDSK.COM.  Gates: test-chkdsk, test-chkdsk-emu.
@@ -176,7 +176,7 @@ To check whether \file{MEMO.TXT} is stored in one piece:
 \Shot{chkfile}
 \end{DosEntry}
 
-% CLS -- os/milton/command.c builtin_cls (form feed: clear and home; any
+% CLS -- dos/command/command.c builtin_cls (form feed: clear and home; any
 % parameters ignored).  Gate: test-command, test-pubs-screens (every screen
 % begins with CLS).
 \begin{DosEntry}{CLS}{Clear Screen}{internal}
@@ -223,9 +223,12 @@ with plus signs to copy their contents in order.
 
 \Param{target} names a file, a directory or a filename pattern. A directory
 target keeps each source filename. A wildcard target takes the corresponding
-characters from the source name. For example, \type{COPY *.TXT *.BAK} makes
-a separate backup for each matching file. Giving one new filename as the
-target joins the files selected by a wildcard source into that file.
+characters from the source name. For example, \type{COPY *.TXT *.BAK} uses
+the matched names for separate backup files. In this edition a copy with
+a wildcard target can stop before processing every file. Use a separate
+command with explicit file names for each copy you need to keep.
+Giving one new filename as the target joins the files selected by a
+wildcard source into that file.
 
 With no target, a simple copy writes into the current directory on the
 current drive. With a plus list and no target, the first named file is
@@ -258,7 +261,7 @@ The first command joins two files in \file{BOTH.TXT}. The second appends
 \VerbatimInput[fontsize=\small]{screens/copy-join.txt}
 \end{DosEntry}
 
-% DATE -- os/milton/command.c builtin_date, cmd_parse_date (mm-dd-yy[yy],
+% DATE -- dos/command/command.c builtin_date, cmd_parse_date (mm-dd-yy[yy],
 % '-' or '/' used twice; 80..99 -> 19xx, 00..79 -> 20xx; four-digit years from 1980 on, upper bound in cmd_parse_date;
 % days per month with leap years), cmd_format_date ("Current date is Day
 % mm-dd-yyyy"); "Invalid date" then the unchanged date.  No prompt for a new
@@ -291,7 +294,7 @@ If the date is not valid (for example, February~30), \cmd{DATE} displays
 \Shot{date}
 \end{DosEntry}
 
-% DEL -- os/milton/command.c builtin_del (wildcards: restart FINDFIRST per
+% DEL -- dos/command/command.c builtin_del (wildcards: restart FINDFIRST per
 % unlink; *.* asks MSG-DOS-0012 first, only Y deletes; read-only:
 % MSG-DOS-0009 + the names left; MSG-DOS-0003; MSG-DOS-0011).  Gates:
 % test-dos-safety-k03, test-dos-safety-k04, test-dos-safety-k15,
@@ -327,7 +330,7 @@ deletes the copy, and shows that it is gone:
 \Shot{del}
 \end{DosEntry}
 
-% DIR -- os/milton/command.c builtin_dir (MSG-DOS-0021..0026 display
+% DIR -- dos/command/command.c builtin_dir (MSG-DOS-0021..0026 display
 % fragments, cmd_format_dir_line, footer from AH=36h; empty -> File not
 % found; e47v: one operand -- drive A only, else MSG-DOS-0004 -- a directory
 % or a file name, "name" = name.* and ".ext" = *.ext, /P pauses with
@@ -380,7 +383,7 @@ wide form:
 \Shot{dirargs}
 \end{DosEntry}
 
-% DISKCOMP / DISKCOPY -- os/milton/diskutil.c copy_run (the single-drive
+% DISKCOMP / DISKCOPY -- dos/diskutil/diskutil.c copy_run (the single-drive
 % swap flow of MS-DOS 3.3 UG p.26 and pp.59-63: FIRST/SECOND and
 % SOURCE/TARGET prompts, 64 sectors per pass; "Compare error on disk / side
 % s, track t", "Compare OK"; removable drives only, two-line refusal p.358;

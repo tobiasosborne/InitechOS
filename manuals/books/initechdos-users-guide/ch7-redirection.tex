@@ -1,11 +1,11 @@
 % Chapter 7 -- Redirecting Input and Output.
-% Sources (Law 1): os/milton/command.c (cmd_redir_parse, run_with_redirect,
+% Sources (Law 1): dos/command/command.c (cmd_redir_parse, run_with_redirect,
 % run_output_and_dispatch: '>' create, '>>' append, '<' input, MSG-DOS-0046
 % when the target cannot be created, MSG-DOS-0005 when its writes do not fit;
 % cmd_pipe_split and run_pipeline: '|' through AH=5Bh temporary files,
 % MSG-DOS-0005 when one cannot be created or filled; initech-66oc,
 % test-redir-full-emu); devices.c NUL.  The filters MORE, FIND and SORT are
-% built and gated (os/milton/{more,find,sort}_program.asm; test-more-filter,
+% built and gated (kernel/{more,find,sort}_program.asm; test-more-filter,
 % test-find-filter, test-sort-filter) and ship in DOS (initech-2kgh/zc68,
 % Makefile FLAIR_DOS_EXTERNALS, test-dos-folder).
 % GATES: test-redir test-redir-parse test-hsct-redir test-bsy7-redir test-bsy8-pipe test-bsy9-redir test-redir-full-emu test-pubs-screens
