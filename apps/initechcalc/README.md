@@ -1,7 +1,8 @@
 # InitechCalc
 
 CALC.EXE is the frame's ledger and its separate pie-chart window.
-Dependencies: SDK and Initech 123 public worksheet headers/core. Plain target
+Dependencies: SDK, Initech 123 public worksheet headers/core and FLAIR's
+public Geneva 9 strike. Plain target
 flags, no semantic defines. The target links Initech 123's public libi123.a;
 host tests compile its seven worksheet sources (sheet, fmt, formula, range,
 eval, recalc and fs/wk1) for the host architecture. Host geometry checks also
@@ -76,9 +77,11 @@ total and its double rule, in black Geneva 9, 4 pixels in, with no rules
 (operator, 2026-11-15: goldens/frame/README.md question 9; it was above the
 total until then). The strip is layout, not a worksheet row; it stays below
 the upper chart and copy dialog. The shipped ledger's 26 rows end at 312 and
-the note's line at 324, inside the window's 327 rows of content; the window
-does not scroll, so a ledger shrunk below that clips the foot first
-(initech-j89c). All cells are left-aligned, as
+the note's line at 324, inside the window's 327 rows of content. In a
+smaller window the vertical scrollbar reaches the foot, and the note wraps
+to the visible width. Arrow keys bring the cell pointer into view as it
+moves down or across the grid, following the Lotus keyboard behavior
+captured for Initech 123 (initech-j89c). All cells are left-aligned, as
 in the still. A label runs over empty cells to its right and stops at a full
 one. Arrows and Tab move the cell pointer; typing enters a value (a number,
 with a leading or trailing minus and for currency `$` and commas) or a label;
@@ -120,8 +123,9 @@ sent as rectangles over the black field, each running down as far as its
 colour covers it: the sides first, which may run under the faces, then the
 faces over them. The ledger is painted a band of rows at a time, a column at
 a time, so a column's rule and stops are one call per run of rows; a
-keystroke repaints only the band between the row it left and the row it is
-on. The pixels are those of the cell-by-cell painting they replaced
+keystroke repaints the band between the row it left and the row it is on
+when the view stays put. A scroll or resize repaints the visible content.
+The pixels are those of the cell-by-cell painting they replaced
 (test_calc_picture, below). An update repaints the window its message names
 by NEWWINDOW token (sdk tbx.h, cd590563; IM I-59); any other message
 repaints both, which is what happens until FLAIR's gate sends the token in
@@ -222,7 +226,10 @@ stage-and-commit transaction. This guarantees reported failures, not crashes.
   pixel by pixel by tests/replay.h with FLAIR's Geneva 9 strike. An update
   naming token 2 draws only in the chart, token 1 only in the ledger, and a
   message that is no token in both; each leaves a full repaint's picture
-  (red before the change: 183 + 340 calls for either token).
+  (red before the change: 183 + 340 calls for either token). After shrink,
+  the scrollbar reaches the independently specified total and recovery note
+  at full and minimum width. The same text is visible after restoring the
+  saved size.
 - `test_calc_picture`: the full repaint against a picture built without
   Calc's drawing code (initech-dbdp3), every pixel of both windows' content.
   The ledger is painted cell by cell, left to right, from transcription.tsv's
@@ -285,4 +292,6 @@ Interface role: desktop
 Interface use-gate: sdk/include/tbx.h
 Interface use-pure: apps/initech123/include/i123.h
 Interface use-pure: apps/initech123/include/i123/wk1_format.h
+Interface use-pure: flair/include/assets/geneva9.h
+Interface use-records: flair/include/assets/font_linkage.h
 <!-- end-interface-declarations -->

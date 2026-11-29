@@ -17,6 +17,10 @@
 #include "i123.h"
 #include "i123/wk1_format.h"
 #include "calc_ledger.h"
+/* CALC.EXE lays out its text from the published strike's advances. */
+#define FONT_TABLES_DEFINE 1
+#include "assets/geneva9.h"
+#undef FONT_TABLES_DEFINE
 const char tbx_app_name[]="CALC";
 static const tbx_menuitem_t file_items[]={
     {"Save",0,'S',0,1,0,{0,0,0}}, /* the FILE COPY box (PRD Appendix A) */
@@ -91,6 +95,8 @@ static char note[NOTE_MAX+1] TBX_IN_IMAGE={0};
 static char line[96] TBX_IN_IMAGE={0};
 static char entry[64] TBX_IN_IMAGE={0};
 static unsigned entered;
+static int ledger_w, ledger_h, scroll_x, scroll_y, scroll_extent;
+static unsigned note_lines, note_ends[NOTE_MAX];
 static uint8_t g_dirty, g_ask, g_quit_after_save, g_copying, g_staged;
 static char doc[20480];
 static char stage[20480];
@@ -389,6 +395,23 @@ static void rect(int32_t w,int l,int t,int r,int b,uint32_t c) { if(l<r&&t<b) (v
  * rule (operator ruling 2026-11-15, goldens/frame/README.md question 9). It
  * is layout, never a worksheet row or a fabricated cell value. */
 static int row_y(unsigned r) { return (int)r*ROW_H; }
+/* Wrap the strip to the current view using the same Geneva 9 advances as
+ * TEXTDRAW. Keep every character, breaking a long word if it cannot fit. */
+static void layout_note(int width)
+{
+    note_lines=0;
+    for(unsigned start=0,end=0;note[start];start=end) {
+        unsigned space=start;
+        int x=4;
+        for(end=start;note[end];end++) {
+            x+=(int)geneva9_advance_w(note[end]);
+            if(x>width&&end>start) break;
+            if(note[end]==' ') space=end+1;
+        }
+        if(note[end]&&space>start) end=space;
+        note_ends[note_lines++]=end;
+    }
+}
 /* What cell (c,r) shows, into `line`: the entry being typed, its text, or
  * nothing (0), when a label to its left may run over it. */
 static int cell_shows(unsigned c,unsigned r)
@@ -396,6 +419,53 @@ static int cell_shows(unsigned c,unsigned r)
     if(entered&&c==i123_cursor_col(&g_sheet)&&r==i123_cursor_row(&g_sheet)) { copy(line,entry); return 1; }
     return cell_text(c,r,line,(unsigned)(colx[c+1]-colx[c]-2));
 }
+/* Like Lotus 1-2-3 (Initech 123's arrow-key captures), bring the cell
+ * pointer into view as it moves. The Toolbox supplies the vertical bar
+ * only (SDK toolbox_gate.h Sec 15); horizontal movement follows the keys. */
+static int reveal_column(int x,int width)
+{
+    int max=colx[CALC_COLS]+1-width;
+    if(max<=0) return 0;
+    unsigned c=i123_cursor_col(&g_sheet), r=i123_cursor_row(&g_sheet);
+    int left=colx[c], right=colx[c+1]+1;
+    if(cell_shows(c,r)) {
+        int edge=left+2;
+        for(const char *p=line;*p;p++) edge+=(int)geneva9_advance_w(*p);
+        if(edge>right) right=edge;
+    }
+    if(right>left+width) right=left+width;
+    if(left<x) x=left;
+    if(right>x+width) x=right-width;
+    return x<max?x:max;
+}
+/* The shell clamps and invalidates on a resize or bar gesture. Register the
+ * document height when it changes and read the shell's value for updates. */
+static int ledger_view(int cw,int ch,int follow)
+{
+    int resized=cw!=ledger_w||ch!=ledger_h;
+    if(cw!=ledger_w) layout_note(cw);
+    int extent=row_y(g_rows+note_lines)+(note_lines?0:1);
+    int y=follow?scroll_y:tbx_get_scroll(ledger);
+    if(y<0) y=scroll_y;
+    int wanted=y;
+    if(follow) {
+        int top=row_y(i123_cursor_row(&g_sheet)), bottom=top+ROW_H+1;
+        if(top<wanted) wanted=top;
+        if(bottom>wanted+ch) wanted=bottom-ch;
+    }
+    int max=extent>ch?extent-ch:0;
+    if(wanted>max) wanted=max;
+    if(extent!=scroll_extent||wanted!=y) {
+        int value=tbx_set_scroll(ledger,extent,wanted);
+        if(value>=0) { scroll_extent=extent; y=value; }
+    }
+    int x=follow||resized?reveal_column(scroll_x,cw):scroll_x;
+    int changed=resized||x!=scroll_x||y!=scroll_y;
+    ledger_w=cw; ledger_h=ch; scroll_x=x; scroll_y=y;
+    return changed;
+}
+static void grid_rect(int l,int t,int r,int b,uint32_t color)
+{ rect(ledger,l-scroll_x,t-scroll_y,r-scroll_x,b-scroll_y,color); }
 /* Which cells of each row show something, for the band being painted. A
  * shown cell stops whatever a cell to its left ran over it: its interior is
  * cleared and its left rule drawn again before its own text. */
@@ -416,8 +486,8 @@ static void stop_runs(unsigned c,unsigned r0,unsigned r1,int white)
     for(unsigned a=r0;a<=r1;a++) {
         if(!stops(c,a)) continue;
         unsigned b=a; while(b<r1&&stops(c,b+1)) b++;
-        if(white) rect(ledger,colx[c]+1,row_y(a)+1,colx[c+1],row_y(b)+ROW_H,TBX_COLOR_WHITE);
-        else rect(ledger,colx[c],row_y(a),colx[c]+1,row_y(b)+ROW_H+1,TBX_COLOR_GRAY);
+        if(white) grid_rect(colx[c]+1,row_y(a)+1,colx[c+1],row_y(b)+ROW_H,TBX_COLOR_WHITE);
+        else grid_rect(colx[c],row_y(a),colx[c]+1,row_y(b)+ROW_H+1,TBX_COLOR_GRAY);
         a=b;
     }
 }
@@ -425,28 +495,37 @@ static void paint_band(unsigned r0,unsigned r1,int whole)
 {
     int32_t s=tbx_content_size(ledger);
     int cw=s&0xFFFF, ch=(s>>16)&0xFFFF, gw=colx[CALC_COLS];
-    int y0=whole?0:row_y(r0), y1=row_y(r1)+ROW_H+1;
     if(s<=0||!g_rows) return;
+    if(ledger_view(cw,ch,!whole)) whole=1;
+    if(whole) { r0=0; r1=g_rows-1; }
+    int y0=row_y(r0), y1=row_y(r1)+ROW_H+1;
     for(unsigned r=r0;r<=r1;r++) {
         row_shown[r]=0;
         for(unsigned c=0;c<CALC_COLS;c++) if(cell_shows(c,r)) row_shown[r]|=(uint16_t)(1u<<c);
     }
     if(whole) rect(ledger,0,0,cw,ch,TBX_COLOR_WHITE);
-    else rect(ledger,0,y0+1,cw,y1-1,TBX_COLOR_WHITE);
-    for(unsigned c=0;c<=CALC_COLS;c++) rect(ledger,colx[c],y0,colx[c]+1,y1,TBX_COLOR_GRAY);
+    else rect(ledger,0,y0+1-scroll_y,cw,y1-1-scroll_y,TBX_COLOR_WHITE);
+    for(unsigned c=0;c<=CALC_COLS;c++) grid_rect(colx[c],y0,colx[c]+1,y1,TBX_COLOR_GRAY);
     for(unsigned c=0;c<CALC_COLS;c++) {
         stop_runs(c,r0,r1,1);
-        for(unsigned r=r0;r<=r1;r++) if((row_shown[r]>>c&1u)&&cell_shows(c,r)) text(ledger,colx[c]+2,row_y(r)+1,line,TBX_COLOR_BLACK,TBX_COLOR_WHITE);
+        for(unsigned r=r0;r<=r1;r++) if((row_shown[r]>>c&1u)&&cell_shows(c,r))
+            text(ledger,colx[c]+2-scroll_x,row_y(r)+1-scroll_y,line,TBX_COLOR_BLACK,TBX_COLOR_WHITE);
     }
     for(unsigned c=1;c<CALC_COLS;c++) stop_runs(c,r0,r1,0);
-    for(unsigned r=r0;r<=r1;r++) rect(ledger,0,row_y(r),gw+1,row_y(r)+1,TBX_COLOR_GRAY);
-    rect(ledger,0,y1-1,gw+1,y1,TBX_COLOR_GRAY);
-    if(whole&&note[0]) { copy(line,note); text(ledger,4,row_y(g_rows)+1,line,TBX_COLOR_BLACK,TBX_COLOR_WHITE); }
+    for(unsigned r=r0;r<=r1;r++) grid_rect(0,row_y(r),gw+1,row_y(r)+1,TBX_COLOR_GRAY);
+    grid_rect(0,y1-1,gw+1,y1,TBX_COLOR_GRAY);
+    if(whole) for(unsigned i=0,start=0;i<note_lines;i++) {
+        unsigned n=note_ends[i]-start;
+        for(unsigned k=0;k<n;k++) line[k]=note[start+k];
+        line[n]=0;
+        text(ledger,4,row_y(g_rows+i)+1-scroll_y,line,TBX_COLOR_BLACK,TBX_COLOR_WHITE);
+        start=note_ends[i];
+    }
     {   /* the cell pointer */
         int x0=colx[i123_cursor_col(&g_sheet)], x1=colx[i123_cursor_col(&g_sheet)+1];
         int p0=row_y(i123_cursor_row(&g_sheet)), p1=p0+ROW_H;
-        rect(ledger,x0,p0,x1+1,p0+1,TBX_COLOR_BLACK); rect(ledger,x0,p1,x1+1,p1+1,TBX_COLOR_BLACK);
-        rect(ledger,x0,p0,x0+1,p1+1,TBX_COLOR_BLACK); rect(ledger,x1,p0,x1+1,p1+1,TBX_COLOR_BLACK);
+        grid_rect(x0,p0,x1+1,p0+1,TBX_COLOR_BLACK); grid_rect(x0,p1,x1+1,p1+1,TBX_COLOR_BLACK);
+        grid_rect(x0,p0,x0+1,p1+1,TBX_COLOR_BLACK); grid_rect(x1,p0,x1+1,p1+1,TBX_COLOR_BLACK);
     }
 }
 static void paint_ledger(void) { paint_band(0,g_rows?g_rows-1:0,1); }
@@ -608,6 +687,7 @@ int tbx_app_main(void)
     const char *problem=0;
     if(tbx_register()<0||i123_sheet_init(&g_sheet,store,sizeof store,320)!=I123_OK) return 1;
     entered=0; entry[0]=0; empty_model();
+    ledger_w=0; ledger_h=0; scroll_x=0; scroll_y=0; scroll_extent=0;
     int got=load(copy_dst);
     if(got<0) problem=unread_text;
     if(got<=0&&load(shipped)<=0) problem=lost_text;

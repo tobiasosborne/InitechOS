@@ -96,6 +96,56 @@ static void press(unsigned ch,unsigned vk,const char *what)
     check(n<=KEY_BUDGET,what,n);
     check(same_as_full_repaint(),what,0);
 }
+
+/* Grade the text runs after the Toolbox clips them to the real viewport.
+ * The amount and note come from the accepted transcription and question 9
+ * in goldens/frame/README.md. Use the font strike to check the whole run. */
+static int visible_run(const tbx_host_op_t *op)
+{
+    int width=0;
+    for(const char *p=op->text;*p;p++) width+=(int)geneva9_advance_w(*p);
+    return op->a[1]>=0&&op->a[1]+width<=tbx_host.cw&&op->a[2]>=0&&
+           op->a[2]+GENEVA9_CELL_H<=tbx_host.ch;
+}
+static void ledger_resize(int w,int h)
+{
+    tbx_host.windows[0].r=tbx_host.windows[0].l+w;
+    tbx_host.windows[0].b=tbx_host.windows[0].t+h;
+    tbx_host.cw=w-host_inset_w(1);
+    tbx_host.ch=h-host_inset_h(1);
+}
+static void check_ledger_foot(int wrap)
+{
+    static const char expected[]="Blank entries were not recovered from the surviving material.";
+    int total_y=-1, note_parts=0, note_follows=1;
+    size_t read=0;
+    for(unsigned i=0;i<tbx_host.nops;i++) {
+        const tbx_host_op_t *op=&tbx_host.ops[i];
+        if(strcmp(op->name,"tbx_draw_text")||op->a[0]!=1||!visible_run(op)) continue;
+        if(!strcmp(op->text,"$112,276.87")) total_y=op->a[2];
+        size_t n=strlen(op->text);
+        if(op->a[1]==4&&n&&read+n<sizeof expected&&!strncmp(op->text,expected+read,n)) {
+            note_follows &= total_y>=0&&op->a[2]>=total_y+GENEVA9_CELL_H;
+            read+=n;
+            note_parts++;
+        }
+    }
+    check(total_y>=0,"the total is fully visible at the foot",0);
+    check(read==sizeof expected-1&&note_follows&&(!wrap||note_parts>1),
+          "the recovery note is fully readable below the total",note_parts);
+    tbx_host.nops=0;
+}
+static void scroll_to_foot(int wrap)
+{
+    /* Drag the vertical thumb to its lower limit, then deliver the update
+     * FLAIR sends. Use the extent the tenant actually gave the scrollbar. */
+    int extent=tbx_host.windows[0].scroll_len;
+    int value=tbx_set_scroll(1,extent,extent);
+    check(value>0,"the shrunken ledger can scroll to its foot",value);
+    tbx_host.nops=0;
+    tbx_app_event(&(tbx_event_t){updateEvt,1,0,0,0,0});
+    check_ledger_foot(wrap);
+}
 int main(void)
 {
     static char buf[65536]; FILE *f=fopen("data/LEDGER.TXT","rb"); size_t n;
@@ -153,6 +203,23 @@ int main(void)
     /* Down into the recovered rows, to the total and its rule, and back. */
     for(int i=0;i<25;i++) press(0,0x50,"Down");
     for(int i=0;i<25;i++) press(0,0x48,"Up");
+
+    tbx_host_reset();
+    if(!tbx_host_put_file("APPS\\LEDGER.TXT",buf,n)||tbx_app_main()!=0) return 2;
+    ledger_resize(506,220);
+    (void)deliver((tbx_event_t){updateEvt,1,0,0,0,0});
+    scroll_to_foot(0);
+    ledger_resize(96,220);
+    (void)deliver((tbx_event_t){updateEvt,1,0,0,0,0});
+    for(int i=0;i<7;i++) (void)key(0,0x4D);
+    for(int i=0;i<24;i++) (void)key(0,0x50);
+    scroll_to_foot(1);
+    ledger_resize(506,370);
+    /* Growing clamps the extant scroll value, as WindowMgr does. */
+    (void)tbx_set_scroll(1,tbx_host.windows[0].scroll_len,tbx_host.windows[0].scroll_val);
+    tbx_host.nops=0;
+    tbx_app_event(&(tbx_event_t){updateEvt,1,0,0,0,0});
+    check_ledger_foot(0);
     printf("test_calc_paint: %d checks, %d failures\n",checks,failures);
     return failures!=0;
 }

@@ -9,5 +9,5 @@
 +    if(!cell_text(c,r,line,(unsigned)(colx[c+1]-colx[c]-2))) copy(line,"TODO_FRAME");
 +    return 1;
  }
- /* Which cells of each row show something, for the band being painted. A
-  * shown cell stops whatever a cell to its left ran over it: its interior is
+ /* Like Lotus 1-2-3 (Initech 123's arrow-key captures), bring the cell
+  * pointer into view as it moves. The Toolbox supplies the vertical bar

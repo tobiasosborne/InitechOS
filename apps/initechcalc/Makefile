@@ -31,7 +31,7 @@ frame_compare_SRCS := tests/frame-compare.c
 include $(TOP)/mk/host-test.mk
 TENANT := calc
 TENANT_EXE := CALC.EXE
-TENANT_CPPFLAGS := -Iinclude $(CORE_INC)
+TENANT_CPPFLAGS := -Iinclude $(CORE_INC) -I$(TOP)/flair/include
 include $(TOP)/mk/tenant.mk
 TENANT_OBJ += $(TOP)/build/apps/initech123/libi123.a
 $(OUT)/$(TENANT).base.elf $(OUT)/$(TENANT).probe.elf: $(TOP)/build/apps/initech123/libi123.a
