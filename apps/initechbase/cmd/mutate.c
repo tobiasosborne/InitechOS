@@ -687,12 +687,31 @@ int ibase_write_field_raw(xb_interp *ip, int area, uint32_t recno,
                           int field_idx, const xb_val *v, int *ec)
 { return m_write_field(ip, area, recno, field_idx, v, 1, ec); }
 
+/* The III+ phase 4 alternate-output captures show a seven-column count,
+ * a singular label for one, and "No records" for zero. */
+static void m_talk_count(xb_interp *ip, uint32_t count, const char *action)
+{
+    char number[12];
+    const char *label = count == 1u ? " record " : " records ";
+    if (!set_get_talk(ip)) return;
+    xb_interp_output(ip, "\r\n", 2);
+    if (count) {
+        dec_format((double)count, 7, 0, number);
+        xb_interp_output(ip, number, 7);
+    } else {
+        xb_interp_output(ip, "No", 2);
+    }
+    xb_interp_output(ip, label, rt_strlen(label));
+    xb_interp_output(ip, action, rt_strlen(action));
+}
+
 static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     int area = wa_selected(env);
     m_clauses mc;
     int kind, rc;
+    uint32_t replaced = 0;
 
     if (!wa_is_open(env, area)) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
     if (m_split_clauses(args, &mc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
@@ -712,15 +731,20 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
         if (wa_nrec(env, area) == 0u || (wa_eof(env, area) &&
             (!wa_missing_recno(env,area) || wa_missing_recno(env,area)>wa_nrec(env,area)))) {
             if (ec) *ec = 0;
+            m_talk_count(ip, 0, "replaced");
             return INTERP_OK;                    /* nothing to replace */
         }
-        return m_apply_replace_one(ip, area, recno, mc.head, ec);
+        rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
+        if (!rc) m_talk_count(ip, 1, "replaced");
+        return rc;
     }
 
     if (kind == MS_RECORD) {
         rc = wa_nav_goto(env, area, mc.scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
-        return m_apply_replace_one(ip, area, mc.scope_n, mc.head, ec);
+        rc = m_apply_replace_one(ip, area, mc.scope_n, mc.head, ec);
+        if (!rc) m_talk_count(ip, 1, "replaced");
+        return rc;
     }
 
     /* multi-record scopes: ALL (GO TOP) / REST / NEXT n. */
@@ -751,23 +775,24 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
                 if (rc != INTERP_OK) return rc;
                 if (!t) break;                 /* WHILE false: STOP */
             }
-            if (mc.has_for) {
-                int t = 0;
-                rc = xb_interp_cond(ip, mc.forcond, &t, ec);
-                if (rc != INTERP_OK) return rc;
-                if (t) {
-                    rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
+            {
+                int match = 1;
+                if (mc.has_for) {
+                    rc = xb_interp_cond(ip, mc.forcond, &match, ec);
                     if (rc != INTERP_OK) return rc;
                 }
-            } else {
-                rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
-                if (rc != INTERP_OK) return rc;
+                if (match) {
+                    rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
+                    if (rc != INTERP_OK) return rc;
+                    replaced++;
+                }
             }
             rc=wa_nav_skip(env, area, 1);
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
         }
     }
     if (ec) *ec = 0;
+    m_talk_count(ip, replaced, "replaced");
     return INTERP_OK;
 }
 

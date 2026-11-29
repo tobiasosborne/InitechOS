@@ -3,7 +3,7 @@
 InitechBase provides a dBASE III PLUS 1.1 command interpreter with DBF tables,
 DBT memos, NDX indexes, ten work areas, command programs and a dot prompt.
 
-`make` builds INITBASE.EXE and INITBASE.OVL. `make test` runs 79 independent
+`make` builds INITBASE.EXE and INITBASE.OVL. `make test` runs 80 independent
 host suites with a 30-second execution budget, excluding compilation, and
 validates the real target pair. `make test THOROUGH=1` adds the live genuine
 III+ differential. Missing references fail. `make pending CASE=...` exposes
@@ -103,9 +103,9 @@ TALK SAFETY ESCAPE HEADING HEADINGS CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS.
 
-RELATION and TALK currently store intent without the corresponding runtime
-behavior. The other 30 spellings have implemented effects, within the captured
-subset; pending history, numeric formatting and memo layout cases limit parity.
+RELATION follows one child per work area by index key or record number.
+TALK controls REPLACE counts. Pending history, numeric formatting and memo
+layout cases limit parity.
 
 Omissions and current refusals (the catalogue text is retained verbatim):
 

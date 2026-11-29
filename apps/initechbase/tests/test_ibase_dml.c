@@ -27,7 +27,14 @@ static void output(ibase_pal_t *p,const char *s,uint32_t n)
 static int inspection_drive(ibase_pal_t *p) { (void)p;return 'A'; }
 static int32_t inspection_key(ibase_pal_t *p) { (void)p;inspection_keys++;return ' '; }
 static int32_t input(ibase_pal_t *p,char *s,uint32_t n)
-{ const char *v=input_line++==0?"DO DMLTEST":"QUIT";(void)p;snprintf(s,n,"%s",v);return (int32_t)strlen(s); }
+{
+    /* The real III+ DML mints enter DMLTEST with TALK OFF. */
+    static const char *const commands[] = {"SET TALK OFF", "DO DMLTEST", "QUIT"};
+    (void)p;
+    if (input_line >= sizeof(commands)/sizeof(commands[0])) return -1;
+    snprintf(s,n,"%s",commands[input_line++]);
+    return (int32_t)strlen(s);
+}
 /* Separate manual-grounded state checks. These do not replace or normalize
  * the exact real-output gates, which must still pass before acceptance. */
 static int32_t state_input(ibase_pal_t *p,char *s,uint32_t n)
@@ -190,7 +197,7 @@ int main(int argc,char **argv)
         const char *trace=inspection?"d,m,l,ret,space,space,space,space,space,space,space,space,space,space,space,space,space,space,space,space,e,x,i,t,ret":"d,m,l,ret,e,x,i,t,ret";
         const char *key_count=inspection?"keys_sent=25":"keys_sent=9";
         snprintf(path,sizeof path,"%s/data.img",dir);f=fopen(path,"wb");if(!f)return 2;fseek(f,1474560-1,SEEK_SET);fputc(0,f);fclose(f);
-        snprintf(path,sizeof path,"%s/DML.IN",dir);f=fopen(path,"wb");if(!f)return 2;fputs("DO DMLTEST\r\nQUIT\r\n",f);fclose(f);
+        snprintf(path,sizeof path,"%s/DML.IN",dir);f=fopen(path,"wb");if(!f)return 2;fputs("SET TALK OFF\r\nDO DMLTEST\r\nQUIT\r\n",f);fclose(f);
         snprintf(path,sizeof path,"%s/DML.BAT",dir);f=fopen(path,"wb");if(!f)return 2;fputs("@echo off\r\nibase < dml.in > result.txt\r\n",f);
         if(!strcmp(name,"run"))fputs("ver > verref.txt\r\n",f); /* check_run_version's same-run reference */
         fputs("type result.txt\r\n",f);fclose(f);

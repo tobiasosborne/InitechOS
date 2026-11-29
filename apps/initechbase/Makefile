@@ -9,26 +9,29 @@ MZ_OUT := $(TOP)/build/factory/mz
 LOCAL_INC := -Iinclude
 HOST_INCLUDES := $(LOCAL_INC) -Itests -I$(TOP)/factory/testlib
 include tests/sources.mk
+# Related work areas use the same cursor positioning as GO and SEEK.
+test_interp_use_OBJS += $(OUT)/host-core/cmd/nav.o
+test_xbase_fn_d_OBJS += $(OUT)/host-core/cmd/nav.o
 # w2_host.c includes the REPL source instead of linking it separately.
 test_w2_host_DEPS := ibase_main.c
 test_ibase_w2_DEPS := ibase_main.c
 STANDALONE := $(shell sed 's/ .*//' tests/standalone.cases)
 HOST_TESTS := $(STANDALONE) test_ibase_dml test_ibase_fns test_ibase_w2 \
  test_ibase_ovl test_ibase_dbsafe test_ibase_datatype test_interp_do_file ibase_numeric_format \
- readers captured-hashes w4-files retained-screens mzlink-io messages-generated conformance_host
+ readers captured-hashes w4-files retained-screens mzlink-io messages-generated conformance_host audit-captures
 EXTRA_HOST_TESTS := ibase_core_ref
 ifeq ($(THOROUGH),1)
 TESTS := $(HOST_TESTS) core-live
 endif
-SHELL_SUITES := readers captured-hashes w4-files retained-screens mzlink-io messages-generated core-live
+SHELL_SUITES := readers captured-hashes w4-files retained-screens mzlink-io messages-generated core-live audit-captures
 # The fragment registers C entries. Shell entries are added to its run vector
 # after inclusion so no empty compiler command is generated.
 RUN_TESTS := $(if $(TESTS),$(TESTS),$(HOST_TESTS))
 HOST_TESTS := $(filter-out $(SHELL_SUITES),$(HOST_TESTS))
-TESTS := $(filter-out $(SHELL_SUITES),$(RUN_TESTS))
+override TESTS := $(filter-out $(SHELL_SUITES),$(RUN_TESTS))
 include $(TOP)/mk/host-test.mk
 HOST_TESTS += $(filter-out core-live,$(SHELL_SUITES))
-TESTS := $(RUN_TESTS)
+override TESTS := $(RUN_TESTS)
 HOST_TEST_BINS := $(addprefix $(HOST_OUT)/,$(TESTS))
 test-build: $(HOST_TEST_BINS)
 MUTANT_PATCHES ?= $(wildcard mutants/*.patch)
@@ -77,7 +80,7 @@ endif
 # Shell suites use the shared reporting protocol and retain independent postchecks.
 define host_test_run
 n=$$((n+1)); \
-if INITECH_FACTORY_ROOT="$(TOP)" DBASE3_DECOMP="$(DBASE3_DECOMP)" sh tests/run.sh "$(1)" "$(abspath $(HOST_OUT))" > $(HOST_OUT)/$(1).log 2>&1; then \
+if $(if $(filter audit-captures,$(1)),sh tests/audit-captures/check.sh "$(abspath $(HOST_OUT))",INITECH_FACTORY_ROOT="$(TOP)" DBASE3_DECOMP="$(DBASE3_DECOMP)" sh tests/run.sh "$(1)" "$(abspath $(HOST_OUT))") > $(HOST_OUT)/$(1).log 2>&1; then \
  echo "  ok    $(1)"; \
 else \
  fail=$$?; \
@@ -88,10 +91,10 @@ endef
 
 # Entry points are POSIX shell; these marker rules override the fragment's
 # compile rule for entries without a C main. The same entries have real deps.
-SHELL_SUITES := readers captured-hashes w4-files retained-screens mzlink-io messages-generated core-live
 $(addprefix $(HOST_OUT)/,$(SHELL_SUITES)):
 	@mkdir -p $(@D); touch $@
 $(HOST_OUT)/messages-generated: $(OUT)/tools/ibase_msg_pack
+$(HOST_OUT)/audit-captures: $(HOST_OUT)/conformance_host
 $(HOST_OUT)/w4-files: $(addprefix $(HOST_OUT)/,$(addsuffix _diff,frm lbl qry scr fmt config prg vue exact)) $(HOST_OUT)/w4_mutate
 $(HOST_OUT)/core-live: $(HOST_OUT)/ibase_core_ref $(HOST_OUT)/test_ibase_core
 $(HOST_OUT)/w4_mutate: tests/w4_mutate.c FORCE | $(HOST_OUT)

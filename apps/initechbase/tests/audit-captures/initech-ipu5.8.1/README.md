@@ -1,0 +1,1 @@
+The 29 November phase 4 audit ran AUDIT.PRG on dBASE III PLUS 1.1 under DOS 3.30. MINT.PRG and TRACE.REF retain the relation and TALK steps from set2-input and set2-genuine, omitting the interleaved area-letter checks.

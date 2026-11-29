@@ -36,6 +36,7 @@
 #include "ibase/dbf.h"
 #include "ibase/dbt.h"
 #include "ibase/ndx.h"
+#include "ibase/nav.h"
 #include "ibase/eval.h"
 #include "ibase/value.h"
 #include "ibase/rt.h"
@@ -60,7 +61,9 @@ struct work_area {
     ibase_pal_t *owner_pal;
     void *owned;
     char         filter[257];          /* Using III+ U5-229: per-area condition */
-    char         relation[128];        /* existing SET RELATION intent, per area */
+    char         relation[255];        /* expression and INTO clause for DISPLAY STATUS */
+    uint32_t     relation_expr_len;
+    int          relation_child;       /* zero or the linked open work area */
     int          open;                 /* 1 if a table is open here */
     dbf_table   *tbl;                  /* the .dbf codec handle */
     dbt_file    *memo;                 /* the .dbt handle, or NULL (no memo) */
@@ -250,6 +253,8 @@ static int alias_letter_area(const char *s)
         return (c - 'A') + 1;
     return 0;
 }
+
+static int wa_relation_follow(wa_env *env, int parent, int *ec);
 
 /* ===================================================================== */
 /* Record cache                                                           */
@@ -730,6 +735,7 @@ int wa_refresh(wa_env *env, int area, uint32_t keep_recno)
 int wa_close(wa_env *env, int area)
 {
     work_area *wa;
+    int i;
     if (!env || area < 1 || area > WA_NAREAS)
         return -WA_ERR_BAD_AREA;
     wa = &env->area[area - 1];
@@ -751,6 +757,12 @@ int wa_close(wa_env *env, int area)
     wa->alias[0] = '\0';
     wa->filter[0] = '\0';
     wa->relation[0] = '\0';
+    wa->relation_child = 0;
+    for (i = 0; i < WA_NAREAS; i++)
+        if (env->area[i].relation_child == area) {
+            env->area[i].relation_child = 0;
+            env->area[i].relation[0] = '\0';
+        }
     wa->cache_recno = 0u;
     wa->rec_cache = (xb_val *)0;
     wa->rec_bytes = (char *)0;
@@ -832,6 +844,8 @@ int wa_goto(wa_env *env, int area, uint32_t recno)
     wa->cache_recno = 0u;              /* invalidate cache; next resolve re-reads */
     rc = wa_touch_record(wa);
     if(rc==-DBF_ERR_BAD_RECNO){wa->eof=1;wa->eof_recno=recno;}
+    if (!rc && wa->relation_child)
+        rc = wa_relation_follow(env, area, &env->view_error);
     return rc;
 }
 
@@ -1255,6 +1269,8 @@ void wa_nav_set_eof(wa_env *env, int area, int val)
         return;
     env->area[area - 1].eof = val ? 1 : 0;
     env->area[area - 1].eof_recno=0;
+    if (val && env->area[area - 1].relation_child)
+        (void)wa_relation_follow(env, area, &env->view_error);
 }
 
 void wa_nav_missing(wa_env *env,int area,uint32_t recno)
@@ -1265,6 +1281,8 @@ void wa_nav_missing(wa_env *env,int area,uint32_t recno)
     if(!wa->open || !recno)return;
     wa->recno=recno;wa->eof=1;wa->bof=0;wa->cache_recno=0;
     wa->eof_recno=recno;
+    if (wa->relation_child)
+        (void)wa_relation_follow(env, area, &env->view_error);
 }
 uint32_t wa_missing_recno(const wa_env *env,int area)
 {
@@ -1634,14 +1652,91 @@ const char *wa_relation_text(const wa_env *env, int area)
 {
     return wa_is_open(env,area) ? env->area[area-1].relation : "";
 }
-void wa_set_relation_text(wa_env *env, int area, const char *s)
+/* HELP.DBS SET RELATION and the phase 4 III+ capture: seek the child
+ * index on each move, or use a record number when it has no index. */
+static int wa_relation_position(wa_env *env, int parent, int child,
+                                const char *expr, uint32_t len, int *ec)
 {
-    unsigned n=0;
-    if (!wa_is_open(env,area)) return;
-    while (s[n] && n < sizeof(env->area[area-1].relation)-1) {
-        env->area[area-1].relation[n]=s[n]; n++;
+    xb_val key;
+    uint32_t recno = 0;
+    int found = 0, saved = env->cur, rc;
+    int master = wa_master_order(env, child);
+    ndx_index *ix = master ? wa_index(env, child, master - 1) : 0;
+
+    env->cur = parent - 1;
+    rc = xb_interp_eval_str(env->interp, expr, len, &key, ec);
+    env->cur = saved;
+    if (rc) return rc;
+    if (!ix && key.t != XB_N) {
+        *ec = 26;
+        return -INTERP_ERR_EVAL;
     }
-    env->area[area-1].relation[n]=0;
+    if (!wa_eof(env, parent)) {
+        if (ix) {
+            if (ndx_seek(ix, &key, env->interp->ctx.set_exact, &recno, &found)) {
+                *ec = 9;
+                return -INTERP_ERR_EVAL;
+            }
+        } else if (key.u.n >= 1.0 && key.u.n <= wa_nrec(env, child)) {
+            recno = (uint32_t)key.u.n;
+            found = 1;
+        }
+    }
+    wa_set_found(env, child, found);
+    if (found) {
+        rc = wa_nav_goto(env, child, recno);
+        if (rc) {
+            *ec = env->view_error ? env->view_error : 29;
+            return rc;
+        }
+    } else {
+        wa_nav_set_eof(env, child, 1);
+    }
+    return INTERP_OK;
+}
+
+static int wa_relation_follow(wa_env *env, int parent, int *ec)
+{
+    work_area *wa = &env->area[parent - 1];
+    return wa_relation_position(env, parent, wa->relation_child,
+                                wa->relation, wa->relation_expr_len, ec);
+}
+
+int wa_set_relation(wa_env *env, int area, const char *text, uint32_t expr_len,
+                    const char *alias, int *ec)
+{
+    work_area *wa = &env->area[area - 1];
+    int rc, child, next, saved = env->cur;
+    uint32_t len = rt_strlen(text);
+
+    if (!alias) {
+        wa->relation_child = 0;
+        wa->relation[0] = '\0';
+        return INTERP_OK;
+    }
+    if (len >= sizeof(wa->relation)) {
+        *ec = 18;
+        return -INTERP_ERR_SYNTAX;
+    }
+    rc = wa_select_alias(env, alias);
+    child = wa_selected(env);
+    env->cur = saved;
+    if (rc || !wa_is_open(env, child)) {
+        *ec = 13;
+        return -INTERP_ERR_EVAL;
+    }
+    for (next = child; next; next = env->area[next - 1].relation_child) {
+        if (next == area) {
+            *ec = 42;
+            return -INTERP_ERR_EVAL;
+        }
+    }
+    rc = wa_relation_position(env, area, child, text, expr_len, ec);
+    if (rc) return rc;
+    rt_memcpy(wa->relation, text, len + 1u);
+    wa->relation_expr_len = expr_len;
+    wa->relation_child = child;
+    return INTERP_OK;
 }
 
 /* Using III+ U5-210/PDF 322: screen output off only in a program;

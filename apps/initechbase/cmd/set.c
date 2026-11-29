@@ -23,7 +23,7 @@
  *                       no workarea.c edits)
  *   INDEX    TO ...  -- parse + store GATED text; runtime effect DEFERRED
  *   FILTER   TO ...  -- parse + store GATED text; runtime effect DEFERRED
- *   RELATION TO ...  -- parse + store GATED text; runtime effect DEFERRED
+ *   RELATION TO ...  -- follow a related work area's record pointer
  *   TALK      toggle -- stored in set_state
  *   SAFETY    toggle -- stored in set_state
  *
@@ -76,6 +76,7 @@
 
 /* Maximum concurrent live interpreter handles with registered SET state. */
 #define SET_REGISTRY  16
+#define SET_NEEDS_TABLE 2  /* internal overlay reply, handled by set_cmd_hook */
 
 /* ===================================================================== */
 /* Per-interpreter SET state registry (static; no malloc).               */
@@ -475,28 +476,71 @@ static IBASE_OVL_TEXT(set) int do_set_filter(xb_interp *ip, set_state *ss, const
     return INTERP_OK;
 }
 
-/*
- * do_set_relation: SET RELATION TO [<key expr> INTO <alias> ...].
- * GATED -- relation plumbing not yet present. Stores raw text.
- * Ref: set-commands.md Sec 3.5 (SET RELATION TO <key> INTO <alias>).
- */
+/* Genuine III+ prompts for a table before installing a relation or indexes. */
+static int set_prompt_table(xb_interp *ip)
+{
+    static const char prompt[] = "No database is in USE. Enter file name: ";
+    char cmd[260] = "USE ";
+
+    xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
+    if (xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u) <= 0)
+        return 0;
+    return ibase_do(ip, cmd) == INTERP_OK;
+}
+
+/* HELP.DBS SET RELATION: a single expression and target alias, or clear. */
 static IBASE_OVL_TEXT(set) int do_set_relation(xb_interp *ip, set_state *ss, const char *args, int *err_code)
 {
-    const char *s = s_skip_ws(args);
-    /* consume "TO" keyword if present */
-    s = s_skip_to(s);
-    s_copy_trim(ss->relation_text, (uint32_t)SET_GATED_TEXT_CAP, s);
+    wa_env *env = xb_interp_env(ip);
+    int area = wa_selected(env), depth = 0, kw_len, rc;
+    const char *s = s_skip_to(s_skip_ws(args)), *p, *alias;
+    char quote = 0;
+    char text[255];
+    int ec = 0;
+
+    if (rt_strlen(s) >= sizeof(text)) {
+        if (err_code) *err_code = 18;
+        return -INTERP_ERR_SYNTAX;
+    }
+    s_copy_trim(text, sizeof(text), s);
+    p = text;
+    alias = 0;
+    while (*p) {
+        if (quote) {
+            if (*p == quote) quote = 0;
+        } else if (*p == '\'' || *p == '"' || *p == '[') {
+            quote = *p == '[' ? ']' : *p;
+        } else if (*p == '(') {
+            depth++;
+        } else if (*p == ')') {
+            depth--;
+        } else if (!depth && p > text && s_isspace(p[-1]) &&
+                   rt_kw_word(p, "INTO\0", &kw_len) == 0) {
+            alias = s_skip_ws(p + kw_len);
+            break;
+        }
+        p++;
+    }
+    if (*text && (!alias || !*alias)) {
+        if (err_code) *err_code = 10;
+        return -INTERP_ERR_SYNTAX;
+    }
+    if (wa_is_open(env, area)) {
+        rc = wa_set_relation(env, area, text, (uint32_t)(p - text), alias, &ec);
+        if (rc) {
+            if (err_code) *err_code = ec;
+            return rc;
+        }
+    }
+    s_copy_trim(ss->relation_text, sizeof(ss->relation_text), text);
     ss->have_relation = 1;
-    wa_set_relation_text(xb_interp_env(ip),wa_selected(xb_interp_env(ip)),ss->relation_text);
-    /* GATED: runtime relation effect deferred -- follow-up bead required. */
     if (err_code) *err_code = 0;
-    return INTERP_OK;
+    return alias && !wa_is_open(env, area) ? SET_NEEDS_TABLE : INTERP_OK;
 }
 
 /*
  * do_set_talk: SET TALK ON|OFF.
- * Stores in set_state. Runtime effect (REPLACE/APPEND counts echoed) DEFERRED
- * (coupled to output formatting in parallel lanes).
+ * The mutation commands consult this setting before reporting their counts.
  * Ref: set-commands.md Sec 2 (default ON) [verified: sample programs idiom].
  */
 static IBASE_OVL_TEXT(set) int do_set_talk(set_state *ss, const char *args, int *err_code)
@@ -1172,13 +1216,20 @@ IBASE_OVL_HEADER(set, IBASE_OVL_SET, set_ovl_entry);
 static int set_cmd_hook(void *user, xb_interp *ip,
                         const char *verb, const char *args, int *err_code)
 {
+    int rc;
     (void)user;
     if (err_code) *err_code = 0;
     if (!ip || !verb) return CMD_UNKNOWN;
 
     /* Only handle the "SET" verb. */
     if (rt_kw_index(verb, "SET\0") != 0) return CMD_UNKNOWN;
-    return IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
+    rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
+    /* USE can run the command chain. Return from the overlay before prompting. */
+    if (rc == SET_NEEDS_TABLE) {
+        if (!set_prompt_table(ip)) return CMD_OK;
+        rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
+    }
+    return rc;
 }
 
 /* ===================================================================== */

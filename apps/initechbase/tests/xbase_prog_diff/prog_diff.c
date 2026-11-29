@@ -478,6 +478,8 @@ static int run_mutate_prog(ibase_pal_t *pal, const char *prgpath,
     wa_select(env, 1);
 
     body = skip_use_line(prg);
+    /* Replay the quiet mutation transcript retained in the III+ mint. */
+    (void)ibase_do(ip, "SET TALK OFF");
     cap_clear();
     (void)proc_run(ip, body);
 
