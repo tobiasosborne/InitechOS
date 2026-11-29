@@ -186,6 +186,7 @@ typedef struct {
     uint32_t      offset; /* byte offset into source */
     uint16_t      len;    /* byte length of the token in source */
     uint16_t      num_dec; /* numeric literal precision, including trailing 0s */
+    uint16_t      num_width; /* numeric display width after shifting the point */
     union {
         /* XBT_LIT_C: pointer+len into source (no copy; excludes delimiters) */
         struct { const char *p; uint16_t len; } c;

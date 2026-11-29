@@ -21,7 +21,7 @@
  *   Unterminated literal -> XBLE_UNTERM_STR (DBASE.MSG line 34).
  *
  * Numeric literals (data-types.md sec.3):
- *   Digits with optional single decimal point. A leading sign (- or +) is
+ *   Digits with optional decimal point and signed E exponent. A leading sign is
  *   NOT part of the literal -- it is a separate unary operator token.
  *   [documented: data-types.md sec.3; consistent with dBASE source grammar
  *    where STR()/etc. use N expressions, not signed-literal tokens]
@@ -157,6 +157,42 @@ static double parse_num(const char *src, uint32_t slen, uint32_t *pos)
     return whole + frac;
 }
 
+/* F26 uses the shifted decimal width and precision on the resulting value.
+ * An exponent outside -99..99 stays a trailing phrase (III+ dot probe). */
+static void parse_exponent(const char *src, uint32_t len, uint32_t *pos, xb_token *t)
+{
+    static const double powers[] = {1e1, 1e2, 1e4, 1e8, 1e16, 1e32, 1e64};
+    uint32_t end = *pos, i = end + 1;
+    if (end == len || upper_ascii(src[end]) != 'E') return;
+    int neg = i < len && src[i] == '-';
+    if (i < len && (neg || src[i] == '+')) i++;
+    uint32_t first = i;
+    int exponent = 0;
+    while (i < len && src[i] >= '0' && src[i] <= '9') {
+        exponent = exponent * 10 + src[i++] - '0';
+        if (exponent > 99) return;
+    }
+    if (i == first) return;
+    double scale = 1.0;
+    for (unsigned bit = 0, n = (unsigned)exponent; n; bit++, n >>= 1)
+        if (n & 1u) scale *= powers[bit];
+    t->u.n = neg ? t->u.n / scale : t->u.n * scale;
+    if (neg) exponent = -exponent;
+
+    int digits = (int)t->num_width, decimals = (int)t->num_dec;
+    int trailing_point = src[end - 1] == '.';
+    int whole = src[t->offset] == '.' ? 1 : digits - (decimals ? decimals + 1 : trailing_point);
+    whole += exponent;
+    decimals -= exponent;
+    if (whole < 0) whole = 0;
+    if (decimals < 0) decimals = 0;
+    int width = whole + decimals + (decimals != 0 || trailing_point);
+    if (width > 40) width = 40;
+    t->num_width = (uint16_t)width;
+    t->num_dec = (uint16_t)(decimals >= width ? width - 1 : decimals);
+    *pos = i;
+}
+
 /* Match a keyword k (NUL-terminated, already upper-case) case-insensitively
  * at src[i]. Returns 1 if it matches and the char after the match is not
  * alphanumeric or underscore (so we don't match "ANDX" as ".AND."). */
@@ -253,20 +289,23 @@ int xb_lex(const char *src, uint32_t len,
         }
 
         /* ---------------------------------------------------------------- */
-        /* Numeric literals: digits[.digits]                                 */
+        /* Numeric literals: digits[.digits][E[+|-]digits]                   */
         /* A leading sign is a separate token.                               */
         /* ---------------------------------------------------------------- */
-        if (c >= '0' && c <= '9') {
+        if ((c >= '0' && c <= '9') ||
+            (c == '.' && i + 1 < len && src[i + 1] >= '0' && src[i + 1] <= '9')) {
             uint32_t start = i;
             double val = parse_num(src, len, &i);
             {
                 xb_token t;
                 t.type    = XBT_LIT_N;
                 t.offset  = start;
-                t.len     = (uint16_t)(i - start);
                 t.u.n     = val;
+                t.num_width = (uint16_t)(i - start);
                 t.num_dec = 0;
                 for(uint32_t j=start;j<i;j++) if(src[j]=='.') t.num_dec=(uint16_t)(i-j-1);
+                parse_exponent(src, len, &i, &t);
+                t.len = (uint16_t)(i - start);
                 EMIT(t);
             }
             continue;
@@ -274,26 +313,10 @@ int xb_lex(const char *src, uint32_t len,
 
         /* ---------------------------------------------------------------- */
         /* Dot -- could be: logical literal .T./.F./.Y./.N.,                 */
-        /*                  operator .AND./.OR./.NOT.,                        */
-        /*                  or (GATED) numeric .5 form.                      */
+        /*                  operator .AND./.OR./.NOT.                         */
         /* ---------------------------------------------------------------- */
         if (c == '.') {
             uint32_t start = i;
-
-            /* GATED: .5 numeric form: dot followed immediately by a digit.
-             * CONSERVATIVE CHOICE: accept as numeric literal 0.N.
-             * [data-types.md sec.3: no .5 form documented; oracle-resolves] */
-            if (i + 1 < len && src[i + 1] >= '0' && src[i + 1] <= '9') {
-                double val = parse_num(src, len, &i);
-                xb_token t;
-                t.type   = XBT_LIT_N;
-                t.offset = start;
-                t.len    = (uint16_t)(i - start);
-                t.u.n    = val;
-                t.num_dec = (uint16_t)(i-start-1);
-                EMIT(t);
-                continue;
-            }
 
             i++; /* consume the opening dot */
 

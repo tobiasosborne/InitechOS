@@ -169,7 +169,7 @@ static int32_t parse_primary(xb_parser *p)
         if (id < 0) return -1;
         p->pool[id].src_off = t->offset;
         p->pool[id].u.num   = t->u.n;
-        p->pool[id].num_width = t->len;
+        p->pool[id].num_width = t->num_width;
         p->pool[id].num_dec = t->num_dec;
         advance(p);
         return id;
