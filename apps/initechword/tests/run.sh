@@ -177,6 +177,8 @@ case "$name" in
         rc=0
         "$bin" "$mode" "$dir" || rc=$?
         read_text "$dir/CASE.WP5" 'Cat cat Cat'
+        read_text "$dir/DIGIT.WP5" 'cat cat cat'
+        read_text "$dir/SOFT.WP5" 'a b'
         test "$rc" -eq 0
     else
         "$bin" "$mode"

@@ -1,21 +1,15 @@
 # test: test_iword_replace
 --- a/app/face_a.c
 +++ b/app/face_a.c
-@@ -2646,16 +2646,7 @@
-             break;
-         }
-     }
--    if (first_upper) {
--        for (uint32_t p = 0; p < g_replacement_n; ) {
--            uint32_t n = iw_unit_len(r, g_replacement_n, p);
--            if (n == 1 && r[p] >= 'a' && r[p] <= 'z') {
--                r[p] -= 'a' - 'A';
--                break;
--            }
--            p += n;
--        }
--    }
-+    (void)first_upper;
+@@ -2931,9 +2931,8 @@
+     /* WP5.1 Reference p. 552 and replace-review: capitalization belongs
+      * to the first character. A leading digit ends the test. */
+     int initial = iw_doc_byte(&g_ed.doc, g_rs);
+-    if (lower && initial >= 'A' && initial <= 'Z' &&
+-        g_replacement_n && r[0] >= 'a' && r[0] <= 'z')
+-        r[0] -= 'a' - 'A';
++    (void)lower;
++    (void)initial;
      ensure_room();
      /* Refuse BEFORE the delete if an insert cannot fit. The small fixed
       * query cap and P2's room reserve also leave room for code fixup. */

@@ -2905,31 +2905,19 @@ static void query_insert(const uint8_t *s, uint32_t n)
 static int replace_match(void)
 {
     uint8_t r[QUERY_CAP];
-    int first_upper = 0, lower = 1;
+    int lower = 1;
     for (uint32_t i = 0; i < g_find_n; i++)
         if (g_find[i] >= 'A' && g_find[i] <= 'Z') lower = 0;
     for (uint32_t i = 0; i < g_replacement_n; i++) {
         r[i] = g_replacement[i];
         if (r[i] >= 'A' && r[i] <= 'Z') lower = 0;
     }
-    for (uint32_t p = g_rs; lower && p < g_re; p = iw_unit_next(&g_ed.doc, p)) {
-        int c = iw_doc_byte(&g_ed.doc, p);
-        if (iw_unit_kind(&g_ed.doc, p) == IW_U_TEXT &&
-            ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) {
-            first_upper = c >= 'A' && c <= 'Z';
-            break;
-        }
-    }
-    if (first_upper) {
-        for (uint32_t p = 0; p < g_replacement_n; ) {
-            uint32_t n = iw_unit_len(r, g_replacement_n, p);
-            if (n == 1 && r[p] >= 'a' && r[p] <= 'z') {
-                r[p] -= 'a' - 'A';
-                break;
-            }
-            p += n;
-        }
-    }
+    /* WP5.1 Reference p. 552 and replace-review: capitalization belongs
+     * to the first character. A leading digit ends the test. */
+    int initial = iw_doc_byte(&g_ed.doc, g_rs);
+    if (lower && initial >= 'A' && initial <= 'Z' &&
+        g_replacement_n && r[0] >= 'a' && r[0] <= 'z')
+        r[0] -= 'a' - 'A';
     ensure_room();
     /* Refuse BEFORE the delete if an insert cannot fit. The small fixed
      * query cap and P2's room reserve also leave room for code fixup. */
@@ -3031,9 +3019,9 @@ static void search_key(char ch, uint8_t vk, int32_t mods)
         code[0] = code[2] = (state & (1u << attr)) ? 0xC4 : 0xC3; code[1] = attr;
         query_insert(code, 3); return;
     }
-    /* WP5.1 Reference p. 573: Ctrl-M searches for a soft return.
-     * FLAIR delivers the printable M with a separate Control modifier. */
-    int m_key = g_mode != M_RTEXT && (ch == 'm' || ch == 'M');
+    /* WP5.1 Reference p. 573 and ctrlapply: Ctrl-M is a soft return in
+     * both fields. FLAIR delivers a printable M and a Control modifier. */
+    int m_key = ch == 'm' || ch == 'M';
     if ((mods & FLAIR_EVT_MOD_CONTROL_KEY) && (m_key || ch == '\r')) {
         uint8_t c = IW_WP5_SRT; query_insert(&c, 1);
     } else if (ch >= ' ' && ch <= '~') { uint8_t c = (uint8_t)ch; query_insert(&c, 1); }

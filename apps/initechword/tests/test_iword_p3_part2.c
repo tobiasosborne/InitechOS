@@ -36,6 +36,15 @@ static void replace_test(void)
     if (m_dir) {
         fkey(F10, 0); tks("CASE.WP5\r");
     }
+    /* Real WP5.1 review and digit-search captures. Only an initial
+     * alphabetic character can contribute or receive capitalization. */
+    reset_face(); tks("Dog dog DOG DoG"); g_ed.cur = 0;
+    replace_start(0, "dog", "3cat");
+    CHECK(row_is(0, "3cat 3cat 3cat 3cat"), "replace", "a digit-led replacement stays as entered");
+    reset_face(); tks("1Dog 1DOG 1dog"); g_ed.cur = 0;
+    replace_start(0, "1dog", "cat");
+    CHECK(row_is(0, "cat cat cat"), "replace", "a digit-led match supplies no uppercase initial");
+    if (m_dir) { fkey(F10, 0); tks("DIGIT.WP5\r"); }
     reset_face(); tks("dog dog dog"); g_ed.cur = 0;
     replace_start(1, "dog", "fox"); tks("n"); tks("y"); fkey(0x3B, 0);
     CHECK(body_is((const uint8_t *)"dog fox dog", 11), "replace", "confirm No Yes Cancel affect only accepted match");
@@ -60,6 +69,14 @@ static void replace_test(void)
     fkey(0x3C, ALT); tks("n"); tks("a"); fkey(0x3C, 0); fkey(0x0F, 0); fkey(0x3C, 0);
     CHECK(iw_unit_kind(&g_ed.doc, 0) == IW_U_TAB && g_ed.doc.len == 9,
           "replace", "replacement accepts a complete Tab code and recomputes its geometry");
+    /* Real WP5.1 ctrlapply: Ctrl-M shows [SRt] and replaces x with a space. */
+    reset_face(); tks("axb"); g_ed.cur = 0;
+    fkey(0x3C, ALT); tks("nx"); fkey(0x3C, 0);
+    ev(keyDown, (0x32 << 8) | 'm', CTRL);
+    CHECK(row_is(23, "Replace with:[SRt]"), "replace", "Ctrl-M inserts a soft-return token");
+    fkey(0x3C, 0);
+    CHECK(row_is(0, "a b"), "replace", "a replaced soft return is normalized within a line");
+    if (m_dir) { fkey(F10, 0); tks("SOFT.WP5\r"); }
     reset_face(); tks("keep"); g_ed.cur = 2; fkey(0x3C, ALT); fkey(0x3B, 0);
     CHECK(body_is((const uint8_t *)"keep", 4) && g_ed.cur == 2, "replace", "Cancel before replacement preserves document and cursor");
 }
