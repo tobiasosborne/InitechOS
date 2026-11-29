@@ -21,6 +21,12 @@ static void replace_start(int confirm, const char *q, const char *r)
     fkey(0x3C, ALT); tks(confirm ? "y" : "n");
     tks(q); fkey(0x3C, 0); tks(r); fkey(0x3C, 0);
 }
+static void replace_backward_dog(void)
+{
+    fkey(0x3C, ALT); tk('n'); fkey(0x48, 0); tks("dog");
+    fkey(0x3C, SHIFT); tk('x'); fkey(0x01, 0);
+}
+
 static void replace_test(void)
 {
     reset_face(); tks("Dog dog DOG"); g_ed.cur = 0;
@@ -36,6 +42,12 @@ static void replace_test(void)
     if (m_dir) {
         fkey(F10, 0); tks("CASE.WP5\r");
     }
+    /* Real WP5.1 review after/typed.vga. The insertion point is after
+     * the first character of the final replacement. */
+    reset_face(); tks("Dog dog DOG"); g_ed.cur = 0;
+    replace_start(0, "dog", "cat"); tk('X');
+    CHECK(row_is(0, "Cat cat CXat"), "replace", "typing resumes inside the last replacement");
+    if (m_dir) { fkey(F10, 0); tks("AFTER.WP5\r"); }
     /* Real WP5.1 review and digit-search captures. Only an initial
      * alphabetic character can contribute or receive capitalization. */
     reset_face(); tks("Dog dog DOG DoG"); g_ed.cur = 0;
@@ -59,9 +71,24 @@ static void replace_test(void)
     replace_start(0, "missing", "fox");
     CHECK(row_is(23, "* Not found *") && body_is((const uint8_t *)"dog", 3),
           "replace", "a Replace All with no matches still reports Not found");
+    fkey(F10, 0); tk('X');
+    CHECK(row_is(23, "Document to be Saved: X") && row_is(0, "dog"),
+          "replace", "the no-match notice leaves the next command available");
+    /* Real WP5.1 confirmed/f10.vga: finish both questions then press F10. */
+    reset_face(); tks("dog dog"); g_ed.cur = 0;
+    replace_start(1, "dog", "fox"); tks("yy");
+    fkey(F10, 0); tk('X');
+    CHECK(row_is(23, "Document to be Saved: X") && row_is(0, "fox fox"),
+          "replace", "Save is available after the final confirmed replacement");
     reset_face(); tks("dog dog");
-    fkey(0x3C, ALT); tks("n"); fkey(0x48, 0); tks("dog"); fkey(0x3C, SHIFT); tks("x"); fkey(0x01, 0);
-    CHECK(body_is((const uint8_t *)"x x", 3), "replace", "backward replace uses Up direction and Escape submits");
+    replace_backward_dog();
+    CHECK(row_is(0, "x dog") && m_inv[0][1],
+          "replace", "backward Replace starts before the original caret");
+    if (m_dir) { fkey(F10, 0); tks("BACK.WP5\r"); }
+    reset_face(); tks("dogdogdog"); replace_backward_dog();
+    CHECK(row_is(0, "xxdog"), "replace", "the following search includes adjacent earlier matches");
+    reset_face(); tks("dog dog "); replace_backward_dog();
+    CHECK(body_is((const uint8_t *)"x x ", 4), "replace", "a match before a trailing space is eligible");
     reset_face(); fkey(0x40, 0); fkey(0x40, 0); tks("keep"); g_ed.cur = 0;
     fkey(0x3C, ALT); tks("n"); fkey(0x40, 0); fkey(0x40, 0); fkey(0x3C, 0); fkey(0x3C, 0);
     CHECK(body_is((const uint8_t *)"keep", 4), "replace", "empty replacement removes complete paired code tokens");

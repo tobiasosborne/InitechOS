@@ -334,7 +334,8 @@ static uint8_t g_query_fresh;
  * Search and replacement are separate; inserted text is never searched again. */
 static uint8_t g_find[QUERY_CAP], g_replacement[QUERY_CAP];
 static uint32_t g_find_n, g_replacement_n, g_rs, g_re;
-static uint8_t g_confirm;
+static uint32_t g_replace_landing;
+static uint8_t g_confirm, g_replace_seen;
 /* Reference pp. 697-698: three deletion GROUPS, delimited by cursor motion.
  * Backspace/Delete paired attribute codes are deliberately not retained.
  * Block copies use the MINT12..15 self-contained unit stream. */
@@ -2927,26 +2928,37 @@ static int replace_match(void)
     (void)iw_doc_delete(&g_ed.doc, g_rs, g_re-g_rs);
     if (g_replacement_n && iw_doc_insert(&g_ed.doc, g_rs, r, g_replacement_n) != IW_OK) return IW_E_FULL;
     g_ed.cur = g_search_back ? g_rs : g_rs + g_replacement_n;
-    g_ed.blk = IW_NO_BLOCK; g_ed.dirty = 1; g_ed.goal = 0xFFFFFFFFu;
+    /* Keep the next search boundary separate from the editing caret.
+     * Fixup adjusts both positions when it adds or removes bookkeeping. */
+    g_ed.blk = g_rs + iw_unit_len(r, g_replacement_n, 0);
+    g_ed.dirty = 1; g_ed.goal = 0xFFFFFFFFu;
     (void)iw_reflow_all(&g_ed.doc, g_ed.width);
-    return iw_ed_fixup(&g_ed);
+    int rc = iw_ed_fixup(&g_ed);
+    g_replace_landing = g_ed.blk;
+    g_ed.blk = IW_NO_BLOCK;
+    return rc;
 }
 
 static void replace_next(void)
 {
     iw_doc_t q; iw_piece_t pc;
-    int replaced = 0;
+    uint32_t from = g_ed.cur;
+    /* Real WP5.1 backward Replace initially excludes a match that ends
+     * at the caret. Once underway, adjacent earlier matches still count. */
+    if (g_search_back && !g_replace_seen && from) from = iw_unit_prev(&g_ed.doc, from);
     iw_doc_init(&q, 0, 0, &pc, 1, QUERY_CAP); iw_doc_load(&q, g_find, g_find_n);
     g_ed.blk = IW_NO_BLOCK;
-    while (iw_search(&g_ed.doc, &q, g_ed.cur, g_search_back, &g_rs, &g_re) == IW_OK) {
+    while (iw_search(&g_ed.doc, &q, from, g_search_back, &g_rs, &g_re) == IW_OK) {
+        g_replace_seen = 1;
         if (g_confirm) { g_ed.blk = g_rs; g_ed.cur = g_re; g_mode = M_RASK; return; }
         if (replace_match() != IW_OK) { error("ERROR: Document too large", M_EDIT); return; }
-        replaced = 1;
+        from = g_ed.cur;
     }
-    /* WP5.1 phase 4 After Replace capture: a completed Replace All leaves
-     * the editor ready to receive the next command. */
-    if (replaced) g_mode = M_EDIT;
-    else error("* Not found *", M_EDIT);
+    /* WP5.1 confirmed/f10 and nomatch/f10: neither completing the
+     * last question nor a no-match notice owns the next edit command. */
+    g_mode = M_EDIT;
+    if (g_replace_landing != IW_NO_BLOCK) g_ed.cur = g_replace_landing;
+    if (!g_replace_seen) g_status_notice = "* Not found *";
 }
 
 static void search_key(char ch, uint8_t vk, int32_t mods)
@@ -2971,6 +2983,8 @@ static void search_key(char ch, uint8_t vk, int32_t mods)
             /* Retain the search string for F2/F2, never the replacement. */
             g_query_n = g_find_n; g_query_cur = g_query_n;
             for (uint32_t i = 0; i < g_find_n; i++) g_query[i] = g_find[i];
+            g_replace_landing = IW_NO_BLOCK;
+            g_replace_seen = 0;
             replace_next(); return;
         }
         if (iw_search(&g_ed.doc, &q, g_ed.cur, g_search_back, &s, &e) == IW_OK) {
