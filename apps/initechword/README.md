@@ -116,9 +116,7 @@ Remaining partial affordances: Look does not scroll plain text or navigate adjac
 paragraph extension and code-search are omitted while Block owns input;
 Ctrl-Left and Ctrl-Delete act on units; inline Center/Flush Right codes have
 no layout effect; resize can hide prompts; document clicking/scrollbars have
-no viewport route;
-real FLAIR Ctrl-M does not reach the
-search soft-return route. These are existing triage items, not new scope.
+no viewport route.
 
 The corpus minting tools/fixtures are manual capture support, excluded from
 all/test. Remaining legacy pixel-heavy emulator gates are listed in

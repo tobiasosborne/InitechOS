@@ -2751,9 +2751,13 @@ static void search_key(char ch, uint8_t vk, int32_t mods)
         code[0] = code[2] = (state & (1u << attr)) ? 0xC4 : 0xC3; code[1] = attr;
         query_insert(code, 3); return;
     }
-    if (ch >= ' ' && ch <= '~') { uint8_t c = (uint8_t)ch; query_insert(&c, 1); }
-    else if (vk == VK_ENTER) { uint8_t c = 0x0A; query_insert(&c, 1); }
-    else if (ch == 13 && (mods & FLAIR_EVT_MOD_CONTROL_KEY)) { uint8_t c = 0x0D; query_insert(&c, 1); }
+    /* WP5.1 Reference p. 573: Ctrl-M searches for a soft return.
+     * FLAIR delivers the printable M with a separate Control modifier. */
+    int m_key = g_mode != M_RTEXT && (ch == 'm' || ch == 'M');
+    if ((mods & FLAIR_EVT_MOD_CONTROL_KEY) && (m_key || ch == '\r')) {
+        uint8_t c = IW_WP5_SRT; query_insert(&c, 1);
+    } else if (ch >= ' ' && ch <= '~') { uint8_t c = (uint8_t)ch; query_insert(&c, 1); }
+    else if (vk == VK_ENTER) { uint8_t c = IW_WP5_HRT; query_insert(&c, 1); }
 }
 
 static void replace_key(char ch, uint8_t vk)

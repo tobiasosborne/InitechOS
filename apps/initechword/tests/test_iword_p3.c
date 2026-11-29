@@ -134,6 +134,18 @@ static void search_test(void)
     CHECK(g_ed.cur == 7, "search", "Down changes to forward; Esc executes");
     fkey(0x3C, 0); fkey(0x48, 0); tks("one"); fkey(0x3C, SHIFT);
     CHECK(g_ed.cur == 0, "search", "Up changes to backward; completion key keeps direction");
+
+    /* WP5.1 Reference p. 573 and the phase 4 soft-return-search capture.
+     * FLAIR supplies virtual key 0x32 plus a printable 'm'. */
+    reset_face(); tks(PARA); g_ed.cur = 0;
+    fkey(0x3C, 0); ev(keyDown, 0x326D, FLAIR_EVT_MOD_CONTROL_KEY);
+    CHECK(row_is(23, "-> Srch:[SRt]"), "search", "native Ctrl-M inserts a soft return");
+    fkey(0x3C, 0);
+    CHECK(g_ed.cur == sizeof ROW0, "search", "forward soft-return search lands after the wrap");
+    g_ed.cur = g_ed.doc.len;
+    fkey(0x3C, SHIFT); ev(keyDown, 0x324D, FLAIR_EVT_MOD_CONTROL_KEY | SHIFT);
+    fkey(0x3C, 0);
+    CHECK(g_ed.cur == sizeof ROW0 - 1, "search", "backward soft-return search lands before the wrap");
 }
 
 static void serial_search(const char *path)
