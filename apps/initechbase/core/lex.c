@@ -157,11 +157,44 @@ static double parse_num(const char *src, uint32_t slen, uint32_t *pos)
     return whole + frac;
 }
 
+/* Apply the decimal point and exponent before rounding to binary64.
+ * The genuine III+ forms-review-balance replay stores INT(1.15E2) as 115:
+ * rounding 1.15 to binary64 first can put the scaled result below 115.
+ * Use x87 extended intermediates, including on the soft-float target. */
+static double scientific_value(const char *digits, uint32_t len, int shift)
+{
+    static const double powers[] = {
+        1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8,
+        1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16
+    };
+    long double value;
+    double result;
+
+    __asm__ volatile ("fldz\n\tfstpt %0" : "=m"(value));
+    for (uint32_t i = 0; i < len; i++) {
+        if (digits[i] == '.') continue;
+        int32_t digit = digits[i] - '0';
+        __asm__ volatile ("fldt %0\n\tfmull %1\n\tfiaddl %2\n\tfstpt %0"
+                          : "+m"(value) : "m"(powers[1]), "m"(digit));
+    }
+    while (shift) {
+        int step = shift > 16 ? 16 : shift < -16 ? -16 : shift;
+        if (step > 0)
+            __asm__ volatile ("fldt %0\n\tfmull %1\n\tfstpt %0"
+                              : "+m"(value) : "m"(powers[step]));
+        else
+            __asm__ volatile ("fldt %0\n\tfdivl %1\n\tfstpt %0"
+                              : "+m"(value) : "m"(powers[-step]));
+        shift -= step;
+    }
+    __asm__ volatile ("fldt %1\n\tfstpl %0" : "=m"(result) : "m"(value));
+    return result;
+}
+
 /* F26 uses the shifted decimal width and precision on the resulting value.
  * An exponent outside -99..99 stays a trailing phrase (III+ dot probe). */
 static void parse_exponent(const char *src, uint32_t len, uint32_t *pos, xb_token *t)
 {
-    static const double powers[] = {1e1, 1e2, 1e4, 1e8, 1e16, 1e32, 1e64};
     uint32_t end = *pos, i = end + 1;
     if (end == len || upper_ascii(src[end]) != 'E') return;
     int neg = i < len && src[i] == '-';
@@ -173,13 +206,10 @@ static void parse_exponent(const char *src, uint32_t len, uint32_t *pos, xb_toke
         if (exponent > 99) return;
     }
     if (i == first) return;
-    double scale = 1.0;
-    for (unsigned bit = 0, n = (unsigned)exponent; n; bit++, n >>= 1)
-        if (n & 1u) scale *= powers[bit];
-    t->u.n = neg ? t->u.n / scale : t->u.n * scale;
     if (neg) exponent = -exponent;
 
     int digits = (int)t->num_width, decimals = (int)t->num_dec;
+    t->u.n = scientific_value(src + t->offset, end - t->offset, exponent - decimals);
     int trailing_point = src[end - 1] == '.';
     int whole = src[t->offset] == '.' ? 1 : digits - (decimals ? decimals + 1 : trailing_point);
     whole += exponent;
