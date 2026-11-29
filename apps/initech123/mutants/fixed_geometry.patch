@@ -2,7 +2,7 @@
 # test: test_i123_resize
 --- a/app/face_a.c
 +++ b/app/face_a.c
-@@ -513,14 +513,10 @@
+@@ -535,15 +535,10 @@
      uint32_t w = (uint32_t)sz & 0xFFFFu, h = (uint32_t)sz >> 16;
      if (sz < 0) return;
      g_content_height = (int32_t)h;
@@ -12,6 +12,7 @@
 -    if (w > SCR_COLS) w = SCR_COLS;
 -    if (h < LINE_ROW0 + 2u) h = LINE_ROW0 + 2u;
 -    if (h > SCR_LINES) h = SCR_LINES;
+-    if (w != g_cols) g_desc_offset = 0;
 -    g_cols = (uint8_t)w;
 -    g_lines = (uint8_t)h;
 +    /* MUTANT (CLAUDE.md, The constitution; test-i123-resize-mutant, test-flair-i123-resize-
@@ -20,4 +21,4 @@
 +    (void)w;
  }
  
- /* Toolbox Sec 15 uses pixels and a signed 15-bit extent. Initech 123
+ /* Toolbox Sec 15 uses pixels and caps the extent at 32767. Initech 123

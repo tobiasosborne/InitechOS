@@ -143,6 +143,9 @@ three named formula exceptions remain documented by the formula oracle.
 Entry, arrows, Tab/page navigation, F2 EDIT, F5 GOTO, F9 recalc, range POINT
 selection and resized/scrolled cell hit testing work. F3/F4/F6/F7/F8/F10 and
 macros remain deferred. International date/time display choices below refuse.
+The vertical scrollbar uses three Toolbox scroll units per row to cover the
+entire worksheet within the gate's range. When a slash-menu description is
+wider than the panel, PgDn and PgUp pan through the original text.
 
 All saves, including Replace and the quit guard's Save, call the shared
 `sdk/include/tbx_save.h` helper; this component has no separate file commit

@@ -34,6 +34,33 @@ static void unmapped(void)
         CHECK(g_mode==M_READY&&!g_dirty&&!g_sheet.ncells,"ROUTES","deferred READY function keys remain unmapped without command-name prompts");
     }
 }
+static void description_pages(void)
+{
+    const char *desc = 0;
+    for (unsigned i = 0; i < nr; i++)
+        if (!strcmp(routes[i].path, "/File/Retrieve")) desc = routes[i].desc;
+    if (!desc || strlen(desc) != 74) _exit(2);
+    tks("/f");
+    CHECK(!memcmp(m_scr[2], desc, 74), "Menu help", "full-width description matches 123.RI");
+    m_cw = 325; ev(updateEvt, 0); /* 40 columns, 35 printable per page */
+    CHECK(!memcmp(m_scr[2], desc, 35) && !memcmp(m_scr[2]+35, " PgDn", 5),
+          "Menu help", "first page offers a continuation");
+    ev(keyDown, VK_PGDN << 8);
+    CHECK(!memcmp(m_scr[2], desc+17, 35), "Menu help", "second page overlaps the first");
+    ev(keyDown, VK_PGDN << 8);
+    CHECK(!memcmp(m_scr[2], desc+34, 35), "Menu help", "third page preserves the original text");
+    ev(keyDown, VK_PGDN << 8);
+    CHECK(!memcmp(m_scr[2], desc+39, 35) && !memcmp(m_scr[2]+35, " PgUp", 5),
+          "Menu help", "last page reaches the end of the description");
+    ev(keyDown, VK_PGUP << 8);
+    CHECK(!memcmp(m_scr[2], desc+34, 35), "Menu help", "Page Up restores the previous page");
+    right(); ev(keyDown, VK_LEFT << 8);
+    CHECK(!memcmp(m_scr[2], desc, 35) && line_has(1, "Retrieve"),
+          "Menu help", "changing the selected command resets its description");
+    ev(keyDown, VK_PGDN << 8);
+    m_cw = 613; ev(updateEvt, 0);
+    CHECK(!memcmp(m_scr[2], desc, 74), "Menu help", "widening restores all 74 bytes");
+}
 int main(int argc,char **argv)
 {
     if(argc!=3)return 2;
@@ -55,5 +82,6 @@ int main(int argc,char **argv)
         if(!branch){launch(routes[current].path,route_case);leaves++;}
     }
     launch("deferred READY aliases",unmapped);
+    launch("resized menu description",description_pages);
     printf("Initech 123 menu routes: %u leaves, %d checks, %d failures\n",leaves,g_ctr[0],g_ctr[1]);return g_ctr[1]?1:0;
 }

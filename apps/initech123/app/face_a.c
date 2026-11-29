@@ -269,7 +269,7 @@ static const char QUIT_TEXT[] =
 static const char REPLACE_NAMES[2][8] = { "Cancel", "Replace" };
 /* One menu stack, preserving the highlighted item on Esc. */
 static uint16_t g_level, g_levels[12], g_actions[12], g_positions[12];
-static uint32_t g_depth;
+static uint32_t g_depth, g_desc_offset;
 static int g_top, g_action, g_stage, g_arg, g_dc, g_dr;
 /* Original RI action identities. Visible positions live only in g_positions
  * and g_menu_index; pruning never changes these dispatch identities. */
@@ -386,6 +386,28 @@ static void paint_fill(void)
     panel_line(LINE_PANEL3,line);
 }
 
+static int slash_menu(void)
+{
+    return g_mode == M_MAIN || g_mode == M_FILE || g_mode == M_QUIT;
+}
+
+#define DESC_HINT_WIDTH 5u  /* " PgDn" or " PgUp" */
+static void paint_menu_description(const char *desc)
+{
+    uint32_t len = slen(desc);
+    if (len <= cols()) {
+        panel_line(LINE_PANEL3, desc);
+        return;
+    }
+    /* Keep the 123.RI text verbatim and leave the selected item visible.
+     * The native description window overlaps pages through a split word. */
+    uint32_t width = cols() - DESC_HINT_WIDTH;
+    char line[SCR_COLS + 1];
+    pad_into(line, width, desc + g_desc_offset);
+    copy_text(line + width, g_desc_offset + width < len ? " PgDn" : " PgUp");
+    panel_line(LINE_PANEL3, line);
+}
+
 static void paint_command(void)
 {
     if(g_mode==M_BROWSE||g_mode==M_DIRECTORY||g_mode==M_FILE_ERASE){file_front_paint();return;}
@@ -395,7 +417,7 @@ static void paint_command(void)
         put_line(LINE_PANEL2,(int)x,ZERO_NAMES[g_zero_choice],slen(ZERO_NAMES[g_zero_choice]),TBX_COLOR_WHITE,TBX_COLOR_NAVY);
         panel_line(LINE_PANEL3,ZERO_DESCS[g_zero_choice]);return;
     }
-    if (g_mode == M_MAIN || g_mode == M_FILE || g_mode == M_QUIT) {
+    if (slash_menu()) {
         const i123_menu_level_t *lv = &i123_menu_levels[g_level];
         char line[512]; uint32_t n = 0, x = 0;
         for (uint32_t i = 0; i < lv->count; i++) {
@@ -410,7 +432,7 @@ static void paint_command(void)
         uint32_t skip = x+slen(nm)>cols() ? x : 0;
         panel_line(LINE_PANEL2, line+skip);
         put_line(LINE_PANEL2, (int)(x-skip), nm, slen(nm), TBX_COLOR_WHITE, TBX_COLOR_NAVY);
-        panel_line(LINE_PANEL3, i123_menu_string(it->desc));
+        paint_menu_description(i123_menu_string(it->desc));
     } else if(g_action==A_FILL&&g_stage>0&&(g_mode==M_RANGE||g_error)) {
         paint_fill();
     } else if (g_mode == M_RANGE || g_error) {
@@ -519,11 +541,12 @@ static void geometry(void)
     if (w > SCR_COLS) w = SCR_COLS;
     if (h < LINE_ROW0 + 2u) h = LINE_ROW0 + 2u;
     if (h > SCR_LINES) h = SCR_LINES;
+    if (w != g_cols) g_desc_offset = 0;
     g_cols = (uint8_t)w;
     g_lines = (uint8_t)h;
 }
 
-/* Toolbox Sec 15 uses pixels and a signed 15-bit extent. Initech 123
+/* Toolbox Sec 15 uses pixels and caps the extent at 32767. Initech 123
  * assigns three units per worksheet row so the last row can be the top
  * row, as in the R2.2 A8190 keyboard capture. The shell tracks the bar. */
 #define SCROLL_ROW_UNITS 3
@@ -759,6 +782,7 @@ static void notice(const char *s)
 static void ready(void)
 {
     g_zero_edit=0;
+    g_desc_offset=0;
     g_quit_after_save = 0; g_mode = M_READY; g_elen = 0; g_edit[0] = 0; g_nlen = 0; command_paint();
     if(g_anchor){g_anchor=0;paint_rows();}
     if (g_error) { g_error = 0; paint_status(); }
@@ -1217,7 +1241,7 @@ static void command_key(char ch, uint8_t vk)
     if(ch==3 || vk==0x46) {ready();return;} /* Ctrl-Break/Ctrl-C */
     if(vk==VK_ESC||ch==0x1b) {
         if(g_mode==M_RANGE&&!g_rlen&&g_anchor) {g_anchor=0;i123_set_cursor(&g_sheet,g_ac,g_ar);follow_pointer();paint_all();return;}
-        if(g_mode==M_MAIN||g_mode==M_FILE||g_mode==M_QUIT){menu_back();return;}
+        if(slash_menu()){g_desc_offset=0;menu_back();return;}
         if(g_mode==M_SAVE&&g_quit_after_save){ready();return;}
         if(g_mode==M_RANGE && g_action==A_GOTO){ready();return;}
         if(g_mode==M_GET||g_mode==M_SAVE||g_mode==M_RANGE){menu_mode();command_paint();return;}
@@ -1247,6 +1271,23 @@ static void command_key(char ch, uint8_t vk)
         }
         g_name[g_nlen]=0;command_paint();return;
     }
+    if (slash_menu() && (vk == VK_PGDN || vk == VK_PGUP)) {
+        const i123_menu_item_t *it = &i123_menu_items[i123_menu_levels[g_level].first + g_menu_index];
+        uint32_t len = slen(i123_menu_string(it->desc));
+        if (len > cols()) {
+            uint32_t width = cols() - DESC_HINT_WIDTH;
+            uint32_t step = width / 2u, last = len - width;
+            if (vk == VK_PGDN) {
+                g_desc_offset += step;
+                if (g_desc_offset > last) g_desc_offset = last;
+            } else if (g_desc_offset) {
+                g_desc_offset = ((g_desc_offset - 1u) / step) * step;
+            }
+            command_paint();
+        }
+        return;
+    }
+    g_desc_offset=0;
     uint32_t count=g_mode==M_REPLACE?2:i123_menu_levels[g_level].count;
     if(vk==VK_ENTER||ch=='\r'){menu_select();return;}
     if(vk==VK_LEFT||vk==VK_UP)g_menu_index=(g_menu_index+(int)count-1)%(int)count;
