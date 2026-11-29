@@ -134,6 +134,7 @@ typedef struct {
     void  *saved_user;
 
     int       last_error;          /* dBASE ordinal / interp_err of last run */
+    const char *refused_verb;       /* resident name for DBASE.MSG #83 */
     int       str_range_reported;  /* preceding statement raised STR range */
 } flow_state;
 
@@ -1175,8 +1176,15 @@ static const char __attribute__((aligned(1))) flow_verb_kw[] =
     ;
 #undef FLOW_VERB
 
+const char *ibase_refused_verb(xb_interp *ip)
+{
+    flow_state *fs = flow_lookup(ip);
+    return fs ? fs->refused_verb : 0;
+}
+
 static int exec_command(flow_prog *fp, const char *line, int *ec)
 {
+    static const char *const omitted_verbs[] = {"CALL", "LOAD", "IMPORT", "EXPORT"};
     xb_interp  *ip = fp->ip;
     flow_state *fs = fp->fs;
     char verb[16];
@@ -1232,6 +1240,17 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
             if (hrc < 0)
                 return hrc;         /* a real run-time error from the hook */
             /* hrc == CMD_UNKNOWN -> try the next hook in the chain. */
+        }
+    }
+
+    /* Shipping omissions use the named-command suffix from real III+ #83.
+     * Real III+ recognizes these verbs (for example, CALL FOO reports #91).
+     * Keep assignments and registered verbs ahead of the subset refusal. */
+    for (unsigned i = 0; i < sizeof omitted_verbs / sizeof omitted_verbs[0]; i++) {
+        if (rt_kw_match(verb, omitted_verbs[i])) {
+            fs->refused_verb = omitted_verbs[i];
+            if (ec) *ec = IBASE_MSG_REFUSED_VERB;
+            return -INTERP_ERR_UNKNOWN_CMD;
         }
     }
 

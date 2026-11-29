@@ -471,6 +471,12 @@ static void test_session_errors(ibase_pal_t *pal)
     script_reset();
     cap_clear();
     script_push("FROBNICATE");        /* unknown verb -> #16 */
+    script_push("call foo");
+    script_push("LOAD FOO");
+    script_push("IMPO FOO");
+    script_push("EXPORT FOO");
+    script_push("CALL = 7");
+    script_push("? 'var='+LTRIM(STR(CALL))");
     script_push("? 'A' + 1");         /* type mismatch -> #9 */
     script_push("? 'STILL HERE'");    /* the session did NOT abort */
     script_push("QUIT");
@@ -488,6 +494,12 @@ static void test_session_errors(ibase_pal_t *pal)
           "err: #9 catalog text rendered for 'A' + 1");      /* MUTANT ERR_RENDER -> RED */
     CHECK(cap_has("9  Data type mismatch."),
           "err: #9 rendered as 'N  <message>' form");
+    /* Authored subset refusal using real III+ DBASE.MSG #83. */
+    CHECK(cap_has("83  CALL is not a dBASE command."), "CALL named refusal");
+    CHECK(cap_has("83  LOAD is not a dBASE command."), "LOAD named refusal");
+    CHECK(cap_has("83  IMPORT is not a dBASE command."), "IMPORT named refusal");
+    CHECK(cap_has("83  EXPORT is not a dBASE command."), "EXPORT named refusal");
+    CHECK(cap_has("var=7"), "CALL is still a legal variable name");
     /* the loop CONTINUED past both bad lines -> the last good line ran. */
     CHECK(cap_has("STILL HERE"),
           "err: session continued after errors (later ? still printed)");

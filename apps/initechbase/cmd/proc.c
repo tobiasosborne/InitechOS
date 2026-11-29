@@ -1325,6 +1325,11 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
         !ctx->message || !ctx->message((unsigned)code, message, sizeof(message)))
         return CMD_UNKNOWN;
     p_out(ip, "\r\n");
+    const char *verb = code == IBASE_MSG_REFUSED_VERB ? ibase_refused_verb(ip) : 0;
+    if (verb) {
+        p_out(ip, verb);
+        p_out(ip, " ");
+    }
     p_out(ip, message);
     p_out(ip, "\r\n");
     if (line) xb_interp_show_command(ip, line, 1u);

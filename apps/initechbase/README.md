@@ -112,10 +112,11 @@ the DOS PRN device and report #126 if it is unavailable.
 
 Omissions and current refusals (the catalogue text is retained verbatim):
 
-- CALL, LOAD, IMPORT, EXPORT, CREATE, MODIFY, EDIT, BROWSE, ASSIST,
-  COUNT, SUM, AVERAGE, JOIN, UPDATE, INSERT, TEXT, DIR: #16,
-  `*** Unrecognized command verb.` These have no command rows. The message
-  is generic, not yet an individual named refusal.
+- CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
+  each prints its command name followed by `is not a dBASE command.` This
+  subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
+- CREATE, MODIFY, EDIT, BROWSE, ASSIST, COUNT, SUM, AVERAGE, JOIN, UPDATE,
+  INSERT, TEXT, DIR: #16, `*** Unrecognized command verb.`
 - SET DEFAULT, PATH, FIELDS, VIEW and other unregistered SET options: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - COPY TO is outside the COPY FILE subset; unrecognised supported-verb

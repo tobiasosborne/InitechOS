@@ -507,6 +507,18 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
     char message[128], marker[REPL_LINE_CAP+4];
+    if (code == IBASE_MSG_REFUSED_VERB) {
+        const char *verb = ibase_refused_verb(ip);
+        if (verb) {
+            ibase_message((unsigned)code, message, sizeof message);
+            repl_puts(pal, pal_console_attached(pal) ? "\r\n" : "83  ");
+            repl_puts(pal, verb);
+            repl_puts(pal, " ");
+            repl_puts(pal, message);
+            repl_puts(pal, "\r\n");
+            return;
+        }
+    }
     if(!pal_console_attached(pal) || !pal->paint ||
        code==56 || !ibase_message((unsigned)code,message,sizeof message)) {
         repl_mutation_error(pal,ip,code);

@@ -431,6 +431,10 @@ void xb_interp_release_all(xb_interp *ip);
  */
 int ibase_last_error(xb_interp *ip);
 
+/* DBASE.MSG's named command suffix and its prefix for an omitted verb. */
+enum { IBASE_MSG_REFUSED_VERB = 83 };
+const char *ibase_refused_verb(xb_interp *ip);
+
 /* =======================================================================
  * S5.7 -- procedure / memvar SCOPE model (initech-7az.8)
  *
