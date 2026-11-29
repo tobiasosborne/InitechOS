@@ -282,7 +282,7 @@ void flair_live_do_surface(flair_live_ctx_t *ctx, const boot_info_t *bi,
             next = (idx >= 0)
                  ? finder_desk_drag_outline(fd, idx, dh, dv)
                  : finder_band_rect(where0.h, where0.v, where1.h, where1.v);
-            if (idx >= 0 && s->slot >= 0) {
+            if (idx >= 0 && s->slot >= 0 && hl.kind != FINDER_TGT_REPOSITION) {
                 next = finder_desk_cell_rect(fd, idx);
                 next.left = (int16_t)(next.left + dh);
                 next.right = (int16_t)(next.right + dh);

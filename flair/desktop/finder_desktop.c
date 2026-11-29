@@ -490,26 +490,52 @@ void finder_desk_clamp(const finder_desk_t *fd, int16_t *x, int16_t *y)
     fd_clamp_origin(fd, x, y);
 }
 
+static int fd_drag_member(const finder_desk_t *fd, int grabbed, int candidate)
+{
+    return candidate == grabbed ||
+           (fd->icons[grabbed].selected && fd->icons[candidate].selected &&
+            fd->icons[candidate].draggable);
+}
+
+/* F08 (2026-10-03 Finder audit): the relative positions of selected icons
+ * travel together. Constrain the delta once for the whole group. A scrolled
+ * view may clip members before the drag, so allow their existing positions. */
+static rgn_rect_t fd_drag_geometry(const finder_desk_t *fd, int idx,
+                                    int16_t *dh, int16_t *dv)
+{
+    rgn_rect_t cells = finder_desk_cell_rect(fd, idx);
+    int16_t x = fd->icons[idx].x, y = fd->icons[idx].y;
+    int16_t nx = (int16_t)(x + *dh), ny = (int16_t)(y + *dv);
+    fd_clamp_origin(fd, &nx, &ny);
+    *dh = (int16_t)(nx - x);
+    *dv = (int16_t)(ny - y);
+
+    for (int i = 0; i < (int)fd->n; i++) {
+        if (i == idx || !fd_drag_member(fd, idx, i)) continue;
+        rgn_rect_t cell = finder_desk_cell_rect(fd, i);
+        cells.left = fd_min16(cells.left, cell.left);
+        cells.right = fd_max16(cells.right, cell.right);
+        cells.top = fd_min16(cells.top, cell.top);
+        cells.bottom = fd_max16(cells.bottom, cell.bottom);
+        x = fd->icons[i].x;
+        y = fd->icons[i].y;
+        *dh = fd_max16(*dh, fd_min16(0, fd->bounds.left - x));
+        *dh = fd_min16(*dh, fd_max16(0, fd->bounds.right - FINDER_ICON_DIM - x));
+        *dv = fd_max16(*dv, fd_min16(0, fd->bounds.top - y));
+        *dv = fd_min16(*dv, fd_max16(0, fd->bounds.bottom - FINDER_CELL_H - y));
+    }
+    return cells;
+}
+
 rgn_rect_t finder_desk_drag_outline(const finder_desk_t *fd, int idx,
                                     int16_t dh, int16_t dv)
 {
-    rgn_rect_t cell;
-    int16_t nx, ny;
-    int16_t adh, adv;
-
     if (!fd_valid(fd, idx)) return fd_empty_rect();
-
-    nx = (int16_t)(fd->icons[idx].x + dh);
-    ny = (int16_t)(fd->icons[idx].y + dv);
-    fd_clamp_origin(fd, &nx, &ny);
-    adh = (int16_t)(nx - fd->icons[idx].x);
-    adv = (int16_t)(ny - fd->icons[idx].y);
-
-    cell = finder_desk_cell_rect(fd, idx);
-    cell.left   = (int16_t)(cell.left + adh);
-    cell.right  = (int16_t)(cell.right + adh);
-    cell.top    = (int16_t)(cell.top + adv);
-    cell.bottom = (int16_t)(cell.bottom + adv);
+    rgn_rect_t cell = fd_drag_geometry(fd, idx, &dh, &dv);
+    cell.left   = (int16_t)(cell.left + dh);
+    cell.right  = (int16_t)(cell.right + dh);
+    cell.top    = (int16_t)(cell.top + dv);
+    cell.bottom = (int16_t)(cell.bottom + dv);
     return cell;
 }
 
@@ -518,11 +544,11 @@ finder_drop_t finder_desk_drag_commit(finder_desk_t *fd, int idx,
                                       rgn_rect_t *out_old, rgn_rect_t *out_new)
 {
     rgn_rect_t old_cell;
-    int16_t nx, ny;
+    int stationary = dh == 0 && dv == 0;
 
     if (!fd_valid(fd, idx)) return FINDER_DROP_NOOP;
 
-    old_cell = finder_desk_cell_rect(fd, idx);
+    old_cell = fd_drag_geometry(fd, idx, &dh, &dv);
     if (out_old != (rgn_rect_t *)0) *out_old = old_cell;
     if (out_new != (rgn_rect_t *)0) *out_new = old_cell;
 
@@ -531,16 +557,18 @@ finder_drop_t finder_desk_drag_commit(finder_desk_t *fd, int idx,
          * the save-under outline is simply erased. */
         return FINDER_DROP_REVERT;
     }
-    if (dh == 0 && dv == 0) return FINDER_DROP_NOOP;
+    if (stationary || (dh == 0 && dv == 0)) return FINDER_DROP_NOOP;
 
-    nx = (int16_t)(fd->icons[idx].x + dh);
-    ny = (int16_t)(fd->icons[idx].y + dv);
-    fd_clamp_origin(fd, &nx, &ny);
-    if (nx == fd->icons[idx].x && ny == fd->icons[idx].y) return FINDER_DROP_NOOP;
-
-    fd->icons[idx].x = nx;
-    fd->icons[idx].y = ny;
-    if (out_new != (rgn_rect_t *)0) *out_new = finder_desk_cell_rect(fd, idx);
+    for (int i = 0; i < (int)fd->n; i++) {
+        if (!fd_drag_member(fd, idx, i)) continue;
+        fd->icons[i].x = (int16_t)(fd->icons[i].x + dh);
+        fd->icons[i].y = (int16_t)(fd->icons[i].y + dv);
+    }
+    if (out_new != (rgn_rect_t *)0)
+        *out_new = (rgn_rect_t){(int16_t)(old_cell.top + dv),
+                               (int16_t)(old_cell.left + dh),
+                               (int16_t)(old_cell.bottom + dv),
+                               (int16_t)(old_cell.right + dh)};
     return FINDER_DROP_MOVED;
 }
 

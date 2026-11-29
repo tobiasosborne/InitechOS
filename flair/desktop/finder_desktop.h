@@ -379,14 +379,14 @@ typedef enum finder_drop {
     FINDER_DROP_REVERT = 2    /* refused (fixed-position icon)                 */
 } finder_drop_t;
 
-/* The CLAMPED outline rect for a live drag of icon `idx` by (dh,dv): the cell
- * rect translated by the clamped delta. Pure; used by the save-under tracker. */
+/* The clamped outline for a live drag by (dh,dv). Grabbing a selected icon
+ * outlines its movable selection; grabbing another icon outlines that icon. */
 rgn_rect_t finder_desk_drag_outline(const finder_desk_t *fd, int idx,
                                     int16_t dh, int16_t dv);
 
-/* Commit a drop. Clamps the new sprite origin so the WHOLE cell stays inside
- * fd->bounds. `out_old` / `out_new` receive the cell rects before and after (so
- * the caller can invalidate old then new -- the union). Both may be NULL. */
+/* Commit a reposition, sharing one clamped delta among the moving icons.
+ * out_old and out_new are the bounding rects of the cells before and after.
+ * Both may be NULL. */
 finder_drop_t finder_desk_drag_commit(finder_desk_t *fd, int idx,
                                       int16_t dh, int16_t dv,
                                       rgn_rect_t *out_old, rgn_rect_t *out_new);

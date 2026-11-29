@@ -455,6 +455,27 @@ static void leg_drag(void)
                       committed.bottom, committed.right),
               "L7 the save-under outline rect equals the committed cell rect");
     }
+
+    /* F08: grabbing a selected icon translates its selected peers by the
+     * same delta while leaving the fixed Trash where it was. */
+    fixture_layout(&f, 0);
+    finder_desk_select_only(&f.fd, 0);
+    finder_desk_select_extend(&f.fd, 1);
+    finder_desk_select_extend(&f.fd, 2);
+    rgn_rect_t outline = finder_desk_drag_outline(&f.fd, 0, 20, 30);
+    CHECK(finder_desk_drag_commit(&f.fd, 0, 20, 30, &old_r, &new_r) == FINDER_DROP_MOVED &&
+          f.fd.icons[0].x == 30 && f.fd.icons[0].y == 40 &&
+          f.fd.icons[2].x == 30 && f.fd.icons[2].y == 90,
+          "both movable selected icons travel by the same delta");
+    CHECK(f.fd.icons[1].x == 60 && f.fd.icons[1].y == 10 &&
+          finder_desk_selection_count(&f.fd) == 3,
+          "the fixed Trash stays put and the selection stays intact");
+    CHECK(rect_eq(old_r, 10, 10, 107, 42) && rect_eq(outline, 40, 30, 137, 62) &&
+          rect_eq(new_r, 40, 30, 137, 62),
+          "the group outline and damage cover both moving icons");
+    CHECK(finder_desk_drag_commit(&f.fd, 0, 0, 100, NULL, NULL) == FINDER_DROP_MOVED &&
+          f.fd.icons[0].y == 103 && f.fd.icons[2].y == 153,
+          "the viewport edge limits the group's shared delta");
 }
 
 /* ===========================================================================

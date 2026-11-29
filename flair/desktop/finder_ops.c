@@ -85,7 +85,10 @@ finder_tgt_t finder_ops_resolve(finder_shell_t *sh, int src_slot,
         fw = &sh->windows[s];
         fo_to_view(fw, h, v, &vh, &vv);
         j = finder_desk_hit(&fw->view, vh, vv);
-        if (j >= 0 && !(s == src_slot && j == src_idx) &&
+        int group_member = s == src_slot && j >= 0 &&
+            (j == src_idx || (src_idx >= 0 && src_idx < fw->view.n &&
+             fw->view.icons[src_idx].selected && fw->view.icons[j].selected));
+        if (j >= 0 && !group_member &&
             fw->view.icons[j].kind == (uint8_t)FINDER_ICON_FOLDER) {
             t.kind = (uint8_t)FINDER_TGT_FOLDER;
             t.slot = (int8_t)s;
