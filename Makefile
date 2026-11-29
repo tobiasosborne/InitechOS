@@ -29,12 +29,15 @@ override COMPONENTS += apps/ctenant
 override COMPONENTS += turbo
 override COMPONENTS += system
 override REGISTERED_COMPONENTS := $(COMPONENTS)
+override REGISTERED_TEST_COMPONENTS := $(REGISTERED_COMPONENTS) manuals
+override TEST_COMPONENTS := $(REGISTERED_TEST_COMPONENTS)
 ifneq ($(origin SELECTED_COMPONENTS),undefined)
 override COMPONENTS := $(SELECTED_COMPONENTS)
+override TEST_COMPONENTS := $(SELECTED_COMPONENTS)
 endif
 .DEFAULT_GOAL := help
 CERT_STRICT ?= 0
-.PHONY: help all test smoke image cert clean status corpus test-start $(addprefix test-,$(COMPONENTS))
+.PHONY: help all test smoke image cert clean status corpus test-start $(addprefix test-,$(TEST_COMPONENTS))
 help:
 	@echo 'make [-j] test | image | smoke | repro | status | cert'
 	@echo 'registered components: $(REGISTERED_COMPONENTS)'
@@ -53,7 +56,7 @@ test-start:
 	@$(MAKE) --no-print-directory -f goldens/preflight.mk verify
 # The same declaration drives ordering, the graph display and boundary audit.
 include mk/dependencies.mk
-$(foreach c,$(COMPONENTS),$(eval test-$(c): $(addprefix test-,$(filter $(COMPONENTS),$(if $(filter undefined,$(origin TEST_DEPENDS_$(c))),$(DEPENDS_$(c)),$(TEST_DEPENDS_$(c)))))))
+$(foreach c,$(TEST_COMPONENTS),$(eval test-$(c): $(addprefix test-,$(filter $(TEST_COMPONENTS),$(if $(filter undefined,$(origin TEST_DEPENDS_$(c))),$(DEPENDS_$(c)),$(TEST_DEPENDS_$(c)))))))
 .PHONY: dependencies dependency-check
 dependencies:
 	@$(foreach c,$(REGISTERED_COMPONENTS),echo '$(c): $(DEPENDS_$(c))';)
@@ -65,19 +68,23 @@ test-start: dependency-check
 factory-test:
 	+$(MAKE) --no-print-directory -C factory test
 test-start: factory-test
-$(addprefix test-,$(COMPONENTS)): private export INITECH_CORPUS_VERIFIED := 1
-$(addprefix test-,$(COMPONENTS)): test-%: | test-start
+$(addprefix test-,$(TEST_COMPONENTS)): private export INITECH_CORPUS_VERIFIED := 1
+ifneq ($(filter manuals,$(TEST_COMPONENTS)),)
+# LuaTeX writes auxiliaries and a font cache. Use this test invocation's directory.
+test-manuals: private export OUT := $(TEST_RUN)/manuals
+endif
+$(addprefix test-,$(TEST_COMPONENTS)): test-%: | test-start
 	+@rc=0; log=$(TEST_RUN)/$(subst /,_,$*).log; \
 	  $(MAKE) --no-print-directory -C $* test > $$log 2>&1 || rc=1; cat $$log; \
 	  awk -v component=$* -f factory/testlib/component-result.awk $$log || rc=1; \
 	  echo $$rc > $(TEST_RUN)/$(subst /,_,$*).result
-test: test-start $(addprefix test-,$(COMPONENTS))
+test: test-start $(addprefix test-,$(TEST_COMPONENTS))
 	@fail=0; run=0; for f in $(TEST_RUN)/*.result; do \
 	  [ -f "$$f" ] || continue; run=$$((run+1)); fail=$$((fail+$$(cat "$$f"))); done; \
-	echo "registered $(words $(REGISTERED_COMPONENTS)), run $$run; elapsed $$(($$(date +%s)-$$(cat $(TEST_RUN)/start)))s"; \
+	echo "registered $(words $(REGISTERED_TEST_COMPONENTS)), run $$run; elapsed $$(($$(date +%s)-$$(cat $(TEST_RUN)/start)))s"; \
 	rm -rf $(TEST_RUN); \
 	if [ $$fail -ne 0 ]; then echo "$$fail component(s) RED"; exit 1; \
-	elif [ $$run -ne $(words $(REGISTERED_COMPONENTS)) ] || [ "$(sort $(COMPONENTS))" != "$(sort $(REGISTERED_COMPONENTS))" ] || [ "$(origin TESTS)" != undefined ]; then echo 'SUBSET GREEN (not ALL GREEN)'; \
+	elif [ $$run -ne $(words $(REGISTERED_TEST_COMPONENTS)) ] || [ "$(sort $(TEST_COMPONENTS))" != "$(sort $(REGISTERED_TEST_COMPONENTS))" ] || [ "$(origin TESTS)" != undefined ]; then echo 'SUBSET GREEN (not ALL GREEN)'; \
 	else echo 'ALL GREEN'; fi
 status: export INITECH_CORPUS_VERIFIED := 1
 status: corpus

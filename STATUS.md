@@ -100,12 +100,19 @@ Each holds finished, focused-green work waiting for its locked landing.
   were not on main by patch identity (likely pre-rebase copies; check
   with `git cherry origin/main <branch>` before deleting).
 
+## Manuals (2026-11-29)
+
+The electronic manuals and publication build entered main at 1be529bc.
+Top `make test` now typesets and checks them in each run's build directory.
+The manuals owner takes the remaining publication capture and replay tools
+and fixtures under `attic/harness/pubs/` and `attic/pubs/` for the GM8
+release-candidate check tracked by initech-ipu5.
+
 ## Direction and rulings
 
 - InitechDOS first (items 1 and 2), then FLAIR, then the apps. The C:
-  switch is FLAIR's turn: plan steps 11-13 landed; 17 and 18 parked;
-  20 (make the installed pair the default image) comes after 17 and
-  18, with a certificate after it; then 21 and 22.
+  switch landed at eee089a8 after steps 17 and 18. The kernel fallback
+  removal (21) landed at 84b84960. Step 22 covers the distribution proof.
 - Real DOS 3.30 captures are the oracle for every DOS behaviour;
   COMMAND /C returns 0 as DOS 3.30 does.
 - Bochs runs its Pentium model (no 486 in this build); GOLDEN-MASTER

@@ -76,3 +76,4 @@ inventory=$out/tools/tps_inventory
 "$inventory" check "$work/tps" "$out/tps-report-generator/main.cmds" "$work/dos"
 
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
+printf 'manuals: %s tests, 0 failures\n' "$#"
