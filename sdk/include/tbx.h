@@ -167,7 +167,9 @@ int32_t tbx_file_replace(const char *staged_path, const char *dest_path);
 /* The directory: spec Sec 10a (initech-qvgd). FIND writes up to `max`
  * TBX_FIND_REC_BYTES records (attr, DOS time, DOS date, size, 8.3 name) of the
  * entries matching `pattern` (e.g. "DOCS\\*.*") under `attr` into `recs`
- * (static module/BSS storage) and returns how many; DISK_FREE returns the
+ * (static module/BSS storage) and returns how many. Pass
+ * TBX_FIND_REPORT_OVERFLOW in attr to receive TBX_ERR_OVERFLOW if another
+ * match exists beyond max. DISK_FREE returns the
  * data volume's free bytes (INT 21h AH=36h). */
 int32_t tbx_file_find(const char *pattern, uint32_t attr, void *recs, uint32_t max);
 int32_t tbx_disk_free(void);

@@ -1023,15 +1023,18 @@ static int32_t v_file_find(const uint32_t *a)
 {
     flair_platform_regs f;
     uint32_t n = 0u, old, i;
+    int report_overflow = (a[1] & TBX_FIND_REPORT_OVERFLOW) != 0;
+    int overflow = 0;
     const char *p = (const char *)(uintptr_t)a[0];
-    if (!tbxf_path(img_lo(), img_len(), a[0]) || a[1] > 0xFFu || a[3] > TBX_FIND_MAX_RECS ||
+    if (!tbxf_path(img_lo(), img_len(), a[0]) ||
+        (a[1] & ~(0xFFu | TBX_FIND_REPORT_OVERFLOW)) || a[3] > TBX_FIND_MAX_RECS ||
         !tbxf_span(img_lo(), img_len(), a[2], a[3] * TBX_FIND_REC_BYTES))
         return TBX_ERR_BADARG;
     for (i = 0u; p[i]; i++) g_fd_pat[i] = p[i];
     g_fd_pat[i] = 0;
     old = flair_platform_swap_dta((uint32_t)(uintptr_t)&g_fd_dta);
     tbx_zero(&f, (uint32_t)sizeof f);
-    f.eax = 0x4E00u; f.ecx = a[1]; f.edx = (uint32_t)(uintptr_t)g_fd_pat;
+    f.eax = 0x4E00u; f.ecx = a[1] & 0xFFu; f.edx = (uint32_t)(uintptr_t)g_fd_pat;
     tenant_dos(&f);
     while (!(f.eflags & 1u)) {
         if (n < a[3]) {
@@ -1039,13 +1042,18 @@ static int32_t v_file_find(const uint32_t *a)
             uint8_t *dst = (uint8_t *)(uintptr_t)(a[2] + n * TBX_FIND_REC_BYTES);
             for (i = 0u; i < TBX_FIND_REC_BYTES; i++) dst[i] = src[i];
             n++;
+        } else if (report_overflow) {
+            overflow = 1;
+            break;
         }
         tbx_zero(&f, (uint32_t)sizeof f);
         f.eax = 0x4F00u;
         tenant_dos(&f);
     }
     (void)flair_platform_swap_dta(old);
-    if (n == 0u && (f.eax & 0xFFFFu) != 0x12u && (f.eax & 0xFFFFu) != 0x02u)
+    if (overflow) return TBX_ERR_OVERFLOW;
+    if ((report_overflow || n == 0u) &&
+        (f.eax & 0xFFFFu) != 0x12u && (f.eax & 0xFFFFu) != 0x02u)
         return TBX_ERR_DOS(f.eax & 0xFFFFu);
     return (int32_t)n;
 }

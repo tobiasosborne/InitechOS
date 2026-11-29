@@ -8,6 +8,33 @@ static void expect_file(const char *command_line,const char *want)
     CHECK(f!=0,"mtools volume output");
     if(f) { size_t n=fread(out,1,sizeof out,f); CHECK(n==strlen(want) && !memcmp(out,want,n),"independent volume/path bytes"); fclose(f); }
 }
+
+static int32_t find_docs(uint32_t attr, tbx_find_rec_t *records, uint32_t cap)
+{
+    static char pattern[] = "DOCS\\*.TXT";
+    uint32_t args[] = {flair_file_ptr(pattern), attr, flair_file_ptr(records), cap};
+    return v_file_find(args);
+}
+
+static void check_find_capacity(void)
+{
+    static tbx_find_rec_t records[3];
+    g_slot.plan.load_base = 1u;
+    g_slot.plan.block_len = 0xfffffffeu;
+    memset(records, 0xCC, sizeof records);
+    CHECK(find_docs(0, records, 2) == 2,
+          "legacy FIND still returns the written count on overflow");
+    CHECK(find_docs(TBX_FIND_REPORT_OVERFLOW, records, 2) ==
+          TBX_ERR_OVERFLOW, "opted-in FIND detects the third matching entry");
+    CHECK(!strcmp(records[0].name, "X.TXT") && !strcmp(records[1].name, "Y.TXT") &&
+          (unsigned char)records[2].name[0] == 0xCC,
+          "overflow keeps the matching prefix and respects the caller span");
+    CHECK(find_docs(TBX_FIND_REPORT_OVERFLOW, records, 3) == 3 &&
+          !strcmp(records[2].name, "Z.TXT"), "opted-in FIND returns exact fit");
+    CHECK(find_docs(TBX_FIND_REPORT_OVERFLOW, records, 0) ==
+          TBX_ERR_OVERFLOW, "a zero-capacity query still detects a match");
+}
+
 int main(void)
 {
     fat12_volume_t cvol; blockdev_t cdev={0,rd,wr};
@@ -19,11 +46,14 @@ int main(void)
     f=fopen("cdoc.dat","wb"); fputs("C DOC DECOY",f); fclose(f);
     command("mformat -C -i base.img -f 1440 ::"); command("mcopy -i base.img old.dat ::X.TXT");
     command("mmd -i base.img ::DOCS"); command("mcopy -i base.img adoc.dat ::DOCS/X.TXT");
+    command("mcopy -i base.img old.dat ::DOCS/Y.TXT");
+    command("mcopy -i base.img c.dat ::DOCS/Z.TXT");
     command("mformat -C -i c.img -f 1440 ::"); command("mcopy -i c.img c.dat ::X.TXT");
     command("mmd -i c.img ::OTHER"); command("mcopy -i c.img cdoc.dat ::OTHER/X.TXT");
     setup(); cdev.ctx=fopen("c.img","r+b"); CHECK(cdev.ctx!=0,"open C volume");
     CHECK(fat12_mount(&cvol,&cdev,sec)==0,"mount C"); CHECK(fileio_fat_add_drive(2,&cvol)==0,"bind C");
     flair_platform_bind_files(0); int21_set_psp(&caller);
+    check_find_capacity();
     for(unsigned current=0;current<=2;current+=2) for(unsigned io=0;io<=2;io+=2) {
         int21_cwd_snapshot_t before={0},after;
         before.current_drive=(uint8_t)current; before.io_drive=(uint8_t)io;

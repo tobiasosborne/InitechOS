@@ -282,12 +282,19 @@ int32_t tbx_file_find(const char *p,uint32_t attr,void *buf,uint32_t max)
 {
     R((int32_t)attr,(int32_t)max,0,0,0,0,p);LIVE();S.find_calls++;
     int32_t e=error(TBX_FILE_FIND);if(e)return e;
-    char pat[TBX_FILE_PATH_MAX];if(!path_valid(p)||!norm(p,pat)||attr>255||max>TBX_FIND_MAX_RECS||!span(buf,max*TBX_FIND_REC_BYTES,0))return TBX_ERR_BADARG;
+    char pat[TBX_FILE_PATH_MAX];
+    if (!path_valid(p) || !norm(p, pat) ||
+        (attr & ~(0xFFu | TBX_FIND_REPORT_OVERFLOW)) ||
+        max > TBX_FIND_MAX_RECS || !span(buf, max * TBX_FIND_REC_BYTES, 0))
+        return TBX_ERR_BADARG;
     if(volume_error(p))return volume_error(p);
-    uint32_t n=0;for(int i=0;i<TBX_HOST_FILES&&n<max;i++) {
+    int report_overflow = (attr & TBX_FIND_REPORT_OVERFLOW) != 0;
+    attr &= 0xFFu;
+    uint32_t n=0;for(int i=0;i<TBX_HOST_FILES && (n<max || report_overflow);i++) {
         tbx_host_file_t *f=&S.files[i];
         if(!f->used||f->drive!=drive_of(p)||!match(pat,f->name)||((f->attr&0x1e)&~attr)||
            ((attr&0x1e)==8&&!(f->attr&8)))continue;
+        if (n == max) return TBX_ERR_OVERFLOW;
         const char *name=strrchr(f->name,'\\');name=name?name+1:f->name;
         tbx_find_rec_t rec={.attr=f->attr,.time=f->time,.date=f->date,.size=f->size};copy(rec.name,sizeof rec.name,name);
         memcpy((uint8_t *)buf+n*TBX_FIND_REC_BYTES,&rec,sizeof rec);n++;

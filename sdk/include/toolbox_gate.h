@@ -317,7 +317,7 @@
 
 /* Sec 10a. THE DIRECTORY (initech-qvgd; authored ABI over the sanctioned DOS
  * surface, ADR-0003 Appendix A: 4Eh FINDFIRST / 4Fh FINDNEXT / 36h GETSPACE).
- * FILE_FIND runs FINDFIRST(patternPath, attr) then FINDNEXT to exhaustion in
+ * FILE_FIND runs FINDFIRST(patternPath, attr), then FINDNEXT in
  * ONE call, under the tenant's shadow PSP with the root CWD (the Sec 10
  * discipline; the kernel's own DTA is restored), and writes each match as a
  * TBX_FIND_REC_BYTES record -- the found-entry tail of the locked 43-byte DTA
@@ -325,9 +325,12 @@
  * DOS packed date, 32-bit size, ASCIIZ 8.3 name -- into recBuf (module or BSS,
  * maxRecs * 22 bytes checked whole). The "." and ".." entries are returned as
  * DOS returns them. The result is the number of records written; matches past
- * maxRecs are not written (the caller sizes its buffer). No match (DOS 12h /
- * 02h) is 0; a bad path is TBX_ERR_DOS(3). attr > 0xFF, maxRecs >
- * TBX_FIND_MAX_RECS or a bad span/path is BADARG.
+ * maxRecs are not written. With TBX_FIND_REPORT_OVERFLOW in attr, the first
+ * additional match returns TBX_ERR_OVERFLOW and leaves the written prefix in
+ * recBuf. An exact fit still returns maxRecs, including a zero-capacity query.
+ * No match (DOS 12h / 02h) is 0; a bad path is TBX_ERR_DOS(3). Other attr
+ * bits above the DOS attribute byte, maxRecs > TBX_FIND_MAX_RECS or a bad
+ * span/path are BADARG.
  * DISK_FREE is GETSPACE (AH=36h) on the data volume: sectors-per-cluster *
  * available clusters * bytes-per-sector, the figure WP 5.1 prints as "Free:"
  * (mint 005 LF11_06 == mdir's "bytes free"); an unreadable volume is
@@ -357,6 +360,7 @@
 #define TBX_FIND_REC_NAME_OFF   9u
 #define TBX_FIND_REC_DTA_OFF    0x15u   /* where the record starts in the DTA */
 #define TBX_FIND_MAX_RECS       512u
+#define TBX_FIND_REPORT_OVERFLOW 0x00010000u  /* option in the attr argument */
 
 /* Argument arity per V1 code (the dispatcher reads exactly this many dwords;
  * the per-call TENANT-GATE trace prints exactly this many). */
@@ -388,6 +392,7 @@
 #define TBX_ERR_NOMEM     (-5)  /* master-heap carve failed (BC-5 fail-loud)  */
 #define TBX_ERR_BADREC    (-6)  /* FlairTenantRec failed validation           */
 #define TBX_ERR_NOTTENANT (-7)  /* no disk tenant is executing (stray int 81h)*/
+#define TBX_ERR_OVERFLOW  (-8)  /* FIND matches exceeded the opted-in span   */
 #define TBX_ERR_NOTYPE  (-102)  /* the Scrap holds no such flavor: IM noTypeErr,
                                  * verbatim (Sec 12; initech-tdnl.16)         */
 
