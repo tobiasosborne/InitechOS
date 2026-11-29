@@ -206,7 +206,8 @@ vendor or product does not appear on any Initech screen.
   (`Error 85: ";" expected`); Initech's own limits keep honest Initech
   wording. The cursor goes to the token; an off-screen error line is
   placed on screen row 13. The next key restores the info line and keeps
-  the position (`07`, `08`, `34`).
+  the position (`07`, `08`, `34`). Undeclared identifiers show
+  `Error 3: Unknown identifier` (`ide/tests/unknown`).
 - **Files and prompts:** F2 on an unnamed buffer asks for a name (TP's
   "Rename" box, `05`); Write to asks for a new name and confirms an
   overwrite (`48`, `49`); New/Load/Quit on a modified buffer ask
@@ -240,6 +241,19 @@ full-page pattern and cursor, three MINT06 compile/error screens, and six
 MINT07 Run/User screens. A keyboard journey drives the real no-argument
 TURBO.COM and reads its saved source and backup from C: independently, with
 a different source of the same name present on A:.
+
+`make finale` drives the installed C: distribution on QEMU and Bochs.
+In the shipped IDE it repairs and saves DEMO.PAS, runs it against Free
+Pascal's output, and compiles the installed TURBO.PAS. The new compiler
+compiles the same source after the IDE quits, in the same boot.
+Independent FAT read-back checks the saved demo, its backup, the
+unchanged installed source and compiler, and the two whole output
+containers. Evidence remains in `build/turbo/finale`.
+The installed finale, separate self-host and independent Free Pascal
+bootstrap runs on both emulators matched at 255411 bytes with SHA-256
+c3e5263eabd78b7b6f189ee103f433902d0f073756a16fd9766b1563cbef42ea.
+The compiler source SHA-256 is
+70c022b53551533519e5c44550bf42377cc8be66577af8feeeb94b3c51ff262d.
 
 ### Packaging
 

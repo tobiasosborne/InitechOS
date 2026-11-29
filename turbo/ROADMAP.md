@@ -32,10 +32,9 @@ Remaining item-7 requirements are tracked explicitly:
 
 - initech-cd2yi: runtime-encoder authorship remains separate from the current
   checked-in, independently regenerated NASM tables.
-- initech-ry6ge: complete the final product boot-to-IDE-to-self-reproduction
-  acceptance session and coordinate the delivered compiler, exact proved source
-  and demonstration program with the system owner. Existing proof and IDE
-  journeys do not claim this final combined delivery session.
+- initech-ry6ge: coordinate the final delivery acceptance with the system
+  owner. `make finale` exercises the installed compiler, source and demo
+  from boot through IDE repair, Run, K2 and K3 in one guest session.
 
 Evidence remains under build/turbo/selfhost, build/turbo/ddc and
 build/turbo/smoke. Compiler/NATIVE.md describes native encodings and trust.
