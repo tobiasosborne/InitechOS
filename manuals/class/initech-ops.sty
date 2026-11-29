@@ -38,7 +38,7 @@
 %% print as the hyphens the screen shows (NT-16: character for character).
 \newfontfamily\tps@mono{texgyrecursor}[Extension=.otf, UprightFont=*-regular,
   BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic,
-  Ligatures=TeXOff, HyphenChar=None]
+  Ligatures={TeXOff,CommonOff}, HyphenChar=None]
 \newcommand\tpstt[1]{{\tps@mono #1}}
 
 %% The house slogan (fallback; a class definition wins).  Placement rule
