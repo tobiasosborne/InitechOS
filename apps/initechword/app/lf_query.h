@@ -96,5 +96,8 @@ static void lf_open_query(void)
     int32_t rc = lf_open(dir, mask, 0u);
     if (rc != TBX_ERR_DOS(3) && rc != TBX_ERR_DOS(15)) return;
 invalid:
-    error("ERROR: Invalid drive/path specification", M_EDIT);
+    /* WP5.1 review retrybad: the next key edits the document. This is
+     * a status notice, so the error cannot consume that key. */
+    g_mode = M_EDIT;
+    g_status_notice = "ERROR: Invalid drive/path specification";
 }

@@ -407,7 +407,10 @@ static void listfiles_typed_test(void)
     tbx_host.file_error[TBX_FILE_FIND] = 0;
     CHECK(row_is(23, "ERROR: Invalid drive/path specification") && g_ed.cur == 12,
           "typed-dir", "an invalid directory leaves the document and cursor intact");
-    fkey(F1, 0);
+    /* WP 5.1 review retrybad/typed.vga: a bad path does not own the
+     * next edit keystroke once the user is back at the document. */
+    tk('x');
+    CHECK(row_is(0, "Keep active.x"), "typed-dir", "typing after a bad query edits the document");
     CHECK(tbx_host_mount('C', 1) && tbx_host_put_file("C:\\APPS\\DRIVE.TXT", "X", 1),
           "typed-dir", "alternate volume fixture");
     fkey(F5, 0); tks("c:\\apps\\*.txt\r");

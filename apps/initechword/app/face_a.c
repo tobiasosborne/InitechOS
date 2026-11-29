@@ -318,6 +318,7 @@ enum { M_EDIT, M_SAVE_NAME, M_GET_NAME, M_REPLACE, M_SAVEQ, M_EXITQ, M_ERROR, M_
 static int      g_mode = M_EDIT;
 static int      g_err_return;               /* the prompt an ERROR returns to */
 static const char *g_err;
+static const char *g_status_notice;          /* editor status, never an input mode */
 /* WP 5.1 Reference pp. 963-966, Template pp. 5-6. Unavailable functions
  * show the manual's name in the period-grayed status line. The six unmapped
  * modified F11/F12 slots have no command name (p. 966 note 4). */
@@ -830,6 +831,10 @@ static uint32_t status_measure(uint32_t n, uint32_t d, uint8_t unit, char *out)
 
 static void paint_status(const iw_where_t *w, int line)
 {
+    if (g_mode == M_EDIT && g_status_notice) {
+        put_text_row(line, g_status_notice);
+        return;
+    }
     char s[SCR_COLS + 1], num[12], doc[32];
     uint32_t n, i, k, query_cursor = 0;
     for (i = 0; i < SCR_COLS; i++) s[i] = ' ';
@@ -3089,6 +3094,7 @@ static void key(int32_t message, int32_t mods)
     g_ed.reveal = g_reveal;                       /* a new document resets it */
     g_kmods = mods;
     g_scrolled = 0;
+    g_status_notice = 0;
     g_hin = g_home;                               /* Home is a prefix: it waits */
     g_home = 0;                                   /* for the next key (slice 3) */
     if (vk == VK_LEFT || vk == VK_RIGHT || vk == VK_UP || vk == VK_DOWN || vk == VK_HOME || vk == VK_END)
@@ -3140,6 +3146,7 @@ void tbx_app_event(const tbx_event_t *ev)
         paint_all();
         break;
     case mouseDown:
+        g_status_notice = 0;
         click_document(ev);
         paint();
         break;
@@ -3148,6 +3155,7 @@ void tbx_app_event(const tbx_event_t *ev)
         key(ev->message, ev->modifiers);
         break;
     case TBX_EVT_MENU:
+        g_status_notice = 0;
         if (ev->message == TBX_MENU_WORD(MENU_FILE, ITEM_EXIT)) {
             request_exit(FROM_MAC);
             paint();
@@ -3158,6 +3166,7 @@ void tbx_app_event(const tbx_event_t *ev)
         }
         break;
     case TBX_EVT_GOAWAY:
+        g_status_notice = 0;
         request_exit(FROM_MAC);
         paint();
         break;
