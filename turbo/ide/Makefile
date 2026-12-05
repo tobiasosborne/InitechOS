@@ -8,7 +8,7 @@ HOSTRTL := $(TOP)/turbo/compiler/hostrtl.pas
 TOOLS := $(OUT)/idehost.pas $(OUT)/idehost $(OUT)/keys $(OUT)/screens
 # Each entry is tests/run.sh ENTRY (README.md); the wrapper keeps the shared
 # host-test status protocol, so mutants are graded like any host program.
-HOST_TESTS := journey unnamed paging page-failure save-failure save-identity first-save save-path tab-width compile run-command work-names seed turbo one-program
+HOST_TESTS := journey unnamed list-keys paging page-failure save-failure save-identity first-save save-path tab-width compile run-command work-names seed turbo one-program
 $(foreach t,$(HOST_TESTS),$(eval $(t)_DEPS := tests/run.sh tests/wrap.sh $$(TOOLS)))
 CORPORA := TURBOPASCAL_DECOMP
 include $(TOP)/mk/host-test.mk

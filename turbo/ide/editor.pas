@@ -959,7 +959,7 @@ begin
 end;
 
 procedure ListKey(K: integer);
-var Next: integer;
+var Next, Moved: integer;
     Entry: string;
 begin
   if K = KeyEsc then UiMode := ModeMenu
@@ -984,7 +984,28 @@ begin
     if K = KeyUp then Next := Next - ListCols
     else if K = KeyDown then Next := Next + ListCols
     else if K = KeyLeft then Next := Next - 1
-    else if K = KeyRight then Next := Next + 1;
+    else if K = KeyRight then Next := Next + 1
+    else if K = KeyHome then Next := 1
+    else if K = KeyEnd then Next := ListCount
+    else if (K = KeyPgDn) or (K = KeyPgUp) then
+    begin
+      { TP 5.5 (tests/list-keys): the selection moves up to a page of rows
+        in its column; the window moves a page when an entry starts it. }
+      Moved := 0;
+      if K = KeyPgDn then
+      begin
+        while (Moved < ListPage) and (Next + ListCols <= ListCount) do
+        begin Next := Next + ListCols; Moved := Moved + ListCols end;
+        if ListTop + ListPage <= ListCount then ListTop := ListTop + ListPage
+      end
+      else
+      begin
+        while (Moved < ListPage) and (Next - ListCols >= 1) do
+        begin Next := Next - ListCols; Moved := Moved + ListCols end;
+        ListTop := ListTop - ListPage;
+        if ListTop < 1 then ListTop := 1
+      end
+    end;
     if (Next >= 1) and (Next <= ListCount) then
     begin
       ListSelected := Next;

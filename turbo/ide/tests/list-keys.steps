@@ -1,0 +1,37 @@
+# Load-list paging keys (initech-ddp8b), replayed from the TP 5.5 key
+# steps in tests/list-keys/README.md; expectations in list-keys.expect.
+key alt-e
+key f3
+type SMALL\*.PAS
+key ret
+shot first
+key right
+key down
+shot offset
+key pgdn
+shot next
+key pgdn
+shot last
+key pgdn
+shot pastlast
+key pgup
+shot previous
+key end
+shot endkey
+key home
+shot homekey
+key esc
+key esc
+key esc
+key f3
+type EDGE\*.PAS
+key ret
+key right
+key right
+key right
+key pgdn
+shot onepartial
+key esc
+key esc
+key esc
+key alt-x

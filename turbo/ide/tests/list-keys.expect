@@ -1,0 +1,36 @@
+# Expected screens for list-keys.steps: TP 5.5 captures in list-keys/,
+# with the omitted chrome of journey.expect (filelist_chrome) blanked.
+define filelist_chrome
+fill 0 34 79 0x70
+fill 1 32 37 0x17
+fill 1 48 55 0x17
+copy 19_menu_file 4 3 3 3 16
+copy 19_menu_file 5 3 4 3 16
+copy 19_menu_file 6 3 5 3 16
+copy 19_menu_file 10 3 6 3 16
+copy 19_menu_file 11 3 7 3 16
+fill 8 3 8 0x1E
+fill 9 3 8 0x1E
+fill 10 3 8 0x1E
+fill 11 3 8 0x1E
+fill 24 0 79 0x70
+copy . 24 10 24 1 48        # F1 Help is absent
+end
+shot first +first
+use filelist_chrome
+shot offset +offset
+use filelist_chrome
+shot next +next
+use filelist_chrome
+shot last +last
+use filelist_chrome
+shot pastlast +pastlast
+use filelist_chrome
+shot previous +previous
+use filelist_chrome
+shot endkey +endkey
+use filelist_chrome
+shot homekey +homekey
+use filelist_chrome
+shot onepartial +onepartial
+use filelist_chrome

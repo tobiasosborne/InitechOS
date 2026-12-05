@@ -88,6 +88,24 @@ journey)
     file_bytes read-only-untouched "$corpus/mint/src/MINT06/RO.PAS" "$scratch/RO.PAS"
     check refused-saves-leave-nothing sh -c "! ls '$scratch' | grep -q -E '^(RO[.]BAK|RO[.][$]{3}|DEMO[.][$]{3}|X[.]PAS|.*NODIR.*)\$'"
     ;;
+list-keys)
+    # Load-list PgUp, PgDn, Home and End against TP 5.5 (list-keys/).
+    setup sh -c "cd '$mint' && sha256sum --quiet -c SHA256SUMS"
+    setup sh -c 'cd tests/list-keys && sha256sum --quiet -c SHA256SUMS'
+    setup mkdir "$scratch/SMALL" "$scratch/EDGE"
+    i=1
+    while [ $i -le 99 ]; do
+        name=$(printf 'T%03d.PAS' $i)
+        setup touch "$scratch/SMALL/$name"
+        [ $i -gt 36 ] || setup touch "$scratch/EDGE/$name"
+        i=$((i+1))
+    done
+    setup cp "$out/idehost" "$scratch/"
+    setup "$out/keys" tests/list-keys.steps "$scratch/IDEKEYS.BIN" "$scratch/shots.list"
+    (cd "$scratch" && ./idehost > stdout)
+    check completed grep -qx "IDE-HOST-END shots=$(wc -l < "$scratch/shots.list")" "$scratch/stdout"
+    check screens "$out/screens" "$mint" "$scratch" tests/list-keys.expect tests/list-keys
+    ;;
 paging)
     # A file far larger than the 16 KiB page: edits at the start, line 2500
     # and the end must survive paging; awk computes the expected bytes.

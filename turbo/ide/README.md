@@ -31,6 +31,8 @@ Reset, Rewrite and Assign close an open file first (seed/rt/fileio.asm).
   `DEMO.BAK` must equal the bytes TP 5.5 saved in the same journey.
 - `unnamed`: Verify Y opens Rename, Esc retains the dirty buffer, and retry
   saves before Quit; five screens and saved bytes come from repeated MINT08.
+- `list-keys`: PgUp, PgDn, Home and End in multi-page Load lists, nine
+  screens compared with TP 5.5 captures (`tests/list-keys/`).
 - `paging`: a 5000-line, 213 KB file edited at the start, line 2500 and
   the end, then saved; awk computes the expected bytes.
 - `seed` and `turbo`: the C seed and Turbo Initech itself accept the source.
