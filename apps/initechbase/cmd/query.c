@@ -2640,7 +2640,7 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     int last_area=WA_NAREAS;
     int values[30]={ss?ss->alternate_on:0,wa_get_deleted(env),ctx->set_fixed,set_get_safety(ip),
         0,0,ctx->set_heading,1,0,0,1,ctx->set_status,0,0,1,0,ctx->set_century,0,1,
-        set_get_talk(ip),0,set_get_escape(ip),1,1,ctx->set_console,ctx->set_exact,0,ss?ss->unique:0,0,0};
+        set_get_talk(ip),0,set_get_escape(ip),1,1,ctx->set_console,ctx->set_exact,ctx->set_print,ss?ss->unique:0,0,0};
     qi_line(q);
     while(last_area>0 && !wa_is_open(env,last_area)) last_area--;
     for(int a=1;a<=WA_NAREAS;a++)if(wa_is_open(env,a)) {
@@ -2685,7 +2685,11 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     { ibase_pal_t *pal=xb_interp_pal(ip);int d=pal->curdrive?pal->curdrive(pal):-1;
       if(d>='A'&&d<='Z'){char drive[3]={(char)d,':',0};qi_text(q,drive);} }
     qi_line(q);
-    qi_text(q,"Print destination:  PRN:");qi_line(q);
+    /* Real III+ with a printer (audit-captures/initech-hc3ox) names PRN:
+     * until the printer has been used, then LPT1:, also after PRINT OFF.
+     * The printer position stands in for "used"; EJECT is uncaptured. */
+    qi_text(q,ctx->set_print||ctx->printer_row||ctx->printer_col?
+              "Print destination:  LPT1:":"Print destination:  PRN:");qi_line(q);
     qi_text(q,"Margin = ");qi_uint(q,0,5);qi_line(q);
     qi_text(q,"Current work area = ");qi_uint(q,(unsigned)wa_selected(env),4);qi_line(q);
     qi_line(q);
