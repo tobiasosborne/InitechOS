@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 relation-sort, the whole program and every table it leaves. Its last step, SET TALK ON, GO 2, DELETE, RECALL, prints one record deleted and one record recalled.

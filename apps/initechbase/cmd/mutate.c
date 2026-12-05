@@ -925,6 +925,10 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
     dbf_table *tbl = wa_table(env, area);
     m_clauses mc;
     int kind, rc;
+    uint32_t changed = 0;
+    /* Review capture relation-sort: SET TALK ON counts DELETE and RECALL
+     * as it counts REPLACE ("      1 record deleted", "... recalled"). */
+    const char *action = want_delete ? "deleted" : "recalled";
 
     if (!tbl || !wa_is_open(env, area)) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
     if (m_split_clauses(args, &mc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
@@ -937,6 +941,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
         uint32_t recno = wa_recno(env, area);
         if (wa_nrec(env, area) == 0u || wa_eof(env, area)) {
             if (ec) *ec = 0;
+            m_talk_count(ip, 0, action);
             return INTERP_OK;
         }
         rc = want_delete ? dbf_delete(tbl, recno) : dbf_recall(tbl, recno);
@@ -949,6 +954,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
         if (rc != DBF_OK) { if (ec) *ec = m_write_error(rc); return -INTERP_ERR_EVAL; }
         (void)wa_refresh(env, area, recno);
         if (ec) *ec = 0;
+        m_talk_count(ip, 1, action);
         return INTERP_OK;
     }
 
@@ -958,13 +964,14 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
         rc = m_record_matches(ip, &mc, &match, ec);
         if (rc != INTERP_OK) return rc;
-        if (!match) { if (ec) *ec = 0; return INTERP_OK; }
+        if (!match) { if (ec) *ec = 0; m_talk_count(ip, 0, action); return INTERP_OK; }
         rc = want_delete ? dbf_delete(tbl, mc.scope_n) : dbf_recall(tbl, mc.scope_n);
         if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
         rc = dbf_flush(tbl);
         if (rc != DBF_OK) { if (ec) *ec = m_write_error(rc); return -INTERP_ERR_EVAL; }
         (void)wa_refresh(env, area, mc.scope_n);
         if (ec) *ec = 0;
+        m_talk_count(ip, 1, action);
         return INTERP_OK;
     }
 
@@ -1008,6 +1015,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
                     rc = want_delete ? dbf_delete(tbl, recno)
                                      : dbf_recall(tbl, recno);
                     if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
+                    changed++;
                 }
             }
             if (kind == MS_NEXT && visited == limit) break;
@@ -1024,6 +1032,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
         }
     }
     if (ec) *ec = 0;
+    m_talk_count(ip, changed, action);
     return INTERP_OK;
 }
 

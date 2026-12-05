@@ -1,0 +1,21 @@
+
+CHILDPOS          5 .T. .F.
+THIRDPOS          5 .T.
+HIDDEN          4
+Record#  CODE   QTY
+      1  DDD    300
+      2  BBB    200
+      3  CCC    100
+      4           0
+
+Record#  CODE   QTY
+      1  DDD    300
+      2  BBB    200
+      3 *AAA    100
+      4  CCC    100
+      5           0
+
+CASE .T.
+AC .T.
+      1 record deleted
+      1 record recalled
