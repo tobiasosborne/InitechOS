@@ -3,6 +3,9 @@
 Source: legacy-final gate recipes, checked against the frozen Makefile.
 A family combines only emulator-backend and mutant suffix variants. This table
 is a migration plan, not a claim that all mapped scenarios already run.
+The test-dos-batch2-* sessions' keys and expectations are at
+legacy-final:harness/diff/fat_diff/batch2.sh; dos/command/tests/batch2.sh
+keeps only its host leg.
 
 | Category | Families | Legacy gate entries |
 |---|---:|---:|
