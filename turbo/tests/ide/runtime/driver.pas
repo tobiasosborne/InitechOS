@@ -51,6 +51,8 @@ begin
   ProductKey(ord(' ')); ProductPaint(); RawShot();
   ShotName := 'TYPOS.PAS'; DoLoad(ShotName);
   ProductKey(KeyAltF9); FinishBuild(); ProductPaint(); RawShot();
+  ShotName := 'VARCALL.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild(); ProductPaint(); RawShot();
   ProductCleanup(); ScreenPage(1, UserPage[1]);
   Writeln('PAGE-READ-FAILURES=', PageFailures);
   Writeln('turbo-native-ide-complete')

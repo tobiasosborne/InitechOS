@@ -26,6 +26,8 @@ begin
   Writeln('OWNERSHIP ', ShotName); DoNew();
   ShotName := 'TYPOS.PAS'; DoLoad(ShotName);
   ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
+  ShotName := 'VARCALL.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
   ProductCleanup();
   Writeln('PASS compiler, real Error 85, Compile/Make and fresh output')
 end.

@@ -4666,6 +4666,16 @@ begin
   if not ParseFailed then TraceExit(PrAssignment)
 end;
 
+function IsCalledVariable(NameOffset, NameLength: integer): boolean;
+var Found, Kind: integer;
+begin
+  Found := ResolveName(NameOffset, NameLength); Kind := 0;
+  if Found <> 0 then Kind := SymKind[Found];
+  IsCalledVariable := (Kind = SkVar) or (Kind = SkArray) or
+    (Kind = SkValueParam) or (Kind = SkVarParam) or
+    (Kind = SkLocal) or (Kind = SkLocalArray)
+end;
+
 procedure ParseIdentStatement();
 begin
   TraceEnter(PrIdentStatement);
@@ -4681,8 +4691,16 @@ begin
   begin
     if TokKind = TkLParen then
     begin
-      CallWantsValue := false;
-      ParseCall()
+      { TP 5.5 knows a variable cannot be called: value(1) on a declared
+        variable is Error 91, ":=" expected, at the parenthesis. }
+      if TypeMode then
+        if IsCalledVariable(PendingIdentOffset, PendingIdentLength) then
+          FailParse(TkAssign);
+      if not ParseFailed then
+      begin
+        CallWantsValue := false;
+        ParseCall()
+      end
     end
     else ParseAssignment()
   end;
@@ -8333,6 +8351,8 @@ var N: string;
 begin
   if (FirstKind = 2) and (FirstExpected = TkSemi) then
     Msg := 'Error 85: ";" expected'
+  else if (FirstKind = 2) and (FirstExpected = TkAssign) then
+    Msg := 'Error 91: ":=" expected'
   else if (FirstKind = 3) and (FirstDetail = TeUnknownIdentifier) then
     Msg := 'Error 3: Unknown identifier'
   else if (FirstKind = 1) and (FirstDetail = ErrSourceFull) then

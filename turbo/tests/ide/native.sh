@@ -31,7 +31,7 @@ run_emulator() {
  setup mcopy -i "$disk" "$out/package/program.exe" ::DRIVER.COM
  setup mcopy -i "$disk" "$out/PAGE.COM" ::
  setup mcopy -i "$disk" "$corpus/goldens/minted/MINT06/disk/DEMO.BAK" ::DEMO.PAS
- setup mcopy -i "$disk" turbo/ide/tests/unknown/TYPOS.PAS ::
+ setup mcopy -i "$disk" turbo/ide/tests/unknown/TYPOS.PAS turbo/ide/tests/unknown/VARCALL.PAS ::
  setup mcopy -i "$disk" "$corpus/mint/src/MINT07/EXIT7.PAS" "$corpus/mint/src/MINT07/EXIT0.PAS" ::
  printf '@echo off\r\ndriver\r\necho native-driver-returned\r\n' > "$dir/RUN.BAT"
  setup mcopy -i "$disk" "$dir/RUN.BAT" ::
@@ -52,7 +52,8 @@ run_emulator() {
   setup cp "$dir/SHOT$from.SCR" "$dir/compile/SHOT$into.SCR"; i=$((i+1))
  done
  setup cp "$dir/SHOT011.SCR" "$dir/compile/SHOT004.SCR"
- printf 'error85\ncompile\nafter_compile\nunknown\n' > "$dir/compile/shots.list"
+ setup cp "$dir/SHOT012.SCR" "$dir/compile/SHOT005.SCR"
+ printf 'error85\ncompile\nafter_compile\nunknown\nvarcall\n' > "$dir/compile/shots.list"
  assert "$emulator:actual compiler screens" build/turbo/ide/screens "$corpus/goldens/minted/MINT06" "$dir/compile" turbo/ide/tests/compile.expect turbo/ide/tests/unknown
  i=1
  while [ "$i" -le 6 ]; do

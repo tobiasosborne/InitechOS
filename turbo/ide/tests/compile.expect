@@ -39,3 +39,5 @@ use chrome
 fill 1 57 57 0x17
 shot unknown +unknown
 use chromebar
+shot varcall +varcall
+use chromebar
