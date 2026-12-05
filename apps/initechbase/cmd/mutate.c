@@ -705,6 +705,20 @@ static void m_talk_count(xb_interp *ip, uint32_t count, const char *action)
     xb_interp_output(ip, action, rt_strlen(action));
 }
 
+/* RECORD n still applies its WHILE and FOR conditions to that one record:
+ * review capture record-for leaves a rejected row live and unchanged. */
+static int m_record_matches(xb_interp *ip, const m_clauses *mc, int *match, int *ec)
+{
+    int rc;
+    *match = 1;
+    if (mc->has_while) {
+        rc = xb_interp_cond(ip, mc->whilecond, match, ec);
+        if (rc != INTERP_OK || !*match) return rc;
+    }
+    if (mc->has_for) return xb_interp_cond(ip, mc->forcond, match, ec);
+    return INTERP_OK;
+}
+
 static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -742,11 +756,17 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
     }
 
     if (kind == MS_RECORD) {
+        int match = 0;
         rc = wa_nav_goto(env, area, mc.scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
-        rc = m_apply_replace_one(ip, area, mc.scope_n, mc.head, ec);
-        if (!rc) m_talk_count(ip, 1, "replaced");
-        return rc;
+        rc = m_record_matches(ip, &mc, &match, ec);
+        if (rc != INTERP_OK) return rc;
+        if (match) {
+            rc = m_apply_replace_one(ip, area, mc.scope_n, mc.head, ec);
+            if (rc) return rc;
+        }
+        m_talk_count(ip, (uint32_t)match, "replaced");
+        return INTERP_OK;
     }
 
     /* multi-record scopes: ALL (GO TOP) / REST / NEXT n. */
@@ -933,8 +953,12 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
     }
 
     if (kind == MS_RECORD) {
+        int match = 0;
         rc = wa_nav_goto(env, area, mc.scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
+        rc = m_record_matches(ip, &mc, &match, ec);
+        if (rc != INTERP_OK) return rc;
+        if (!match) { if (ec) *ec = 0; return INTERP_OK; }
         rc = want_delete ? dbf_delete(tbl, mc.scope_n) : dbf_recall(tbl, mc.scope_n);
         if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
         rc = dbf_flush(tbl);
