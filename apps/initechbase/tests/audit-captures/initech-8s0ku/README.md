@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review 5 probe batch SK4 (wide): SEEK 'BBB ' into a C(3) index, then a C(4) parent relation holding 'BBB '. A search key longer than the index key finds nothing and parks at EOF, so the REPLACE that follows writes no record. The probe's ? 'WREL' line is left out of program and transcript (it prints a field at EOF, initech-ikb7j).

@@ -985,7 +985,7 @@ int ndx_inorder(ndx_index *idx, ndx_visit_fn visit, void *ctx)
 /*
  * build_search_key: render KEY into BUF (NDX_SEEK_KEYBUF bytes) in on-disk
  * layout for IDX. On success returns NDX_OK and (for char keys) writes the
- * significant length (trailing-space-trimmed) of the search key to *sig_len.
+ * search key's whole length, which may exceed key_length, to *sig_len.
  *
  * Type compatibility (CLAUDE.md, The constitution fail-loud):
  *   key_type 0 (char): KEY must be XB_C or XB_M. Shorter than key_length is
@@ -1022,12 +1022,15 @@ static int build_search_key(const ndx_index *idx, const xb_val *key,
             buf[i] = (uint8_t)' ';
 
         /* Significant length = the search key's whole length, trailing blanks
-         * included, clamped to key_length. The OFF/begins-with rule compares the
-         * stored key's first sig_len bytes against the search key.
+         * included and NOT clamped: the OFF/begins-with rule compares the
+         * stored key's first sig_len bytes against the search key, and a
+         * stored key cannot begin with a longer one (match_at_landing).
          * [mint-002: char "=" is directional, LEFT begins with RIGHT; set-
          * commands.md 4: its length is the RIGHT operand's. Review capture
-         * relation-sort: a blank related key finds nothing, FOUND() .F.] */
-        *sig_len = n;
+         * relation-sort: a blank related key finds nothing, FOUND() .F.
+         * Review 5 probe SK4: SEEK 'BBB ' or a C(4) relation key into a C(3)
+         * index finds nothing and parks at EOF.] */
+        *sig_len = slen;
         return NDX_OK;
     }
 
@@ -1059,6 +1062,7 @@ static int build_search_key(const ndx_index *idx, const xb_val *key,
  *
  * char OFF (begins-with): stored[0..sig_len) == skey[0..sig_len). The stored
  *   key is the LEFT operand; it must BEGIN WITH the search key (mint-002).
+ *   A search key longer than key_length never matches (probe SK4).
  *   sig_len == 0 (empty search key) matches anything ("" begins every key) --
  *   consistent with directional begins-with where RIGHT is empty.
  * char ON (full equal): the full key_length bytes must match (ndx_key_cmp == 0).
@@ -1071,6 +1075,8 @@ static int match_at_landing(const ndx_index *idx, const uint8_t *stored,
         /* OFF: directional begins-with over the search key's significant prefix.
          * Ref: re/mint-results-002.md (LEFT begins with RIGHT). */
         uint32_t i;
+        if (sig_len > (uint32_t)idx->key_length)
+            return 0;   /* longer than every stored key (probe SK4) */
         for (i = 0u; i < sig_len; i++) {
             if (stored[i] != skey[i])
                 return 0;
