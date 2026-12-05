@@ -8,6 +8,7 @@
 case forms-diag
 case forms-get
 case forms-help
+case forms-susp
 case forms-f01-dotget
 case forms-f02b-bounds
 case forms-f02c-home
@@ -86,6 +87,10 @@ case forms-f30-history-branches
 # Known disagreements: what may differ, then the cause.
 differs forms-diag dump:badset rows:22 SET with an unknown option marks the end of the line, real III+ the option operand; needs cmd/set.c (initech-8hs9z)
 differs forms-diag dump:nofile rows:18 SET with an unknown option marks the end of the line, real III+ the option operand; needs cmd/set.c (initech-8hs9z)
+differs forms-susp dump:error rows:15-21+rows:23+cursor recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45)
+differs forms-susp dump:suspended rows:12-20+rows:22 recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45); Suspended on the bar needs cmd/workarea.c status_refresh
+differs forms-susp dump:program rows:11-19 recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45)
+differs forms-susp dump:returned rows:10-18 recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45)
 differs forms-f01-dotget export:OUT.MEM bytes:18+bytes:59+bytes:99 SAVE TO writes 2, real 0, at byte 18 for dot-prompt variables (initech-fae7j)
 differs forms-f02b-bounds dump:r4-end cursor End at the dot prompt moves the cursor to column 78 in real III+ (initech-a6hr9)
 differs forms-f15a-refuse dump:readsave rows:3-16+rows:19-24+cursor READ SAVE is a frozen omission (README forms omissions)

@@ -637,6 +637,8 @@ static int repl_suspend(xb_interp *ip)
 {
     int rc = repl_loop(xb_interp_pal(ip), ip, 1);
     xb_interp_ctx(ip)->dot_command = 0;
+    /* Real III+ forms-susp: after RESUME the bar reads Command again. */
+    ibase_status_refresh(ip);
     return rc;
 }
 
