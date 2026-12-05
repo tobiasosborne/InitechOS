@@ -759,7 +759,10 @@ static int eval_node(const xb_node *pool, int idx, xb_ctx *ctx,
         }
         if (ctx->resolve(ctx->user, n->u.str.p, n->u.str.len, &v) != 0) {
             /* Using III+ U7-21 (PDF 509): absent memory variable or field.
-             * Keep a missing resolver as an internal wiring error above. */
+             * Keep a missing resolver as an internal wiring error above.
+             * Real III+ marks the error just after the name (forms-diag). */
+            ctx->ident_fail_end = (uint16_t)(n->src_off + n->u.str.len);
+            ctx->ident_failed = 1;
             return fail(err, XBEE_VAR_NOT_FOUND);
         }
         *out = v;

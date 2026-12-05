@@ -671,6 +671,10 @@ typedef struct xb_ctx {
     uint8_t set_heading, set_console, set_status, dot_command;
     uint8_t help_off;         /* SET HELP ON is the III+ dot-prompt default */
     uint16_t error_tail;      /* bytes after the diagnostic position in a dot command */
+    /* End offset, in the evaluated source, of the last identifier that
+     * failed to resolve; valid while ident_failed is set (core/eval.c). */
+    uint16_t ident_fail_end;
+    uint8_t  ident_failed;
     /* Real III+ at-dot-c e1/e7: default SCOREBOARD ON; CLEAR defers cleanup. */
     uint8_t scoreboard_off, screen_cleared;
     /* say-get-read.md sections 1-2; fns-mint row/col/prow/pcol.

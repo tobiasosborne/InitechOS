@@ -955,6 +955,7 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
     uint32_t capacity=sizeof small;
     uint32_t pos = 0u;
     char expr[Q_MAX_EXPR + 1];
+    const char *piece = p;   /* where the expression being evaluated starts */
     int ok = 1, first = 1, any = 0, rc;
     ibase_pal_t *pal=xb_interp_pal(ip);
 
@@ -969,9 +970,16 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
         if (!first)
             q_append_cstr(line, &pos, capacity, " ");
         first = 0;
+        xb_interp_ctx(ip)->ident_failed = 0;
         rc = xb_interp_eval(ip, expr, &v, ec);
-        if (rc != INTERP_OK)
+        if (rc != INTERP_OK) {
+            /* Real III+ forms-diag: ? MISSING+2 marks the column after the
+             * unknown name, ahead of the rest of the command line. */
+            xb_ctx *ctx = xb_interp_ctx(ip);
+            if (ctx->ident_failed && ctx->ident_fail_end <= rt_strlen(piece))
+                ctx->error_tail = (uint16_t)rt_strlen(piece + ctx->ident_fail_end);
             goto done;
+        }
         if(v.t==XB_N) {
             const dbf_field_t *f=q_field_descriptor(ip,expr);
             if(f){v.num_width=f->field_len;v.num_dec=f->dec_count;xb_fixed_picture(xb_interp_ctx(ip),&v);}
@@ -996,6 +1004,7 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
             }
         }
         q_render_val(line,&pos,capacity,&v,xb_interp_ctx(ip),1);
+        piece = q_skip_ws(p);
     }
     if (!ok) { if (ec) *ec = 0;rc=-INTERP_ERR_SYNTAX;goto done; }
 
