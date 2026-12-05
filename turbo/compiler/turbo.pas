@@ -196,6 +196,7 @@ var
 
   TokKind, TokValue, TokOffset, TokLength: integer;
   TokPos, TokLine, TokCol: integer;
+  TypeNameDeclared: boolean;
   TokText, FoldedText, DumpText: string;
   HadError, ParseFailed: boolean;
   InputName, OutputAsmName, OutputComName, OutputExeName: string;
@@ -2282,6 +2283,13 @@ begin
   ResolveName := Found
 end;
 
+function NameDeclared(NameOffset, NameLength: integer): boolean;
+begin
+  NameDeclared := (ResolveName(NameOffset, NameLength) <> 0) or
+    (FindRoutine(NameOffset, NameLength) <> 0) or
+    (FindRecordType(NameOffset, NameLength) <> 0)
+end;
+
 function NameIsFileBuiltin(NameOffset, NameLength: integer): boolean;
 begin
   PoolGet(NameOffset, NameLength, DumpText);
@@ -3559,7 +3567,12 @@ begin
       begin
         RecordIndex := FindRecordType(TokOffset, TokLength);
         if RecordIndex = 0 then
+        begin
+          { The protocol keeps "unknown type"; the IDE names an undeclared
+            type name Error 3 as TPC 5.5 does. }
+          TypeNameDeclared := NameDeclared(TokOffset, TokLength);
           FailType(TeUnknownType, TokLine, TokCol, TokOffset, TokLength, 0, 0)
+        end
         else
         begin
           ParsedType := TyRecord;
@@ -4945,8 +4958,15 @@ begin
       begin
         ControlSym := ResolveName(ControlOffset, ControlLength);
         if ControlSym = 0 then
-          FailType(TeRule, ControlLine, ControlCol, ControlOffset,
-                   ControlLength, 0, 0)
+        begin
+          { TPC 5.5: an undeclared counter is Error 3, a routine Error 143. }
+          if NameDeclared(ControlOffset, ControlLength) then
+            FailType(TeRule, ControlLine, ControlCol, ControlOffset,
+                     ControlLength, 0, 0)
+          else
+            FailType(TeUnknownIdentifier, ControlLine, ControlCol,
+                     ControlOffset, ControlLength, 0, 0)
+        end
         else if SymType[ControlSym] <> TyInteger then
           FailType(TeRule, ControlLine, ControlCol, ControlOffset,
                    ControlLength, 0, 0)
@@ -8385,7 +8405,8 @@ begin
     Msg := 'Error 85: ";" expected'
   else if (FirstKind = 2) and (FirstExpected = TkAssign) then
     Msg := 'Error 91: ":=" expected'
-  else if (FirstKind = 3) and (FirstDetail = TeUnknownIdentifier) then
+  else if (FirstKind = 3) and ((FirstDetail = TeUnknownIdentifier) or
+          ((FirstDetail = TeUnknownType) and (not TypeNameDeclared))) then
     Msg := 'Error 3: Unknown identifier'
   else if (FirstKind = 1) and (FirstDetail = ErrSourceFull) then
     Msg := 'Source exceeds compiler capacity.'

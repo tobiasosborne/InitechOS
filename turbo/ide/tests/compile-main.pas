@@ -28,6 +28,10 @@ begin
   ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
   ShotName := 'VARCALL.PAS'; DoLoad(ShotName);
   ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
+  ShotName := 'FORVAR.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
+  ShotName := 'OLDTYPE.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
   ProductCleanup();
   Writeln('PASS compiler, real Error 85, Compile/Make and fresh output')
 end.

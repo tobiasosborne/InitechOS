@@ -128,7 +128,8 @@ begin
     Msg := 'Error 85: ";" expected'
   else if (FirstKind = 2) and (FirstExpected = TkAssign) then
     Msg := 'Error 91: ":=" expected'
-  else if (FirstKind = 3) and (FirstDetail = TeUnknownIdentifier) then
+  else if (FirstKind = 3) and ((FirstDetail = TeUnknownIdentifier) or
+          ((FirstDetail = TeUnknownType) and (not TypeNameDeclared))) then
     Msg := 'Error 3: Unknown identifier'
   else if (FirstKind = 1) and (FirstDetail = ErrSourceFull) then
     Msg := 'Source exceeds compiler capacity.'

@@ -41,3 +41,7 @@ shot unknown +unknown
 use chromebar
 shot varcall +varcall
 use chromebar
+shot forvar +forvar
+use chromebar
+shot oldtype +oldtype
+use chromebar

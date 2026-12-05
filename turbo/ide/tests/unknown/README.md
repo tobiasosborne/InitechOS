@@ -6,3 +6,6 @@ VARCALL.PAS and varcall.vga/.crt come from the same reference media
 (Turbo review captures, 29 November 2026): a declared integer called as
 value(1) gives Error 91, ":=" expected, with the cursor on the opening
 parenthesis (row 5, column 7 from zero).
+FORVAR.PAS (an undeclared FOR counter) and OLDTYPE.PAS (an undeclared
+type name) with forvar and oldtype come from the same captures: Error 3
+with the cursor on "missing".
