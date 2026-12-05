@@ -60,4 +60,11 @@ shot fullend
 key esc
 key esc
 key esc
+key f3
+type SUB\
+key ret
+shot slash
+key esc
+key esc
+key esc
 key alt-x

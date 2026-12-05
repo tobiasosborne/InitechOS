@@ -12,3 +12,5 @@ C:\TP55\MANY held DIR1 and DIR2 and then T001.PAS to T513.PAS; F3,
 MANY\*.PAS and Enter gave overflow (247 entries and "Too many files"),
 End gave overflowend. C:\TP55\FULL held T001.PAS to T246.PAS; F3,
 FULL\*.PAS and Enter gave full, End fullend.
+In a separate session (tp55-more), F3, SUB\ and Enter gave slash: the
+same SUB\*.PAS list.

@@ -7810,12 +7810,15 @@ begin
   end
   else if NameKind = NameLoad then
   begin
-    { TP 5.5 F3, SUB names a directory: list it with the default mask
-      (tests/list-keys, subaftermask). }
-    Assign(F, NameText); Attr := FileAttributes(F);
+    { TP 5.5 F3, SUB or SUB\ names a directory: list it with the default
+      mask (tests/list-keys, subaftermask and slash). DOS gives no
+      attributes for a name ending in a backslash. }
+    if NameText[Length(NameText)] = chr(92) then Attr := 16
+    else begin Assign(F, NameText); Attr := FileAttributes(F) end;
     if (Attr >= 0) and ((Attr div 16) mod 2 = 1) then
     begin
-      NameText := NameText + chr(92) + '*.PAS'; OpenList(false)
+      if NameText[Length(NameText)] <> chr(92) then NameText := NameText + chr(92);
+      NameText := NameText + '*.PAS'; OpenList(false)
     end
     else
     begin

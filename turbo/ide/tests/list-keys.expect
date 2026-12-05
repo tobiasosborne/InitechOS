@@ -44,3 +44,5 @@ shot full +full
 use filelist_chrome
 shot fullend +fullend
 use filelist_chrome
+shot slash +slash
+use filelist_chrome

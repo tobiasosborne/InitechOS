@@ -33,7 +33,7 @@ Reset, Rewrite and Assign close an open file first (seed/rt/fileio.asm).
   saves before Quit; five screens and saved bytes come from repeated MINT08.
 - `list-keys`: PgUp, PgDn, Home and End in multi-page Load lists, a
   directory name at F3, and the 247-entry list bound with "Too many
-  files", fourteen screens compared with TP 5.5 captures
+  files", fifteen screens compared with TP 5.5 captures
   (`tests/list-keys/`).
 - `paging`: a 5000-line, 213 KB file edited at the start, line 2500 and
   the end, then saved; awk computes the expected bytes.
