@@ -4,7 +4,8 @@
  * then makes that call at end of file, which genuine DOS 3.30 never returns
  * from; the gate grades that with a timeout. argv[3] = 0a replays
  * buffered33.asm and 0c status33.asm; c01, c07, c08 or c0a replays
- * ctrlc33.asm for that function. */
+ * ctrlc33.asm for that function. Before a call that may never return it
+ * prints RESULT-WRITTEN, so the gate's no-return deadline starts there. */
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
@@ -16,6 +17,8 @@
 #include "sft.h"
 #include "psp.h"
 #include "blockdev_file.h"
+
+static void written(void) { puts("RESULT-WRITTEN"); fflush(stdout); }
 
 static int_frame_t call(unsigned ax, unsigned bx, unsigned cx, uintptr_t dx)
 {
@@ -56,6 +59,7 @@ static int buffered(const char *out_path, int at_eof, char *low)
     FILE *o = fopen(out_path, "wb");
     if (!o || fwrite(res, 1, n, o) != n || fclose(o)) return 2;
     if (at_eof) {
+        written();
         memset(buf, 0xcc, 10);
         buf[0] = 8;
         (void)call(0x0a00, 0, 0, (uintptr_t)buf);
@@ -131,6 +135,7 @@ static int ctrlc(const char *out_path, unsigned ah, char *low)
     res[n++] = 'B';
     FILE *o = fopen(out_path, "wb");
     if (!o || fwrite(res, 1, n, o) != n || fclose(o)) return 2;
+    written();
     uint8_t *buf = (uint8_t *)low + 64;
     memset(buf, 0, 10);
     buf[0] = 8;
@@ -190,6 +195,7 @@ int main(int argc, char **argv)
     FILE *o = fopen(argv[2], "wb");
     if (!o || fwrite(res, 1, n, o) != n || fclose(o)) return 2;
     if (argc == 4) {
+        written();
         unsigned ah = (unsigned)strtoul(argv[3], 0, 16);
         (void)call(ah << 8, 0, 0, 0);
         printf("AH=%02Xh returned at end of file\n", ah);
