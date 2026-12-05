@@ -437,7 +437,11 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
             rc = ndx_open_rw(xb_interp_pal(ip),name,&ix);
             if(rc != NDX_OK) {
                 /* Phase 4 genuine III+: bad or truncated index is #19,
-                 * whereas a missing file is #1. */
+                 * whereas a missing file is #1. Review captures
+                 * partial-index and while-display: the failure leaves
+                 * no index open, even one already named in the list, and
+                 * the record pointer stays where it was. */
+                wa_close_indexes(env,area);
                 if(err_code)
                     *err_code = rc == -NDX_ERR_NOENT ? 1 :
                                 rc == -NDX_ERR_OOM ? 43 :
