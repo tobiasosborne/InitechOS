@@ -11,7 +11,7 @@ counted() {
  check "$name completes a positive successful check summary" test "$verdict" = ok
 }
 counted batch-capacity "$HOST_TEST_OUTPUT/batch-capacity"
-counted fdisk-session "$HOST_TEST_OUTPUT/fdisk-session"
+counted fdisk-session "$HOST_TEST_OUTPUT/fdisk-session" dos/fdisk/tests/compat33-restart/RESTART.TXT
 counted dir-look build/test_dir_look dos/command/tests/dos33_dir.golden
 counted tokenizer build/test_cmdline_fuzz --seed 1 --ops 320
 counted IF-EXIST sh dos/tests/gates/test-if-exist-compat33.sh

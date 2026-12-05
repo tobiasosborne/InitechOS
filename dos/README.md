@@ -185,6 +185,11 @@ After the kernel boots from C:, replay with
 `sh dos/fdisk/tests/running-native.sh <qemu|bochs> <alone|with-data> <out>`
 from the built product root. Use a fresh, short output path. The test
 verifies FDISK's refusal and compares the entire writable disk copies.
+FDISK's restart screen is captured from genuine DOS 3.30 in
+`fdisk/tests/compat33-restart/`. Real FDISK then asks for a DOS diskette
+in A:; A: here is ATA data, so FDISK omits that line and keeps the
+captured restart and key lines (operator ruling, initech-bctrr).
+`fdisk-session` checks both restart paths against the capture.
 `test-fat16-utilities` uses mtools-created images, writable adapters, write-call
 counters and whole-image identity; existing fsck/mtools FAT12 controls remain.
 `make smoke-fat16` runs the DOS import/refusal session on QEMU and Bochs,
