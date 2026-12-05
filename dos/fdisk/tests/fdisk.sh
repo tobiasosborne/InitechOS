@@ -34,10 +34,16 @@ for cyl in 4 8 65 66 513; do
  "$build/fat_dump" "$w/ours.img" --cat INPUT.TXT > "$w/kernel.txt" || red 'kernel partition mount'
  mcopy -i "$w/ref.img@@32256" ::INPUT.TXT - > "$w/reference.txt"
  cmp "$w/kernel.txt" "$w/reference.txt" || red 'kernel bytes vs mtools'
- dd if="$w/ours.img" of="$w/volume.img" bs=512 skip=63 count="$volume_sectors" status=none
+ dd if="$w/ours.img" of="$w/volume.img" bs=512 skip=63 count="$volume_sectors" conv=sparse status=none
  fsck.fat -n "$w/volume.img" > "$w/fsck.log" 2>&1 || red 'dosfstools volume validation'
  echo "GREEN fdisk FAT on $cyl-cylinder disk ($volume_sectors sectors, spc=$spc): kernel file bytes == mcopy; fsck.fat clean"
 done
+# sfdisk fsyncs the images it writes. On a busy shared disk that fsync
+# waited past the gate's deadline (initech-p98u3, initech-uclub), so these
+# scratch images live in memory.
+m=$(mktemp -d /dev/shm/initech-fdisk.XXXXXX)
+trap 'rm -rf "$m"' 0 HUP INT TERM
+w=$m
 # Independent two-entry non-DOS + DOS layout exercises active entry selection.
 truncate -s 0 "$w/two.img"; truncate -s $((32*1008*512)) "$w/two.img"
 printf 'label: dos\nunit: sectors\nstart=63,size=8001,type=1,bootable\nstart=8064,size=8064,type=4\n' | sfdisk --no-reread --no-tell-kernel "$w/two.img" > "$w/sfdisk.log" 2>&1
