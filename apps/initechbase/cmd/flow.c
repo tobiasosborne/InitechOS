@@ -1754,6 +1754,10 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
                 rc = exec_command(fp, buf, ec);
             rc = fl_handle_statement(fp, rc, ec, &retry, buf);
             if (rc != INTERP_OK) return rc;
+            /* Real III+ forms-stat/program.screen: a program's USE and GO
+             * show on the status bar while the program still runs. The
+             * refresh redraws only the cells that changed. */
+            ibase_status_refresh(fp->ip);
             if (retry) break;
             i++;
             break;
