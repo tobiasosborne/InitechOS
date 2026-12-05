@@ -8,10 +8,11 @@
 ;       0x417; Ctrl+Alt held (SideKick 1.5's chord) arms a pop-up. It never
 ;       calls DOS from the IRQ path.
 ;     vector 0x38 (INT 28h-equivalent, DOS idle): with a pop-up armed and the
-;       InDOS byte (AH=34h) at most 1, it saves the 80x25 page (vector 0x39
-;       AL=0), writes its window + the marker through INT 21h AH=40h (a
-;       function above 0Ch, allowed from the idle hook), restores the page
-;       (AL=1), re-saves and compares, then chains to the previous handler.
+;       InDOS byte (AH=34h) at most 1, it saves the 80x25 page (INT 21h
+;       AX=FB00h), writes its window + the marker through INT 21h AH=40h
+;       (functions above 0Ch are allowed from the idle hook), restores the
+;       page (AX=FB01h), re-saves and compares, then chains to the previous
+;       handler.
 ;   Then AH=31h with DX = the resident paragraphs.
 ; -DTSR_WAITKEY -> WAITKEY.COM: the foreground program the pop-up interrupts. It
 ;   announces WAITKEY-WAITING, blocks in AH=08h, and reports the key it got.
@@ -80,20 +81,20 @@ idle_hook:
     add al, '0'
     mov [mark_indos], al
     mov byte [pending], 0
-    mov eax, 0x0000             ; SAVE the page
+    mov eax, 0xFB00             ; SAVE the page
     mov edx, page
-    int 0x39
+    int 0x21
     mov ah, 0x40                ; draw the window through CON
     mov ebx, 1
     mov ecx, win_len
     mov edx, win
     int 0x21
-    mov eax, 0x0001             ; RESTORE the page
+    mov eax, 0xFB01             ; RESTORE the page
     mov edx, page
-    int 0x39
-    mov eax, 0x0000             ; re-save and compare: the page came back
+    int 0x21
+    mov eax, 0xFB00             ; re-save and compare: the page came back
     mov edx, page2
-    int 0x39
+    int 0x21
     mov esi, page
     mov edi, page2
     mov ecx, 4002
@@ -106,9 +107,9 @@ idle_hook:
     mov ecx, mark_len
     mov edx, mark
     int 0x21
-    mov eax, 0x0001             ; and put the page back once more
+    mov eax, 0xFB01             ; and put the page back once more
     mov edx, page
-    int 0x39
+    int 0x21
 .later:
     popad
 .chain:

@@ -88,6 +88,32 @@ org 0x40100
     mov ecx,4002
     repe cmpsb
     jne failed
+    ; INT 39h was a temporary alias of FBh (initech-9mora). Retired, it
+    ; no longer fills the buffer: RETIRED.BIN keeps its 0A5h fill.
+    mov byte [stage],'8'
+    mov edi,retired
+    mov ecx,4002
+    mov al,0xa5
+    rep stosb
+    xor eax,eax
+    mov edx,retired
+    int 0x39
+    mov edx,retiredfile
+    mov ax,0x3c00
+    xor ecx,ecx
+    int 0x21
+    jc failed
+    movzx ebx,ax
+    mov edx,retired
+    mov ecx,4002
+    mov ah,0x40
+    int 0x21
+    jc failed
+    cmp eax,4002
+    jne failed
+    mov ah,0x3e
+    int 0x21
+    jc failed
     mov byte [stage],'6'
     mov edx,pagefile
     mov ax,0x3c00
@@ -142,6 +168,7 @@ once db 'RESTART.DAT',0
 selfname db 'OEM.COM',0
 close_okay db 'CLOSE3-OK',13,10,'$'
 pagefile db 'PAGE.BIN',0
+retiredfile db 'RETIRED.BIN',0
 okay db 'OEM-CHECKS-OK',13,10,'$'
 again db 'OEM-RESTART-OK',13,10,'OEM-END',13,10,'$'
 bad db 'OEM-FAIL stage='
@@ -151,3 +178,4 @@ read_byte db 0
 original times 4002 db 0
 known times 4002 db 0
 actual times 4002 db 0
+retired times 4002 db 0

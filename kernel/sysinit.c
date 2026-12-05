@@ -79,7 +79,6 @@ extern void irq0_entry(void);
 extern void irq1_entry(void);
 extern void int27_entry(void);       /* INT 27h TSR alias (bead initech-6fdt) */
 extern void tsr_idle_entry(void);    /* INT 28h-equivalent default IRETD (6fdt) */
-extern void tsr_screen_entry(void);  /* console page save/restore (6fdt) */
 
 /* Case-insensitive ASCII compare of a NUL-terminated parsed DEVICE= name against
  * a literal (e.g. "ANSI.SYS"). Freestanding (The constitution), bounded by the NUL on both
@@ -318,13 +317,10 @@ void sysinit_early(int21_sink_fn sink, int21_exit_fn exit_hook,
     idt_install_trap(0x25u, (void *)int25_entry);
     idt_install_trap(0x26u, (void *)int26_entry);
     /* The TSR vectors (spec/tsr_contract.h): INT 27h at its period number (the
-     * DEC-04a 0x22-0x27 band is free) and the two displaced services above the
-     * slave IRQ band. Trap gates, like every DOS software vector. */
+     * DEC-04a 0x22-0x27 band is free) and the idle service above the slave
+     * IRQ band. Trap gates, like every DOS software vector. */
     idt_install_trap(TSR_VEC_KEEP27, (void *)int27_entry);
     idt_install_trap(TSR_VEC_IDLE, (void *)tsr_idle_entry);
-    /* Compatibility alias for INT21 AH=FBh; remove after InitechBase migrates
-     * its console-page calls (initech-q9p80). Same payload/implementation. */
-    idt_install_trap(TSR_VEC_SCREEN, (void *)tsr_screen_entry);
     serial("INT21\n");
 }
 

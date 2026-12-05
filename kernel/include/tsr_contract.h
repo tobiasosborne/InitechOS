@@ -68,7 +68,8 @@
  * raises it on every poll; the default handler is a bare IRETD. A resident may
  * issue INT 21h functions above 0Ch from it while InDOS == 1. Trap gate. */
 #define TSR_VEC_IDLE         0x38u
-/* INT 10h-equivalent console cell service (vector 0x10 is #MF on a 486):
+/* INT 10h-equivalent console cell service, INT 21h AH=FBh (vector 0x10 is
+ * #MF on a 486; the earlier vector 39h alias is retired, initech-9mora):
  *   AL=00h SAVE    -- EDX -> TSR_SCREEN_BYTES writable bytes; CF=0
  *   AL=01h RESTORE -- EDX -> a buffer SAVE filled; redraws every cell and
  *                     the cursor; CF=0
@@ -76,9 +77,7 @@
  *                     console page, then set its cursor; CF=0. Native text
  *                     clients only: use RESTORE after external LFB painting.
  *                     Ref: initech-0spyf/fzsvo; real at-dot and at-to-b/TE.
- *   bad AL / EDX not a valid user buffer (DEC-14) -> CF=1, AX=0001h/0009h.
- * Trap gate. */
-#define TSR_VEC_SCREEN       0x39u
+ *   bad AL / EDX not a valid user buffer (DEC-14) -> CF=1, AX=0001h/0009h. */
 
 /* ---- Sec 3: the save-under buffer -----------------------------------------
  * 2000 cells, each {character byte, CGA attribute byte} row-major, then the

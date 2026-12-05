@@ -204,10 +204,6 @@ static void console_page_service(int_frame_t *f)
 {
     console_page_dispatch(g_int21_con,f);
 }
-void KERNEL_ASM_ABI tsr_screen_dispatch(int_frame_t *f)
-{
-    console_page_service(f);
-}
 
 static int int21_conin_poll_kbd(void)
 {

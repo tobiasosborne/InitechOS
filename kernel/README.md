@@ -435,15 +435,14 @@ extensions, with the existing flat register convention, not standard DOS calls.
 |---|---|
 | AH=F9h, Memory Arena Summary | AL=0. CF=0: full EAX=total data bytes (excluding MCB headers), EBX=free data bytes, ECX=largest free data block bytes. Includes every owner, counts each header once. CF=1/AX=7 for absent or corrupt arena; EBX/ECX=0. Other AL: CF=1/AX=1. |
 | AH=FAh, Restart Computer | AL=0. Never returns, including unavailable or failed reset hardware. Requests the PC/AT 8042 reset pulse; if reset returns, interrupts are disabled and the CPU halts until external reset. No Ctrl-C cancellation can return to stale DOS partition state. Other AL refuses with CF=1/AX=1 and requests no reset. |
-| AH=FBh, Console Page | Identical payload and behavior to the previous INT39h service: AL=0 saves, AL=1 restores/redraws, AL=2 updates changed cells. EDX points to 4002 bytes: 2000 character/attribute pairs, then cursor row/column. CF=0 succeeds. Invalid AL/unbound console: CF=1/AX=1; null/wrapped buffer: CF=1/AX=9. |
+| AH=FBh, Console Page | AL=0 saves, AL=1 restores/redraws, AL=2 updates changed cells. EDX points to 4002 bytes: 2000 character/attribute pairs, then cursor row/column. CF=0 succeeds. Invalid AL/unbound console: CF=1/AX=1; null/wrapped buffer: CF=1/AX=9. |
 
 The memory summary follows the validated MCB layout in include/mcb.h and the
 existing CHKDSK data-byte convention; a corrupt chain produces no partial totals.
 Restart uses the PC/AT 8042 / CLI / HLT sources already cited in include/power.h.
-The console payload is include/tsr_contract.h's existing B800h-equivalent page;
-INT39h and FBh share console_page_dispatch, so migration changes no page format.
-INT39h is a temporary compatibility alias until InitechBase switches to FBh
-(initech-q9p80); it is deliberately retained during that coordinated migration.
+The console payload is include/tsr_contract.h's existing B800h-equivalent page.
+The vector 39h alias of this service is retired (initech-9mora): InitechBase
+uses FBh, and `smoke-oem` checks that INT 39h no longer fills a buffer.
 Only resident startup binds the page and restart implementations. Disk callers
 use INT21; the setters are implementation bindings, not application services.
 

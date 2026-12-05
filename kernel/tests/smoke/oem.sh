@@ -11,6 +11,7 @@ cd "$root"
 export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=315532800 INITECH_QMP_STDIO=1 INITECH_TEST_RAM_MB=8
 nasm -f bin kernel/tests/programs/oem_program.asm -o "$out/OEM.COM"
 awk 'BEGIN {for(i=0;i<2000;i++)printf "%c%c",90,46;printf "%c%c",3,11}' > "$out/expected.bin"
+awk 'BEGIN {for(i=0;i<4002;i++)printf "%c",165}' > "$out/retired.bin"
 for emu in qemu bochs; do
  dir=$out/$emu
  mkdir -p "$dir"
@@ -31,5 +32,7 @@ for emu in qemu bochs; do
  media_readback "$emu" "$dir/driver.log"
  mcopy -o -i "$media_volume" ::PAGE.BIN "$dir/page.bin"
  cmp "$out/expected.bin" "$dir/page.bin"
- echo "ok $emu OEM: summary, exact page payload, restore/update, actual restart"
+ mcopy -o -i "$media_volume" ::RETIRED.BIN "$dir/retired.bin"
+ cmp "$out/retired.bin" "$dir/retired.bin" || { echo "FAIL $emu: INT 39h still serves the console page"; exit 1; }
+ echo "ok $emu OEM: summary, exact page payload, restore/update, INT 39h retired, actual restart"
 done
