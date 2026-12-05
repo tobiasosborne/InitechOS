@@ -6735,7 +6735,7 @@ const
   VerifyNew = 1; VerifyLoad = 2; VerifyQuit = 3;
   ViewRows = 22;
   ListCols = 4; ListPage = 36;
-  ListLimit = 512; ListWidth = 14;
+  ListLimit = 247; ListWidth = 14;   { TP 5.5 capacity (tests/list-keys) }
 
 var
   EdLine, EdCol, EdTop, EdLeft: integer;
@@ -6746,7 +6746,8 @@ var
   NameText, PendingName: string;
   ListPath, ListMask: string;
   ListCount, ListSelected, ListTop: integer;
-  ListEntries: array[1..7168] of char; { ListLimit * ListWidth }
+  ListOverflow: boolean;
+  ListEntries: array[1..3458] of char; { ListLimit * ListWidth }
   ResumeName: string;
   ResumeKind: integer;
   VerifyBar: boolean;
@@ -7123,6 +7124,7 @@ begin
     S := Tx
   end;
   ScrTitle(8, 9, 71, S, AtMenu);
+  if ListOverflow then begin Tx := 'Too many files'; ScrText(18, 10, Tx, AtMenu) end;
   I := 0;
   while (I < ListPage) and (ListTop + I <= ListCount) do
   begin
@@ -7568,8 +7570,10 @@ begin
   end
 end;
 
-function ListScan(var Mask: string; Directories: boolean): integer;
-var Entry: string;
+{ TP 5.5 keeps a full list browsable and says "Too many files". Past
+  Cap the group keeps its smallest names, whatever the directory order. }
+function ListScan(var Mask: string; Directories: boolean; Cap: integer): integer;
+var Entry, Last: string;
     Code, GroupStart: integer;
     IsDirectory, Parent: boolean;
 begin
@@ -7584,12 +7588,18 @@ begin
       if Entry = '..' then Parent := true
       else if (Entry <> '.') and ((Code div 2) mod 2 = 0) then
       begin
-        if ListCount = ListLimit then Code := -8
+        Upper(Entry);
+        if IsDirectory then Entry := Entry + chr(92);
+        if ListCount < Cap then AddListEntry(Entry, GroupStart)
         else
         begin
-          Upper(Entry);
-          if IsDirectory then Entry := Entry + chr(92);
-          AddListEntry(Entry, GroupStart)
+          ListOverflow := true;
+          if ListCount >= GroupStart then
+          begin
+            ListEntry(ListCount, Last);
+            if Entry < Last then
+            begin ListCount := ListCount - 1; AddListEntry(Entry, GroupStart) end
+          end
         end
       end
     end;
@@ -7600,26 +7610,44 @@ begin
     Code := 0;
     if Parent then
     begin
-      if ListCount = ListLimit then Code := -8
-      else
-      begin Entry := '..' + chr(92); AddListEntry(Entry, ListCount + 1) end
+      if ListCount = ListLimit then ListOverflow := true
+      else begin Entry := '..' + chr(92); AddListEntry(Entry, ListCount + 1) end
     end
   end;
   ListScan := -Code
+end;
+
+{ Directories and the parent stay listed: count them before the files. }
+function ListDirectories(var Mask: string): integer;
+var Entry: string;
+    Code, Count: integer;
+begin
+  Count := 0;
+  Code := FindFile(Mask, Entry);
+  while Code >= 0 do
+  begin
+    if ((Code div 16) mod 2 = 1) and (Length(Entry) <= 12) then
+      if Entry = '..' then Count := Count + 1
+      else if (Entry <> '.') and ((Code div 2) mod 2 = 0) then Count := Count + 1;
+    Code := FindFile('', Entry)
+  end;
+  ListDirectories := Count
 end;
 
 procedure RefreshList;
 var Spec: string;
     Code: integer;
 begin
-  ListCount := 0;
+  ListCount := 0; ListOverflow := false;
   ListSelected := 1; ListTop := 1;
+  Spec := ListPath + '*.*';
+  Code := ListLimit - ListDirectories(Spec);
   Spec := ListPath + ListMask;
-  Code := ListScan(Spec, false);
+  Code := ListScan(Spec, false, Code);
   if Code = 0 then
   begin
     Spec := ListPath + '*.*';
-    Code := ListScan(Spec, true)
+    Code := ListScan(Spec, true, ListLimit)
   end;
   if Code = 0 then UiMode := ModeList else ShowFileError(Code, ModeMenu)
 end;

@@ -36,3 +36,11 @@ shot onepartial +onepartial
 use filelist_chrome
 shot subaftermask +subaftermask
 use filelist_chrome
+shot overflow +overflow
+use filelist_chrome
+shot overflowend +overflowend
+use filelist_chrome
+shot full +full
+use filelist_chrome
+shot fullend +fullend
+use filelist_chrome

@@ -1,5 +1,5 @@
 # Load-list paging keys (initech-ddp8b) and a directory name at F3
-# (initech-k316p), replayed from the TP 5.5 key
+# (initech-k316p), and the list capacity (initech-vo773), replayed from the TP 5.5 key
 # steps in tests/list-keys/README.md; expectations in list-keys.expect.
 key alt-e
 key f3
@@ -39,6 +39,24 @@ key f3
 type SUB
 key ret
 shot subaftermask
+key esc
+key esc
+key esc
+key f3
+type MANY\*.PAS
+key ret
+shot overflow
+key end
+shot overflowend
+key esc
+key esc
+key esc
+key f3
+type FULL\*.PAS
+key ret
+shot full
+key end
+shot fullend
 key esc
 key esc
 key esc

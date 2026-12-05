@@ -92,7 +92,10 @@ list-keys)
     # Load-list PgUp, PgDn, Home and End against TP 5.5 (list-keys/).
     setup sh -c "cd '$mint' && sha256sum --quiet -c SHA256SUMS"
     setup sh -c 'cd tests/list-keys && sha256sum --quiet -c SHA256SUMS'
-    setup mkdir "$scratch/SMALL" "$scratch/EDGE" "$scratch/SUB"
+    setup mkdir "$scratch/SMALL" "$scratch/EDGE" "$scratch/SUB" "$scratch/FULL"
+    setup mkdir -p "$scratch/MANY/DIR1" "$scratch/MANY/DIR2"
+    setup sh -c "cd '$scratch/MANY' && seq -f 'T%03g.PAS' 1 513 | xargs touch"
+    setup sh -c "cd '$scratch/FULL' && seq -f 'T%03g.PAS' 1 246 | xargs touch"
     setup cp "$corpus/mint/src/MINT06/LONG.PAS" "$scratch/SUB/INNER.PAS"
     i=1
     while [ $i -le 99 ]; do
