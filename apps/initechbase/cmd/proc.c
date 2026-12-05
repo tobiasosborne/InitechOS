@@ -149,6 +149,7 @@
 typedef struct {
     char *text;
     unsigned refs;              /* installed library + active calls */
+    char name[P_MAX_PRGNAME];   /* as typed after SET PROCEDURE TO */
 } proc_library;
 
 typedef struct {
@@ -177,6 +178,8 @@ typedef struct {
     int         handler_depth;   /* do_depth when the ON ERROR trap fired */
     int         run_depth;       /* nested proc_run calls (1 = outermost) */
     char        prgname[P_MAX_PRGNAME]; /* running program, "" = dot prompt */
+    /* The program file of each DO level, as typed: frame[0] is the top. */
+    char        frame[P_MAX_DO_NEST + 1][P_MAX_PRGNAME];
     int       (*suspend)(xb_interp *); /* nested dot prompt for "S" */
 } proc_state;
 
@@ -644,6 +647,13 @@ static void proc_teardown(xb_interp *ip)
     if (ps) p_clear_library(ip, ps);
 }
 
+static void p_copy_name(char *out, const char *name)
+{
+    unsigned i;
+    for (i = 0; name[i] && i + 1 < P_MAX_PRGNAME; i++) out[i] = name[i];
+    out[i] = 0;
+}
+
 /* A running library routine retains its source across SET PROCEDURE changes.
  * The installed library and caller source must never alias freed storage. */
 static int p_set_procedure(xb_interp *ip, proc_state *ps, const char *args, int *ec)
@@ -672,6 +682,7 @@ static int p_set_procedure(xb_interp *ip, proc_state *ps, const char *args, int 
         }
         library->text = source;
         library->refs = 1;
+        p_copy_name(library->name, name);
     }
     p_clear_library(ip, ps);
     ps->library = library;
@@ -817,6 +828,11 @@ static int p_call(xb_interp *ip, proc_state *ps, const char *name,
         ps->params_seen   = 0;
 
         depth_before = ps->do_depth;
+        /* Review capture call-trace and mint ibasectl RAW.TXT: a level
+         * names its disk program, or the procedure file its routine came
+         * from; a routine of the running program keeps that program. */
+        p_copy_name(ps->frame[depth_before], disk ? name : library ? library->name :
+                    depth_before ? ps->frame[depth_before - 1] : ps->prgname);
         ps->do_depth++;
         { uint8_t dot=xb_interp_ctx(ip)->dot_command;
           xb_interp_ctx(ip)->dot_command=0;
@@ -1228,20 +1244,17 @@ static void p_out(xb_interp *ip, const char *s)
     xb_interp_output(ip, s, n);
 }
 
-static void p_call_trace(xb_interp *ip, proc_state *ps, int lowercase)
+/* One line per active DO level, innermost first, each naming that level's
+ * program as typed (review capture call-trace: INNER, CAP, then START). */
+static void p_call_trace(xb_interp *ip, proc_state *ps)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
     int lvl;
-    char name[P_MAX_PRGNAME];
-    uint32_t i = 0;
 
-    while (ps->prgname[i]) {
-        char ch = ps->prgname[i];
-        name[i++] = lowercase && ch >= 'A' && ch <= 'Z' ? (char)(ch + 'a' - 'A') : ch;
-    }
-    name[i] = '\0';
-    for (lvl = ps->do_depth; lvl > 0 && name[0]; lvl--) {
+    for (lvl = ps->do_depth; lvl > 0 && lvl <= P_MAX_DO_NEST + 1; lvl--) {
+        const char *name = ps->frame[lvl - 1];
         char d[3];
+        if (!name[0]) continue;
         int drv = (pal && pal->curdrive) ? pal->curdrive(pal) : -1;
         p_out(ip, "Called from - ");
         if (drv >= 'A' && drv <= 'Z') {
@@ -1253,7 +1266,10 @@ static void p_call_trace(xb_interp *ip, proc_state *ps, int lowercase)
     }
 }
 
-static int p_recover(xb_interp *ip, proc_state *ps)
+/* `ignore` is the echo of I: mint ibasectl ESC.TXT ends the Escape dialog's
+ * line there, while review capture guard-ignore continues a program error
+ * with the next output's own line break. */
+static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
     p_out(ip, "Cancel, Ignore, or Suspend? (C, I, or S) ");
@@ -1265,7 +1281,7 @@ static int p_recover(xb_interp *ip, proc_state *ps)
             return INTERP_RC_CANCEL;
         }
         if (c == 'I') {
-            p_out(ip, "Ignore\r\n");
+            p_out(ip, ignore);
             return INTERP_OK;
         }
         if (c == 'S') {
@@ -1309,8 +1325,8 @@ static int proc_escape(void *vip)
         return INTERP_OK;                   /* the trap ran; resume */
     }
     p_out(ip, "*** INTERRUPTED ***\r\n");
-    p_call_trace(ip, ps, 0);
-    return p_recover(ip, ps);
+    p_call_trace(ip, ps);
+    return p_recover(ip, ps, "Ignore\r\n");
 }
 
 /* Phase 4 III+ DO BAD capture. Pause while the command and its active
@@ -1333,8 +1349,8 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
     p_out(ip, message);
     p_out(ip, "\r\n");
     if (line) xb_interp_show_command(ip, line, 1u);
-    p_call_trace(ip, ps, 1);
-    return p_recover(ip, ps);
+    p_call_trace(ip, ps);
+    return p_recover(ip, ps, "Ignore");
 }
 
 /* HELP.DBS ON KEY and the phase 4 capture: the trigger remains in the
@@ -1454,6 +1470,7 @@ int proc_run_program(xb_interp *ip, const char *prg, const char *name)
         ps->prgname[i] = p_up1(name[i]);
     ps->prgname[i] = '\0';
     saved_master = ps->master_depth;
+    p_copy_name(ps->frame[ps->do_depth], name);
     ps->do_depth++;
     ps->master_depth = ps->do_depth;
     rc = proc_run(ip, prg);

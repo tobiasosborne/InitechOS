@@ -901,6 +901,7 @@ typedef struct {
     flow_line  *lines;
     line_kind  *kind;          /* per-line classification */
     int         nlines;
+    int         recovered;     /* the last error was answered at recovery */
 } flow_prog;
 
 /* Forward decl of the recursive runner. */
@@ -1372,6 +1373,7 @@ static int fl_handle_statement(flow_prog *fp, int rc, int *ec, int *retry,
                                                 line);
             if (handled != CMD_UNKNOWN) {
                 if (ec) *ec = 0;
+                fp->recovered = handled == INTERP_OK;
                 return handled;
             }
         }
@@ -1401,8 +1403,11 @@ static void fl_guard_value(xb_interp *ip, int rc, int *truth)
 /* IF/WHILE RETRY re-evaluates the guard. A normally handled deferred error
  * keeps the already evaluated condition even if the handler changes inputs.
  * The real IMMEDIATE-*-BODY probes also pin a handled immediate guard error
- * as entering its body; seed truth to true when no evaluated value exists. */
-static int fl_guard(flow_prog *fp, const char *expr, int *truth, int *ec)
+ * as entering its body; seed truth to true when no evaluated value exists.
+ * Review capture guard-ignore: without a handler, the recovery dialog shows
+ * the IF line, and Ignore leaves the guard false, so III+ skips the body. */
+static int fl_guard(flow_prog *fp, const char *expr, const char *line,
+                    int *truth, int *ec)
 {
     int rc, retry = 0;
     do {
@@ -1414,8 +1419,10 @@ static int fl_guard(flow_prog *fp, const char *expr, int *truth, int *ec)
         *truth = 1;
         rc = eval_guard(fp->ip, expr, truth, ec);
         fl_guard_value(fp->ip, rc, truth);
-        rc = fl_handle_statement(fp, rc, ec, &retry, 0);
+        fp->recovered = 0;
+        rc = fl_handle_statement(fp, rc, ec, &retry, line);
         if (rc != INTERP_OK) return rc;
+        if (fp->recovered) *truth = 0;
     } while (retry);
     return INTERP_OK;
 }
@@ -1436,7 +1443,7 @@ static int run_if(flow_prog *fp, int start, int endif, int *next,
     {
         const char *rest;
         (void)line_classify(buf, &rest);     /* re-derive the guard text */
-        rc = fl_guard(fp, rest, &truth, ec);
+        rc = fl_guard(fp, rest, buf, &truth, ec);
         if (rc != INTERP_OK)
             return rc;
     }
@@ -1562,7 +1569,7 @@ static int run_dowhile(flow_prog *fp, int start, int enddo, int *next, int *ec)
         rc = fl_escape(fp, ec);         /* U5-220: an empty loop is stoppable */
         if (rc != INTERP_OK)
             return rc;
-        rc = fl_guard(fp, rest, &truth, ec);
+        rc = fl_guard(fp, rest, buf, &truth, ec);
         if (rc != INTERP_OK)
             return rc;
         if (!truth)
@@ -2291,6 +2298,7 @@ static int flow_exec_lines(xb_interp *ip, flow_state *fs, const char *prg,
     fp.lines  = s_lines;
     fp.kind   = s_kind;
     fp.nlines = n;
+    fp.recovered = 0;
 
     rc = run_block(&fp, 0, n, &sig, &ec);
 
