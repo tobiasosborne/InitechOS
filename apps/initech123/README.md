@@ -142,7 +142,9 @@ three named formula exceptions remain documented by the formula oracle.
 
 Entry, arrows, Tab/page navigation, F2 EDIT, F5 GOTO, F9 recalc, range POINT
 selection and resized/scrolled cell hit testing work. F3/F4/F6/F7/F8/F10 and
-macros remain deferred. International date/time display choices below refuse.
+macros remain deferred. The International date/time display choices are
+removed (frozen omissions below); every shipped leaf runs a command
+(test_i123_menu_routes).
 The vertical scrollbar uses three Toolbox scroll units per row to cover the
 entire worksheet within the gate's range. When a slash-menu description is
 wider than the panel, PgDn and PgUp pan through the original text.
