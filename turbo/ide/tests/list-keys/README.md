@@ -5,3 +5,6 @@ C:\TP55\EDGE held T001.PAS to T036.PAS. From the zoomed editor, F3,
 SMALL\*.PAS and Enter gave first; Right, Down gave offset; PgDn gave
 next, last and pastlast; PgUp previous; End endkey; Home homekey.
 EDGE\*.PAS, Right three times and PgDn gave onepartial.
+Then with C:\TP55\SUB holding INNER.PAS, F3, L*.PAS, Enter, Esc three
+times, F3, SUB and Enter gave subaftermask: the directory's list with
+the default *.PAS mask.

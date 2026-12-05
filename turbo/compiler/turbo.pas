@@ -7743,8 +7743,9 @@ end;
 
 procedure NameAccept;
 var L: string;
-    I: integer;
+    I, Attr: integer;
     HasExtension: boolean;
+    F: file;
 begin
   Upper(NameText);
   if UiMode = ModeMask then
@@ -7758,16 +7759,26 @@ begin
   end
   else if NameKind = NameLoad then
   begin
-    { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
-    LeafName(NameText, L);
-    I := 1; HasExtension := false;
-    while I <= Length(L) do
+    { TP 5.5 F3, SUB names a directory: list it with the default mask
+      (tests/list-keys, subaftermask). }
+    Assign(F, NameText); Attr := FileAttributes(F);
+    if (Attr >= 0) and ((Attr div 16) mod 2 = 1) then
     begin
-      if L[I] = '.' then HasExtension := true;
-      I := I + 1
-    end;
-    if (Length(L) > 0) and (not HasExtension) then NameText := NameText + '.PAS';
-    AcceptLoad()
+      NameText := NameText + chr(92) + '*.PAS'; OpenList(false)
+    end
+    else
+    begin
+      { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
+      LeafName(NameText, L);
+      I := 1; HasExtension := false;
+      while I <= Length(L) do
+      begin
+        if L[I] = '.' then HasExtension := true;
+        I := I + 1
+      end;
+      if (Length(L) > 0) and (not HasExtension) then NameText := NameText + '.PAS';
+      AcceptLoad()
+    end
   end
   else
   begin

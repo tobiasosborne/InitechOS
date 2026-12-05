@@ -34,3 +34,5 @@ shot homekey +homekey
 use filelist_chrome
 shot onepartial +onepartial
 use filelist_chrome
+shot subaftermask +subaftermask
+use filelist_chrome
