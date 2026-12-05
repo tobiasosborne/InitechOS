@@ -3,13 +3,16 @@
  * (sdk/include/toolbox_gate.h Sec 7): coordinates are content-local, every
  * draw is clipped to the window's content, a Geneva 9 run's bg box is the
  * sum of its advances wide and GENEVA9_CELL_H rows tall with the glyph ink
- * over it (FLAIR's public strike, flair/include/assets/geneva9.h). It reads
+ * over it (FLAIR's public strike, flair/include/assets/geneva9.h); a Geneva
+ * 12 run (fg font word TBX_TEXT_GENEVA12) the same in GENEVA12_CELL_H rows,
+ * each glyph's ink at pen + lb (flair/include/assets/geneva12.h). It reads
  * only the op stream and the windows' recorded bounds with FLAIR's insets
  * (host_windows.h); nothing here knows how Calc paints. */
 #ifndef CALC_TEST_REPLAY_H
 #define CALC_TEST_REPLAY_H
 #include <string.h>
 #include "assets/geneva9.h"
+#include "assets/geneva12.h"
 /* One window's content, content-local: token + 1, 0 where nothing drew. */
 typedef struct { unsigned char px[480][640]; } replay_screen_t;
 static inline void replay_content(int32_t w,int *l,int *t,int *cw,int *ch)
@@ -39,6 +42,15 @@ static inline unsigned replay(replay_screen_t *s,int32_t win,unsigned from)
         } else if(!strcmp(o->name,"tbx_draw_text")) {
             n++;
             unsigned fg=(unsigned)o->a[3]&255u, bg=(unsigned)o->a[4]; int x0=o->a[1];
+            if(((unsigned)o->a[3]&~255u)==TBX_TEXT_GENEVA12) {
+                for(const char *c=o->text;*c;c++) {
+                    int g=geneva12_index(*c), adv=geneva12_advance(*c);
+                    for(int r=0;r<GENEVA12_CELL_H;r++) for(int k=0;k<adv;k++)
+                        replay_set(s,w,x0+k,o->a[2]+r,(k<16&&((geneva12_rows[g][r]>>geneva12_lb[g])&(0x8000u>>k)))?fg:bg);
+                    x0+=adv;
+                }
+                continue;
+            }
             for(const char *c=o->text;*c;c++) {
                 const unsigned char *g=geneva9_glyph(*c); int adv=(int)geneva9_advance_w(*c);
                 for(int r=0;r<GENEVA9_CELL_H;r++) for(int k=0;k<adv;k++)

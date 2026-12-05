@@ -2,7 +2,7 @@
 
 CALC.EXE is the frame's ledger and its separate pie-chart window.
 Dependencies: SDK, Initech 123 public worksheet headers/core and FLAIR's
-public Geneva 9 strike. Plain target
+public Geneva 9 and Geneva 12 strikes. Plain target
 flags, no semantic defines. The target links Initech 123's public libi123.a;
 host tests compile its seven worksheet sources (sheet, fmt, formula, range,
 eval, recalc and fs/wk1) for the host architecture. Host geometry checks also
@@ -106,8 +106,10 @@ whole pixels toward zero. Its side is its face swept 42 rows down, in the
 side's blue; the row below each face pixel that is not face is a black edge.
 A slice of more than half a turn is drawn as its
 two halves. Slices are drawn from the back (middle nearest 12 o'clock) to the
-front, ties in series order. A label, white on the face's blue, has its top-left corner
-5 rows above and 3 pixels per character left of the point 59 x 34 pixels
+front, ties in series order. A label, white Geneva 12 on the face's blue (the
+still's labels are about 11 rows tall and 40% 28 pixels wide, initech-6i5ri;
+Geneva 12 is the largest strike FLAIR owns), has its top-left corner
+7 rows above and 4 pixels per character left of the point 59 x 34 pixels
 (62% of the axes) out along the middle from the pushed-out centre. Angles
 are kept to 1/65536 of a turn, and the sine is the series to x^11 in fixed
 point (within about 1e-7), so an edge lies where value/sum puts it; the
@@ -223,7 +225,7 @@ stage-and-commit transaction. This guarantees reported failures, not crashes.
   sequence (typing, Return, arrows, Tab into the narrow column, a label run
   over its neighbours and cleared, Escape, Del, down to the total's rows
   and back) what the windows show equals a fresh full repaint, replayed
-  pixel by pixel by tests/replay.h with FLAIR's Geneva 9 strike. An update
+  pixel by pixel by tests/replay.h with FLAIR's Geneva 9 and 12 strikes. An update
   naming token 2 draws only in the chart, token 1 only in the ledger, and a
   message that is no token in both; each leaves a full repaint's picture
   (red before the change: 183 + 340 calls for either token). After shrink,

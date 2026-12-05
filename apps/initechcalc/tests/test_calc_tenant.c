@@ -26,7 +26,7 @@ static void event(int what,int msg)
         if(!strcmp(o->name,"tbx_fill_rect")) CHECK(o->a[0]==1||o->a[0]==2,"fills go to Calc's own windows");
         if(!strcmp(o->name,"tbx_draw_text")) {
             CHECK(o->a[0]==1||o->a[0]==2,"text goes to Calc's own windows");
-            CHECK((o->a[3]&~3)==TBX_TEXT_GENEVA9,"Geneva 9");
+            CHECK(((uint32_t)o->a[3]&~3u)==(o->a[0]==2?TBX_TEXT_GENEVA12:TBX_TEXT_GENEVA9),"the ledger in Geneva 9, the chart labels in Geneva 12");
             CHECK(strlen(o->text)<=80,"text within the Toolbox limit");
         }
     }

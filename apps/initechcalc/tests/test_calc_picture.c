@@ -17,8 +17,8 @@
  *     percent sign (40 35 18 14 9, 116%);
  *   - apps/initechcalc/README.md, "The ledger" and "The chart": the layout
  *     and the pie's specification, restated where they are used;
- *   - FLAIR's Geneva 9 strike (flair/include/assets/geneva9.h), the only
- *     face the gate draws.
+ *   - FLAIR's Geneva 9 and Geneva 12 strikes (flair/include/assets/
+ *     geneva9.h, geneva12.h), the faces Calc draws in.
  * The model is a different algorithm from Calc's: a cell-by-cell painter
  * for the ledger, and for the pie a per-pixel test in floating point with
  * the C library's sin and cos, where Calc scans integer row spans with a
@@ -81,6 +81,18 @@ static void words(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned c
         for(int r=0;r<GENEVA9_CELL_H;r++) for(int k=0;k<adv;k++) {
             int xx=x+k, yy=y+r;
             if(xx>=0&&yy>=0&&xx<p->w&&yy<p->h) p->px[yy][xx]=(k<8&&(g[r]&(0x80u>>k)))?fg:bg;
+        }
+        x+=adv;
+    }
+}
+/* The same in Geneva 12: a 16-row cell, each glyph's ink at pen + lb. */
+static void words12(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned char bg)
+{
+    for(;*s;s++) {
+        int g=geneva12_index(*s), adv=geneva12_advance(*s);
+        for(int r=0;r<GENEVA12_CELL_H;r++) for(int k=0;k<adv;k++) {
+            int xx=x+k, yy=y+r, ink=k>=geneva12_lb[g]&&k-geneva12_lb[g]<16&&(geneva12_rows[g][r]&(0x8000u>>(k-geneva12_lb[g])));
+            if(xx>=0&&yy>=0&&xx<p->w&&yy<p->h) p->px[yy][xx]=ink?fg:bg;
         }
         x+=adv;
     }
@@ -207,7 +219,7 @@ static void model_ledger(pic_t *p)
  * edge; the face is the face's blue. A slice of more than
  * half a turn is two halves, each swept on its own. Slices are drawn from the
  * back (middle nearest 12 o'clock) to the front. Each label, the value and a
- * percent sign in white on the face's blue, has its top-left corner 5 rows above and 3
+ * percent sign in white Geneva 12 on the face's blue, has its top-left corner 7 rows above and 4
  * pixels per character left of the point 59 x 34 pixels (62% of the axes, cut
  * to whole pixels) out along the slice's middle from its pushed-out centre.
  * The model's own reach must be geometry.tsv's PIE and PIEDEPTH box: the
@@ -311,7 +323,7 @@ static void model_chart(pic_t *p,const series_t *sr,int take)
         else model_piece(p,&q,take);
     }
     for(int i=0;i<sr->n;i++)
-        words(p,P_CX+ox[i]+lx[i]-3*(int)strlen(sr->label[i]),P_CY+oy[i]-ly[i]-5,sr->label[i],WHITE,FACE);
+        words12(p,P_CX+ox[i]+lx[i]-4*(int)strlen(sr->label[i]),P_CY+oy[i]-ly[i]-7,sr->label[i],WHITE,FACE);
 }
 
 /* ---- running the tenant --------------------------------------------------- */
@@ -409,7 +421,7 @@ int main(void)
     /* The model's reach is the still's pie: geometry.tsv PIE across and
      * from the top, PIEDEPTH's foot, on screen through the chart's content
      * origin as the window was opened. */
-    {   int pie[4], depth[4], l=640, t=480, r=-1, b=-1, ox=tbx_host.windows[1].l+6, oy=tbx_host.windows[1].t+22;
+    {   int pie[4]={0}, depth[4]={0}, l=640, t=480, r=-1, b=-1, ox=tbx_host.windows[1].l+6, oy=tbx_host.windows[1].t+22;
         for(int y=0;y<want_c.h;y++) for(int x=0;x<want_c.w;x++) if(want_c.px[y][x]==FACE||want_c.px[y][x]==SIDE) {
             if(x<l) l=x;
             if(x>r) r=x;
