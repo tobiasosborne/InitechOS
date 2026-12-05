@@ -1246,7 +1246,8 @@ static int set_cmd_hook(void *user, xb_interp *ip,
     rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
     /* USE can run the command chain. Return from the overlay before prompting. */
     if (rc == SET_NEEDS_TABLE) {
-        if (!xb_interp_ensure_table(ip)) return CMD_OK;
+        int ready = xb_interp_ensure_table(ip, err_code);
+        if (ready <= 0) return ready;
         rc = IBASE_OVL_CALL(IBASE_OVL_SET, set_ovl_entry, 0, ip, args, err_code);
     }
     return rc;

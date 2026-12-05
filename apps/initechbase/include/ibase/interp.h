@@ -372,7 +372,9 @@ void xb_interp_key_handler(xb_interp *, int (*handler)(xb_interp *, int *));
 /* Report an unhandled error before unwinding its program. */
 void xb_interp_program_error(xb_interp *, int (*handler)(xb_interp *, int, const char *));
 void xb_interp_show_command(xb_interp *, const char *, uint32_t prompt_width);
-int xb_interp_ensure_table(xb_interp *);
+/* 1: a table is open; 0: the command is cancelled; <0: its error, with the
+ * catalogue number in *ec, or the unwind code of a cancelled program. */
+int xb_interp_ensure_table(xb_interp *, int *ec);
 
 /*
  * xb_interp_set_cmd_hook: CLEAR the chain, then register (hook,user) as its sole

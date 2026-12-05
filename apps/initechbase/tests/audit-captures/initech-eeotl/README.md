@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 prompt-cancel (screen cancelled.txt). At the database prompt type nosuch, then C at the recovery choice. III+ cancels the program, so the later REPLACE never writes; PARTS.DBF.REF is the genuine table afterwards.

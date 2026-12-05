@@ -2147,20 +2147,34 @@ int ibase_do(xb_interp *ip, const char *prg)
 }
 
 /* Genuine III+ prompts for a database at these command boundaries. A bare
- * Enter cancels the command. USE must run outside any overlay. */
-int xb_interp_ensure_table(xb_interp *ip)
+ * Enter cancels the command. USE must run outside any overlay. Review
+ * capture prompt-cancel: a USE that fails is the error of the command that
+ * prompted (DELETE is the line shown), so Cancel ends the calling program
+ * instead of only that command. The nested USE has no recovery dialog. */
+int xb_interp_ensure_table(xb_interp *ip, int *ec)
 {
     static const char prompt[] = "\r\nNo database is in USE. Enter file name: ";
     wa_env *env = xb_interp_env(ip);
+    flow_state *fs = flow_state_for(ip);
+    int (*handler)(xb_interp *, int, const char *);
     char cmd[FLOW_MAX_LINELEN + 1u] = "USE ";
     int32_t len;
+    int rc;
 
     if (wa_is_open(env, wa_selected(env))) return 1;
     xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
     len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
     xb_interp_output(ip, "\r", 1u);
-    return len > 0 && ibase_do(ip, cmd) == INTERP_OK &&
-           wa_is_open(env, wa_selected(env));
+    if (len <= 0) return 0;
+    if (!fs) { if (ec) *ec = 43; return -INTERP_ERR_NOMEM; }
+    handler = fs->program_error;
+    fs->program_error = 0;
+    rc = ibase_do(ip, cmd);
+    fs->program_error = handler;
+    if (rc == INTERP_OK) return wa_is_open(env, wa_selected(env)) ? 1 : 0;
+    if (rc == INTERP_RC_CANCEL || rc == INTERP_RC_QUIT) return rc;
+    if (ec) *ec = ibase_last_error(ip);
+    return rc < 0 ? rc : -INTERP_ERR_EVAL;
 }
 
 int ibase_do_n(xb_interp *ip, const char *prg, uint32_t plen)

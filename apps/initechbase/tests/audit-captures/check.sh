@@ -19,9 +19,28 @@ for directory in tests/audit-captures/initech-*/; do
     if [ "$id" = initech-60hn-unavailable ]; then set -- "$@" no-printer; fi
     keys=/dev/null
     if [ -f "$fixture/KEYS.BIN" ]; then keys=$fixture/KEYS.BIN; fi
+    # KEYS.CON: the keys were typed at the console, which offers recovery.
+    if [ -f "$fixture/KEYS.CON" ]; then keys=$fixture/KEYS.CON; set -- "$@" console; fi
     "$bins/conformance_host" "$@" < "$keys" > "$case_dir/console.txt" 2>&1
     count=$((count + 1))
-    if cmp "$fixture/TRACE.REF" "$case_dir/TRACE.TXT" &&
+    # NAME.DBF.REF is the genuine table after the run. Both sides go through
+    # the independent reader, which ignores the header date and reserved bytes.
+    tables=0
+    for table in "$fixture"/*.DBF.REF; do
+        [ -f "$table" ] || continue
+        name=${table##*/}
+        name=${name%.REF}
+        if python3 -I tests/conformance/read_dbf.py "$table" > "$case_dir/$name.ref.json" &&
+            python3 -I tests/conformance/read_dbf.py "$case_dir/$name" > "$case_dir/$name.json" &&
+            cmp "$case_dir/$name.ref.json" "$case_dir/$name.json"; then
+            :
+        else
+            tables=$((tables + 1))
+        fi
+    done
+    if [ "$tables" -eq 0 ] &&
+        { [ ! -f "$fixture/TRACE.REF" ] || cmp "$fixture/TRACE.REF" "$case_dir/TRACE.TXT"; } &&
+        { [ -f "$fixture/TRACE.REF" ] || ls "$fixture"/*.DBF.REF > /dev/null 2>&1; } &&
         { [ ! -f "$fixture/PRINTER.REF" ] || cmp "$fixture/PRINTER.REF" "$case_dir/PRINTER.OUT"; }; then
         printf 'GREEN %s reference transcript\n' "$id"
     else
