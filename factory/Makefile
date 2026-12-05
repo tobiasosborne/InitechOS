@@ -23,6 +23,7 @@ smoke-first-start:
 	sh image/tests/first-start.sh
 	sh image/tests/dist-start.sh
 	sh image/tests/speaker.sh
+	sh image/tests/settle.sh
 .PHONY: desktop-parity
 desktop-parity:
 	sh desktop-parity.sh

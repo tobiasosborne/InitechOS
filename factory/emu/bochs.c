@@ -854,16 +854,20 @@ static int bochs_mem(int fd, const char *log, long *seen, const char *tmp,
     remove(tmp);
     return n ? 0 : -1;
 }
+/* ring_pending (may be NULL): set to the number of bytes still in the
+ * console's cooked keyboard ring at the moment of capture. */
 static int bochs_text_capture(pid_t pid, int fd, const char *log, const char *elf,
-                              const char *dir, const char *name)
+                              const char *dir, const char *name, int *ring_pending)
 {
-    uint32_t page, con;
+    uint32_t page, con, ring = 0;
     unsigned char ptr[4], head[44], s[4002];
     char tmp[BOCHS_PATH_MAX], path[BOCHS_PATH_MAX];
     size_t len = 0;
     char *txt;
     long seen;
-    if (console_symbols(elf, &page, &con) != 0) { fprintf(stderr, "bochs_run: %s lacks the console symbols\n", elf); return -1; }
+    if (console_symbols_ring(elf, &page, &con, ring_pending ? &ring : NULL) != 0) {
+        fprintf(stderr, "bochs_run: %s lacks the console symbols\n", elf); return -1;
+    }
     if (snprintf(tmp, sizeof tmp, "%s/.%s.mem", dir, name) >= (int)sizeof tmp ||
         snprintf(path, sizeof path, "%s/%s.screen", dir, name) >= (int)sizeof path) return -1;
     txt = read_file(log, &len); free(txt); seen = (long)len;
@@ -882,6 +886,16 @@ static int bochs_text_capture(pid_t pid, int fd, const char *log, const char *el
     ok = ok && bochs_mem(fd, log, &seen, tmp, page, 4000, s) == 0;
     if (ok) { s[4000] = (unsigned char)LE(40); s[4001] = (unsigned char)LE(36); }
 #undef LE
+    if (ok && ring_pending) {
+        unsigned char idx[4];
+        ok = bochs_mem(fd, log, &seen, tmp, ring + 32u, sizeof idx, idx) == 0;
+        unsigned head = idx[0] | idx[1] << 8, tail = idx[2] | idx[3] << 8;
+        if (ok && (head > 31u || tail > 31u)) {
+            fprintf(stderr, "bochs_run: T%s: keyboard ring head=%u tail=%u (layout mismatch)\n", name, head, tail);
+            ok = 0;
+        }
+        if (ok) *ring_pending = (int)((head - tail) & 31u);
+    }
     /* Resume in every case: a capture never leaves the guest stopped. */
     if (write(fd, "c\n", 2) != 2) ok = 0;
     if (!ok) { fprintf(stderr, "bochs_run: T%s: text page capture FAILED\n", name); return -1; }
@@ -1117,6 +1131,9 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
     const char *key_next = cfg->keys_script;
     bool keys_started = false, key_down = false, quit_before_keys = false;
     long long key_at = 0;
+    char *settle_page = NULL;          /* last T page while settling */
+    size_t settle_len = 0;
+    long long settle_deadline = 0;
     BochsTracePointer pointer = { .x = 320, .y = 240 };
     for (;;) {
         pid_t w = waitpid(pid, &status, WNOHANG);
@@ -1158,13 +1175,45 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
                 delay = BOCHS_TRACE_KEY_MS;
             } else if (step.kind == BX_WAIT) delay = step.delay;
             else if (step.kind == BX_TEXT) {
+                const char *text_dir = cfg->output_dir ? cfg->output_dir : ".";
+                const char *budget = getenv("INITECH_TEXT_SCREEN_SETTLE_MS");
+                int settle_ms = budget ? atoi(budget) : 0, pending = 0;
                 if (dbg[1] < 0 || bochs_text_capture(pid, dbg[1], out->log_path, text_elf,
-                                                     cfg->output_dir ? cfg->output_dir : ".", step.name) != 0) {
+                                                     text_dir, step.name, settle_ms > 0 ? &pending : NULL) != 0) {
                     if (dbg[1] < 0) fprintf(stderr, "bochs_run: T%s needs INITECH_TEXT_SCREEN_ELF\n", step.name);
                     out->text_capture_failed = true;
                     break;
                 }
                 delay = 0;
+                /* INITECH_TEXT_SCREEN_SETTLE_MS=N (initech-5beoa, forms stage
+                 * 2b): capture again every 100 ms until the console's keyboard
+                 * ring is empty and two consecutive pages are byte-identical,
+                 * failing after N ms. */
+                if (settle_ms > 0) {
+                    char screen[4096];
+                    size_t len = 0;
+                    char *page = NULL;
+                    if (snprintf(screen, sizeof screen, "%s/%s.screen", text_dir, step.name) < (int)sizeof screen)
+                        page = read_file(screen, &len);
+                    if (!page) { out->text_capture_failed = true; break; }
+                    if (pending || !settle_page || len != settle_len || memcmp(settle_page, page, len)) {
+                        if (!settle_page) settle_deadline = mono_ms() + settle_ms;
+                        free(settle_page);
+                        settle_page = page;
+                        settle_len = len;
+                        if (mono_ms() >= settle_deadline) {
+                            fprintf(stderr, "bochs_run: T%s: page still changing or %d keys unread after %d ms\n",
+                                    step.name, pending, settle_ms);
+                            out->text_capture_failed = true;
+                            break;
+                        }
+                        key_at = mono_ms() + 100;
+                        continue;
+                    }
+                    free(page);
+                    free(settle_page);
+                    settle_page = NULL;
+                }
             } else {
                 unsigned x, y, buttons;
                 int consumed = bochs_trace_pointer_next(&pointer, &step, &x, &y, &buttons);
@@ -1278,6 +1327,7 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
     if (mono_ms() >= deadline) out->timed_out = true;
     out->deadline_ms = deadline - start;
     free(snap);
+    free(settle_page);
     out->rfb_width = rfb.w;
     out->rfb_height = rfb.h;
     out->rfb_full_frames = rfb.full_frames;

@@ -34,6 +34,11 @@ under both emulators: `qemu_harness --speaker-wav` and `bochs_harness
 --speaker-log` record the PC speaker, `build/factory/speaker-events` reads
 them, and one 896 Hz bell (AT BIOS divisor 0533h) must sound, and none
 without the BEL.
+`image/tests/settle.sh` grades `INITECH_TEXT_SCREEN_SETTLE_MS=N`: a QEMU
+`D` or Bochs `T` text dump is taken again every 100 ms until two pages are
+byte-identical (Bochs also waits for the console's keyboard ring to empty),
+and fails after N ms. It suits a program that redraws a little and waits
+for keys; long output can pause for more than 100 ms and look settled.
 
 A driver running from the source root can source `factory/image/test-media.sh`
 and call `media_prepare with-data "$run"` or `media_prepare alone "$run"`.

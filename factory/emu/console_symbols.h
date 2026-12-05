@@ -11,13 +11,17 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-static int console_symbols(const char *path, uint32_t *page, uint32_t *con)
+/* kernel/kbd.c keeps the console's cooked keyboard ring first in the static
+ * kbd_input_t g_input: buf[32], then the 16-bit head and tail (kernel/
+ * include/kbd.h). ring may be NULL; when given, the ring must be found. */
+static inline int console_symbols_ring(const char *path, uint32_t *page, uint32_t *con, uint32_t *ring)
 {
     FILE *f = fopen(path, "rb");
     long size;
     unsigned char *b;
     Elf32_Ehdr eh;
     *page = *con = 0;
+    if (ring) *ring = 0;
     if (!f) return -1;
     if (fseek(f, 0, SEEK_END) || (size = ftell(f)) < (long)sizeof eh || size > 64L * 1024 * 1024) { fclose(f); return -1; }
     rewind(f);
@@ -42,9 +46,14 @@ static int console_symbols(const char *path, uint32_t *page, uint32_t *con)
             const char *name = (const char *)b + st.sh_offset + sym.st_name;
             if (!strcmp(name, "g_console_page") && sym.st_size == 4000u) *page = sym.st_value;
             if (!strcmp(name, "g_int21_con") && sym.st_size == 4u) *con = sym.st_value;
+            if (ring && !strcmp(name, "g_input") && sym.st_size >= 36u) *ring = sym.st_value;
         }
     }
     free(b);
-    return *page && *con ? 0 : -1;
+    return *page && *con && (!ring || *ring) ? 0 : -1;
+}
+static inline int console_symbols(const char *path, uint32_t *page, uint32_t *con)
+{
+    return console_symbols_ring(path, page, con, NULL);
 }
 #endif

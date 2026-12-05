@@ -378,6 +378,54 @@ static int qmp_do_screendump(int fd, const char *path, long long deadline)
     return qmp_do_screendump_id(fd, path, deadline, NULL);
 }
 
+
+/* A dump that waits for the page to settle (initech-5beoa, forms stage 2b).
+ * With INITECH_TEXT_SCREEN_SETTLE_MS=N the exact text page is captured again
+ * every 100 ms until two consecutive captures are byte-identical; the last
+ * one stands. It fails loudly if the page is still changing after N ms. The
+ * pixel page alone cannot settle (the cursor blinks), so this needs the
+ * INITECH_TEXT_SCREEN_* observer. */
+static int qmp_do_settled_dump(int fd, const char *path)
+{
+    const char *budget = getenv("INITECH_TEXT_SCREEN_SETTLE_MS");
+    int settle_ms = budget ? atoi(budget) : 0;
+    if (settle_ms <= 0) return qmp_do_screendump(fd, path, mono_ms() + 15000);
+    const char *text_elf = getenv("INITECH_TEXT_SCREEN_ELF");
+    if (!text_elf || !*text_elf) {
+        fprintf(stderr, "[harness] INITECH_TEXT_SCREEN_SETTLE_MS needs INITECH_TEXT_SCREEN_ELF\n");
+        return -1;
+    }
+    char screen[QEMU_PATH_MAX + 16];
+    int n = snprintf(screen, sizeof screen, "%s.screen", path);
+    if (n < 0 || (size_t)n >= sizeof screen) return -1;
+    long long deadline = mono_ms() + settle_ms;
+    char *prev = NULL;
+    size_t prev_len = 0;
+    int captures = 0;
+    for (;;) {
+        if (qmp_do_screendump(fd, path, mono_ms() + 15000) != 0) { free(prev); return -1; }
+        size_t len = 0;
+        char *page = read_file(screen, &len);
+        if (!page) { free(prev); return -1; }
+        captures++;
+        if (prev && len == prev_len && memcmp(prev, page, len) == 0) {
+            free(prev);
+            free(page);
+            fprintf(stderr, "[harness] D settled after %d captures\n", captures);
+            return 0;
+        }
+        free(prev);
+        prev = page;
+        prev_len = len;
+        if (mono_ms() >= deadline) {
+            free(prev);
+            fprintf(stderr, "[harness] D%s: page still changing after %d ms\n", path, settle_ms);
+            return -1;
+        }
+        qmp_drain(fd, 100);
+    }
+}
+
 /* Read QMP output until the reply carrying "id":"<id>" arrives. Returns 0 on
  * a {"return":...} reply, -1 on an {"error":...} reply, a closed peer, or the
  * 10 s / harness deadline (Law 2: loud, never a hang). Other traffic (stale
@@ -1539,7 +1587,7 @@ static int qmp_inject_mouse_trace(int fd, char *buf, RecordCtx *rec,
             /* "D<path>" -- one QMP screendump HERE in the stream, with the exact
              * .screen beside it when INITECH_TEXT_SCREEN_* are set (W3 forms:
              * several dumps of one keystroke-driven session). Failure is fatal. */
-            if (qmp_do_screendump(fd, tok + 1, mono_ms() + 15000) != 0) return -1;
+            if (qmp_do_settled_dump(fd, tok + 1) != 0) return -1;
             ok = 1;
         } else if (tok[0] == 'w' && tok[1] >= '0' && tok[1] <= '9') {
             /* "w<ms>" -- hold every input state for <ms> milliseconds. */
