@@ -1545,8 +1545,10 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     count=dbf_nrec(src);
     if(count>0x1000000u/sizeof(*rows))return d_fail(ec,43);
     rows=pal->acquire(pal,(count?count:1)*sizeof(*rows));if(!rows)return d_fail(ec,43);
-    wa_nav_index_top(env,area);
-    while(!wa_eof(env,area)) {
+    /* Review capture relation-sort: SET DELETED ON hides a deleted row from
+     * SORT as from any scan; with it OFF the copy keeps the row marked. */
+    if(wa_nav_go_top(env,area)!=NAV_OK)rc=wa_view_error(env)?wa_view_error(env):29;
+    while(!rc && !wa_eof(env,area)) {
         uint32_t r=wa_recno(env,area);
         if(dbf_read_rec(src,r,row,&del)) {rc=29;break;}
         rows[n].rec=r;
@@ -1570,7 +1572,7 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     }
     if(!rc && dbf_create(pal,name,schema,nf,&out))rc=29;
     for(uint32_t i=0;!rc && i<n;i++) {
-        if(dbf_read_rec(src,rows[i].rec,row,&del) || dbf_append_rec(out,row,0))rc=29;
+        if(dbf_read_rec(src,rows[i].rec,row,&del) || dbf_append_copy(out,src,rows[i].rec))rc=29;
     }
     if(!rc && dbf_flush(out))rc=56;
     if(out)dbf_close(out);

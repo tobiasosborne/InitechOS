@@ -1,7 +1,7 @@
 # test: test_ibase_core
 --- a/fs/dbf.c
 +++ b/fs/dbf.c
-@@ -1669 +1669,7 @@
+@@ -1774 +1774,7 @@
 -        return -DBF_ERR_IO;
 +        rt_memset(dst, ' ', (uint32_t)flen);
 +        if (v->u.c.p) {
@@ -10,7 +10,7 @@
 +            rt_memcpy(dst, v->u.c.p, n);
 +        }
 +        return DBF_OK;
-@@ -1702,27 +1707,0 @@
+@@ -1824,27 +1830,0 @@
 -    if (f->type == 'M') {
 -        char path[sizeof(tbl->name)];
 -        uint32_t n = rt_strlen(tbl->name), base = n, dot = n, block;

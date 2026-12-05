@@ -539,6 +539,12 @@ int dbf_create(ibase_pal_t *pal, const char *name,
 int dbf_append_rec(dbf_table *tbl, const xb_val *in, int deleted);
 
 /*
+ * dbf_append_copy: append the record `src` last read with dbf_read_rec, byte
+ * for byte, deletion mark included. Both tables have the same record length.
+ */
+int dbf_append_copy(dbf_table *tbl, const dbf_table *src, uint32_t recno);
+
+/*
  * dbf_flush: write the complete deterministic file image to disk through the PAL.
  *
  * Serializes: 32-byte header (version 0x03/0x83, injected last-update date,

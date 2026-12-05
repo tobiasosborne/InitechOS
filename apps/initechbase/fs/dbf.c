@@ -1243,18 +1243,17 @@ IBASE_OVL_TEXT(file) int dbf_create(ibase_pal_t *pal, const char *name,
     return DBF_OK;
 }
 
-IBASE_OVL_TEXT(file) int dbf_append_rec(dbf_table *tbl, const xb_val *in, int deleted)
+/* The next record slot of a table built by dbf_create, or 0 with *rc set. */
+static IBASE_OVL_TEXT(file) uint8_t *dbf_new_slot(dbf_table *tbl, int *rc)
 {
-    uint8_t  *rec;
-    uint32_t  field_off;
-    uint32_t  fi;
-
-    if (!tbl || !in)
-        return -DBF_ERR_IO;
-    if (!tbl->writable)
-        return -DBF_ERR_IO;   /* read-only (dbf_open) table */
-    if (tbl->nrec >= DBF_MAX_RECS)
-        return -DBF_ERR_TOO_MANY;
+    if (!tbl->writable) {
+        *rc = -DBF_ERR_IO;    /* read-only (dbf_open) table */
+        return (uint8_t *)0;
+    }
+    if (tbl->nrec >= DBF_MAX_RECS) {
+        *rc = -DBF_ERR_TOO_MANY;
+        return (uint8_t *)0;
+    }
 
     /*
      * Grow the record region if needed. We bump-allocate from the arena; since
@@ -1268,16 +1267,31 @@ IBASE_OVL_TEXT(file) int dbf_append_rec(dbf_table *tbl, const xb_val *in, int de
         uint32_t new_cap = (tbl->rec_cap == 0u) ? 16u : (tbl->rec_cap * 2u);
         uint32_t bytes   = new_cap * (uint32_t)tbl->record_length;
         uint8_t *nr      = (uint8_t *)pal_owned_alloc(tbl->pal, &tbl->owned, bytes);
-        if (!nr)
-            return -DBF_ERR_NOMEM;
+        if (!nr) {
+            *rc = -DBF_ERR_NOMEM;
+            return (uint8_t *)0;
+        }
         if (tbl->rec_region && tbl->nrec > 0u)
             rt_memcpy(nr, tbl->rec_region,
                       tbl->nrec * (uint32_t)tbl->record_length);
         tbl->rec_region = nr;
         tbl->rec_cap    = new_cap;
     }
+    return tbl->rec_region + tbl->nrec * (uint32_t)tbl->record_length;
+}
 
-    rec = tbl->rec_region + tbl->nrec * (uint32_t)tbl->record_length;
+IBASE_OVL_TEXT(file) int dbf_append_rec(dbf_table *tbl, const xb_val *in, int deleted)
+{
+    uint8_t  *rec;
+    uint32_t  field_off;
+    uint32_t  fi;
+    int       rc = DBF_OK;
+
+    if (!tbl || !in)
+        return -DBF_ERR_IO;
+    rec = dbf_new_slot(tbl, &rc);
+    if (!rec)
+        return rc;
 
     /* Delete flag (dbf.md sec 6). */
     rec[0] = deleted ? (uint8_t)DBF_REC_DELETE_DELETED
@@ -1291,6 +1305,25 @@ IBASE_OVL_TEXT(file) int dbf_append_rec(dbf_table *tbl, const xb_val *in, int de
         field_off += (uint32_t)f->field_len;
     }
 
+    tbl->nrec++;
+    return DBF_OK;
+}
+
+/* Review capture relation-sort: SORT keeps a row's deletion mark and the
+ * blanks of an empty numeric or logical field, so the row is copied as it
+ * was read (a short physical row was already padded with blanks). */
+IBASE_OVL_TEXT(file) int dbf_append_copy(dbf_table *tbl, const dbf_table *src, uint32_t recno)
+{
+    uint8_t *rec;
+    int      rc = DBF_OK;
+
+    if (!tbl || !src || src->raw_recno != recno ||
+        tbl->record_length != src->record_length)
+        return -DBF_ERR_IO;
+    rec = dbf_new_slot(tbl, &rc);
+    if (!rec)
+        return rc;
+    rt_memcpy(rec, src->rec_buf, (uint32_t)tbl->record_length);
     tbl->nrec++;
     return DBF_OK;
 }
