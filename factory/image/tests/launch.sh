@@ -50,7 +50,7 @@ start() {
     if [ "$1" = run ]; then
         make run
     elif make run-bochs > "$work/bochs.log" 2>&1 ||
-        ! grep -Fq 'ended abnormally (exit=86 ' "$work/bochs.log"; then
+        ! grep -Fq 'Error 86' "$work/bochs.log"; then
         cat "$work/bochs.log" >&2
         return 1
     fi

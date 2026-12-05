@@ -47,7 +47,7 @@ smoke-write-readback:
 	$(MAKE) -C $(TOP)/dos smoke-programs
 	sh tests/write-readback.sh
 .PHONY: testlib-test
-test: testlib-test image-order-test desktop-tools-test dataloss-test host-paths-test
+test: testlib-test image-order-test image-dist-test desktop-tools-test dataloss-test host-paths-test
 .PHONY: host-paths-test
 host-paths-test:
 	sh tests/host-paths.sh
@@ -61,6 +61,9 @@ dataloss-test:
 .PHONY: desktop-tools-test
 desktop-tools-test:
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk test
+.PHONY: image-dist-test
+image-dist-test:
+	sh image/tests/dist.sh
 .PHONY: image-order-test
 image-order-test:
 	sh image/tests/order.sh

@@ -39,7 +39,7 @@ endif
 CERT_STRICT ?= 0
 .PHONY: help all test smoke image cert clean status corpus test-start $(addprefix test-,$(TEST_COMPONENTS))
 help:
-	@echo 'make [-j] test | image | smoke | repro | status | cert'
+	@echo 'make [-j] test | image | dist | smoke | repro | status | cert'
 	@echo 'registered components: $(REGISTERED_COMPONENTS)'
 cert:
 	+@CERT_STRICT=$(CERT_STRICT) sh factory/cert.sh
@@ -96,7 +96,7 @@ status: corpus
 clean:
 	rm -rf -- "$(TOP)/build"
 
-.PHONY: boot-build catalog dos-build kernel-build factory-build run run-bochs repro
+.PHONY: boot-build catalog dos-build kernel-build factory-build run run-bochs repro dist
 boot-build: catalog
 	$(MAKE) -C boot
 catalog:
@@ -148,6 +148,9 @@ smoke-desktop:
 	sh factory/smoke-desktop.sh
 $(addprefix smoke-,$(SMOKE_COMPONENTS)): smoke-%:
 	+$(MAKE) -C $* smoke-on-image
+# The ready-made distribution: build/dist/InitechOS.tar (GM item 8).
+dist: image
+	sh factory/image/dist.sh
 run run-bochs:
 	+sh factory/image/run.sh "$(MAKE)" "$@"
 repro:

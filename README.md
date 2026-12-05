@@ -63,10 +63,12 @@ The kernel checks the extended-memory minimum at boot.
 
 ## Starting InitechOS
 
-The distribution is supplied as a boot disk and an applications disk ready
-for use. Start the workstation with the boot disk as the primary IDE master
-and the applications disk as the primary IDE slave. InitechDOS mounts the
-applications disk as drive A: and starts FLAIR.
+The distribution is supplied as a boot disk and a data disk ready for use.
+Start the workstation with the boot disk as the primary IDE master and,
+if it is used, the data disk as the primary IDE slave. InitechDOS starts
+from the boot disk, drive C:; the data disk is drive A:. At the `C:\>`
+prompt, type `FLAIR` to start the graphical environment. The applications
+are in `C:\APPS`.
 
 Keep both working disks together when making a backup. To return the
 workstation to its original condition, set the working pair aside and start
@@ -84,28 +86,54 @@ requirement of the platform.
 
 ### Appendix A &mdash; Operation on contemporary host systems
 
-The distribution runs under QEMU or Bochs.
+The distribution runs under QEMU or Bochs. Unpack it and start the
+workstation from the directory it creates:
 
 ```sh
 # One-time host preparation (Debian/Ubuntu)
-sudo apt install build-essential gcc-multilib nasm mtools fdisk dosfstools \
-  libpng-dev qemu-system-x86 bochs bochsbios vgabios
+sudo apt install qemu-system-x86 bochs bochs-x bochsbios vgabios mtools
 
-make run          # start the system under QEMU
-make run-bochs    # start the system under Bochs with serial capture
-make image        # build the distribution masters in build/image/
+tar -xf InitechOS.tar
+cd InitechOS
+sh start.sh          # start the system under QEMU
+sh start.sh bochs    # start the system under Bochs
 ```
 
-The first start builds the distribution and prepares the working copies
-`user-disks/boot.img` and `user-disks/data.img`. Both launch commands reuse
-that pair. Files saved to drive A: are in `user-disks/data.img`. The working
-copies are kept through `make image` and `make clean`.
+The first start copies the distribution disks `boot.img` and `data.img` to
+the working pair `user-disks/boot.img` and `user-disks/data.img`. Every later
+start, under either emulator, uses that pair; the distribution disks are
+never written. Files saved on drive C: are in `user-disks/boot.img`, files
+saved on drive A: in `user-disks/data.img`.
 
-To start with a fresh pair, exit the emulator and rename `user-disks/` to
+To start with a fresh pair, stop the workstation and rename `user-disks/` to
 an unused name, such as `user-disks-backup/`. The next start prepares a new
-pair. If an earlier launcher left your working files in `build/image/`,
-move its `boot.img` and `data.img` together into `user-disks/` before
-building or starting this version.
+pair. Copy your own files out of the old pair with the workstation stopped,
+for example:
+
+```sh
+mcopy -i user-disks-backup/data.img ::REPORT.TXT .          # from drive A:
+mcopy -i user-disks-backup/boot.img@@32256 ::REPORT.TXT .   # from drive C:
+```
+
+and copy them into the new pair the same way, in the other direction. Never
+change a working disk while the workstation is running.
+
+To build the distribution from source:
+
+```sh
+sudo apt install build-essential gcc-multilib nasm mtools fdisk dosfstools \
+  libpng-dev qemu-system-x86 bochs bochs-x bochsbios vgabios
+
+make dist         # build the distribution in build/dist/
+make run          # start the system under QEMU from the source tree
+make run-bochs    # start the system under Bochs from the source tree
+```
+
+From the source tree, the first start builds the disks and keeps the working
+pair in `user-disks/` at the top of the tree, through `make image` and
+`make clean`. If an earlier version left your working files in
+`build/image/`, move its `boot.img` and `data.img` together into
+`user-disks/` before building or starting this version.
 
 The build is freestanding (`gcc -m32 -ffreestanding -nostdlib` + `nasm` + `ld`
 on the interim toolchain; `i686-elf` cross-compilation on the target toolchain).
