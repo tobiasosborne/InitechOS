@@ -5,10 +5,12 @@
  * ignored sector after the TYPE, so a later TYPE reads it and asks again.
  * The dead device raises the production INT 24h path, as the kernel's
  * critical-error wrapper does for a failed data-area read. After F, DOS
- * 3.30 reads again and asks again (initech-ty4pp). */
+ * 3.30 reads again and asks again (initech-ty4pp). COPY of the same file
+ * asks once too (initech-of76s). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "blockdev_file.h"
 #include "devices.h"
 #include "psp.h"
@@ -66,9 +68,62 @@ static void questions(const char *text, char *out, size_t cap)
     }
 }
 
+/* COPY's own output goes to the process stdout in this build. */
+static char copied[512];
+static void copy_once(const char *k)
+{
+    used = 0; screen[0] = 0; dead_reads = 0; keys = k;
+    g_shell_break.interrupted = 0;
+    fflush(stdout);
+    int saved = dup(1);
+    FILE *t = tmpfile();
+    if (saved < 0 || !t || dup2(fileno(t), 1) < 0) exit(2);
+    builtin_copy("AUDIT.TXT OUT.TXT");
+    fflush(stdout);
+    dup2(saved, 1); close(saved);
+    rewind(t);
+    size_t n = fread(copied, 1, sizeof copied - 1, t);
+    copied[n] = 0;
+    fclose(t);
+}
+
+static long out_size(void)
+{
+    int h = call_host(0x3d00, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    if (h < 0) return -1;
+    long total = 0;
+    for (int r; (r = call_host(0x3f00, (unsigned)h, 512, (uintptr_t)bounce, 0)) > 0; ) total += r;
+    (void)call_host(0x3e00, (unsigned)h, 0, 0, 0);
+    return total;
+}
+
+/* The line of a capture that starts with `lead` after blanks, CRLF kept. */
+static void capture_line(const char *text, const char *lead, char *out, size_t cap)
+{
+    out[0] = 0;
+    for (const char *p = text; *p; ) {
+        const char *e = strchr(p, '\n');
+        size_t n = e ? (size_t)(e - p + 1) : strlen(p);
+        const char *q = p;
+        while (*q == ' ') q++;
+        if (!strncmp(q, lead, strlen(lead)) && n < cap) { memcpy(out, p, n); out[n] = 0; return; }
+        p += n;
+    }
+}
+
+static void slurp(const char *path, char *out, size_t cap)
+{
+    char line[128];
+    FILE *f = fopen(path, "rb");
+    if (!f) exit(2);
+    out[0] = 0;
+    while (fgets(line, sizeof line, f) && strlen(out) + strlen(line) < cap) strcat(out, line);
+    fclose(f);
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 4) return 2;
+    if (argc != 6) return 2;
     char want[256] = "", line[128], fff[1024] = "", asked[1024], wanted[1024];
     FILE *cap = fopen(argv[2], "rb");
     if (!cap) return 2;
@@ -134,8 +189,34 @@ int main(int argc, char **argv)
                (unsigned)(x.ebx & 0xffff), (unsigned)(x.ecx & 0xffff));
         fails++;
     }
+    /* initech-of76s: COPY asks once for the failing sector; I copies the
+     * file, F copies nothing and leaves no target (critical33/copy-*.txt). */
+    char text[1024], line1[128], wantq[1024];
+    slurp(argv[4], text, sizeof text);
+    questions(text, wantq, sizeof wantq);
+    capture_line(text, "1 File(s) copied", line1, sizeof line1);
+    copy_once("i");
+    questions(screen, asked, sizeof asked);
+    long size = out_size();
+    if (strcmp(asked, wantq) || dead_reads != 1 || !line1[0] || !strstr(copied, line1) || size != 1235) {
+        printf("FAIL copy-critical: I gave %u reads of the failing sector and\n%s%sOUT.TXT %ld bytes;"
+               " DOS 3.30 asks\n%s%s1235 bytes\n", dead_reads, screen, copied, size, wantq, line1);
+        fails++;
+    }
+    (void)call_host(0x4100, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    slurp(argv[5], text, sizeof text);
+    questions(text, wantq, sizeof wantq);
+    capture_line(text, "0 File(s) copied", line1, sizeof line1);
+    copy_once("f");
+    questions(screen, asked, sizeof asked);
+    size = out_size();
+    if (strcmp(asked, wantq) || !line1[0] || strcmp(copied, line1) || size != -1) {
+        printf("FAIL copy-critical: F gave\n%s%sOUT.TXT %ld bytes; DOS 3.30 asks\n%s%sand leaves no OUT.TXT\n",
+               screen, copied, size, wantq, line1);
+        fails++;
+    }
     blockdev_file_close(&bf);
-    if (!fails) puts("GREEN type-critical: one prompt per TYPE, as DOS 3.30; a later TYPE asks again; F asks again");
-    printf("INITECH_CHECKS 4 failures=%d\n", fails);
+    if (!fails) puts("GREEN type-critical: one prompt per TYPE and per COPY, as DOS 3.30; a later TYPE asks again; F asks again in TYPE and ends COPY");
+    printf("INITECH_CHECKS 6 failures=%d\n", fails);
     return fails ? 1 : 0;
 }

@@ -3126,10 +3126,14 @@ static int copy_nth(const char *spec,unsigned n,char leaf[13])
     for(unsigned i=0;i<13;i++)leaf[i]=g_shell_dta.fname[i];
     return 1;
 }
+/* Whole-sector reads: a failing sector is read, and asked about, once per
+ * COPY, as in DOS 3.30 (kernel/tests/fixtures/critical33/copy-ignore.txt).
+ * After Fail DOS 3.30 says only "0 File(s) copied" and leaves no target
+ * (critical33/copy-fail.txt). */
 static int copy_transfer(const char *source,const char *dest,int ascii,int append,
                          int verify,int preserve)
 {
-    uint8_t chunk[128],check[128];
+    static uint8_t chunk[512],check[512];
     int src=dos_open(source),dst=-1;
     if(src<0){dos_print(src == -15 ? MSG_DOS_0004 "\r\n$" : MSG_DOS_0003 "\r\n$");return 0;}
     int probe=dos_open(dest);
@@ -3149,6 +3153,7 @@ static int copy_transfer(const char *source,const char *dest,int ascii,int appen
     if(append && dos_lseek_end(dst)<0)goto denied;
     for(;;) {
         uint32_t got=dos_read(src,chunk,sizeof chunk);
+        if(got==DOS_READ_ERROR && dos_ext_error()==INT21_ERR_FAIL_I24)goto refused;
         if(got==DOS_READ_ERROR)goto failed;
         if(!got)break;
         uint32_t take=got;
@@ -3194,6 +3199,10 @@ denied:
 full:
     dos_close(src);dos_close(dst);
     return copy_full(dest);
+refused:
+    dos_close(src);dos_close(dst);
+    if(!append)(void)dos_unlink(dest);
+    return -1;
 failed:
     dos_close(src);if(dst>=0)dos_close(dst);
     if(!g_shell_break.interrupted)dos_print(MSG_DOS_0002 "\r\n$");
