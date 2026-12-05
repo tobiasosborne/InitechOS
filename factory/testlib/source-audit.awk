@@ -76,7 +76,8 @@ function fault_branch(line,  rest,n,t,i,names,pascal,word,file) {
 END {
   for(k in ledger) if(!(k in used)) {
     split(k, f, SUBSEP)
-    print "NOTE stale fault-branch row: " component " " f[1] " " f[2] " (" ledger[k] "): delete it"
+    print "FAIL stale fault-branch row: " component " " f[1] " " f[2] " (" ledger[k] "): delete it"
+    bad=1
   }
   exit bad
 }

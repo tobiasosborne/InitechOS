@@ -40,14 +40,20 @@ done
 # Fault branches: any name no checked-in build defines is red, however named.
 printf '#define TEST_SEAM 1\n' >> tests/fixture.c
 printf '#define PATCH_ONLY 1\n' >> mutants/fixture.c
-printf '\tproduct.c\tLEDGERED\tinitech-x\n' > ledger
 export IMPORT_FAULT_LEDGER="$work/ledger"
 for line in '#ifdef TEST_SEAM' '#if defined(__GNUC__) && UINTPTR_MAX > 0' '#ifndef __cplusplus' '#ifdef LEDGERED'; do
+    : > ledger
+    case $line in *LEDGERED) printf '\tproduct.c\tLEDGERED\tinitech-x\n' > ledger ;; esac
     cp product.c saved
     printf '%s\n#endif\n' "$line" >> product.c
     check || { cat log; echo "FAIL audit rejected $line"; exit 1; }
     mv saved product.c
 done
+# A row whose branch is gone is red until the row is deleted.
+printf '\tproduct.c\tLEDGERED\tinitech-x\n' > ledger
+if check; then echo 'FAIL audit accepted a stale ledger row'; exit 1; fi
+grep -q '^FAIL stale fault-branch row' log
+: > ledger
 for line in '#ifndef DB_WRITE_SKIP' '#ifdef SAVE_SKIP' '#if 0' '#if 1' '#ifdef PATCH_ONLY' '#elif defined(TEST_SEAM) || LEDGERED_TOO'; do
     cp product.c saved
     printf '%s\n#endif\n' "$line" >> product.c
@@ -66,7 +72,7 @@ printf '{$DEFINE RENAMED}\n{$IFDEF RENAMED}\n{$ENDIF}\nbegin end.\n' > public.pa
 check || { cat log; echo 'FAIL audit rejected defined Pascal symbol'; exit 1; }
 printf 'begin end.\n' > public.pas
 unset IMPORT_FAULT_LEDGER
-echo 'fault-branch fixtures: undefined, patch-only and constant conditions red; build-defined, platform and ledgered rows green'
+echo 'fault-branch fixtures: undefined, patch-only and constant conditions red; build-defined, platform and ledgered rows green; stale rows red'
 printf 'all: other\nartifact: product.c\n' > graph
 if check; then echo 'FAIL unreachable artifact accepted'; exit 1; fi
 grep -q '^FAIL target:' log

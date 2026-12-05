@@ -13,5 +13,4 @@ kernel	mz.c	MZ_ONLY_PARSER	initech-yuumo
 kernel	mz.c	MZ_PARSE_EXTERNAL	initech-yuumo
 dos	command/command.h	BOOT_SHELL	initech-jk1yb
 dos	tpsrep/tpsrep_program.asm	REALDOS	initech-jk1yb
-flair/desktop	finder_actions.c	FILECOPY_RECORD_STEP	initech-e1j4j
 apps/initechbase	ibase_main.c	IBASE_MAIN_STANDALONE	initech-a8bhu

@@ -391,7 +391,7 @@ defining its macro in a checked-in build does, and that is a reviewable diff
 in a Makefile or test. testlib/fault-branches.known is temporary: it holds the
 branches found when the rule landed, one (component, file, macro, issue) row
 each, and lets exactly those through as KNOWN. A row is deleted when its issue
-closes (the audit prints NOTE stale for rows that no longer match), and the
+closes (the audit fails a stale row that no longer matches), and the
 file when it is empty. A new fault is a patch in mutants/, never a row there.
 
 The factory shell and COM sessions boot installed C: with DATA attached.
