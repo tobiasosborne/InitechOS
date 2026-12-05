@@ -2,7 +2,7 @@
 # test: test-int24-wired
 --- a/ata.c
 +++ b/ata.c
-@@ -545,7 +545,9 @@
+@@ -540,7 +540,9 @@
  		}
  		/* Hard error: raise INT 24h. Stop re-issuing once the bound budget is
  		 * spent even if the operator keeps choosing Retry on a dead drive. */
@@ -12,8 +12,8 @@
 +		 * NEVER in a real build. */
  		int decision = crit_decide(cb, 0 /* read */, rc, lba, count);
  		if (decision == CRIT_BLOCKDEV_IGNORE) {
- 			if (count == 1u) {     /* the buffer keeps what the read left */
-@@ -590,8 +592,8 @@
+ 			return 0;              /* DOS 3.30 Ignore: the read counts as done */
+@@ -576,8 +578,8 @@
  		if (rc == 0) {
  			return 0;
  		}

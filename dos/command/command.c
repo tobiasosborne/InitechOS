@@ -1839,8 +1839,8 @@ static int dos_open(const char *path)
 }
 
 /* Sentinel returned by dos_read on a CF=1 (error) completion of AH=3Fh. Every
- * caller in this file passes a `count` bounded well under this value (128-byte
- * TYPE/COPY chunks, the BATCH_FILE_MAX script cap), so a genuine byte
+ * caller in this file passes a `count` bounded well under this value (512-byte
+ * TYPE and 128-byte COPY chunks, the BATCH_FILE_MAX script cap), so a genuine byte
  * count from AH=3Fh can never collide with it -- it is unambiguously "the read
  * failed", distinct from the legitimate got==0 EOF case. */
 #define DOS_READ_ERROR 0xFFFFFFFFu
@@ -3021,12 +3021,14 @@ static int single_path_operand(const char *arg, char path[CMD_LINE_MAX])
 }
 
 /* TYPE <file>: write text to stdout (handle 1). The captured DOS 3.30
- * type-eof case stops at Ctrl-Z for both CON and redirected output. */
+ * type-eof case stops at Ctrl-Z for both CON and redirected output.
+ * Whole-sector reads: a failing sector is read, and asked about, once per
+ * TYPE, as in DOS 3.30 (kernel/tests/fixtures/critical33/ignore.txt). */
 static void builtin_type(const char *arg)
 {
     char name[CMD_TOKEN_MAX];
     int handle;
-    uint8_t chunk[128];
+    static uint8_t chunk[512];
     uint32_t got;
 
     if (cmd_first_token(arg, name) == 0) {
