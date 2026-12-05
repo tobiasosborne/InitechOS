@@ -1513,66 +1513,126 @@ static IBASE_OVL_TEXT(file) int d_schema(dbf_table *t,dbf_field_spec *s,int *ec)
 }
 static IBASE_OVL_TEXT(file) int d_field(dbf_table *t,const char *name)
 { for(int i=0;i<dbf_nfields(t);i++)if(m_ci_eq(name,dbf_field(t,i)->name))return i;return -1; }
-typedef struct {uint32_t rec;double number;char key[100];} d_sort_row;
+/* SORT keys: Using III+ U5-269 and review captures scope-sort and
+ * relation-sort. A comma list of fields, each with one optional slash and
+ * the letters A (ascending), D (descending) and C (case ignored), as /D,
+ * /C or /AC. A second slash (CODE/A/C) is a syntax error in III+ too. Each
+ * row holds its record number and its key values at fixed offsets. */
+#define D_SORT_KEYS 10
+typedef struct {int field;uint8_t descending,caseless,character;uint32_t offset,width;} d_sort_key;
+static IBASE_OVL_TEXT(file) int d_sort_keys(dbf_table *src,const char *p,d_sort_key *keys,
+                                            int *nkeys,uint32_t *stride,int *ec)
+{
+    int n=0;uint32_t offset=(uint32_t)sizeof(uint32_t);
+    for(;;) {
+        char field[32];unsigned len=0;int fi,ascending=0,descending=0,caseless=0;
+        const dbf_field_t *f;
+        p=m_skip_ws(p);
+        while(*p && *p!=',' && *p!='/' && !m_isspace(*p)) {
+            if(len+1>=sizeof field)return d_fail(ec,10);
+            field[len++]=*p++;
+        }
+        field[len]=0;
+        if(!len || n>=D_SORT_KEYS)return d_fail(ec,10);
+        p=m_skip_ws(p);
+        if(*p=='/') {
+            for(p++;*p && *p!=',' && !m_isspace(*p);p++) {
+                char letter=m_up1(*p);
+                if(letter=='A')ascending++;
+                else if(letter=='D')descending++;
+                else if(letter=='C')caseless++;
+                else return d_fail(ec,10);
+            }
+            if(ascending+descending>1 || caseless>1 || ascending+descending+caseless==0)
+                return d_fail(ec,10);
+            p=m_skip_ws(p);
+        }
+        fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
+        f=dbf_field(src,fi);
+        if(f->type=='M' || f->type=='L')return d_fail(ec,9);
+        keys[n].field=fi;keys[n].descending=(uint8_t)descending;
+        keys[n].caseless=(uint8_t)caseless;keys[n].character=f->type=='C';
+        keys[n].width=keys[n].character?f->field_len:(uint32_t)sizeof(double);
+        if(keys[n].width>100)return d_fail(ec,23);
+        keys[n].offset=offset;offset+=keys[n].width;n++;
+        if(*p==',') {p++;continue;}
+        if(*p)return d_fail(ec,10);
+        break;
+    }
+    *nkeys=n;*stride=(offset+7u)&~7u;
+    return 0;
+}
+static IBASE_OVL_TEXT(file) int d_sort_cmp(const d_sort_key *keys,int nkeys,
+                                           const uint8_t *a,const uint8_t *b)
+{
+    for(int k=0;k<nkeys;k++) {
+        const uint8_t *x=a+keys[k].offset,*y=b+keys[k].offset;int cmp=0;
+        if(keys[k].character) {
+            for(uint32_t i=0;!cmp && i<keys[k].width;i++) {
+                uint8_t cx=x[i],cy=y[i];
+                if(keys[k].caseless) {cx=(uint8_t)m_up1((char)cx);cy=(uint8_t)m_up1((char)cy);}
+                cmp=(cx>cy)-(cx<cy);
+            }
+        } else {
+            double dx,dy;rt_memcpy(&dx,x,sizeof dx);rt_memcpy(&dy,y,sizeof dy);
+            cmp=(dx>dy)-(dx<dy);
+        }
+        if(cmp)return keys[k].descending?-cmp:cmp;
+    }
+    return 0;
+}
 static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
 {
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,fi,nf,del;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,nf,del,nkeys;
     ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
-    dbf_field_spec schema[128];xb_val row[128];char name[128],field[32];
-    const char *p=m_skip_ws(args);d_sort_row *rows;uint32_t n=0,count;
-    int descending = 0;
+    dbf_field_spec schema[128];xb_val row[128];char name[128];
+    const char *p=m_skip_ws(args);d_sort_key keys[D_SORT_KEYS];
+    uint8_t *rows,hold[4+D_SORT_KEYS*100+8];uint32_t n=0,count,stride;
     if(!src)return d_fail(ec,52);
     if(!m_match_kw(p,"TO"))return d_fail(ec,10);
     p=m_skip_ws(p+2);
-    if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON"))return d_fail(ec,10);
-    p=m_skip_ws(p+2);
-    if(!d_word(&p,field,sizeof field) || *p || !d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
-    /* III+ phase 4 SORT capture: /D reverses the key order and /A is
-     * explicit ascending order. Keep equal keys in source order. */
-    for (char *modifier = field; *modifier; modifier++) {
-        if (*modifier != '/') continue;
-        char direction = m_up1(modifier[1]);
-        if ((direction != 'A' && direction != 'D') || modifier[2])
-            return d_fail(ec, 10);
-        descending = direction == 'D';
-        *modifier = '\0';
-        break;
-    }
-    fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
-    if(dbf_field(src,fi)->type=='M' || dbf_field(src,fi)->type=='L')return d_fail(ec,9);
+    if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON") || !d_name(name,sizeof name,".DBF"))
+        return d_fail(ec,10);
+    if(d_sort_keys(src,p+2,keys,&nkeys,&stride,ec))return -INTERP_ERR_EVAL;
     nf=d_schema(src,schema,ec);if(nf<0)return nf;
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
     count=dbf_nrec(src);
-    if(count>0x1000000u/sizeof(*rows))return d_fail(ec,43);
-    rows=pal->acquire(pal,(count?count:1)*sizeof(*rows));if(!rows)return d_fail(ec,43);
+    if(count>0x1000000u/stride)return d_fail(ec,43);
+    rows=pal->acquire(pal,(count?count:1)*stride);if(!rows)return d_fail(ec,43);
     /* Review capture relation-sort: SET DELETED ON hides a deleted row from
      * SORT as from any scan; with it OFF the copy keeps the row marked. */
     if(wa_nav_go_top(env,area)!=NAV_OK)rc=wa_view_error(env)?wa_view_error(env):29;
     while(!rc && !wa_eof(env,area)) {
-        uint32_t r=wa_recno(env,area);
-        if(dbf_read_rec(src,r,row,&del)) {rc=29;break;}
-        rows[n].rec=r;
-        if(row[fi].t==XB_C) {
-            if(row[fi].u.c.len>100) {rc=23;break;}
-            rt_memcpy(rows[n].key,row[fi].u.c.p,row[fi].u.c.len);
-        } else rows[n].number=row[fi].t==XB_D?row[fi].u.d:row[fi].u.n;
+        uint32_t r=wa_recno(env,area);uint8_t *at=rows+n*stride;
+        if(n>=count || dbf_read_rec(src,r,row,&del)) {rc=29;break;}
+        rt_memcpy(at,&r,sizeof r);
+        for(int k=0;k<nkeys;k++) {
+            const xb_val *v=&row[keys[k].field];
+            if(keys[k].character) {
+                uint32_t len=v->u.c.len<keys[k].width?v->u.c.len:keys[k].width;
+                rt_memset(at+keys[k].offset,' ',keys[k].width);
+                rt_memcpy(at+keys[k].offset,v->u.c.p,len);
+            } else {
+                double number=v->t==XB_D?v->u.d:v->u.n;
+                rt_memcpy(at+keys[k].offset,&number,sizeof number);
+            }
+        }
         n++;
         if(wa_nav_skip(env,area,1)!=NAV_OK){rc=29;break;}
     }
+    /* Insertion sort keeps equal keys in source order (real DML-06). */
     for(uint32_t i=1;!rc && i<n;i++) {
-        d_sort_row v=rows[i];uint32_t j=i;
-        while(j) {
-            int cmp;
-            if(dbf_field(src,fi)->type=='C')cmp=rt_memcmp(rows[j-1].key,v.key,dbf_field(src,fi)->field_len);
-            else cmp=(rows[j-1].number>v.number)-(rows[j-1].number<v.number);
-            if(descending ? cmp>=0 : cmp<=0)break;
-            rows[j]=rows[j-1];j--;
+        uint32_t j=i;
+        rt_memcpy(hold,rows+i*stride,stride);
+        while(j && d_sort_cmp(keys,nkeys,rows+(j-1)*stride,hold)>0) {
+            rt_memcpy(rows+j*stride,rows+(j-1)*stride,stride);j--;
         }
-        rows[j]=v;
+        rt_memcpy(rows+j*stride,hold,stride);
     }
     if(!rc && dbf_create(pal,name,schema,nf,&out))rc=29;
     for(uint32_t i=0;!rc && i<n;i++) {
-        if(dbf_read_rec(src,rows[i].rec,row,&del) || dbf_append_copy(out,src,rows[i].rec))rc=29;
+        uint32_t r;rt_memcpy(&r,rows+i*stride,sizeof r);
+        if(dbf_read_rec(src,r,row,&del) || dbf_append_copy(out,src,r))rc=29;
     }
     if(!rc && dbf_flush(out))rc=56;
     if(out)dbf_close(out);

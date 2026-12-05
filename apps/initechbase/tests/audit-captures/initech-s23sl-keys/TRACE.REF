@@ -1,0 +1,17 @@
+
+CHAIN BBB BBB BBB
+EDIT DDD BBB BBB
+CHILD-POS          5 .T. .F.
+E          5 Record is out of range.
+DELETED AAA AAA AAA
+HIDDEN          1 .F. .T.
+REOF          6 .T.
+DEOF          6 .T.
+DN2          3 .F.
+RN2          3 .F.
+RFALSE          3 .F.
+SORT2 .T.
+E         10 Syntax error.
+SORTAC .F.
+E         63 STR() : Out of range.
+STR-EDIT    

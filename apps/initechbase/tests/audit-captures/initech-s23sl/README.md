@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 relation-sort, its program through the /AC sort. TRACE.REF is the genuine transcript to that point and CASEF.DBF.REF the genuine CODE/C output. SORT accepts /C and /AC.

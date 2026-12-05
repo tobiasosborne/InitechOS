@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 scope-sort. The ? 'APPEND' and ? 'BADGO' lines only print, so they are removed from the program and their bytes from the transcript (their blank related fields lose padding, a separate nit). COMBO.DBF.REF is the genuine QTY/D,CODE/A output; CODE/A/C is a syntax error in III+ as well.
