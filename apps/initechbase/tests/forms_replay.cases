@@ -7,6 +7,7 @@
 # SPEC must still equal the capture, and the part inside must still differ.
 case forms-diag
 case forms-get
+case forms-help
 case forms-f01-dotget
 case forms-f02b-bounds
 case forms-f02c-home

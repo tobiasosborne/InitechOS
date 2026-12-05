@@ -488,9 +488,10 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip)
     do {
         key=pal->conin_char(pal);
         if(key==0) (void)pal->conin_char(pal);
-    } while(key>=0 && key!='Y' && key!='y' && key!='N' && key!='n');
+    } while(key>=0 && key!='Y' && key!='y' && key!='N' && key!='n' && key!='\r');
     if(key<0)return;
-    if(key=='N' || key=='n') { repl_puts(pal,"No");return; }
+    /* Real III+ forms-help: Enter answers No. */
+    if(key=='N' || key=='n' || key=='\r') { repl_puts(pal,"No");return; }
     repl_puts(pal,"Yes\r\nHELP text not found.  Press any key to continue.");
     if(pal->conin_char(pal)==0) (void)pal->conin_char(pal);
     rt_memset(blank,' ',sizeof blank);
