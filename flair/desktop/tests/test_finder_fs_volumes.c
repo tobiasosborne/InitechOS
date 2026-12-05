@@ -28,14 +28,15 @@ void serial_puts(const char *s){(void)s;}
 void serial_puti(int32_t n){(void)n;}
 void serial_putc(char c){(void)c;}
 typedef struct disk { uint8_t *bytes; size_t len; unsigned writes; int fail_reads;
-                      unsigned late_write; } disk_t;
+                      unsigned late_write, late_reads; } disk_t;
 static disk_t disks[2]; /* 0 = A, 1 = C */
 static fat12_volume_t vols[2];
 static uint8_t fats[2][16384],sector[512];
 static int rd(void *ctx,uint32_t lba,uint32_t n,void *out)
 {
     disk_t *d=ctx;
-    if(d->fail_reads || (uint64_t)(lba+n)*512>d->len) return -1;
+    if(d->fail_reads){ if(d->fail_reads>0) d->fail_reads--; return -1; }
+    if((uint64_t)(lba+n)*512>d->len) return -1;
     memcpy(out,d->bytes+(size_t)lba*512,(size_t)n*512); return 0;
 }
 static int wr(void *ctx,uint32_t lba,uint32_t n,const void *in)
@@ -45,8 +46,10 @@ static int wr(void *ctx,uint32_t lba,uint32_t n,const void *in)
     memcpy(d->bytes+(size_t)lba*512,in,(size_t)n*512);
     if(d->late_write && d->writes==d->late_write){
         /* The sector reached the medium but the drive reports an error and
-         * then stops answering reads: the move cannot be confirmed. */
-        d->late_write=0; d->fail_reads=1; return -1;
+         * then stops answering reads (late_reads of them, or every one until
+         * the test clears fail_reads): the move cannot be confirmed. */
+        d->late_write=0; d->fail_reads=d->late_reads?(int)d->late_reads:-1;
+        return -1;
     }
     return 0;
 }
@@ -230,6 +233,51 @@ static void check_late_write(const finder_fs_t *fs)
     CHECK(warned, "the alert says the item may have been moved");
 }
 
+/* initech-0oohc: Put Away A:\TRASH\OLD02.TXT. The move's source deletion
+ * lands but reports an error, and the kernel's three readbacks fail; then the
+ * drive answers again. The Finder must reread the Trash and the origin from
+ * the volume: the file has left the Trash, so its Trash icon, its origin
+ * record and its share of the Trash count go, and the origin window shows it. */
+static void check_late_put_away(const finder_fs_t *fs)
+{
+    static scene_t scene;
+    finder_shell_t *sh = &scene.sh;
+    finder_dir_id_t root = finder_dir_make(0, 0);
+    uint8_t db[DESKTOP_DB_MAX_BYTES];
+    uint32_t len = 0;
+    int trash = -1, home = -1;
+
+    trash_scene(&scene, fs);
+    CHECK(fs->read_partial(NULL, "DESKTOP.DB", root, 0, sizeof db, db, &len) ==
+          FINDER_WIN_OK && finder_volume_db_load(sh, 0, db, len) == 15,
+          "load the 15 independently authored A: Trash origins");
+    CHECK(finder_win_open(sh, 0, root, "DATA", 1, &home, NULL) == FINDER_WIN_OK &&
+          finder_win_open_trash(sh, &trash, NULL) == FINDER_WIN_OK,
+          "open the A: root and the Trash");
+    if (home < 0 || trash < 0) return;
+    (void)finder_shell_recount_trash(sh);
+    uint16_t before = sh->trash_items;
+    int idx = named_item(&sh->windows[trash], "OLD02.TXT", 17);
+    CHECK(idx >= 0 && named_item(&sh->windows[home], "OLD02.TXT", 17) < 0,
+          "OLD02.TXT is in the Trash, not in the A: root");
+    if (idx < 0) return;
+    finder_dir_id_t src = finder_win_item_dir(&sh->windows[trash], idx);
+    disks[0].late_write = disks[0].writes + 2;
+    disks[0].late_reads = 3;
+    finder_win_status_t st = finder_ops_put_away(sh, trash, idx);
+    disks[0].late_reads = 0;
+    disks[0].fail_reads = 0;
+    CHECK(st == FINDER_WIN_ERR_MOVE_UNCERTAIN,
+          "an unconfirmed Put Away reaches the Finder as uncertain");
+    CHECK(named_item(&sh->windows[trash], "OLD02.TXT", 17) < 0,
+          "the Trash window is reread: OLD02.TXT has left it");
+    CHECK(named_item(&sh->windows[home], "OLD02.TXT", 17) >= 0,
+          "the origin window is reread: OLD02.TXT is back in the A: root");
+    CHECK(sh->trash_items + 1 == before, "the Trash count is reread");
+    CHECK(finder_shell_trash_origin(sh, src, "OLD02.TXT") < 0 && sh->n_origins == 14,
+          "the origin record of the item that left is dropped");
+}
+
 static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
                             finder_dir_id_t asub)
 {
@@ -328,10 +376,16 @@ int main(int argc,char **argv)
     uint8_t buf[64]; uint32_t got=0,slot=0,put=0;
     char trash[13];
     if(argc!=3 && (argc!=4 || (strcmp(argv[3],"--cold-replace") &&
-                               strcmp(argv[3],"--late-write")))) return 2;
+                               strcmp(argv[3],"--late-write") &&
+                               strcmp(argv[3],"--late-put-away")))) return 2;
     load(1,argv[1]); load(0,argv[2]);
     g_finder_vol=&vols[1]; g_finder_fat=fats[1]; g_finder_fat_len=fat_bytes(1);
     g_finder_secbuf=sector;
+    if(argc==4 && !strcmp(argv[3],"--late-put-away")) {
+        check_late_put_away(fs);
+        store(1,argv[1]); store(0,argv[2]);
+        return TEST_SUMMARY("test-finder-fs-late-put-away");
+    }
     if(argc==4 && !strcmp(argv[3],"--late-write")) {
         check_late_write(fs);
         store(1,argv[1]); store(0,argv[2]);

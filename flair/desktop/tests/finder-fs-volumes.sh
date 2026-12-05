@@ -76,6 +76,15 @@ cmp "$w/c.before" "$w/c-late.img"
 mtype -i "$w/a-late.img" ::SUB/SAME.TXT | cmp "$w/a-same" -
 absent "$w/a-late.img" DATAIN/SAME.TXT
 fsck.fat -n "$w/a-late.img" >/dev/null
+# initech-0oohc: Put Away's source deletion in \TRASH lands, reports an
+# error and the readback fails. The file is back in the root only, intact.
+cp "$w/c.img" "$w/c-away.img"
+cp "$w/a.img" "$w/a-away.img"
+"$bin" "$w/c-away.img" "$w/a-away.img" --late-put-away
+cmp "$w/c.before" "$w/c-away.img"
+mtype -i "$w/a-away.img" ::OLD02.TXT | cmp "$w/a-same" -
+absent "$w/a-away.img" TRASH/OLD02.TXT
+fsck.fat -n "$w/a-away.img" >/dev/null
 "$bin" "$w/c.img" "$w/a.img"
 # A: received every A: operation.
 mdir -i "$w/a.img" ::NEWA >/dev/null

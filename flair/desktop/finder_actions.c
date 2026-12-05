@@ -846,7 +846,10 @@ void finder_outcome_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
 
     case FCMD_PUT_AWAY:
         finder_desk_repaint(ctx,bi);
-        if(o->moved) { g_finder_db_dirty=1;finder_desk_persist(); }
+        /* initech-0oohc: an uncertain move may have dropped an origin. */
+        if(o->moved || o->status==FINDER_WIN_ERR_MOVE_UNCERTAIN) {
+            g_finder_db_dirty=1;finder_desk_persist();
+        }
         serial_puts("FINDER-PUT-AWAY n=");serial_puti(o->moved);serial_putc('\n');
         if(o->status!=FINDER_WIN_OK) (void)finder_notice(ctx,bi,o->status,"");
         return;

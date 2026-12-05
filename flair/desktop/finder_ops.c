@@ -656,6 +656,30 @@ finder_win_status_t finder_ops_replace(finder_shell_t *sh,int slot,int idx,
     return st;
 }
 
+typedef struct fo_seek { const char *name; } fo_seek_t;
+static int fo_seek_cb(const finder_dirent_t *e, void *user)
+{
+    return fo_ieq(e->name83, ((const fo_seek_t *)user)->name);
+}
+
+/* initech-0oohc: a Put Away whose move may have landed. As after an
+ * unconfirmed drag (finder_group_drop), rebuild every open listing and the
+ * Trash count from the volume. The origin record goes only when a complete
+ * scan of the Trash folder proves the item has left it. */
+static void fo_put_away_uncertain(finder_shell_t *sh, const finder_desk_icon_t *ic,
+                                  finder_dir_id_t src, const finder_origin_rec_t *o)
+{
+    finder_move_result_t result;
+    fo_seek_t seek = { o->name83 };
+    if (sh->fs.enumerate(sh->fs.user, src, fo_seek_cb, &seek) == 0) {
+        fo_follow(sh, ic, o->dir_start, o->original83);
+        fo_zero(&result, sizeof result);
+        fo_origin_drop(sh, src, o->name83, &result);
+    }
+    finder_shell_refresh_windows(sh);
+    (void)finder_shell_recount_trash(sh);
+}
+
 /* tdnl.57: persisted origin, including the spelling before a Trash collision.
  * Legacy renamed records lacking kind=6 refuse rather than guess. */
 finder_win_status_t finder_ops_put_away(finder_shell_t *sh,int slot,int idx)
@@ -683,6 +707,11 @@ finder_win_status_t finder_ops_put_away(finder_shell_t *sh,int slot,int idx)
     }
     rc=sh->fs.move(sh->fs.user,origin.name83,src,
                    origin.original83,origin.dir_start);
+    if(rc==FINDER_WIN_ERR_MOVE_UNCERTAIN) {
+        finder_desk_icon_t ic=w->view.icons[idx];
+        fo_put_away_uncertain(sh,&ic,src,&origin);
+        return FINDER_WIN_ERR_MOVE_UNCERTAIN;
+    }
     if(rc!=FINDER_WIN_OK) return (finder_win_status_t)rc;
     fo_follow(sh,&w->view.icons[idx],origin.dir_start,origin.original83);
     fo_zero(&result,sizeof result);
