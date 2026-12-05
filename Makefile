@@ -128,11 +128,11 @@ smoke-selection:
 smoke: export INITECH_FULL_SMOKE := 1
 smoke: smoke-selection image
 	+$(MAKE) $(if $(filter -j%,$(MAKEFLAGS)),,-j16) -k --output-sync=target smoke-legs
-	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/first-start + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
+	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/first-start, FILE COPY + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
 
 # The image is complete before these independent readers take their disk copies.
-.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS))
-smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start $(addprefix smoke-,$(SMOKE_COMPONENTS))
+.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS))
+smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy $(addprefix smoke-,$(SMOKE_COMPONENTS))
 smoke-dos:
 	sh factory/smoke.sh
 smoke-shell-fidelity:
@@ -146,6 +146,9 @@ smoke-first-start: | smoke-frontend
 	+$(MAKE) -C factory smoke-first-start
 smoke-desktop:
 	sh factory/smoke-desktop.sh
+# FLAIR's FILE COPY session (what `make -C flair smoke` runs after the image).
+smoke-filecopy:
+	sh flair/tests/smoke-filecopy.sh
 $(addprefix smoke-,$(SMOKE_COMPONENTS)): smoke-%:
 	+$(MAKE) -C $* smoke-on-image
 # The ready-made distribution: build/dist/InitechOS.tar (GM item 8).
