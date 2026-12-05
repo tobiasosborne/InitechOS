@@ -75,5 +75,31 @@ inventory=$out/tools/tps_inventory
 "$inventory" inventory ../dos/tpsrep/tests/reference/ritual.json > "$work/tps"
 "$inventory" check "$work/tps" "$out/tps-report-generator/main.cmds" "$work/dos"
 
+# InitechBase named refusals: the words the product refuses by name
+# (apps/initechbase/cmd/flow.c omitted_verbs, message 83 of the shipped
+# catalogue in spec/ibase/dbase_msg_codes.tsv) must be documented as
+# refusals in Using InitechBase and must not be registered as commands.
+omitted=$(awk '/omitted_verbs\[\]/ { n = split($0, a, "\"");
+    for (i = 2; i < n; i += 2) printf "%s ", a[i] }' \
+    ../apps/initechbase/cmd/flow.c)
+test -n "$omitted" || fail "no omitted verbs read from InitechBase flow.c"
+msg83=$(awk -F'\t' '$1 == 83 { print $2 }' \
+    ../apps/initechbase/spec/ibase/dbase_msg_codes.tsv)
+test -n "$msg83" || fail "message 83 absent from the InitechBase catalogue"
+grep -qxF "83|$msg83|GATED" "$out/initechbase-volume-one/main.msgs" ||
+    fail "message 83 is not a GATED entry of Using InitechBase"
+pdftotext -layout "$out/initechbase-volume-one/main.pdf" "$work/base.txt"
+# Normalise typesetting line breaks before looking for the printed refusals.
+tr '\n' ' ' < "$work/base.txt" | tr -s ' ' > "$work/base.flat"
+for verb in $omitted; do
+    grep -qF "$verb $msg83" "$work/base.flat" ||
+        fail "Using InitechBase does not print the $verb refusal"
+    if grep -qh "^$verb|command|GATED|" \
+        "$out/initechbase-volume-one/main.cmds" \
+        "$out/initechbase-quick-reference/main.cmds"; then
+        fail "$verb is registered as a shipped InitechBase command"
+    fi
+done
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"

@@ -32,7 +32,14 @@ more than one blank does no harm.  To correct a mistake before you press
 \key{Enter}, press \key{Backspace}; Appendix~A lists the keys you can use.
 
 A command that InitechBase does not know is refused with
-\xmsg{16}{*** Unrecognized command verb.}  A command it knows but cannot carry
+\xmsg{16}{*** Unrecognized command verb.}  The four words \texttt{CALL}%
+\index{CALL@\texttt{CALL}},
+\texttt{LOAD}\index{LOAD@\texttt{LOAD}}, \texttt{IMPORT}%
+\index{IMPORT@\texttt{IMPORT}} and \texttt{EXPORT}%
+\index{EXPORT@\texttt{EXPORT}} are not commands of this
+version and are refused by name: the word is displayed in capital letters,
+in full, followed by the words \xmsg{83}{is not a dBASE command.} (Chapter~7).
+A command it knows but cannot carry
 out is refused with a message that names the problem (Chapter~7).  In both
 cases nothing has been changed, and the dot prompt is displayed again.
 

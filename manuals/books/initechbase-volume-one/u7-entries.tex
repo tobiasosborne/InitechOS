@@ -371,9 +371,32 @@ A SYLK file is not in a valid format.
 The header of an exchange file in SYLK form is not valid.
 \end{XbaseMessageEntry}
 
-% 83 -- not raised: no source line sets ordinal 83 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{83}{is not a dBASE command.}
-The text follows a word that is not the name of a command.
+% 83 -- apps/initechbase/cmd/flow.c:1187,1249-1252 (omitted_verbs refused after
+% assignments and the registered verbs; interp.h:435 IBASE_MSG_REFUSED_VERB);
+% apps/initechbase/ibase_main.c:510 and apps/initechbase/cmd/proc.c:1328 print
+% the word in capitals before the catalogue text.  Gate: the named-refusal
+% checks of apps/initechbase/tests/test_ibase_repl.c (83  CALL/LOAD/IMPORT/
+% EXPORT is not a dBASE command.; CALL = 7 still stores a memory variable).
+\begin{XbaseMessageEntry}{83}{is not a dBASE command.}
+The first word of the line, which is displayed in capital letters before this
+text, is \texttt{CALL}, \texttt{LOAD}, \texttt{IMPORT} or \texttt{EXPORT}.
+InitechBase
+does not provide these four commands, and refuses each by name, in full, in
+capital letters and followed by this text:
+\par\texttt{CALL is not a dBASE command.}
+\par\texttt{LOAD is not a dBASE command.}
+\par\texttt{IMPORT is not a dBASE command.}
+\par\texttt{EXPORT is not a dBASE command.}
+\par A word typed in small letters, or
+shortened to its first four letters, is refused in the same way, and the
+command is not carried out; at the dot prompt nothing has been changed.
+
+This version does not load or call machine-language modules, and it does not
+read or write files in PFS form.  Carry out an InitechBase program with
+\cmd{DO} and an InitechDOS command or program with \cmd{RUN}.  Bring the
+records of another database into the database in USE with
+\cmd{APPEND FROM}, and copy a file as it stands with \cmd{COPY FILE}.  The
+four words remain in use as the names of memory variables.
 \end{XbaseMessageEntry}
 
 % 86 -- not raised: no source line sets ordinal 86 for the condition the message names (checked os/samir)
