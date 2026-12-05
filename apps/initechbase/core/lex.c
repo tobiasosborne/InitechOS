@@ -192,20 +192,21 @@ static double scientific_value(const char *digits, uint32_t len, int shift)
 }
 
 /* F26 uses the shifted decimal width and precision on the resulting value.
- * An exponent outside -99..99 stays a trailing phrase (III+ dot probe). */
+ * An exponent outside -99..99 stays a trailing phrase (III+ dot probe);
+ * one without digits is zero. */
 static void parse_exponent(const char *src, uint32_t len, uint32_t *pos, xb_token *t)
 {
     uint32_t end = *pos, i = end + 1;
     if (end == len || upper_ascii(src[end]) != 'E') return;
     int neg = i < len && src[i] == '-';
     if (i < len && (neg || src[i] == '+')) i++;
-    uint32_t first = i;
     int exponent = 0;
     while (i < len && src[i] >= '0' && src[i] <= '9') {
         exponent = exponent * 10 + src[i++] - '0';
         if (exponent > 99) return;
     }
-    if (i == first) return;
+    /* Real III+ reads an exponent with no digits (1E, 1E+, 1E-) as zero
+     * (audit-captures/initech-6gh4l). */
     if (neg) exponent = -exponent;
 
     int digits = (int)t->num_width, decimals = (int)t->num_dec;
