@@ -819,10 +819,12 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
     int rc;
 
     if (kind == QS_DEFAULT) {
-        /* Phase 4 III+ DISPLAY from record 2: FOR scans from TOP,
-         * WHILE starts at the current record, and bare DISPLAY stays there. */
-        if (!is_display_default || qc->has_for) kind = QS_ALL;
-        else kind = qc->has_while ? QS_REST : QS_RECORD;
+        /* Real III+ from record 2 (audit-captures/initech-gozkm): WHILE
+         * starts at the current record for LIST and DISPLAY, even with FOR;
+         * FOR alone scans from TOP; bare DISPLAY stays on its record. */
+        if (qc->has_while) kind = QS_REST;
+        else if (!is_display_default || qc->has_for) kind = QS_ALL;
+        else kind = QS_RECORD;
     }
 
     if(!wa_is_open(env,area)) { if(ec) *ec=3; return -INTERP_ERR_EVAL; }
