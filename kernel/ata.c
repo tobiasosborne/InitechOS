@@ -533,6 +533,11 @@ static int crit_blockdev_read(void *ctx, uint32_t lba, uint32_t count, void *buf
 		return ATA_ERR_ARG;        /* fail loud: a misconfigured wrapper */
 	}
 
+	if (count == 1u && cb->ignored_valid && cb->ignored_lba == lba) {
+		for (uint32_t i = 0u; i < BLOCKDEV_SECTOR_SIZE; i++)
+			((uint8_t *)buf)[i] = cb->ignored[i];
+		return 0;                  /* the buffered ignored sector */
+	}
 	for (attempt = 0u; ; attempt++) {
 		rc = cb->inner->read_sectors(cb->inner->ctx, lba, count, buf);
 		if (rc == 0) {
@@ -543,6 +548,12 @@ static int crit_blockdev_read(void *ctx, uint32_t lba, uint32_t count, void *buf
 		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES) return rc;
 		int decision = crit_decide(cb, 0 /* read */, rc, lba, count);
 		if (decision == CRIT_BLOCKDEV_IGNORE) {
+			if (count == 1u) {     /* the buffer keeps what the read left */
+				for (uint32_t i = 0u; i < BLOCKDEV_SECTOR_SIZE; i++)
+					cb->ignored[i] = ((const uint8_t *)buf)[i];
+				cb->ignored_lba = lba;
+				cb->ignored_valid = 1u;
+			}
 			return 0;              /* DOS 3.30 Ignore: the read counts as done */
 		}
 		if (decision != CRIT_BLOCKDEV_RETRY) {
@@ -567,6 +578,9 @@ static int crit_blockdev_write(void *ctx, uint32_t lba, uint32_t count,
 		return ATA_ERR_ARG;
 	}
 
+	if (cb->ignored_valid && cb->ignored_lba - lba < count) {
+		cb->ignored_valid = 0u;    /* the written sector replaces the buffer */
+	}
 	for (attempt = 0u; ; attempt++) {
 		if (cb->inner->write_sectors == NULL) {
 			rc = ATA_ERR_ARG;      /* write-protect: no write backend (the repository contract) */
@@ -589,6 +603,7 @@ void crit_blockdev_init(crit_blockdev_t *cb, const blockdev_t *inner)
 		return;
 	}
 	cb->inner          = inner;
+	cb->ignored_valid  = 0u;
 	cb->dev.ctx        = cb;
 	cb->dev.read_sectors  = crit_blockdev_read;
 	/* Mirror the inner device's write capability: a read-only inner stays read-

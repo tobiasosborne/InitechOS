@@ -72,7 +72,20 @@ int main(int argc, char **argv)
     CHECK(!strcmp(screen, want), "a data read names the cause and drive and offers Ignore");
     CHECK(rc == 0, "I reports the failed data read as done");
 
-    rc = read_once(&cb, 200, "a");
+    /* TYPE reads 128-byte chunks, so the sector is read three more times.
+     * The whole DOS 3.30 screen is still the one prompt: its buffer keeps
+     * the ignored sector. */
+    char whole[512];
+    rc = read_once(&cb, 300, "i");
+    strcpy(whole, screen);
+    for (int chunk = 1; chunk < 4; chunk++) {
+        rc |= read_once(&cb, 300, "");
+        strcat(whole, screen);
+    }
+    CHECK(!strcmp(whole, want) && rc == 0,
+          "an ignored sector is asked about once across TYPE's chunks");
+
+    rc = read_once(&cb, 400, "a");
     lines(argv[1], "abort.txt", 2, 3);
     CHECK(!strcmp(screen, want), "A is echoed and ends the line as DOS 3.30 does");
     CHECK(rc != 0 && !exits, "A under the resident shell does not terminate its PSP");

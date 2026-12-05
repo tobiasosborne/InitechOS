@@ -146,6 +146,12 @@ typedef int (*crit_blockdev_hook_t)(int op_is_write, int device_error,
 typedef struct crit_blockdev {
 	const blockdev_t *inner;   /* the real backend being wrapped               */
 	blockdev_t        dev;     /* the wrapped device handed to fat12_mount     */
+	/* DOS 3.30 keeps an ignored sector in its buffer, so later reads of it
+	 * neither touch the drive nor ask again until it is written
+	 * (tests/fixtures/critical33/ignore.txt). */
+	uint32_t          ignored_lba;
+	uint8_t           ignored_valid;
+	uint8_t           ignored[BLOCKDEV_SECTOR_SIZE];
 } crit_blockdev_t;
 
 /* Initialise `cb` to wrap `inner` and fill `cb->dev` with the wrapping
