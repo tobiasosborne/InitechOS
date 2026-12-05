@@ -24,6 +24,11 @@ payload corruption and exercises a cold start with and without DATA in QEMU
 and Bochs. It types FLAIR, saves in Note Pad, returns to DOS and reopens the
 saved page after another cold boot. The DATA run writes and reads an explicitly
 addressed A: sentinel.
+It then unpacks `make dist`'s tar outside the tree and starts it with the
+shipped `start.sh` under QEMU, Bochs and QEMU again. A C: AUTOEXEC.BAT line
+added between starts makes every cold boot append to C:\STARTS.TXT and
+A:\STARTS.TXT; both must hold one line per later boot and the distribution
+disks must be unchanged.
 
 A driver running from the source root can source `factory/image/test-media.sh`
 and call `media_prepare with-data "$run"` or `media_prepare alone "$run"`.
