@@ -81,10 +81,10 @@ it as Save does (see \InRef{Exit}).
 \end{Feature}
 
 \begin{Feature}{Screen}
-The editing screen is the InitechWord window as you type.  It shows 23
-lines of the document, 76 characters across, and the status line under
-them.  The first column of the screen is the left margin of a new document,
-one inch from the left edge of the paper.
+The editing screen is the InitechWord window as you type.  At the window's
+full size it shows 23 lines of the document, 76 characters across, and the
+status line under them.  The first column of the screen is the left margin
+of a new document, one inch from the left edge of the paper.
 
 \Notes
 \Topic{Colors}
@@ -109,7 +109,25 @@ tells where the cursor is.
 
 \Topic{Scrolling}
 When the cursor moves above the top line or below the bottom line, the
-screen moves to keep it in view.
+screen moves to keep it in view.  The vertical scroll bar at the right of
+the window moves the screen without moving the cursor: click an arrow to
+move one line, click above or below the thumb to move a screenful (the
+last line stays in view), or drag the thumb.  It works the same with
+Reveal Codes on.
+
+\Topic{Size of the Window}
+Drag the size box at the lower right corner of the window to make the
+window smaller or larger (see \InRef{Window}).  The screen then shows as
+many lines and as many columns as fit.  Lines too long for the window are
+cut off at its right edge; they are not wrapped again, and the document
+itself does not change.  The status line stays at the bottom: in a very
+narrow window it leaves out the document, page and line numbers and shows
+Pos alone.  Questions and prompts that would not fit are shortened: the
+name you type for Save or Retrieve is given a line of its own under a
+short \Scr{Save as} or \Scr{Retrieve}, and a question such as Save or Exit
+appears as \Scr{Save?} or \Scr{Exit?} over \Scr{Y/N F1}.  With Reveal Codes
+on, the document and the codes divide the lines there are between them,
+and List Files shows fewer entries.
 
 \SeeAlso{Reveal Codes; Status Line; Window}
 \end{Feature}
@@ -188,6 +206,7 @@ put in the string as Reveal Codes shows it:
 \K{F4} & \Code{[\rarr Indent]}\\
 \K{Enter} & \Code{[HRt]}\\
 \K{Ctrl-Enter} & \Code{[HPg]}\\
+\K{Ctrl-M} & \Code{[SRt]}, the soft return word wrap makes at the end of a line\\
 \end{tabular}
 \par\addvspace{4pt}
 \Documents{wpkey}{Srch:F6}
@@ -196,6 +215,7 @@ put in the string as Reveal Codes shows it:
 \Documents{wpkey}{Srch:F4}
 \Documents{wpkey}{Srch:Enter}
 \Documents{wpkey}{Srch:Ctrl-Enter}
+\Documents{wpkey}{Srch:Ctrl-M}
 A string can hold codes and text together: \Code{[BOLD]}\Typed{Note} finds
 the word \textit{Note} only where bold begins just before it.  Codes of other
 kinds cannot be put in the search string.
@@ -252,7 +272,8 @@ these keys: each combination does what the key alone does.
 
 \Topic{Length of the String}
 The search string holds up to 256 bytes of the document file: one for each
-character, \Code{[HRt]} or \Code{[HPg]}, and the length given in Appendix D
+character, \Code{[HRt]}, \Code{[HPg]} or \Code{[SRt]}, and the length given
+in Appendix D
 for each other code.  Keys typed after the string is full are ignored.
 
 \Topic{Repeating a Search}

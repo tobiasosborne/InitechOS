@@ -21,6 +21,7 @@ Move the cursor onto the character and press \K{Delete}.
 \end{WPSteps}
 \Documents{wpkey}{Backspace}
 \Documents{wpkey}{Delete}
+\Documents{wpkey}{Ctrl-Delete}
 \begin{WPNote}To delete more than a few characters, block them and press
 Delete (see \InRef{Block, Delete}), or have Move delete the sentence,
 paragraph or page (see \InRef{Move, Sentence/Paragraph/Page}).\end{WPNote}
@@ -30,6 +31,17 @@ paragraph or page (see \InRef{Move, Sentence/Paragraph/Page}).\end{WPNote}
 Backspace and Delete erase codes as they erase characters, one at a time.
 Some codes are not erased at once on the editing screen: InitechWord asks
 first (see \InRef{Codes}).
+
+\Topic{Deleting a Word}
+Hold down Ctrl and press \K{Delete} (\K{Ctrl-Delete}) to delete a whole
+word.  With the cursor in a word, or on the first space after it,
+\K{Ctrl-Delete} deletes the word and the spaces that follow it, and leaves
+the cursor where the word began.  With the cursor farther into the spaces
+between two words, it deletes only the spaces from the cursor to the next
+word.  Codes inside the word go with it, as they do when a block is
+deleted; a tab, a return or a page break is not deleted.  Undelete
+restores the word (see \InRef{Undelete}).  What counts as a word is
+described under \InRef{Cursor Movement}.
 
 \Topic{Joining Paragraphs}
 A hard return is erased like a character.  Erase the hard return at the end
@@ -45,14 +57,15 @@ For example, type \TypeRun{First paragraph.}, press \PressKey{Enter}, type
 \EndReplay
 
 \Topic{Shift, Ctrl and Alt}
-Backspace and Delete erase one character whatever Shift, Ctrl or Alt you
-hold with them.
+Backspace erases one character whatever Shift, Ctrl or Alt you hold with
+it, and so does Delete, except \K{Ctrl-Delete}, which deletes a word (see
+above).  For Delete Word, Ctrl must be held alone.
 
 \Topic{The Start and End of the Document}
 Backspace at the very start of the document and Delete at its very end do
 nothing.
 
-\SeeAlso{Block, Delete; Codes; Move, Sentence/Paragraph/Page}
+\SeeAlso{Block, Delete; Codes; Cursor Movement; Move, Sentence/Paragraph/Page; Undelete}
 \end{Feature}
 
 \begin{Feature}{Directories}
@@ -63,7 +76,10 @@ InitechWord shows that place as \Scr{A:\wbs}, so that a document named
 
 You do not type a drive or a directory when you save or retrieve: type the
 name alone.  A name with a colon or a backslash is not a valid name (see
-\InRef{Filenames}).
+\InRef{Filenames}).  List Files is the exception: at its \Scr{Dir} prompt
+you may type a directory, a file name or a pattern, on this diskette or on
+another mounted drive, and retrieve the document you select there (see
+\InRef{List Files}).
 
 \Notes
 \Topic{The Setup File}
@@ -73,5 +89,5 @@ not save a document under that name: InitechWord would read it as its
 settings, find it not in their form, and start with the standard ones; and
 the next change you make in Setup would write over the document.
 
-\SeeAlso{Filenames; Retrieve; Save; Setup}
+\SeeAlso{Filenames; List Files; Retrieve; Save; Setup}
 \end{Feature}

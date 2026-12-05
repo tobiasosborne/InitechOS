@@ -168,6 +168,9 @@ To move the cursor,
 \begin{WPSteps}
 \item Press an arrow key to move one character left or right, or one line
 up or down.
+\item Hold down Ctrl and press \K{Right} to move to the beginning of the
+next word, or \K{Left} to move to the beginning of the word you are in (see
+\textit{Words} below).
 \item Press \K{End} to move to the end of the line.
 \item Press \K{Home} before an arrow key to move farther (see the table
 below).
@@ -178,6 +181,8 @@ the previous page.
 \Documents{wpkey}{Down}
 \Documents{wpkey}{Left}
 \Documents{wpkey}{Right}
+\Documents{wpkey}{Ctrl-Left}
+\Documents{wpkey}{Ctrl-Right}
 \Documents{wpkey}{End}
 \Documents{wpkey}{Home}
 \Documents{wpkey}{PgUp}
@@ -197,6 +202,9 @@ what the next arrow key does.  Press Home, release it, then press the arrow.
 \noindent\begin{tabular}{@{}lp{50mm}@{}}
 \textbf{Keys} & \textbf{Moves the cursor to}\\
 \K{Left}, \K{Right} & the next character to the left or right\\
+\K{Ctrl-Left} & the beginning of the word the cursor is in, then of the
+word before it\\
+\K{Ctrl-Right} & the beginning of the next word\\
 \K{Up}, \K{Down} & the line above or below\\
 \K{End} & the end of the line\\
 \K{Home, Left} & the start of the line (after any codes there)\\
@@ -230,6 +238,12 @@ If the cursor is already on the top line of the screen, \K{Home, Up} moves
 it up one screen; on the bottom line, \K{Home, Down} moves it down one
 screen.
 
+\Topic{Mouse}
+Clicking in the document puts the cursor on the character you click; a
+click past the last character of a line puts it at the end of that line.
+The vertical scroll bar at the right of the window moves the screen
+through the document without moving the cursor (see \InRef{Screen}).
+
 \Topic{Moving Up and Down}
 Up and Down keep the cursor in the same column as it moves from line to
 line.  On a shorter line the cursor goes to the end of the line, and returns
@@ -243,12 +257,28 @@ page or after 54 lines.  To go to a page by its number, use \InRef{Go To}.
 
 \Topic{Shift, Ctrl and Alt}
 The arrow keys, End and Home do the same with Shift, Ctrl or Alt held as
-without, except Ctrl-Home, which is Go To.  PgUp and PgDn do nothing with
-Shift, Ctrl or Alt held (Appendix F).
+without, except \K{Ctrl-Left} and \K{Ctrl-Right}, which move by words, and
+Ctrl-Home, which is Go To.  For the word keys Ctrl must be held alone:
+\K{Ctrl-Left} with Shift or Alt as well moves one character, as \K{Left}
+does.  PgUp and PgDn do nothing with Shift, Ctrl or Alt held (Appendix F).
 
 \Topic{The Screen}
-The editing screen shows 23 lines.  When the cursor moves past the top or
-bottom of the screen, the screen moves with it.
+At the window's full size the editing screen shows 23 lines; a smaller
+window shows fewer (see \InRef{Screen}).  When the cursor moves past the
+top or bottom of the screen, the screen moves with it.
+
+\Topic{Words}
+For \K{Ctrl-Left}, \K{Ctrl-Right} and Delete Word (see \InRef{Delete}), a
+word is a run of characters, punctuation included, up to the next space,
+tab, return or page break.  Codes inside a word, such as the codes that
+begin and end bold, do not break it, and neither does the place where a
+word longer than a line is broken across two lines.  \K{Ctrl-Right} from
+the middle of a word goes to the beginning of the following word, and from
+the last word to the end of the document.  \K{Ctrl-Left} from the middle
+of a word goes to its beginning; from a word's beginning to the beginning
+of the word before it, and from the spaces between two words to the
+beginning of the word before the spaces -- and from the first word to the
+top of the document.
 
 \SeeAlso{Block; Codes; Go To; Status Line}
 \end{Feature}

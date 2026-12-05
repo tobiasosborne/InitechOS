@@ -145,10 +145,11 @@ shown.
 line with \Scr{Save Document? Yes (No)} when the document has not changed
 since it was last saved or retrieved.}{Type \Typed{n}: there is nothing new
 to save.}
-\WPMessage{* Not found *}{Search or Replace found nothing more in the
-direction it was going (see \InRef{Search} and \InRef{Replace}).  The cursor
-is where it was before the search, or after the last replacement.}{Press any
-key.  Check the search string, or search in the other direction.}
+\WPMessage{* Not found *}{Search or Replace found nothing in the
+direction it was going (see \InRef{Search} and \InRef{Replace}).  After a
+search the cursor is where it was before it.  Replace shows the message
+only when nothing was replaced, and goes on editing.}{After a search, press
+any key.  Check the search string, or search in the other direction.}
 \WPMessage{-> Srch:}{The prompt of Search forward (F2), with the search
 string (see \InRef{Search}); also the search string of Replace.}{Type the
 text or codes to find and press F2.}
@@ -184,8 +185,19 @@ volume.}{Press any key, check the name, and type it again.}
 \WPMessage{ERROR: Incompatible File Format}{The file is not a WordPerfect
 5.1 document InitechWord can read.}{Press any key and give the name of an
 InitechWord document.}
+\WPMessage{ERROR: Invalid drive/path specification}{What was typed at a
+List Files \Scr{Dir} prompt cannot be listed: a name that is not allowed,
+or a drive or directory that is not there (see \InRef{List Files}).  The
+document is on the screen again.}{Go on editing -- the next key acts as it
+always does and clears the message -- or press F5 and type a directory
+that is there.}
 \WPMessage{ERROR: Invalid file name}{The name is not a valid file name (see
 \InRef{Filenames}).}{Press any key and type the name again.}
+\WPMessage{ERROR: Margins overlap}{A margin typed in Format is 8.5 inches
+or more, or the left and right margins together leave no room for a line
+(see \InRef{Margins, Left and Right}).  No margin code was put in the
+document.}{Correct the margin, or select Margins (7) on the Format: Line
+screen and type a new pair.}
 \WPMessage{Exit WP? No (Yes)}{The second question of Exit.}{Type \Typed{y}
 to leave InitechWord; \Typed{n} or Enter clears the screen for a new
 document; Cancel returns to the document.}
@@ -359,7 +371,9 @@ Ctrl-Enter & hard page\\
 Tab & tab\\
 Backspace & erase to the left\\
 Delete & erase at the cursor\\
+Ctrl-Delete & delete the word at the cursor\\
 Up, Down, Left, Right & move the cursor\\
+Ctrl-Left, Ctrl-Right & move the cursor by words\\
 End & end of the line\\
 Home & the Home prefix (see \InRef{Cursor Movement})\\
 F1 & Cancel (in a menu or prompt); Undelete (on the editing screen)\\
@@ -419,13 +433,13 @@ combination below does exactly what the key alone does.
 \par\addvspace{4pt}
 \noindent\begin{tabular}{@{}lll@{}}
 \WPAlias{Shift-Backspace}{Backspace}, & \WPAlias{Alt-Backspace}{Backspace}, & \WPAlias{Ctrl-Backspace}{Backspace}\\
-\WPAlias{Shift-Delete}{Delete}, & \WPAlias{Alt-Delete}{Delete}, & \WPAlias{Ctrl-Delete}{Delete}\\
+\WPAlias{Shift-Delete}{Delete}, & \WPAlias{Alt-Delete}{Delete} & \\
 \WPAlias{Shift-Enter}{Enter}, & \WPAlias{Alt-Enter}{Enter} & \\
 \WPAlias{Shift-Tab}{Tab}, & \WPAlias{Alt-Tab}{Tab}, & \WPAlias{Ctrl-Tab}{Tab}\\
 \WPAlias{Shift-Up}{Up}, & \WPAlias{Alt-Up}{Up}, & \WPAlias{Ctrl-Up}{Up}\\
 \WPAlias{Shift-Down}{Down}, & \WPAlias{Alt-Down}{Down}, & \WPAlias{Ctrl-Down}{Down}\\
-\WPAlias{Shift-Left}{Left}, & \WPAlias{Alt-Left}{Left}, & \WPAlias{Ctrl-Left}{Left}\\
-\WPAlias{Shift-Right}{Right}, & \WPAlias{Alt-Right}{Right}, & \WPAlias{Ctrl-Right}{Right}\\
+\WPAlias{Shift-Left}{Left}, & \WPAlias{Alt-Left}{Left} & \\
+\WPAlias{Shift-Right}{Right}, & \WPAlias{Alt-Right}{Right} & \\
 \WPAlias{Shift-End}{End}, & \WPAlias{Alt-End}{End}, & \WPAlias{Ctrl-End}{End}\\
 \WPAlias{Shift-Home}{Home}, & \WPAlias{Alt-Home}{Home} & \\
 \end{tabular}

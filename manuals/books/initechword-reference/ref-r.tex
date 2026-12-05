@@ -14,11 +14,17 @@
 % does not, other keys ignored, F1 cancels; Replace? Yes (No): y or Enter
 % replaces, n skips, F1 stops), search_key in M_RSEARCH (the Srch: keys; F2
 % / Esc go on to Replace with:, an empty string returns to the document) and
-% M_RTEXT (no F6 / F8, no Up / Down), replace_next (every match from the
-% cursor in the direction shown, then "* Not found *"), replace_match (a
-% lower-case replacement takes the capitals of the text found: all capitals,
-% or the first letter; an empty replacement deletes; Tab, Indent and Hard
-% Page codes in the replacement get their positions fixed up).  F11 is
+% M_RTEXT (no F6 / F8, no Up / Down; Ctrl-M is [SRt] in both fields),
+% replace_next (every match from the cursor in the direction shown; a
+% backward pass begins strictly before the original caret; the caret is
+% left after the first unit of the last replacement; "* Not found *" is a
+% status notice shown only when nothing was replaced and the next key
+% edits), replace_match (with query and replacement all lower case, a
+% capital initial in the match capitalises the replacement's first letter
+% only, and only when both sides begin with a letter; an empty
+% replacement deletes; Tab, Indent and Hard Page codes in the replacement
+% get their positions fixed up).  Phase 4 captures:
+% apps/initechword/tests/fixtures/replace-review.  F11 is
 % Reveal Codes (spec/iword/fkeys.json; Reference p. 966 note 3).
 % GATES: test-pubs-iword test-iword-face test-iword-wp5-roundtrip test-iword-reveal-codes test-flair-iword test-flair-iword-codes test-pubs-flair-screens test-iword-replace test-flair-iword-replace test-iword-fkeys
 \Gates{test-pubs-iword test-iword-face test-iword-wp5-roundtrip test-iword-reveal-codes test-flair-iword test-flair-iword-codes test-pubs-flair-screens test-iword-replace test-flair-iword-replace test-iword-fkeys}
@@ -45,9 +51,11 @@ asking.
 \Documents{wpkey}{Rplc:F2}
 \Documents{wpkey}{Rplc:Esc}
 InitechWord replaces the text wherever it finds it, from the cursor to the
-end of the document, and leaves the cursor after the last replacement.  When
-there is nothing more to find, the status line shows \Scr{* Not found *};
-press any key to go on.
+end of the document, and leaves the cursor just after the first character
+of the last replacement.  You are back on the editing screen at once: the
+next key acts as it always does, so \FK{Save}{F10} saves the document.
+\Scr{* Not found *} is shown on the status line only when nothing was
+replaced; the next key clears it and acts as it always does.
 
 \BeginReplay{ref-replace}
 For example, type
@@ -55,10 +63,9 @@ For example, type
 press \PressKey{Home, Home, Up} and \Press{Replace}{Alt-F2}, type
 \TypeName{n}, type \TypeName{memo} and press \PressKey{F2}:
 \WordScreen[rows=1]{ref-replace-1}{The replacement prompt}
-Type \TypeName{notice} and press \PressKey{F2}:
-\WordScreen[rows=2]{ref-replace-2}{Every memo replaced}
-Each \textit{memo} is now \textit{notice}, and the capitals of \textit{MEMO}
-are kept: \textit{NOTICE}.
+Type \TypeName{notice} and press \PressKey{F2}.  Each \textit{memo} is now
+\textit{notice}; \textit{MEMO} becomes \textit{Notice}, with a capital first
+letter only (see \textit{Capital Letters} below).
 \EndReplay
 
 \Notes
@@ -71,11 +78,15 @@ before it stays replaced.
 
 \Topic{Capital Letters}
 The search string finds capitals as described under \InRef{Search}.  When
-the new text is all in lower case, InitechWord gives it the capitals of the
-text it replaces: replacing \Typed{memo} with \Typed{notice} gives
-\Scr{notice} for \Scr{memo}, \Scr{Notice} for \Scr{Memo} and \Scr{NOTICE}
-for \Scr{MEMO}.  New text with any capital is put in exactly as you typed
-it.
+both the search string and the new text are all in lower case, and the text
+found begins with a capital letter, InitechWord makes the first letter of
+the new text a capital -- that letter only.  Replacing \Typed{memo} with
+\Typed{notice} gives \Scr{notice} for \Scr{memo} and \Scr{Notice} for both
+\Scr{Memo} and \Scr{MEMO}.  If either string holds a capital anywhere, or
+does not begin with a letter, the new text is put in exactly as you typed
+it: replacing \Typed{dog} with \Typed{3cat} gives \Scr{3cat} even for
+\Scr{DOG}, and replacing \Typed{1dog} with \Typed{cat} gives \Scr{cat} for
+\Scr{1Dog} and \Scr{1DOG} alike.
 
 \Topic{Codes}
 The search string can hold the codes Search can find (see \InRef{Search}).
@@ -85,20 +96,25 @@ and change nothing.  To delete them too, replace \Code{[bold]} with
 nothing: at the \Scr{-> Srch:} prompt press F6 twice, which gives
 \Code{[BOLD][bold]}, then \K{Left} twice and \K{Delete}, which leaves
 \Code{[bold]}.  The new text can hold \Code{[Tab]}
-(\K{Tab}), \Code{[\rarr Indent]} (\K{F4}), \Code{[HRt]} (\K{Enter}) and
-\Code{[HPg]} (\K{Ctrl-Enter}), but no appearance codes: F6 and F8 do nothing
-at \Scr{Replace with:}.
+(\K{Tab}), \Code{[\rarr Indent]} (\K{F4}), \Code{[HRt]} (\K{Enter}),
+\Code{[HPg]} (\K{Ctrl-Enter}) and a soft return, \Code{[SRt]}
+(\K{Ctrl-M}), but no appearance codes: F6 and F8 do nothing
+at \Scr{Replace with:}.  \K{Ctrl-M} puts \Code{[SRt]} in the search string
+as well (see \InRef{Search}).
 \Documents{wpkey}{Rplc:Tab}
 \Documents{wpkey}{Rplc:F4}
 \Documents{wpkey}{Rplc:Enter}
 \Documents{wpkey}{Rplc:Ctrl-Enter}
+\Documents{wpkey}{Rplc:Ctrl-M}
 
 \Topic{Confirming Each Replacement}
 If you answered \Typed{y} to \Scr{w/Confirm? No (Yes)}, InitechWord stops
 at each occurrence, highlights it as a block and asks
 \Scr{Replace? Yes (No)}.  Type \Typed{y} or press \K{Enter} to replace it, or
 type \Typed{n} to leave it; InitechWord then goes on to the next.  Other
-keys are ignored.
+keys are ignored.  After the last answer you are back on the editing
+screen, with the cursor just after the first character of the last
+replacement you accepted; the next key acts as it always does.
 
 \BeginReplay{ref-replace-confirm}
 For example, type
@@ -108,8 +124,9 @@ press \PressKey{Home, Home, Up} and \Press{Replace}{Alt-F2}, type
 \TypeName{memo} and press \PressKey{F2}:
 \WordScreen[rows=1]{ref-replace-confirm-1}{Replace asks at each occurrence}
 Type \TypeName{y} for the first, \TypeName{n} for the second and
-\TypeName{y} for the third:
-\WordScreen[rows=1]{ref-replace-confirm-2}{The first and third replaced}
+\TypeName{y} for the third.  The first and third \textit{report} are now
+\textit{memo} -- the third as \textit{Memo}, after the rule for capital
+letters above -- and the second is left as it was.
 \EndReplay
 
 \Topic{Deleting Text Throughout}
@@ -120,7 +137,10 @@ To delete every occurrence of a word, replace it with nothing: at
 Replace works forward, from the cursor to the end of the document.  To
 replace backward, from the cursor to the beginning, press \K{Up} at the
 \Scr{-> Srch:} prompt: it becomes \Scr{<- Srch:}.  \K{Down} turns it forward
-again.
+again.  Going backward, the first search begins before the cursor: an
+occurrence that ends exactly at the cursor is not replaced.  Occurrences
+that touch one another are taken in turn, so replacing \Typed{dog} with
+\Typed{x} backward from the end of \Scr{dogdogdog} leaves \Scr{xxdog}.
 
 \Topic{Editing the Strings}
 The search string and the new text are typed and corrected with the keys of

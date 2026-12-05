@@ -62,8 +62,9 @@ times\Keys{Left Left}, press \PressKC{Shift-F8}{1,7}{17}, type
 
 \Topic{Measurements}
 Type a margin in inches, with up to two decimal places, and if you like an
-inch mark (\Typed{1.25"}).  A margin must be less than 9 inches.  A setting
-InitechWord cannot read leaves that margin as it was.
+inch mark (\Typed{1.25"}).  A margin may be \Typed{0}, and each margin must
+be less than the 8.5 inch width of the page.  Pressing \K{Enter} alone, or
+a setting InitechWord cannot read, leaves that margin as it was.
 
 \Topic{On the Screen}
 The left edge of the editing screen is always one inch from the left edge
@@ -71,6 +72,16 @@ of the paper.  With a left margin of 1.5 inches, text starts five columns in;
 the status line's Pos shows the cursor's place on the paper.  In Reveal
 Codes the ruler marks the margins in effect at the cursor (see \InRef{Reveal
 Codes}).
+
+\Topic{Overlapping Margins}
+The two margins together must leave room for at least one character on the
+8.5 inch page.  If one margin alone is 8.5 inches or more, InitechWord
+shows \Scr{ERROR: Margins overlap} when you press \K{Enter} and leaves the
+setting in place for you to correct.  If the pair together is too wide, it
+shows the same message, puts no margin code in the document -- the
+document and the cursor are as they were -- and shows the Format: Line
+screen again; select \Ch{Margins}{7} to type a new pair, beginning with
+the margins in effect.
 
 \Topic{Tabs and Indents}
 The tab stops are measured from the left margin, so they move with it (see
@@ -83,8 +94,11 @@ The tab stops are measured from the left margin, so they move with it (see
 InitechWord tells you on the status line when it cannot do what you ask,
 and asks you questions there before it does something you might not mean.
 A message that begins \Scr{ERROR:} waits for a key; press any key to return
-to where you were.  Appendix C lists every message and question, with what
-it means and what to do.
+to where you were.  One does not: the List Files message
+\Scr{ERROR: Invalid drive/path specification} is shown with the document
+already back on the screen, and the next key edits as it always does (see
+\InRef{List Files}).  Appendix C lists every message and question, with
+what it means and what to do.
 
 \Notes
 \Topic{Answering a Question}
@@ -105,10 +119,13 @@ Three questions take only their answers: \Scr{w/Confirm? No (Yes)} and
 \Typed{n}.  Other keys are ignored, except Cancel.
 
 \Topic{Search}
-\Scr{* Not found *} is not an error: Search or Replace found nothing more.
-Press any key; the key only clears the message.
+\Scr{* Not found *} is not an error: Search or Replace found nothing.
+After a search, press any key; the key only clears the message.  After
+Replace the message is shown on the status line with the document ready
+for editing: the next key acts as it always does, and clears the message.
+Replace shows it only when nothing was replaced.
 
-\SeeAlso{Cancel; Exit; Replace; Retrieve; Save; Search; Setup}
+\SeeAlso{Cancel; Exit; List Files; Replace; Retrieve; Save; Search; Setup}
 \end{Feature}
 
 \begin{Feature}{Move}

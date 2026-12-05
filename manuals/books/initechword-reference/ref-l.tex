@@ -77,15 +77,22 @@ without leaving InitechWord.
 To list the files,
 \begin{WPSteps}
 \item Press \FK{List}{F5}.  The status line shows \Scr{Dir A:\textbackslash*.*}.
-\item Press \K{Enter} to list that directory.
+\item Press \K{Enter} to list that directory
+\Or
+Type the directory, file name or pattern you want and press \K{Enter} (see
+\textit{The Directory You Type} below).  The first character you type
+replaces the directory shown.
 \item The List Files screen shows the directory, its free space and the
 number of files on the top line, and the files in two columns.  Use the
-arrow keys to move the highlight.  \K{Enter} on a directory opens it;
-\Scr{.. Parent} returns to the one above.
+arrow keys to move the highlight.  \K{Enter} on a file looks at it (see
+\textit{Look} below).  \K{Enter} on a directory, on \Scr{. Current} or on
+\Scr{.. Parent} shows a \Scr{Dir} prompt offering that directory: press
+\K{Enter} to list it, or type another directory, file name or pattern and
+press \K{Enter}.  \FK{Cancel}{F1} or \K{Esc} at that prompt returns to the
+list.
 \item Select \Ch{Retrieve}{1} to bring the highlighted document onto the
-editing screen, or \Ch{Look}{6} to read it without retrieving it.  Press
-\K{Esc} to return from Look to the list. From the list, press
-\FK{Exit}{F7} or \FK{Cancel}{F1} to return to the document.
+editing screen, or \Ch{Look}{6} to read it without retrieving it.  From the
+list, press \FK{Exit}{F7} or \FK{Cancel}{F1} to return to the document.
 \end{WPSteps}
 \Documents{wpkey}{F5}
 If a document is already on the editing screen, Retrieve asks \Scr{Retrieve
@@ -110,8 +117,8 @@ the file's name there.  Press \K{Enter} to perform the operation.
 If that name already exists, \Scr{Replace} asks \Scr{No (Yes)}.  Answer
 \Typed{Y} to replace it, or any other key to keep both files.  \FK{Cancel}{F1}
 or \K{Esc} cancels a name or confirmation prompt.  The directory listing
-is refreshed after an operation; the document on the editing screen is
-unchanged.
+is refreshed after an operation, in the same directory and with the same
+pattern; the document on the editing screen is unchanged.
 
 Read-only files cannot be deleted, moved or replaced.  They can be copied
 to another name.  Directories, including Current and Parent, are not file
@@ -124,16 +131,63 @@ a diskette with room and press a key to try again, or press
 Each entry prints the file name, its size in bytes, and the date and time it
 was last saved, as the operating system's directory listing prints them.  The
 top line's \Scr{Used} figure is the total of the sizes listed; \Scr{Free} is
-the space left on the diskette.  Directories print \Scr{<Dir>} in place of
-a size.
+the space left on the diskette.  For a drive other than the one InitechWord
+was started from, \Scr{Free} shows \Scr{--}: its free space is not reported.
+Directories print \Scr{<Dir>} in place of a size.
+
+\Topic{Look}
+Selecting \Ch{Look}{6}, or pressing \K{Enter} on a file, shows the file
+without retrieving it.  The top line names the file and when it was last revised.
+A document is shown as it would appear on the editing screen; any other
+file is shown line by line as it stands.  \K{Down} and \K{Up} move one
+line, \K{PgDn} and \K{PgUp} a screenful at a time.  The status line shows
+\Scr{Look: 1 Next Doc; 2 Prev Doc: 0}: select \Ch{Next Doc}{1} to look at
+the next file in the list, or \Ch{Prev Doc}{2} for the one before it.  At
+the first file, Prev Doc returns to the list; at the last, Next Doc does
+the same.  \FK{Cancel}{F1}, \K{Esc}, \FK{Exit}{F7} or the space bar also
+returns to the list, with the file you looked at last highlighted.  Looking
+does not change the document on the editing screen: \FK{Exit}{F7} from the
+list returns to it as it was.
 
 \Topic{Menu items not yet in this version}
 The List Files menu also names Print, Short/Long
-Display, Other Directory, Find and Name Search.  This version of
+Display, Other Directory and Find.  This version of
 InitechWord prints those items in grey and does nothing when they are
 selected; use the operating system's commands for the same tasks (see the
 \emph{InitechDOS User's Guide}).
 
-\SeeAlso{Exit; Retrieve; Save}
+\Topic{Name Search}
+Type \Typed{N} for Name Search, then type the first letters of a file
+name.  As you type, the highlight moves to the first name in the list that
+begins with those letters; if no name begins with them, it moves to the
+name just before them in the list.  Small letters are taken as capitals,
+and \K{Backspace} erases a letter.  Begin with a backslash to search the
+names of directories instead of files.  \K{Enter} ends Name Search with
+the highlight where it is; the arrow keys end it and move the highlight.
+
+\Topic{The Directory You Type}
+At either \Scr{Dir} prompt -- the one \FK{List}{F5} shows, and the one a
+directory, \Scr{. Current} or \Scr{.. Parent} offers -- the first
+character you type replaces the directory shown; \K{Backspace} erases.
+What you type can be a directory, as \Typed{APPS} or
+\Typed{\textbackslash APPS}; it is listed with every file in it.  It can be
+one file, as \Typed{\textbackslash APPS\textbackslash OTHER.BIN}, and only
+that file is listed.  Or it can be a pattern: \Typed{*} stands for any
+characters and \Typed{?} for one, as in
+\Typed{\textbackslash APPS\textbackslash *.TXT}.  A name typed without an
+extension takes any extension; end it with a period to take only names
+with no extension.  \Typed{..} in a path means the directory above.  Small
+letters are taken as capitals, and a name may hold a dollar sign, as
+\Typed{BUDGET\$1.TXT}.  Another mounted drive can be named first, as
+\Typed{C:\textbackslash APPS\textbackslash *.TXT}.
+
+If what you type cannot be listed -- a name that is not allowed, or a
+drive or directory that is not there -- InitechWord returns to the
+document and shows \Scr{ERROR: Invalid drive/path specification} on the
+status line.  The message does not wait for a key: the next key you press
+edits the document as it always does, and clears the message.  Press
+\FK{List}{F5} to try again.
+
+\SeeAlso{Directories; Exit; Retrieve; Save}
 \end{Feature}
 

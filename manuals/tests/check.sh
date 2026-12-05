@@ -101,5 +101,41 @@ for verb in $omitted; do
     fi
 done
 
+# InitechWord Reference: the shipped word keys, Ctrl-M token, List Files
+# Look route and the two phase 4 status messages must be the ones the
+# Reference prints, and the retired key aliases must stay out of it.
+# The message texts are read from the product source, not repeated here.
+pdftotext -layout "$out/initechword-reference/main.pdf" "$work/word.txt"
+tr '\n' ' ' < "$work/word.txt" | tr -s ' ' > "$work/word.flat"
+for msg in 'ERROR: Margins overlap' 'ERROR: Invalid drive/path specification'; do
+    grep -rqF "\"$msg\"" ../apps/initechword/app/ ||
+        fail "InitechWord no longer ships the message: $msg"
+    grep -qF "$msg" "$work/word.flat" ||
+        fail "InitechWord Reference does not print: $msg"
+done
+for phrase in 'Ctrl-M' 'Delete Word' 'Next Doc' 'Notice for both'; do
+    grep -qF "$phrase" "$work/word.flat" ||
+        fail "InitechWord Reference does not print: $phrase"
+done
+for stale in 'are kept: NOTICE' 'NOTICE for MEMO'; do
+    if grep -qF "$stale" "$work/word.flat"; then
+        fail "InitechWord Reference still prints the old Replace result: $stale"
+    fi
+done
+word_cmds=$out/initechword-reference/main.cmds
+for key in 'Ctrl-Left|wpkey|GATED|Cursor Movement' \
+    'Ctrl-Right|wpkey|GATED|Cursor Movement' \
+    'Ctrl-Delete|wpkey|GATED|Delete' \
+    'Srch:Ctrl-M|wpkey|GATED|Search' \
+    'Rplc:Ctrl-M|wpkey|GATED|Replace'; do
+    grep -qxF "$key" "$word_cmds" ||
+        fail "InitechWord Reference does not document key: $key"
+done
+for alias in 'Ctrl-Left=Left' 'Ctrl-Right=Right' 'Ctrl-Delete=Delete'; do
+    if grep -q "^$alias|" "$word_cmds"; then
+        fail "InitechWord Reference still aliases a word key: $alias"
+    fi
+done
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"
