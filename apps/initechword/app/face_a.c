@@ -917,7 +917,7 @@ static void paint_status(const iw_where_t *w, int line)
         else if (g_mode == M_RCONF) {
             t = "w/Confirm? No (Yes)";
         }
-        else if (g_mode == M_RASK) t = "Replace? Yes (No)";
+        else if (g_mode == M_RASK) t = "Confirm? No (Yes)";  /* WP5.1 wp-CONF */
         else if (g_mode == M_GOTO) t = "Go to ";      /* goto.steps 13_goto_prompt */
         else if (g_mode == M_UNDO) t = "Undelete 1 Restore; 2 Previous Deletion: 0";
         else if (g_mode == M_RTEXT) t = "Replace with:";
@@ -3050,8 +3050,10 @@ static void replace_key(char ch, uint8_t vk)
         g_confirm = ch == 'y' || ch == 'Y';
         g_query_n = g_query_cur = 0; g_query_fresh = 0; g_mode = M_RSEARCH; return;
     }
-    if (ch == 'y' || ch == 'Y' || ch == 'n' || ch == 'N' || vk == VK_ENTER) {
-        int yes = ch != 'n' && ch != 'N';
+    /* Real WP5.1 wp-CONF: "Confirm? No (Yes)" defaults to No, so only Y
+     * replaces; Enter, N and any other key skip the match. */
+    if (ch || vk) {
+        int yes = ch == 'y' || ch == 'Y';
         g_ed.blk = IW_NO_BLOCK;
         if (yes) {
             if (replace_match() != IW_OK) { error("ERROR: Document too large", M_EDIT); return; }

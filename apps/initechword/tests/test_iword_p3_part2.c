@@ -60,6 +60,15 @@ static void replace_test(void)
     reset_face(); tks("dog dog dog"); g_ed.cur = 0;
     replace_start(1, "dog", "fox"); tks("n"); tks("y"); fkey(0x3B, 0);
     CHECK(body_is((const uint8_t *)"dog fox dog", 11), "replace", "confirm No Yes Cancel affect only accepted match");
+    /* initech-0t97x. Real WP5.1 03-09-92, phase 5 word audit
+     * wp-CONF/confirm-prompt.txt and wp-CONF/CONF.WP5: each match asks
+     * "Confirm? No (Yes)"; Enter answers No and the text is unchanged. */
+    reset_face(); tks("The cat sat. The cat ran."); g_ed.cur = 0;
+    replace_start(1, "cat", "dog");
+    CHECK(row_is(23, "Confirm? No (Yes)"), "replace", "per-match question reads Confirm? No (Yes)");
+    tk('\r'); tk('\r');
+    CHECK(body_is((const uint8_t *)"The cat sat. The cat ran.", 25) && g_mode == M_EDIT,
+          "replace", "Enter at the per-match question skips the match");
     reset_face(); tks("aaa"); g_ed.cur = 0;
     replace_start(0, "a", "aa");
     CHECK(body_is((const uint8_t *)"aaaaaa", 6), "replace", "replacement is not searched again");

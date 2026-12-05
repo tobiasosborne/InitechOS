@@ -2,9 +2,9 @@
 --- a/app/face_a.c
 +++ b/app/face_a.c
 @@ -2563,6 +2563,7 @@
-     }
-     if (ch == 'y' || ch == 'Y' || ch == 'n' || ch == 'N' || vk == VK_ENTER) {
-         int yes = ch != 'n' && ch != 'N';
+      * replaces; Enter, N and any other key skip the match. */
+     if (ch || vk) {
+         int yes = ch == 'y' || ch == 'Y';
 +        yes = 1;
          g_ed.blk = IW_NO_BLOCK;
          if (yes) {
