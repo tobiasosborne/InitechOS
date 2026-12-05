@@ -136,7 +136,7 @@ static int32_t inkey_input(ibase_pal_t *p)
     inkey_pending = -1;
     return key;
 }
-static void inkey_keys(ibase_pal_t *pal, xb_interp *ip)
+static void inkey_keys(ibase_pal_t *pal, xb_interp *ip, const char *root)
 {
     static const struct { int32_t dos; int code; } special[] = {
         {0x14D,4}, {0x14B,19}, {0x148,5}, {0x150,24},
@@ -174,6 +174,25 @@ static void inkey_keys(ibase_pal_t *pal, xb_interp *ip)
           "INKEY rejects a timeout without consuming a pending key");
     CHECK(xb_call_builtin("INKEY",5,NULL,0,ctx,&out,&err)==0 &&
           out.t==XB_N && out.u.n=='A', "INKEY preserves the rejected call's key");
+    {
+        /* Real III+ (tests/inkey-fkeys/TRACE.REF): KEY n v for F1..F10,
+         * whose BIOS scan codes are 0x3B..0x44. */
+        char trace[1024], path[2100], *line;
+        unsigned seen = 0, n;
+        int value;
+        snprintf(path, sizeof path, "%s/tests/inkey-fkeys/TRACE.REF", root);
+        CHECK(readfile(path, trace, sizeof trace) > 0,
+              "INKEY function-key capture is readable");
+        for (line = strstr(trace, "KEY"); line; line = strstr(line + 3, "KEY")) {
+            if (sscanf(line, "KEY %u %d", &n, &value) != 2 || n < 1 || n > 10) continue;
+            inkey_pending = 0x100 | (int32_t)(0x3A + n);
+            CHECK(xb_call_builtin("INKEY",5,NULL,0,ctx,&out,&err)==0 &&
+                  out.t==XB_N && out.u.n==value,
+                  "INKEY function key matches real III+");
+            seen++;
+        }
+        CHECK(seen == 10, "INKEY capture covers F1 to F10");
+    }
     pal->conin_poll = saved;
 }
 #endif
@@ -329,7 +348,7 @@ int main(int argc,char **argv)
         w2_host_unbind(&env);
 #else
         pal->conin_line=input;ip=xb_interp_make(pal);
-        if (ip && !strcmp(name,"inkey")) inkey_keys(pal,ip);
+        if (ip && !strcmp(name,"inkey")) inkey_keys(pal,ip,cwd);
         CHECK(ip&&ibase_repl(pal,ip)==0,CAPTURE_KIND " full disk program returned");
         if(ip && !strcmp(name,"log"))test_log_contract(ip);
         if(ip)xb_interp_free(ip);

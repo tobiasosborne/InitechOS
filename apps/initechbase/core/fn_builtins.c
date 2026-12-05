@@ -2355,8 +2355,12 @@ static int fn_inkey_stub(xb_ctx *ctx, const xb_val *args, int nargs,
         key = ctx->file_pal->conin_poll(ctx->file_pal);
     if (key < 0) key = 0;
     else if (key >= 256) {
-        /* Other function keys are uncaptured and stay 0 (initech-f77be). */
         switch (key & 255) {
+        /* Real III+ F1..F10 (tests/inkey-fkeys): F1 28, F2..F10 -1..-9. */
+        case 0x3B: key = 28; break;
+        case 0x3D: case 0x3E: case 0x3F: case 0x40:
+        case 0x41: case 0x42: case 0x43: case 0x44:
+            key = 0x3B - (key & 255); break;
         case 0x4D: key = 4; break;   /* Right / Ctrl-D */
         case 0x4B: key = 19; break;  /* Left / Ctrl-S */
         case 0x48: key = 5; break;   /* Up / Ctrl-E */
