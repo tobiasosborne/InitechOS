@@ -2171,6 +2171,12 @@ int xb_interp_ensure_table(xb_interp *ip, int *ec)
     if (wa_is_open(env, wa_selected(env))) return 1;
     xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
     len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
+    if (len > (int32_t)(sizeof(cmd) - 5u)) len = (int32_t)(sizeof(cmd) - 5u);
+    /* Review capture database-prompt: the ALTERNATE transcript records the
+     * typed name. The console already echoed it, so only the mirror gets it.
+     * ACCEPT and INPUT share the reader and are not covered by a capture. */
+    if (len > 0 && xb_interp_ctx(ip)->mirror_output)
+        xb_interp_ctx(ip)->mirror_output(xb_interp_ctx(ip)->mirror_user, cmd + 4, (uint32_t)len);
     xb_interp_output(ip, "\r", 1u);
     if (len <= 0) return 0;
     if (!fs) { if (ec) *ec = 43; return -INTERP_ERR_NOMEM; }

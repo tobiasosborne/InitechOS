@@ -30,8 +30,17 @@ for directory in tests/audit-captures/initech-*/; do
         [ -f "$table" ] || continue
         name=${table##*/}
         name=${name%.REF}
+        # DOS names ignore case; the host mount keeps a rewritten file's
+        # typed spelling (tests/w2_host.c), so find the table either way.
+        out=$case_dir/$name
+        for candidate in "$case_dir"/*; do
+            base=${candidate##*/}
+            if [ ! -f "$out" ] && [ "$(printf '%s' "$base" | tr a-z A-Z)" = "$name" ]; then
+                out=$candidate
+            fi
+        done
         if python3 -I tests/conformance/read_dbf.py "$table" > "$case_dir/$name.ref.json" &&
-            python3 -I tests/conformance/read_dbf.py "$case_dir/$name" > "$case_dir/$name.json" &&
+            python3 -I tests/conformance/read_dbf.py "$out" > "$case_dir/$name.json" &&
             cmp "$case_dir/$name.ref.json" "$case_dir/$name.json"; then
             :
         else

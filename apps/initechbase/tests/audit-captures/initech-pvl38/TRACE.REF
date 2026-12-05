@@ -1,0 +1,6 @@
+
+No database is in USE. Enter file name: nosuch
+ERR          1 File does not exist.
+AFTER1 
+No database is in USE. Enter file name: parts
+AFTER2 C:parts.dbf
