@@ -79,7 +79,7 @@ stage() {
 }
 clean_test() {
     make clean || return
-    make -s dependencies > "$work/host-registry.txt" || return
+    make -s host-registry > "$work/host-registry.txt" || return
     rc=0
     make -j"${CERT_JOBS:-16}" test > "$work/host-tests.txt" 2>&1 || rc=$?
     cat "$work/host-tests.txt"

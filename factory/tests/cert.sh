@@ -12,6 +12,8 @@ case "$*" in
  '--no-print-directory -C a mutants') exec /usr/bin/make "$@";;
  '-s --no-print-directory -f - cert-origins') exec /usr/bin/make "$@";;
  '-s dependencies') printf 'a: b\nb: c\nc:\n';;
+ '-s host-registry')
+ case $CASE in test-only|test-only-noreceipt) printf 'a:\nb:\nc:\nd:\n';; *) printf 'a:\nb:\nc:\n';; esac;;
  '-C turbo selfhost ddc'|'-C turbo selfhost')
  if [ "$CASE" = overlap ]; then
   touch "$CERT_PEERS/selfhost"
@@ -22,6 +24,9 @@ case "$*" in
  subset) echo "registered 3, run 1; elapsed 0s"; echo "SUBSET GREEN (not ALL GREEN)";;
  no-receipt) echo "ALL GREEN";;
  missing-host) echo "a: 1 tests, 0 failures"; echo "b: 1 tests, 0 failures"; echo "registered 3, run 3; elapsed 0s"; echo "ALL GREEN";;
+ # A component tested at the top but not built or boarded (manuals, initech-gsqgw).
+ test-only) printf "a: 1 tests, 0 failures\nb: 1 tests, 0 failures\nc: 1 tests, 0 failures\nd: 1 tests, 0 failures\nregistered 4, run 4; elapsed 0s\nALL GREEN\n";;
+ test-only-noreceipt) printf "a: 1 tests, 0 failures\nb: 1 tests, 0 failures\nc: 1 tests, 0 failures\nregistered 4, run 4; elapsed 0s\nALL GREEN\n";;
  *) printf "a: 1 tests, 0 failures\nb: 1 tests, 0 failures\nc: 1 tests, 0 failures\nregistered 3, run 3; elapsed 0s\nALL GREEN\n";;
  esac;;
  status)
@@ -51,7 +56,7 @@ esac
 GIT
 chmod +x "$work/bin/"*
 for strict in 0 1; do
- for name in green overlap red host-green missing duplicate unknown empty malformed pending subset no-receipt missing-host git-error git-dirty; do
+ for name in green test-only overlap red host-green missing duplicate unknown empty malformed pending subset no-receipt missing-host test-only-noreceipt git-error git-dirty; do
   dir=$work/$strict-$name
   mkdir -p "$dir/factory/testlib" "$dir/a/mutants"
   cp "$root/factory/cert.sh" "$root/factory/mutants.sh" "$dir/factory/"
@@ -68,12 +73,12 @@ for strict in 0 1; do
   fi
   rc=0
   (cd "$dir" && PATH="$work/bin:$PATH" CASE=$name CERT_PEERS="$dir" CERT_STRICT=$strict sh factory/cert.sh) > "$dir/log" 2>&1 || rc=$?
-  if [ "$name" = green ] || [ "$name" = overlap ]; then
+  if [ "$name" = green ] || [ "$name" = overlap ] || [ "$name" = test-only ]; then
    [ "$rc" -eq 0 ] || { cat "$dir/log"; exit 1; }
    grep -q 'status: PASS' "$dir/log"
   elif [ "$name" = git-error ] || [ "$name" = git-dirty ]; then
    [ "$rc" -ne 0 ] && grep -q 'tracked-files: FAIL' "$dir/log" && grep -q 'status: PASS' "$dir/log" && grep -q 'clean-test: PASS' "$dir/log" || { echo "FAIL cert accepted $name strict=$strict"; cat "$dir/log"; exit 1; }
-  elif [ "$name" = subset ] || [ "$name" = no-receipt ] || [ "$name" = missing-host ]; then
+  elif [ "$name" = subset ] || [ "$name" = no-receipt ] || [ "$name" = missing-host ] || [ "$name" = test-only-noreceipt ]; then
    [ "$rc" -ne 0 ] && grep -q "clean-test: FAIL" "$dir/log" && grep -q "status: PASS" "$dir/log" || { cat "$dir/log"; exit 1; }
   elif [ "$name" = pending ]; then
    [ "$rc" -ne 0 ] && grep -q "mutants: INCOMPLETE" "$dir/log" && grep -q "status: PASS" "$dir/log" || { cat "$dir/log"; exit 1; }

@@ -60,6 +60,10 @@ $(foreach c,$(TEST_COMPONENTS),$(eval test-$(c): $(addprefix test-,$(filter $(TE
 .PHONY: dependencies dependency-check
 dependencies:
 	@$(foreach c,$(REGISTERED_COMPONENTS),echo '$(c): $(DEPENDS_$(c))';)
+# Every component `make test` registers, including test-only ones (manuals).
+.PHONY: host-registry
+host-registry:
+	@$(foreach c,$(REGISTERED_TEST_COMPONENTS),echo '$(c):';)
 dependency-check:
 	@mkdir -p build/dependencies
 	@$(foreach c,$(REGISTERED_COMPONENTS),sh factory/testlib/dependency-query.sh '$(TOP)' '$(c)' '$(MAKE)' build/dependencies/$(subst /,_,$(c)).make || exit 1; awk -v root=$(TOP) -v component=$(c) -v components='$(REGISTERED_COMPONENTS) boot factory factory/mz turbo/seed turbo/compiler' -v declared='$(DEPENDS_$(c))' -f factory/testlib/build-deps.awk build/dependencies/$(subst /,_,$(c)).make.parent || exit 1;)
