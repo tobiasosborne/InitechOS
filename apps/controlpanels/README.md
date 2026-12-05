@@ -124,3 +124,5 @@ compiled includes, external symbols and interrupt vectors against these lines.
 Interface role: desktop
 Interface use-gate: sdk/include/tbx.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy key and mouse traces (tests/legacy-traces/flair_cpanels_traces.mk), the B05 menu-bar crops (tests/fixtures/bars/) and their two pixel graders (tests/smoke/ppm_flair_cpanels_check.c, ppm_flair_cpanels_bars_check.c). They wait for the panel pixel smokes above.

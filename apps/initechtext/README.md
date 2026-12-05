@@ -145,3 +145,5 @@ Interface use-pure: flair/include/assets/geneva9.h
 Interface use-records: flair/include/ostype.h
 Interface use-pure: flair/include/assets/geneva12.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy traces (tests/legacy-traces/flair_itext_traces.mk) and the pixel leg of the smoke (tests/smoke/ppm_flair_itext_check.c).

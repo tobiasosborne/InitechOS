@@ -5,7 +5,7 @@
  *
  * WHAT IT GRADES, on a real QEMU screendump of the flagship desktop running
  * the FONTS specimen tenant (os/apps/fonts/fonts.c; geometry derived in
- * spec/flair_fonts_traces.mk):
+ * tests/legacy-traces/flair_fonts_traces.mk):
  *
  *   window <ppm>
  *     W1 STYLES   each specimen line (plain / bold / italic / underline /

@@ -295,3 +295,5 @@ Interface use-pure: apps/initech123/include/i123/wk1_format.h
 Interface use-pure: flair/include/assets/geneva9.h
 Interface use-records: flair/include/assets/font_linkage.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy traces (tests/legacy-traces/flair_calc_traces.mk) and the structural video oracle for the ledger (tests/smoke/ppm_flair_calc_check.c).

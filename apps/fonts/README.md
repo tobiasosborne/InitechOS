@@ -27,3 +27,5 @@ compiled includes, external symbols and interrupt vectors against these lines.
 Interface role: desktop
 Interface use-gate: sdk/include/tbx.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked specimen trace (tests/legacy-traces/flair_fonts_traces.mk), from which the numbers the pixel checker grades are derived.

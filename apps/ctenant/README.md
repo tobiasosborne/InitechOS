@@ -30,3 +30,5 @@ compiled includes, external symbols and interrupt vectors against these lines.
 Interface role: desktop
 Interface use-gate: sdk/include/tbx.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy trace (tests/legacy-traces/flair_ctenant_traces.mk).

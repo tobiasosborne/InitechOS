@@ -161,3 +161,5 @@ Interface use-records: flair/include/assets/font_linkage.h
 Interface use-pure: flair/include/assets/geneva9.h
 Interface use-records: flair/include/ostype.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy traces (tests/legacy-traces/flair_notepad_traces.mk), the independent FAT clip-store oracle (tests/da_store_check.c), the clip-store seed for the owed copy-survives smoke (tests/copybreak_seed.c) and the composed-chrome pixel grader (tests/smoke/ppm_flair_notepad_check.c).

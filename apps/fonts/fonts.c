@@ -19,7 +19,7 @@
  *   updateEvt  white field + the specimen lines below.
  *   File>Quit  EXIT(0). Style items: no-ops (the specimen is fixed).
  *
- * Every number the gate checks is derived in spec/flair_fonts_traces.mk.
+ * Every number the gate checks is derived in tests/legacy-traces/flair_fonts_traces.mk.
  * Ref: os/apps/tbx/tbx.h; spec/toolbox_gate.h Sec 3/6a/7/9; os/flair/text.h
  * (the synthesis rules). ASCII-clean (CLAUDE.md, The constitution).
  */

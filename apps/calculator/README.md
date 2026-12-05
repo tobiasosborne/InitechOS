@@ -100,3 +100,5 @@ compiled includes, external symbols and interrupt vectors against these lines.
 Interface role: desktop
 Interface use-gate: sdk/include/tbx.h
 <!-- end-interface-declarations -->
+
+Claimed from the attic and not built yet: the locked legacy traces (tests/legacy-traces/flair_calcda_traces.mk).
