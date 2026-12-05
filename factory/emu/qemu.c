@@ -1481,6 +1481,8 @@ static int qmp_inject_mouse_trace(int fd, char *buf, RecordCtx *rec,
 {
     int sent = 0;
     int left_down = 0;
+    /* initech-37qja: set after a mouse event or a W wait, cleared by a key. */
+    int settle_before_key = 0;
     char *save = NULL;
     for (char *tok = strtok_r(buf, ",", &save); tok != NULL;
          tok = strtok_r(NULL, ",", &save)) {
@@ -1502,6 +1504,16 @@ static int qmp_inject_mouse_trace(int fd, char *buf, RecordCtx *rec,
                           tok[tl - 2] == ':' && tok[tl - 1] == '0');
         int before = is_release ? key_ack_count(ack) : 0;
         if (before < 0) return -1;
+        /* initech-37qja: the 8042 serves a pending keyboard byte before a
+         * pending mouse byte, so a key sent right after a click overtook the
+         * mouse-up under load and reached Scrapbook inside menu tracking; a
+         * key sent right after the launch marker reached it mid-load without
+         * its Ctrl. Either way an empty page was saved. Before the first key
+         * after a mouse event or a W wait, let the guest take what it has
+         * (the same idle-or-CPU pacing a blind key gets after it is sent). */
+        if ((tok[0] == 'k' || tok[0] == 'K') && settle_before_key &&
+            !key_ack_enabled(ack) && ack)
+            key_pace_wait(fd, ack, guest_ms(ack->guest_clock));
         long long cpu_at_send = ack ? guest_ms(ack->guest_clock) : 0;
         record_pre_event(rec);   /* initech-mfrb: is the guest still alive? */
         if (tok[0] == 'm') {
@@ -1620,6 +1632,9 @@ static int qmp_inject_mouse_trace(int fd, char *buf, RecordCtx *rec,
         }
         if (ok) {
             sent++;
+            if (tok[0] == 'k' || tok[0] == 'K') settle_before_key = 0;
+            else if (tok[0] == 'm' || tok[0] == 'W' || tok[0] == 'l' ||
+                     tok[0] == 'r' || tok[0] == 'M') settle_before_key = 1;
             /* Drain the QMP reply + give the guest a beat to take the 3 IRQ12s
              * (one per PS/2 packet byte) before the next event, so each event's
              * FLAIR-MOUSE line lands deterministically. */
