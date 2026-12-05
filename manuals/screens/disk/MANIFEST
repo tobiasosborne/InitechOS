@@ -1,5 +1,5 @@
 # The InitechDOS practice diskette (bead initech-ipu5.7), minted by
-# pubs/screens/capture.sh for every manual screen.  path|YYYY-MM-DD HH:MM|source
+# manuals/screens/capture.sh for every manual screen.  path|YYYY-MM-DD HH:MM|source
 # in directory-entry order (the order DIR lists them).  `path/` makes a
 # subdirectory; `@NAME` is a shipped utility, the same binary the Makefile
 # plants in DOS on the shipped data volume (Makefile flair-data-rules).

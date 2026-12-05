@@ -1,14 +1,14 @@
 #!/bin/sh
 # Replay every emitted Transcript and DotExample (PUB-REF-0001 GC-03).
 # Two routes, chosen by the files beside the printed stem.txt:
-#   stem.prg  the program route (ipu5.6): samir_replay <prg>, samir_do;
+#   stem.prg  the program route (ipu5.6): initechbase_replay <prg>, samir_do;
 #   stem.dot  the dot-prompt route (ipu5.8, the InitechBase manuals):
-#             samir_replay session <scratch> <dot>, the shipped samir_repl,
+#             initechbase_replay session <scratch> <dot>, the shipped samir_repl,
 #             in a FRESH copy of the Sample Programs and Utilities diskette
-#             (<disk dir>, harness/pubs/samir_sample_disk.c) for every
+#             (<disk dir>, manuals/tests/legacy/initechbase_sample_disk.c) for every
 #             example, so no example sees what an earlier one changed.
 # The printed .txt is the expected output; it is never regenerated here.
-# Usage: replay.sh <samir_replay> <pubs_gate> <gate builds> <out> [<disk dir>]
+# Usage: replay.sh <initechbase_replay> <pubs_gate> <gate builds> <out> [<disk dir>]
 set -eu
 runner=$1; gate=$2; builds=$3; out=$4; disk=${5:-}
 mkdir -p "$out/replay"

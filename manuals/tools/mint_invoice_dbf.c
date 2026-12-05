@@ -1,5 +1,5 @@
 /*
- * harness/diff/dbf_diff/mint_invoice_dbf.c -- deterministic INVOICE.DBF minter
+ * manuals/tools/mint_invoice_dbf.c -- deterministic INVOICE.DBF minter
  * for the S7.1 CANON in-emulator gate (initech-9a0f): the Initech AR aging app
  * (Y2KACCT.PRG) and its ENFORCED Year-2000 bug (bead 586.1) running INSIDE
  * InitechOS on QEMU.

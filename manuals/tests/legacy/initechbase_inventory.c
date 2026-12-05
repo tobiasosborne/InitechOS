@@ -4,7 +4,7 @@
  * candidate words are read from stdin, one per line (the Makefile feeds every
  * upper-case word of the string literals and packed "A\0B\0" grammar tables of
  * os/samir/samir_main.c, the cmd and core sources and the samir headers:
- * harness/pubs/samir_candidates.sh, initech-u01i), and a word is shipped iff
+ * manuals/tests/legacy/initechbase_candidates.sh, initech-u01i), and a word is shipped iff
  * the real code accepts it, under its full name (a four-letter-or-longer
  * shortening of another accepted candidate is that name; see the end of main):
  *
@@ -40,7 +40,7 @@
  * candidates too: the Makefile adds ? ?? @ ! & = and the comment forms.
  * Output: NAME|KIND lines (the Makefile sorts them).
  *
- * `samir_inventory messages` prints the shipped message catalogue instead,
+ * `initechbase_inventory messages` prints the shipped message catalogue instead,
  * n|text for every non-empty decoded catalogue entry -- the very table
  * repl_render_error prints from (GC-02).  samir_main.c is included whole for
  * that (the single-TU pattern of int21_inventory.c); the rest of the engine
@@ -86,9 +86,9 @@ static void probe_table(void)
     dbf_field_spec f[1] = { { "NAME", 'C', 10u, 0u } };
     dbf_table *t = NULL;
     xb_val v[1];
-    if (!p || dbf_create(p, "PROBE.DBF", f, 1, &t) != DBF_OK) { fprintf(stderr, "!!! samir_inventory: PROBE.DBF\n"); exit(2); }
+    if (!p || dbf_create(p, "PROBE.DBF", f, 1, &t) != DBF_OK) { fprintf(stderr, "!!! initechbase_inventory: PROBE.DBF\n"); exit(2); }
     v[0] = xb_c("PROBE", 5);
-    if (dbf_append_rec(t, v, 0) != DBF_OK || dbf_flush(t) != DBF_OK) { fprintf(stderr, "!!! samir_inventory: PROBE.DBF\n"); exit(2); }
+    if (dbf_append_rec(t, v, 0) != DBF_OK || dbf_flush(t) != DBF_OK) { fprintf(stderr, "!!! initechbase_inventory: PROBE.DBF\n"); exit(2); }
     dbf_close(t); pal_host_free(p);
 }
 static const char *run(int nlines, const char *a, const char *b);
@@ -105,12 +105,12 @@ static const char *probe(const char *line)
 static const char *run(int nlines, const char *a, const char *b)
 {
     samir_pal_t *p = pal_host_make((struct pal_host_cfg){92,3,1,1048576});
-    if (!p) { fprintf(stderr, "!!! samir_inventory: PAL\n"); exit(2); }
+    if (!p) { fprintf(stderr, "!!! initechbase_inventory: PAL\n"); exit(2); }
     p->conout = cap_out; p->conin_line = feed_line; p->conin_char = no_key;
     xb_interp *ip = xb_interp_make(p);
-    if (!ip) { fprintf(stderr, "!!! samir_inventory: interp\n"); exit(2); }
+    if (!ip) { fprintf(stderr, "!!! initechbase_inventory: interp\n"); exit(2); }
     g_outn = 0; g_out[0] = 0; g_lines[0] = a; g_lines[1] = b; g_nlines = nlines; g_fed = 0;
-    if (samir_repl(p, ip) != INTERP_OK) { fprintf(stderr, "!!! samir_inventory: REPL\n"); exit(2); }
+    if (samir_repl(p, ip) != INTERP_OK) { fprintf(stderr, "!!! initechbase_inventory: REPL\n"); exit(2); }
     xb_interp_free(ip); pal_host_free(p);
     return g_out;
 }
@@ -144,7 +144,7 @@ int main(int argc,char **argv)
     g_accept = accepted_set;
     bad |= !set_refused(probe("SET XYZZY ON")) || set_refused(probe("SET EXACT ON")) || set_refused(probe("SET ORDER TO 0"));
     if (bad) {
-        fprintf(stderr, "!!! samir_inventory: probe calibration failed\n");
+        fprintf(stderr, "!!! initechbase_inventory: probe calibration failed\n");
         return 2;
     }
     /* Every candidate is also a keyword candidate for the two-word form. */
@@ -154,7 +154,7 @@ int main(int argc,char **argv)
     while (fgets(word, sizeof word, stdin)) {
         word[strcspn(word, "\r\n")] = '\0';
         if (!word[0]) continue;
-        if (nwords == 1024) { fprintf(stderr, "!!! samir_inventory: too many candidates\n"); return 2; }
+        if (nwords == 1024) { fprintf(stderr, "!!! initechbase_inventory: too many candidates\n"); return 2; }
         snprintf(words[nwords++], sizeof words[0], "%s", word);
     }
     for (int wi = 0; wi < nwords; wi++) {

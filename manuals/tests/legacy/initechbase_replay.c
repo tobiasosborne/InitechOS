@@ -4,10 +4,10 @@
  * Two routes, one tool (bead initech-ipu5.8 extends the ipu5.6 specimen
  * route rather than forking it):
  *
- *   samir_replay <file.prg>
+ *   initechbase_replay <file.prg>
  *       the program route (ipu5.6): samir_do over the query and SET modules,
  *       the source as one program; the InitechBase replay specimen.
- *   samir_replay session <dir> <file.dot>
+ *   initechbase_replay session <dir> <file.dot>
  *       the dot-prompt route (ipu5.8, the InitechBase manuals, NT-17): the
  *       SHIPPED dot-prompt loop samir_repl (os/samir/samir_main.c, every
  *       module registered exactly as SAMIR.COM registers them) reads the

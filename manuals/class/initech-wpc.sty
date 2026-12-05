@@ -6,11 +6,11 @@
 %% s2-s5.  Loaded by the books after \documentclass[wordperfect]{initech-
 %% manual}; everything here is F-WPC furniture or the InitechWord gates' hooks.
 %%
-%% THE GATES' HOOKS (GC-01, GC-03; harness/pubs/iword_check.sh):
+%% THE GATES' HOOKS (GC-01, GC-03; manuals/tests/legacy/initechword_check.sh):
 %%   \Documents{KIND}{NAME}  registers NAME through the ONE mechanism,
 %%       \RegisterCommand (initech-syntax.sty), under the feature entry in
 %%       force.  KIND: wpkey, wpmenu, wppull, wpcode, wpmsg, wpgray -- the
-%%       shipped inventory harness/pubs/iword_probe.c prints (wpgray: a key
+%%       shipped inventory manuals/tests/legacy/initechword_probe.c prints (wpgray: a key
 %%       that shows the grey name of a WordPerfect feature InitechWord does
 %%       not carry out, "Shift-F7=Print").  A backslash in a NAME
 %%       is written \wbs (it writes a plain backslash).
@@ -449,7 +449,7 @@ end
 %% on a 600 dpi grid (0.127 mm a pixel), interpolation off.
 %% \FlairShot{name}{width px}{height px}{caption}: \FlairDir/<name>.png
 %% (fixtures/pubs/<book>/: the figures are binary and pubs/ is ASCII only,
-%% GC-05), made by pubs/screens/flair_capture.sh from the trace
+%% GC-05), made by manuals/screens/flair_capture.sh from the trace
 %% flair/<name>.trace of the book.
 \providecommand\FlairDir{flair}
 \newwrite\im@flairshots

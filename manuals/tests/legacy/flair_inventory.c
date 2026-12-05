@@ -1,9 +1,9 @@
 /*
- * harness/pubs/flair_inventory.c -- the SHIPPED FLAIR surface, for the
+ * manuals/tests/legacy/flair_inventory.c -- the SHIPPED FLAIR surface, for the
  * FLAIR manuals' GC-01 gate (bead initech-ipu5.11; PUB-REF-0001 GC-01,
  * CP-10, AN-14, NT-13).
  *
- * The FLAIR counterpart of harness/pubs/int21_inventory.c and
+ * The FLAIR counterpart of manuals/tests/legacy/int21_inventory.c and
  * dos_surface_inventory.c: the inventory is READ OUT OF THE SHIPPED SOURCE,
  * never typed.  It prints one NAME|KIND line per user-visible item:
  *
@@ -22,7 +22,7 @@
  *       (FLAIR_FIXTURES, passed as arguments).
  *
  * The disk applications written in C (CALC, CALCULAT, CTENANT, TEXT, PAINT)
- * print their own bars through harness/pubs/flair_app_menus.c, which
+ * print their own bars through manuals/tests/legacy/flair_app_menus.c, which
  * includes each application's source; the two lists are concatenated by
  * pubs/flair.mk.
  *

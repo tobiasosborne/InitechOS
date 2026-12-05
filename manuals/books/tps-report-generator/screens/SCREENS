@@ -1,6 +1,6 @@
 # Screens for the TPS Report Generator Reference and Operating Procedures
 # (1024-3300-12), bead initech-ipu5.14.  name|serial marker[#count]|disk
-# Every screen takes the JOURNEY route (disk `flair`, pubs/screens/capture.sh):
+# Every screen takes the JOURNEY route (disk `flair`, manuals/screens/capture.sh):
 # the flagship image boots to the FLAIR desktop, the locked trace of
 # test-flair-exit-to-dos leaves it through Special > Exit to InitechDOS, and
 # the keystrokes of screens/NAME.keys are typed at the A:\> prompt -- the

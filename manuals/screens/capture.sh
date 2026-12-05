@@ -8,10 +8,10 @@
 # takes the QMP screendump once the named marker text is on the serial mirror,
 # and reads the 80x25 console back out of the pixels with harness/console_text.
 #
-# Determinism (Rule 11): the practice diskette is minted from pubs/screens/disk
+# Determinism (Rule 11): the practice diskette is minted from manuals/screens/disk
 # with fixed timestamps, label and serial number; the guest RTC is pinned to
 # 1992-03-02 09:30:00 and tied to instructions retired (--rtc-deterministic).
-# The diskette layout is pubs/screens/disk/MANIFEST (bead initech-ipu5.7):
+# The diskette layout is manuals/screens/disk/MANIFEST (bead initech-ipu5.7):
 #   path|YYYY-MM-DD HH:MM|source
 # in directory-entry order.  `path/` makes a subdirectory; a source `@NAME`
 # is the shipped utility NAME from <utilities dir> (the very binaries the
@@ -26,7 +26,7 @@
 # A third diskette serves the InitechBase manuals (bead initech-ipu5.8):
 # samir.img, the InitechBase System diskette and the Sample Programs and
 # Utilities diskette on one disk -- every file of <samir dir> (SAMIR.EXE and
-# SAMIR.OVL, the shipped program and its overlay file, and the sample files minted by harness/pubs/samir_sample_disk
+# SAMIR.OVL, the shipped program and its overlay file, and the sample files minted by manuals/tests/legacy/initechbase_sample_disk
 # through the shipped writers), copied byte for byte (the .PRG programs as
 # the sample diskette holds them) with one pinned date, in name order.  It
 # has no AUTOEXEC.BAT, so InitechDOS asks for the date and time first.

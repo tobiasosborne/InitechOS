@@ -1,4 +1,4 @@
-/* iword_probe.c -- the SHIPPED SURFACE of InitechWord and the REPLAY ENGINE
+/* initechword_probe.c -- the SHIPPED SURFACE of InitechWord and the REPLAY ENGINE
  * of its manuals (PUB-REF-0001 GC-01, GC-02, GC-03; CP-16, CP-17; bead
  * initech-ipu5.10, the InitechWord manuals).
  *
@@ -11,7 +11,7 @@
  * answer is what the shipped code DOES.
  *
  * MODE 1 -- inventory <scratch-dir>. Prints the shipped inventory, one
- * NAME|KIND line per user-visible item, sorted (harness/pubs/pubs_gate.c
+ * NAME|KIND line per user-visible item, sorted (manuals/tests/legacy/pubs_gate.c
  * `commands` compares it with the books' .cmds lists in both directions):
  *   wpkey   a key or key sequence that DOES something on the editing screen
  *           (F1..F12 with nothing, Shift, Alt or Ctrl; Enter, Ctrl-Enter,
@@ -79,8 +79,8 @@
  * (pubs/class/initech-wpc.sty \WordScreen) and the gate replays the script
  * that made them (GC-03).
  *
- * usage: iword_probe inventory <scratch-dir> [<face_a.c to scan>]
- *        iword_probe replay <script> <scratch-dir> <out-dir>
+ * usage: initechword_probe inventory <scratch-dir> [<face_a.c to scan>]
+ *        initechword_probe replay <script> <scratch-dir> <out-dir>
  * Host C only (Law 3). Deterministic (Rule 11). ASCII-clean (Rule 12).
  */
 #include <stdint.h>
@@ -968,6 +968,6 @@ int main(int argc, char **argv)
         m_dir = argv[3];
         return replay(argv[2], argv[4]);
     }
-    die("USAGE", "iword_probe", "inventory <scratch> | replay <script> <scratch> <out>");
+    die("USAGE", "initechword_probe", "inventory <scratch> | replay <script> <scratch> <out>");
     return 2;
 }

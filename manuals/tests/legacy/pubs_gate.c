@@ -134,10 +134,10 @@ static void cmdsfile(const char *path,Set *doc,Set *draft)
                 if(*q=='|') q++; else { k++;break; }
             }
             if(k!=4 || *q || !*f[0] || !*f[3]) die("COMMAND-INDEX",path,line);
-            /* InitechWord (harness/pubs/iword_probe.c, bead initech-ipu5.10):
+            /* InitechWord (manuals/tests/legacy/initechword_probe.c, bead initech-ipu5.10):
              * wpkey wpmenu wppull wpcode wpmsg wpgray; FLAIR kinds (bead
              * initech-ipu5.11, checked by test-pubs-flair against
-             * harness/pubs/flair_inventory.c): menu file alert operation */
+             * manuals/tests/legacy/flair_inventory.c): menu file alert operation */
             if(!commandkind(f[1]))
                 die("COMMAND-INDEX",path,line);
             if(strcmp(f[2],"GATED") && strcmp(f[2],"DRAFT")) die("COMMAND-INDEX",path,line);
@@ -200,7 +200,7 @@ static void same(const char *tag,const char *a,const char *b)
  * names the command LIST, \cmd{SET EXACT ON} the option EXACT|set, and
  * \fn{SUBSTR()} or \fn{SUBSTR(NAME, 1, 3)} the function SUBSTR|function (a
  * name followed at once by a parenthesis) -- each must be shipped
- * (samir_inventory.c NAME|KIND lines). */
+ * (initechbase_inventory.c NAME|KIND lines). */
 static void samirmentions(int argc,char **argv)
 {
     Set ship=list(argv[2],0);size_t n=0;char w1[MAX_NAME],w2[MAX_NAME],key[2*MAX_NAME];
@@ -224,7 +224,7 @@ static void samirmentions(int argc,char **argv)
     printf(">>> test-pubs-mentions: green (%zu InitechBase inline commands, options and functions shipped)\n",n);
 }
 /* GC-02 for InitechBase (bead initech-ipu5.8).  catalogue: n|text lines of
- * the shipped g_msg (samir_inventory messages).  Each <job>.msgs line is
+ * the shipped g_msg (initechbase_inventory messages).  Each <job>.msgs line is
  * n|text|STATE (STATE GATED or DRAFT: an AN-06 entry; MENTION: an inline
  * \xmsg).  Every printed text equals its catalogue text byte for byte; the
  * FIRST file (the book with the Error Messages chapter) has exactly one
@@ -293,7 +293,7 @@ static void lintfile(const char *path)
         die("ASCII",path,"non-printable/non-ASCII byte");
     fclose(raw);
     if(!dot || (strcmp(dot,".tex") && strcmp(dot,".txt") && strcmp(dot,".prg"))) { free(src);return; }
-    if(!strcmp(path,"pubs/common/colophon.tex") || !strcmp(path,"pubs/denylist.txt")) { free(src);return; }
+    if(!strcmp(path,"pubs/common/colophon.tex") || !strcmp(path,"manuals/tests/denylist.txt")) { free(src);return; }
     /* TeX comments are not printed prose (VO-18). Strip unescaped percent
      * through newline, preserving line boundaries. The factory files are
      * ASCII-linted above; vocabulary applies to publication material. */
@@ -360,7 +360,7 @@ static void walk(const char *path)
 }
 /* ---- the house register of tolerated inconsistencies (PUB-REF-0001 VO-30;
  * bead initech-ipu5.16; WL-0150) -------------------------------------------
- * spec/pubs_inconsistencies.json is the LOCKED register: every slip a book
+ * manuals/tests/pubs_inconsistencies.json is the LOCKED register: every slip a book
  * carries is \Slip{ID}{text} in its sources (initech-syntax.sty), and the
  * class writes every printing of one to <job>.slips as ID|PLACE|PAGE|text,
  * PLACE set by where it printed (cover, spine, title-page, running-head,
@@ -735,7 +735,7 @@ static void inconsistency(int argc,char **argv)
                     int e=entryidx(f[0]),pl=placeidx(f[1]);
                     if(e<0) die("SLIP-UNKNOWN",path,line);
                     if(pl<0) die("SLIP-PRINTED",path,line);
-                    if(!(ient[e].places & (1<<pl))) { FMT(detail,"%s printed in the %s on page %s (\"%s\"); allowed: see spec/pubs_inconsistencies.json",f[0],f[1],f[2],f[3]); die("SLIP-PLACE",path,detail); }
+                    if(!(ient[e].places & (1<<pl))) { FMT(detail,"%s printed in the %s on page %s (\"%s\"); allowed: see manuals/tests/pubs_inconsistencies.json",f[0],f[1],f[2],f[3]); die("SLIP-PLACE",path,detail); }
                     prn=xalloc(prn,(np+1)*sizeof(*prn)); memset(&prn[np],0,sizeof(*prn));
                     prn[np].entry=e; prn[np].place=pl; FMT(prn[np].page,"%s",f[2]); FMT(prn[np].text,"%s",f[3]);
                     for(size_t i=0;i<ns;i++) if(src[i].entry==e && !strcmp(src[i].text,f[3])) { src[i].printed=1; prn[np].sourced=1; }

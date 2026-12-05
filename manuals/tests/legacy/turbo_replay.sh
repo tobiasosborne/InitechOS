@@ -117,7 +117,7 @@ for index in "$BUILT"/turbo-initech-*/main.tpsexamples; do
             mkdir -p "$w/a"; cp "$src" "$w/a/TPSIN.PAS"
             (cd "$w/a" && "$TPS_BIN" > tps.out) || red TPS-RUN "$src" "Turbo Initech exited non-zero"
             if [ "$arg" = FILE ]; then cp "$w/a/TPSOUT.S" "$w/a/$arg.s"
-            else sh harness/pubs/turbo_asmblock.sh "$arg" "$w/a/TPSOUT.S" > "$w/a/$arg.s"; fi
+            else sh manuals/tests/legacy/turbo_asmblock.sh "$arg" "$w/a/TPSOUT.S" > "$w/a/$arg.s"; fi
             [ -s "$w/a/$arg.s" ] || red ASSEMBLY-LABEL "$src" "no label $arg in TPSOUT.S"
             same TRANSCRIPT-DRIFT "$ex/$name.$arg.s" "$w/a/$arg.s"
             ;;

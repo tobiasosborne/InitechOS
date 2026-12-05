@@ -9,7 +9,7 @@
  *   NAME|config  config_sys_parse("NAME=<value>") recognizes the line for
  *                one of the probe values (ON, 20, A, X.SYS)
  * Both sources are pure (no I/O), so this host probe includes them whole,
- * the same single-TU pattern as harness/pubs/int21_inventory.c. */
+ * the same single-TU pattern as manuals/tests/legacy/int21_inventory.c. */
 #include <stdio.h>
 #include <string.h>
 #include "../../os/milton/batch.c"

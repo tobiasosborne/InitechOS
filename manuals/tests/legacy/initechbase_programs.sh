@@ -8,7 +8,7 @@
 #   REFERENCE-OUTPUT  the transcript printed in Programming with InitechBase
 #                     holds every non-empty line of the reference output
 #                     (canon/*.out), in order, character for character.
-# Usage: samir_programs.sh <disk dir> <canon dir> <book dir>
+# Usage: initechbase_programs.sh <disk dir> <canon dir> <book dir>
 set -eu
 disk=$1; ref=$2; book=$3
 body() { sed -n "/^? 'INITECH SYSTEMS CORP/,\$p" "$1"; }

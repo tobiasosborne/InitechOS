@@ -39,7 +39,7 @@
  *   tps_gate msgcheck  messages book.msgs...   (verbatim, both directions)
  *   tps_gate mentions  shipped book.tpsmentions...
  * Every failure is one line `!!! test-pubs RED <TAG>: <where>: <detail>'
- * (the harness/pubs/pubs_gate.c convention) and exit 1 (Rule 2). */
+ * (the manuals/tests/legacy/pubs_gate.c convention) and exit 1 (Rule 2). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

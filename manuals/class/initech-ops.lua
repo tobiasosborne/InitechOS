@@ -1,7 +1,7 @@
 -- initech-ops.lua -- transcript selection for the F-OPS operations manuals
 -- (PUB-REF-0001 AN-15, NT-17, NT-21, NT-23; bead initech-ipu5.14).  Loaded by
 -- initech-ops.sty.  Every printed line IS a line of a committed capture
--- (screens/<name>.txt, written by pubs/screens/capture.sh from the running
+-- (screens/<name>.txt, written by manuals/screens/capture.sh from the running
 -- system and re-proved by `make test-pubs-screens`) or of a committed DRAFT
 -- transcript (screens/<name>.draft, hand-written from a DECIDED change that
 -- has not shipped yet; printed only under a DRAFT marker).  The selection is

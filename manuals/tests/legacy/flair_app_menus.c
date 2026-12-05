@@ -1,5 +1,5 @@
 /*
- * harness/pubs/flair_app_menus.c -- the menu bar of ONE shipped FLAIR disk
+ * manuals/tests/legacy/flair_app_menus.c -- the menu bar of ONE shipped FLAIR disk
  * application, for the FLAIR manuals' GC-01 gate (bead initech-ipu5.11;
  * PUB-REF-0001 GC-01, AN-14).
  *
@@ -7,7 +7,7 @@
  * this file INCLUDES the application's own source -- the very file the
  * tenant build compiles -- and walks the tbx_menubar_t `mbar` it hands
  * SETMBAR, so the inventory is the shipped resource, never a copy (the
- * single-TU probe pattern of harness/pubs/int21_inventory.c; unreferenced
+ * single-TU probe pattern of manuals/tests/legacy/int21_inventory.c; unreferenced
  * application code is dropped by --gc-sections, so the Toolbox traps it
  * calls need not link on the host).  Prints, for every item that is not a
  * divider:

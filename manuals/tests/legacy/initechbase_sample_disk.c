@@ -2,7 +2,7 @@
  * AN-16 / CP-12; bead initech-ipu5.8).  Mints the files every InitechBase
  * manual example uses, from the plain-text sources in
  * pubs/examples/samir/disk, through the SHIPPED SAMIR writers -- the same
- * one-writer route as harness/diff/dbf_diff/mint_invoice_dbf.c, so the files
+ * one-writer route as manuals/tools/mint_invoice_dbf.c, so the files
  * are read back by the shipped reader with no second encoder to drift:
  *   .DBF  dbf_create / dbf_append_rec (os/samir/fs/dbf.c)
  *   .DBT  dbt_create / dbt_append     (os/samir/fs/dbt.c), the memo text of
@@ -24,7 +24,7 @@
  *         which checks the whole file before any variable changes (#55)
  *   other files are copied byte for byte (the .PRG programs).
  *
- * Usage: samir_sample_disk <disk dir> <out dir>
+ * Usage: initechbase_sample_disk <disk dir> <out dir>
  * <disk dir>/MANIFEST lists the diskette, one file per line ('#' comments):
  *   NAME|source
  * source *.dat is a table or report description (format below); anything
@@ -78,7 +78,7 @@ void pal_host_free(samir_pal_t *);
 #define MAXV 512
 static const char *g_file; static int g_line;
 static void die(const char *why)
-{ fprintf(stderr, "!!! samir_sample_disk FAIL: %s:%d: %s\n", g_file, g_line, why); exit(1); }
+{ fprintf(stderr, "!!! initechbase_sample_disk FAIL: %s:%d: %s\n", g_file, g_line, why); exit(1); }
 
 typedef struct { char name[12]; char t; int len, dec; } fld;
 typedef struct { char v[MAXF][MAXV]; int del; } rec;
@@ -354,7 +354,7 @@ static void manifest_entry(const char *dir, const char *outdir, const char *name
 int main(int argc, char **argv)
 {
     char path[512], line[512];
-    if (argc != 3) { fprintf(stderr, "usage: samir_sample_disk <disk dir> <out dir>\n"); return 2; }
+    if (argc != 3) { fprintf(stderr, "usage: initechbase_sample_disk <disk dir> <out dir>\n"); return 2; }
     snprintf(path, sizeof path, "%s/MANIFEST", argv[1]);
     FILE *m = fopen(path, "rb");
     g_file = path;
@@ -373,6 +373,6 @@ int main(int argc, char **argv)
         n++;
     }
     fclose(m); pal_host_free(g_pal);
-    printf(">>> samir_sample_disk: %d files minted into %s\n", n, argv[2]);
+    printf(">>> initechbase_sample_disk: %d files minted into %s\n", n, argv[2]);
     return 0;
 }

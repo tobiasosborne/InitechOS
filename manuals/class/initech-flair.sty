@@ -8,7 +8,7 @@
 %% Every documented menu item, file, alert and desktop operation is
 %% REGISTERED through initech-syntax.sty's \RegisterCommand (the ONE
 %% registration mechanism; <job>.cmds), with the FLAIR kinds:
-%%   menu       <CTX>><Menu>><Item>><Key>><State>  (harness/pubs/flair_inventory.c
+%%   menu       <CTX>><Menu>><Item>><Key>><State>  (manuals/tests/legacy/flair_inventory.c
 %%              and flair_app_menus.c print the shipped list in the same form)
 %%   file       a file on the shipped INITECH volume (APPS\CALC.EXE)
 %%   alert      the first line of an alert or dialog, exactly as the source
@@ -20,7 +20,7 @@
 %% shipped inventory in both directions.
 %%
 %% Screens (NT-20..22): \FlairScreen{name}{caption} prints the committed grey
-%% capture screens/<name>.grey (pubs/screens/flair_capture.sh, from the
+%% capture screens/<name>.grey (manuals/screens/flair_capture.sh, from the
 %% locked trace screens/<name>.mouse), expanded by the build into
 %% flair/<book>/<name>.png on TEXINPUTS, at an integer multiple of the 600 dpi
 %% device grid (NT-21: 3 x 3 in the text column, 4 x 4 across the full
@@ -245,7 +245,7 @@ end
 %% \AlertEntry[draft]{key}{display}{explanation}: an alert or dialog box.
 %% key is its first line exactly as the source draws it (or, where the
 %% source builds the line at run time, the constant words it starts with:
-%% harness/pubs/flair_alerts.sh); display is the whole text as the reader
+%% manuals/tests/legacy/flair_alerts.sh); display is the whole text as the reader
 %% sees it, placeholders in italic, lines separated by \\ (empty: the key).
 \NewDocumentCommand\AlertEntry{o m m +m}{%
   \RegisterCommand{#2}{alert}{\IfValueTF{#1}{DRAFT}{GATED}}{#2}%

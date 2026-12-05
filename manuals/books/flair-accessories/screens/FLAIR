@@ -1,4 +1,4 @@
-# FLAIR screen captures of this book (pubs/screens/flair_capture.sh):
+# FLAIR screen captures of this book (manuals/screens/flair_capture.sh):
 #   name|marker[#N]|crop[|proves]   crop = full | x,y,w,h | text;
 #   proves = the operation markers the trace must put on serial
 # The trace of each is <name>.mouse (qemu_harness --mouse tokens; the

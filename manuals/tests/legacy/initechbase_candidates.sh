@@ -2,7 +2,7 @@
 # PUB-REF-0001 GC-01 / CP-11 (beads initech-ipu5.8, initech-u01i): the
 # candidate words of the shipped InitechBase surface, read from the very
 # sources the dot-prompt dispatcher compiles -- never a second list.
-# harness/pubs/samir_inventory.c asks the REAL dispatcher which of them it
+# manuals/tests/legacy/initechbase_inventory.c asks the REAL dispatcher which of them it
 # accepts; this script only proposes.
 #
 # A candidate is every element of a C string literal of the named sources
@@ -18,10 +18,10 @@
 # dropped first so that '"' cannot unbalance a line's string literals.
 # The symbol commands (? ?? @ ! & && *) are not words; they are added here.
 #
-# usage: samir_candidates.sh <source.c|.h>...   (sorted, one per line)
+# usage: initechbase_candidates.sh <source.c|.h>...   (sorted, one per line)
 set -eu
-[ "$#" -gt 0 ] || { printf '!!! samir_candidates: no sources\n' >&2; exit 2; }
-for f in "$@"; do [ -f "$f" ] || { printf '!!! samir_candidates: %s missing\n' "$f" >&2; exit 2; }; done
+[ "$#" -gt 0 ] || { printf '!!! initechbase_candidates: no sources\n' >&2; exit 2; }
+for f in "$@"; do [ -f "$f" ] || { printf '!!! initechbase_candidates: %s missing\n' "$f" >&2; exit 2; }; done
 {
     sed -e "s/'\\\\.'//g" -e "s/'[^'\\\\]'//g" "$@" |
         grep -oE '"([^"\\]|\\.)*"' |

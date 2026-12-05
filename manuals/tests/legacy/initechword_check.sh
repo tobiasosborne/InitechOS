@@ -1,8 +1,8 @@
 #!/bin/sh
-# iword_check.sh -- the InitechWord manuals' correctness gate (bead
+# initechword_check.sh -- the InitechWord manuals' correctness gate (bead
 # initech-ipu5.10; PUB-REF-0001 GC-01, GC-02, GC-03, CP-16, CP-17, PK-14).
 #
-# usage: iword_check.sh check|update <iword_probe> <pubs_gate> <built books>
+# usage: initechword_check.sh check|update <initechword_probe> <pubs_gate> <built books>
 #                       <out dir> <allow file>
 # The books are built first (test-pubs-build); the class wrote, beside each
 # PDF, the lists this gate reads (pubs/class/initech-wpc.sty):
@@ -15,7 +15,7 @@
 #   main.wpentries  the Reference's feature entries; main.wpfeatures the
 #                   Workbook's lesson feature lists
 # Legs (each RED with its own tag):
-#   INVENTORY   iword_probe inventory: the shipped surface of WORD.EXE
+#   INVENTORY   initechword_probe inventory: the shipped surface of WORD.EXE
 #   COMMANDS    the Reference documents every shipped key, menu choice,
 #               pull-down item, code and message, and nothing else (both
 #               directions, pubs_gate commands; GC-01, GC-02, CP-16)
@@ -27,7 +27,7 @@
 #   FEATURES    every feature a Workbook lesson lists is a Reference entry
 #               (CP-17: the Feature List appendices are built from them)
 #   REPLAY      every printed keystroke sequence replayed on the real
-#               WORD.EXE (iword_probe replay); every printed screen equals
+#               WORD.EXE (initechword_probe replay); every printed screen equals
 #               the screen the replay produced, byte for byte (GC-03)
 #   PRINTED     every committed screen is printed, every printed one is
 #               committed, no screen was missing at typesetting
@@ -62,7 +62,7 @@ if [ "$mode" = check ]; then
     # KEYS
     "$gate" keys "$w/shipped" "$built"/initechword-*/*.wpkeys
     # FEATURES
-    sh harness/pubs/iword_features.sh "$built/initechword-reference/main.wpentries" "$built/initechword-workbook/main.wpfeatures"
+    sh manuals/tests/legacy/initechword_features.sh "$built/initechword-reference/main.wpentries" "$built/initechword-workbook/main.wpfeatures"
 fi
 
 # REPLAY

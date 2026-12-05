@@ -3,7 +3,7 @@
 # were keyed on the data entry screen and converted with CTOD under the
 # standard date convention (two-digit years, SET CENTURY OFF): a year keyed
 # 00 is stored as 1900.  Same INVNO/AMOUNT/DUEDATE/PAID values as the
-# ledger fixture of harness/diff/dbf_diff/mint_invoice_dbf.c.
+# ledger fixture of manuals/tools/mint_invoice_dbf.c.
 TABLE INVOICE.DBF
 FIELD INVNO C 5 0
 FIELD CUST C 10 0
