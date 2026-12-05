@@ -2725,9 +2725,10 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
 
 /* LIST|DISPLAY HISTORY [LAST <n>]: the SET HISTORY ring oldest first, one
  * statement per line (real III+ set-mint/history, probe hx1: LAST n keeps the
- * newest n). The listing starts at the next-write slot. DISPLAY's screen
- * pause is not modelled. */
-static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int *ec)
+ * newest n). The listing starts at the next-write slot. DISPLAY pauses before
+ * every sixteenth ring slot, counting empty slots too; with LAST only the
+ * listed statements count (audit-captures/initech-tvhoh*). */
+static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int display, int *ec)
 {
     const set_state *ss=set_get_state(ip);
     q_inspection q;
@@ -2742,12 +2743,16 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
         if(ss&&ss->hist)for(i=0;i<ss->hist_cap;i++)if(ss->hist[i])total++;
         skip=total>q.n?total-q.n:0u;
     }
-    q.ip=ip;q.n=0;q.rows=0;q.display=0;q.stopped=0;
-    if(ss&&ss->hist)for(i=0;i<ss->hist_cap;i++) {
+    int last=*tail!=0;
+    unsigned slots=0;
+    q.ip=ip;q.n=0;q.rows=0;q.display=display;q.stopped=0;
+    if(ss&&ss->hist)for(i=0;i<ss->hist_cap && !q.stopped;i++) {
         const char *e=ss->hist[(ss->hist_next+i)%ss->hist_cap];
-        if(!e)continue;
-        if(skip){skip--;continue;}
-        qi_text(&q,e);qi_line(&q);
+        if(!e && last)continue;
+        if(e && skip){skip--;continue;}
+        if(slots==16u) { qi_pause(&q,0);slots=0; }
+        if(e){qi_text(&q,e);qi_line(&q);}
+        slots++;
     }
     q_putn(ip,"\r\n",2);
     return INTERP_OK;
@@ -2755,7 +2760,7 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
 static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display, const char *tail, int *ec)
 {
     q_inspection q;
-    if(what==2)return q_history(ip,tail,ec);
+    if(what==2)return q_history(ip,tail,display,ec);
     if(*q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
     q.ip=ip;q.n=0;q.rows=0;q.display=display?(what==1?2:1):0;q.stopped=0;
     if(what==0)qi_status(&q);else qi_memory(&q);
