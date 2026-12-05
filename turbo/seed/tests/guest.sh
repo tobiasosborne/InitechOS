@@ -24,14 +24,16 @@ setup test "$(grep -c '^seed-output-end$' "$work/serial.txt")" -eq 1
 setup sed -n '/^seed-output-start$/,/^seed-output-end$/p' "$work/serial.txt" > "$work/bracket"
 setup sed '1d;$d' "$work/bracket" > "$work/actual"
 assert "guest-$name:FPC stdout" diff -u "$work/expected" "$work/actual"
+# The factory run writes the C: partition of its boot.img copy (eee089a8).
+export MTOOLS_SKIP_CHECK=1
 # File absence is judged from a successful independent directory listing;
 # mtools startup/read errors remain infrastructure errors.
-setup mdir -b -i "$work/test.img" :: > "$work/list"
+setup mdir -b -i "$work/boot.img@@32256" :: > "$work/list"
 for file in "$work"/*.BIN; do
     test -f "$file" || continue
     leaf=$(basename "$file")
     assert "guest-$name:$leaf exists" grep -iEq "(^|/)$leaf\$" "$work/list"
-    setup mcopy -o -i "$work/test.img" ::"$leaf" "$file.guest"
+    setup mcopy -o -i "$work/boot.img@@32256" ::"$leaf" "$file.guest"
     assert "guest-$name:$leaf FPC bytes" cmp "$file" "$file.guest"
 done
 # A valid comparison must not launder an unexplained producer failure.
