@@ -2196,6 +2196,17 @@ static int build_argv(const QemuConfig *cfg, char **argv,
     PUSH("-device");
     PUSH("isa-debug-exit,iobase=0xF4,iosize=0x04");
 
+    /* The PC speaker (port 61h gate, PIT channel 2) rendered to a wav file;
+     * speaker-events reads the beeps back (initech-5beoa). */
+    if (cfg->speaker_wav && cfg->speaker_wav[0] != '\0') {
+        static char audiobuf[4200];
+        snprintf(audiobuf, sizeof(audiobuf), "wav,id=initech-speaker,path=%s", cfg->speaker_wav);
+        PUSH("-audiodev");
+        PUSH(audiobuf);
+        PUSH("-machine");
+        PUSH("pcspk-audiodev=initech-speaker");
+    }
+
     /* Serial capture to a file we read after reaping. */
     PUSH("-serial");
     static char serbuf[QEMU_PATH_MAX + 8];

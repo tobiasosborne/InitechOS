@@ -244,6 +244,9 @@ typedef struct {
      * Format is QEMU's: an ISO timestamp like "2026-06-09T12:34:56" (UTC; QEMU's
      * default clock=host means the base is taken as the guest's wall clock). */
     const char *rtc_base;      /* "-rtc base=<this>", or NULL for host time.  */
+    /* PC speaker output as a wav file (-audiodev wav, pcspk-audiodev), or NULL.
+     * Read back by speaker-events for BEL evidence (initech-5beoa). */
+    const char *speaker_wav;
 
     /* Deterministic virtual time (beads initech-lmkp). `-rtc base=...,clock=vm`
      * ties the emulated MC146818 RTC to QEMU's vm_clock, but by DEFAULT the

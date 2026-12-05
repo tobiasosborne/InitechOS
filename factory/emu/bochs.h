@@ -108,6 +108,10 @@ typedef struct {
     /* `vga: extension=` value; NULL => "vbe" (the LGPL vgabios VBE path).
      * "cirrus" with no PCI slot is the ISA CL-GD54xx (Bochs 2.7 svga_cirrus). */
     const char *vga_extension;
+
+    /* Report the PIT's port writes (40h-43h, 61h) in <name>.bochs.log, the
+     * speaker evidence read by speaker-events (initech-5beoa). */
+    int speaker_log;
 } BochsConfig;
 
 typedef struct {

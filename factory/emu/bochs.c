@@ -216,8 +216,10 @@ static int write_bochsrc(const char *path, const BochsConfig *cfg,
     /* Bochs 2.7's ALSA mixer can abort at startup without a host PCM device.
      * Use the documented dummy audio backend for headless runs (initech-j9qde). */
     fputs("sound: driver=dummy\n", f);
-    if (cfg->keys_script)
-        fputs("debug: action=ignore, keyboard=report\n", f);
+    if (cfg->keys_script || cfg->speaker_log)
+        fprintf(f, "debug: action=ignore%s%s\n",
+                cfg->keys_script ? ", keyboard=report" : "",
+                cfg->speaker_log ? ", pit=report" : "");
     if (cfg->keys_script && strchr(cfg->keys_script, ':'))
         fputs("mouse: type=ps2, enabled=1\n", f);
     fclose(f);

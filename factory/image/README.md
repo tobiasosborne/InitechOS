@@ -29,6 +29,11 @@ shipped `start.sh` under QEMU, Bochs and QEMU again. A C: AUTOEXEC.BAT line
 added between starts makes every cold boot append to C:\STARTS.TXT and
 A:\STARTS.TXT; both must hold one line per later boot and the distribution
 disks must be unchanged.
+Last, `image/tests/speaker.sh` boots a C: whose AUTOEXEC.BAT echoes a BEL
+under both emulators: `qemu_harness --speaker-wav` and `bochs_harness
+--speaker-log` record the PC speaker, `build/factory/speaker-events` reads
+them, and one 896 Hz bell (AT BIOS divisor 0533h) must sound, and none
+without the BEL.
 
 A driver running from the source root can source `factory/image/test-media.sh`
 and call `media_prepare with-data "$run"` or `media_prepare alone "$run"`.

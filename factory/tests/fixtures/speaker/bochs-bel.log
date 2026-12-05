@@ -1,0 +1,11 @@
+00000005092d[PIT   ] write to port 0x0043, value = 0x34
+00000005094d[PIT   ] write to port 0x0040, value = 0x00
+00000005095d[PIT   ] write to port 0x0040, value = 0x00
+12672808447d[PIT   ] write to port 0x0043, value = 0x36
+12672808449d[PIT   ] write to port 0x0040, value = 0x9c
+12672808451d[PIT   ] write to port 0x0040, value = 0x2e
+12673022364d[PIT   ] write to port 0x0043, value = 0xb6
+12673022366d[PIT   ] write to port 0x0042, value = 0x33
+12673022368d[PIT   ] write to port 0x0042, value = 0x05
+12673022375d[PIT   ] write to port 0x0061, value = 0x23
+14341702807d[PIT   ] write to port 0x0061, value = 0x30

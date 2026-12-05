@@ -52,6 +52,7 @@ static void usage(const char *argv0)
         "                     click Bochs's snapshot button for the lossless\n"
         "                     <name>.snap.bmp -> <name>.snap.ppm, then stop\n"
         "  --rtc-time0 N      pin the guest RTC to Unix time N (UTC)\n"
+        "  --speaker-log      log PIT and speaker-gate port writes (speaker-events)\n"
         "  --vga-ext EXT      bochsrc vga: extension= (default vbe)\n",
         argv0, BOCHS_DEFAULT_BIOS, BOCHS_DEFAULT_VGABIOS,
         BOCHS_DEFAULT_TIMEOUT_MS, BOCHS_DEFAULT_RFB_PORT);
@@ -101,6 +102,7 @@ int main(int argc, char **argv)
         else if (strcmp(a, "--keys") == 0)       { NEED_ARG(); cfg.keys_script = argv[++i]; }
         else if (strcmp(a, "--keys-after") == 0) { NEED_ARG(); cfg.keys_after = argv[++i]; }
         else if (strcmp(a, "--vga-ext") == 0)    { NEED_ARG(); cfg.vga_extension = argv[++i]; }
+        else if (strcmp(a, "--speaker-log") == 0) { cfg.speaker_log = 1; }
         else if (strcmp(a, "--rtc-time0") == 0) {
             NEED_ARG();
             char *end;

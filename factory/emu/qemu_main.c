@@ -42,6 +42,7 @@ static void usage(const char *argv0)
         "                     \"d,i,r,ret\" (letters/digits, ret, spc); a token\n"
         "                     may be a CHORD, e.g. \"ctrl-n\" (one send-key with\n"
         "                     both qcodes pressed together)\n"
+        "  --speaker-wav FILE record the PC speaker to FILE (wav)\n"
         "  --keys-after MARK  wait for MARK on serial before injecting --keys\n"
         "                     (else a fixed startup delay is used); ALSO gates\n"
         "                     --mouse injection (same trigger)\n"
@@ -195,6 +196,9 @@ int main(int argc, char **argv)
         } else if (strcmp(a, "--rtc-base") == 0) {
             NEED_ARG();
             cfg.rtc_base = argv[++i];
+        } else if (strcmp(a, "--speaker-wav") == 0) {
+            NEED_ARG();
+            cfg.speaker_wav = argv[++i];
         } else if (strcmp(a, "--rtc-deterministic") == 0) {
             cfg.rtc_deterministic = true;
         } else if (strcmp(a, "--rtc-wall") == 0) {

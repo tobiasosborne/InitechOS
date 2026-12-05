@@ -22,6 +22,7 @@ smoke-first-start:
 	SYSTEM_IMAGE=$(TOP)/build/system/INITDOS$(if $(BIG_KERNEL),-big).SYS sh image/tests/payload-corruption.sh
 	sh image/tests/first-start.sh
 	sh image/tests/dist-start.sh
+	sh image/tests/speaker.sh
 .PHONY: desktop-parity
 desktop-parity:
 	sh desktop-parity.sh
@@ -34,6 +35,14 @@ $(OUT)/keys: keys.c | $(OUT)
 all: $(OUT)/pixels-desktop
 $(OUT)/pixels-desktop: pixels-desktop.c | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+# PC speaker evidence from a Bochs PIT log or a QEMU speaker wav (initech-5beoa).
+all: $(OUT)/speaker-events
+$(OUT)/speaker-events: speaker-events.c | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+test: speaker-events-test
+.PHONY: speaker-events-test
+speaker-events-test: $(OUT)/speaker-events
+	sh tests/speaker-events.sh $(OUT)/speaker-events
 $(OUT)/trace-input-test: trace-input-test.c emu/bochs_trace.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
 test: $(OUT)/trace-input-test
