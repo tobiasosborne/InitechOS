@@ -1227,7 +1227,9 @@ static IBASE_OVL_TEXT(set) int set_ovl_entry(int k_unused, xb_interp *ip,
         return set_opts[k].fn(ip, ss, s, err_code);
 
     /* An unknown SET option (NEAR is dBASE IV / Clipper, not III+) is a
-     * syntax error, #10: real III+ 1.1 SF-unknown and SF-errors. */
+     * syntax error, #10: real III+ 1.1 SF-unknown and SF-errors. Real III+
+     * forms-diag/badset.screen marks the operand after the option word. */
+    xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(s);
     if (err_code) *err_code = 10;
     return -INTERP_ERR_SYNTAX;
 }

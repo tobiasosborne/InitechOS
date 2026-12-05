@@ -86,8 +86,6 @@ case forms-stat
 # Known disagreements, each with its cause.
 
 # Known disagreements: what may differ, then the cause.
-differs forms-diag dump:badset rows:22 SET with an unknown option marks the end of the line, real III+ the option operand; needs cmd/set.c (initech-8hs9z)
-differs forms-diag dump:nofile rows:18 SET with an unknown option marks the end of the line, real III+ the option operand; needs cmd/set.c (initech-8hs9z)
 differs forms-susp dump:error rows:15-21+rows:23+cursor recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45)
 differs forms-susp dump:suspended rows:12-20+rows:22 recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45); Suspended on the bar needs cmd/workarea.c status_refresh
 differs forms-susp dump:program rows:11-19 recovery dialog, Do suspended and the name case need cmd/proc.c (initech-kfe45)
@@ -97,9 +95,9 @@ differs forms-f02b-bounds dump:r4-end cursor End at the dot prompt moves the cur
 differs forms-f15a-refuse dump:readsave rows:3-16+rows:19-24+cursor READ SAVE is a frozen omission (README forms omissions)
 differs forms-f15a-refuse dump:funcsep rows:3-24+cursor READ SAVE is a frozen omission; real III+ keeps the list and consumes the next line (README forms omissions)
 differs forms-f15b-refuse dump:memo rows:5+rows:19-23 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15b-refuse dump:setformat rows:1+rows:15-19+rows:21 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15b-refuse dump:badcoord rows:11-15+rows:17 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
-differs forms-f15b-refuse dump:badpic rows:7-11+rows:13 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
+differs forms-f15b-refuse dump:setformat rows:1+rows:15-19+rows:21-22 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts; the refused SET FORMAT marks its operand (README forms omissions)
+differs forms-f15b-refuse dump:badcoord rows:11-15+rows:17-18 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
+differs forms-f15b-refuse dump:badpic rows:7-11+rows:13-14 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
 differs forms-f15b-refuse dump:range rows:2-23 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f15b-refuse dump:dupget rows:0-18 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f15c-refuse dump:readsave rows:1+rows:3+rows:5+rows:19-24+cursor frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
