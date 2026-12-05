@@ -2,9 +2,8 @@
 # test: test_copy_modal
 --- a/desktop/finder_actions.c
 +++ b/desktop/finder_actions.c
-@@ -480,7 +480,7 @@
- #endif
- 
+@@ -393,6 +393,6 @@
+     int was_busy=flair_cursor_is_busy();
  
 -    flair_cursor_set_busy(1);
 +    /* mutant: leave the idle cursor selected */

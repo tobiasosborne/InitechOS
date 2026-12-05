@@ -391,18 +391,6 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
     int32_t rate, rc, done = 0;
     int mid = 0;
     int was_busy=flair_cursor_is_busy();
-#ifdef FILECOPY_RECORD_STEP
-    /* Record images ONLY (make record-flair, FLAIRTENANTS_RECORDXLONGDBL_IMG):
-     * the bar advances a fixed FILECOPY_RECORD_STEP ticks per injected input
-     * event (a mouse move), never by the clock -- per-event clip frames are
-     * grabbed on a wall-clock settle and a clock-driven bar raced them
-     * (record-flair-repro file_copy, 2026-10-17). The shipped kernel copies
-     * by the tick at the MICHAEL.CFG rate. */
-    uint32_t fc_steps = 0u;
-    int16_t fc_h = 0, fc_v = 0;
-    int fc_have = 0;
-#endif
-
 
     flair_cursor_set_busy(1);
     rate = tbx_fc_rate();
@@ -450,13 +438,6 @@ void finder_filecopy_run(flair_live_ctx_t *ctx, const boot_info_t *bi,
         }
         if(got) flair_desktop_present(bi,&ctx->off);
         dt = flair_tick_count() - t0;
-#ifdef FILECOPY_RECORD_STEP
-        if (!fc_have) { fc_have = 1; fc_h = ev.where.h; fc_v = ev.where.v; }
-        else if (got || ev.where.h != fc_h || ev.where.v != fc_v) {
-            fc_steps++; fc_h = ev.where.h; fc_v = ev.where.v;
-        }
-        dt = fc_steps * (uint32_t)FILECOPY_RECORD_STEP;
-#endif
         v = (uint32_t)rate * dt / 100u;
         if (v > 100u) v = 100u;
         /* size * v / 100 without a 64-bit divide (freestanding, no libgcc). */
