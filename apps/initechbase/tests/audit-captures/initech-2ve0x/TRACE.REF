@@ -1,0 +1,9 @@
+
+ERR          1 File does not exist.
+BAD2           3
+ERR         19 Index file does not match database.
+BAD1           3
+ERR          1 File does not exist.
+MISS           2
+RWHILE   100
+DWHILE .F.

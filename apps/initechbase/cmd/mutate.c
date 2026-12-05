@@ -719,9 +719,11 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
 
     kind = mc.scope_kind;
 
-    /* FOR with no explicit scope -> ALL (implicit GO TOP). */
+    /* FOR with no explicit scope -> ALL (implicit GO TOP). A WHILE
+     * without a scope is REST: review capture while-display leaves the
+     * records before the current one untouched. */
     if (kind == MS_DEFAULT && (mc.has_for || mc.has_while))
-        kind = MS_ALL;
+        kind = mc.has_while ? MS_REST : MS_ALL;
 
     if (kind == MS_DEFAULT) {
         /* default: the CURRENT record only (data-definition sec 8). */
@@ -909,7 +911,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
 
     kind = mc.scope_kind;
     if (kind == MS_DEFAULT && (mc.has_for || mc.has_while))
-        kind = MS_ALL;
+        kind = mc.has_while ? MS_REST : MS_ALL;   /* as REPLACE */
 
     if (kind == MS_DEFAULT) {
         uint32_t recno = wa_recno(env, area);

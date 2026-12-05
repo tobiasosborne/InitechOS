@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 while-display. The DISPLAY ... WHILE line and its ? line are removed from the program and their bytes from the transcript (initech-gozkm); GO 2 follows them, so later state is unchanged. A WHILE without a scope starts at the current record.
