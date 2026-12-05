@@ -9,6 +9,13 @@ out=${FILECOPY_SMOKE_OUT:-build/flair/smoke-filecopy}
 mkdir -p "$out"
 make -s -C "${FILECOPY_TENANT_SRC:-flair/tests/copy_tenant}" TOP="$repo" OUT="$repo/$out/tenant" all
 ${HOSTCC:-cc} -std=c11 -O1 -Wall -Wextra -Werror flair/tests/copy_pixels.c -o "$out/copy-pixels"
+# Every screen sample is taken by copy_capture through the harness's
+# capture hook: it stops the guest, and dumps only when the CPU is in the
+# idle yield with the cursor drawn and unshielded (initech-gqgrb). A
+# serial marker or a wait cannot promise that under host load.
+${HOSTCC:-cc} -std=c11 -O1 -Wall -Wextra -Werror flair/tests/copy_capture.c -o "$out/copy-capture"
+export INITECH_TEXT_SCREEN_ELF="$repo/build/system/system.elf"
+export INITECH_TEXT_SCREEN_TOOL="$repo/$out/copy-capture"
 case_list=${FILECOPY_CASES:-'escape empty control button close success readonly missing bad-rate'}
 for mode in $case_list; do
  d=$out/$mode
@@ -48,9 +55,7 @@ for mode in $case_list; do
   point 520 350; inject "w100,D$d/idle.ppm,ks"
   case $mode in missing|bad-rate) :;; *)
    await_marker 'TENANT-FILECOPY-MID v='
-   # MID reports progress, not a stable framebuffer boundary. Avoid an
-   # immediate snapshot of a progress repaint with the cursor shielded.
-   inject "w150,D$d/copy.ppm"
+   inject "D$d/copy.ppm"
   esac
   case $mode in
    escape|empty) inject kesc;;
@@ -72,7 +77,7 @@ for mode in $case_list; do
   --name copy --out "$d" > "$d/stdout" 2> "$d/report" || { cat "$d/report"; exit 1; }
  [ "$(grep -c 'TENANT-EVT what=145' "$d/copy.serial")" -eq 1 ]
  case $mode in
-  escape|empty|control|button|close) expected=-4;;
+  escape|empty|control|button|close) expected=-9;;  # TBX_ERR_CANCELLED
   success) expected=$(wc -c < "$d/source.txt");;
   readonly) expected=-261;;
   missing) expected=-258;;
@@ -87,8 +92,8 @@ for mode in $case_list; do
   mcopy -o -i "$volume" ::SOURCE.DAT "$d/source-after.txt"
   cmp "$d/source.txt" "$d/source-after.txt"
  fi
- copy_frame=$d/copy.ppm
+ copy_frame=$d/copy.ppm.screen
  case $mode in missing|bad-rate) copy_frame=-;; esac
- "$out/copy-pixels" "$d/idle.ppm" "$copy_frame" "$d/after.ppm"
+ "$out/copy-pixels" "$d/idle.ppm.screen" "$copy_frame" "$d/after.ppm.screen"
  echo "ok FILE COPY $mode: one completion rc=$expected; independent disk bytes"
 done

@@ -107,8 +107,10 @@ The live copy selects the canon hourglass before opening the dialog and
 restores the prior cursor selection on success, cancel and early/late error.
 The booted smoke reads P6 pixels independently against transcribed frozen
 hourglass rows and compares the restored cursor area to its idle capture.
-It waits for the painted midpoint and uses a slower valid configured rate
-so a snapshot inside ShieldCursor cannot masquerade as a missing cursor.
+Each sample is taken by tests/copy_capture.c through the harness's capture
+hook: it stops the guest and dumps the screen only when the CPU is in the
+idle yield with the cursor drawn and unshielded, so a repaint in progress
+cannot masquerade as a missing cursor at any host load.
 
 The menu bar uses Initech's operator-approved three-block mark. Its 16 by 15
 transparent strike is independent of the retained 33px menu hit slot. The
