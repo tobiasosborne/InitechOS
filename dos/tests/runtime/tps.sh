@@ -3,6 +3,7 @@
 set -eu
 root=$1 boot=$2 programs=$3 out=$4
 . "$root/dos/tests/runtime/verdict.sh"
+. "$root/dos/tests/runtime/session-media.sh"
 ref=$root/dos/tpsrep/tests/reference
 (cd "$ref" && sha256sum -c SHA256SUMS >/dev/null)
 fail() { semantic "$*"; }
@@ -37,7 +38,8 @@ for scenario in ${TPS_SCENARIOS:-ritual lines pages backup full}; do
  # AUTOEXEC starts the program before SHELL-READY, so use the program's marker.
  # The transport's input trigger is overridden by a local copy of its invocation.
  short=$(mktemp -d /tmp/tps-run.XXXXXX);rmdir "$short";ln -s "$d" "$short"
- cp "$boot" "$d/boot.img"
+ # The installed master starts on C:; its disposable copy runs A:\AUTOEXEC.BAT.
+ prepare_session_boot "$boot" "$d/data.img" "$d/boot.img"
  export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1
  if ! timeout -k 5 60 "$root/build/factory/qemu_harness" --disk "$short/boot.img" --boot-rw --disk2 "$short/data.img" \
   --keys "$(cat "$d/keys")" --keys-after TPS-READY --expect tps-done --quit-after tps-done \
