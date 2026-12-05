@@ -1021,16 +1021,13 @@ static int build_search_key(const ndx_index *idx, const xb_val *key,
         for (i = n; i < kl; i++)
             buf[i] = (uint8_t)' ';
 
-        /* Significant length = the search key's length with trailing spaces
-         * trimmed, clamped to key_length. The OFF/begins-with rule compares the
+        /* Significant length = the search key's whole length, trailing blanks
+         * included, clamped to key_length. The OFF/begins-with rule compares the
          * stored key's first sig_len bytes against the search key.
-         * [mint-002: char "=" is directional, LEFT begins with RIGHT.] */
-        {
-            uint32_t s = n;
-            while (s > 0u && buf[s - 1u] == (uint8_t)' ')
-                s--;
-            *sig_len = s;
-        }
+         * [mint-002: char "=" is directional, LEFT begins with RIGHT; set-
+         * commands.md 4: its length is the RIGHT operand's. Review capture
+         * relation-sort: a blank related key finds nothing, FOUND() .F.] */
+        *sig_len = n;
         return NDX_OK;
     }
 

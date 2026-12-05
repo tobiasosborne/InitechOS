@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review-base-ab-day4 relation-sort, its program up to the second child REPLACE. TRACE.REF is the genuine transcript to that point; CHILD and THIRD are untouched by the rest of that program, so their genuine final tables are the references. A blank related key finds nothing and parks the child at EOF.
