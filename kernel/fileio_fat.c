@@ -230,8 +230,9 @@ static uint16_t fat_read_at(const dir_entry_t *e, uint32_t offset,
     if (rc != FAT12_OK) {
         *out_read = 0u;
         /* The handle already names a file. I/O/chain failure is not absence.
-         * General failure is a deliberate primary-code policy; exact INT24
-         * Fail / AH=59h parity is not claimed (IBM DOS 3.30 TR p.6-42). */
+         * General failure is a deliberate primary-code policy. An INT 24h
+         * Fail becomes AX=5 and AH=59h 53h at the INT 21h dispatch
+         * (kernel/tests/fixtures/critical33/probe.txt). */
         return FILEIO_ERR_GENERAL_FAILURE;
     }
     *out_read = got;

@@ -1,0 +1,12 @@
+A:\>type c:\audit.txt
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? f
+PSQRW
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? f
+PSQRW
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? a
+A:\>echo survived
+survived
+A:\>

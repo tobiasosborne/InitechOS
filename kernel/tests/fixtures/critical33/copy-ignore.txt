@@ -1,0 +1,5 @@
+A:\>copy c:\audit.txt c:\out.txt
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? i
+        1 File(s) copied
+A:\>

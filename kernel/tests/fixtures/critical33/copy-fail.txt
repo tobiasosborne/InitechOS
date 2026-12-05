@@ -1,0 +1,10 @@
+A:\>copy c:\audit.txt c:\out.txt
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? f
+        0 File(s) copied
+A:\>dir c:
+ Volume in drive C has no label
+ Directory of  C:\
+AUDIT    TXT     1235   3-02-92   9:30a
+        1 File(s)  10260480 bytes free
+A:\>

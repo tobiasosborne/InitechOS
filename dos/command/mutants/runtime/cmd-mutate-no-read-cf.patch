@@ -20,4 +20,4 @@
 +    return ax;
  }
  
- /* AH=3Eh CLOSE: EBX=handle. */
+ /* AH=59h GET EXTENDED ERROR: AX = the last error's extended code (53h after

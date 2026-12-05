@@ -51,6 +51,7 @@ void int21_set_restart(void (*service)(void));
 #define INT21_ERR_NOT_SAME_DEVICE   0x0011u  /* RENAME: cross-directory pair (old_dir != new_dir); cross-dir MOVE deferred (beads initech-ycb3) */
 #define INT21_ERR_NO_MORE_FILES     0x0012u  /* FINDFIRST/NEXT: no (more) match */
 #define INT21_ERR_FILE_EXISTS       0x0050u  /* CREATNEW (5Bh): target already exists (DOS ERROR_FILE_EXISTS) */
+#define INT21_ERR_FAIL_I24          0x0053u  /* AH=59h after an INT 24h Fail; the call itself returns 5 (kernel/tests/fixtures/critical33/probe.txt) */
 
 /* Predefined device handles (no SFT yet -- the only handles this subset honors;
  * real JFT/SFT file handles arrive with beads initech-509.3). */

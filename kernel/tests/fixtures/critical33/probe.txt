@@ -1,0 +1,6 @@
+A:\>probe
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? f
+PROBE CF=FFFF AX=0005 EXT=0053 BX=0D04 CX=0100
+PROBE-DONE
+A:\>

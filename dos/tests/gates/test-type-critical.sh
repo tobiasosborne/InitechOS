@@ -7,4 +7,5 @@ truncate -s 1474560 "$w/a.img"
 mformat -i "$w/a.img" -f 1440 ::
 awk 'BEGIN { for (i = 0; i < 80; i++) printf "AUDIT LINE %04d\r\n", i }' | head -c 1235 > "$w/AUDIT.TXT"
 mcopy -i "$w/a.img" "$w/AUDIT.TXT" ::AUDIT.TXT
-build/type_critical "$w/a.img" kernel/tests/fixtures/critical33/ignore.txt
+build/type_critical "$w/a.img" kernel/tests/fixtures/critical33/ignore.txt \
+    kernel/tests/fixtures/critical33/fail-fail-abort.txt

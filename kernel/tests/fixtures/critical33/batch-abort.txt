@@ -1,0 +1,8 @@
+A:\>t
+A:\>TYPE C:\AUDIT.TXT
+General Failure error reading drive C
+Abort, Retry, Ignore, Fail? a
+A:\>ECHO AFTER-TYPE
+AFTER-TYPE
+A:\>
+A:\>

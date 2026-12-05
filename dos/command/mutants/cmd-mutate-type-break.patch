@@ -11,9 +11,9 @@
 -         * CLOSE and the redirect epilogue without emitting any buffer bytes.
 -         * Ref: User's Guide p.159 / PDF244; ADR-0003 DEC-16 Fork A. */
 -        if (g_shell_break.interrupted) break;
+         if (got == DOS_READ_ERROR && dos_ext_error() == INT21_ERR_FAIL_I24)
+             continue;       /* Fail: read the same sector again, ask again */
          if (got == DOS_READ_ERROR || got > sizeof(chunk)) {
-             /* initech-winh: a read failure is NOT a byte count -- abort
-              * rather than flush `chunk` (possibly never written this call)
 @@ -3006,7 +3001,7 @@
          uint32_t text = 0;
          while (text < got && chunk[text] != 0x1au) text++;

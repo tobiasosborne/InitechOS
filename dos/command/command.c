@@ -1881,6 +1881,17 @@ static uint32_t dos_read(int handle, uint8_t *buf, uint32_t count)
     return ax;   /* EAX = bytes read (0 = EOF) */
 }
 
+/* AH=59h GET EXTENDED ERROR: AX = the last error's extended code (53h after
+ * an INT 24h Fail, kernel/tests/fixtures/critical33/probe.txt). BX and CX
+ * carry class, action and locus, which no caller here reads. */
+static uint16_t dos_ext_error(void)
+{
+    uint32_t ax = 0x5900u, bx = 0u, cx = 0u;
+    __asm__ __volatile__("int $0x21"
+                         : "+a"(ax), "+b"(bx), "+c"(cx) : : "cc", "memory");
+    return (uint16_t)ax;
+}
+
 /* AH=3Eh CLOSE: EBX=handle. */
 static void dos_close(int handle)
 {
@@ -3023,7 +3034,11 @@ static int single_path_operand(const char *arg, char path[CMD_LINE_MAX])
 /* TYPE <file>: write text to stdout (handle 1). The captured DOS 3.30
  * type-eof case stops at Ctrl-Z for both CON and redirected output.
  * Whole-sector reads: a failing sector is read, and asked about, once per
- * TYPE, as in DOS 3.30 (kernel/tests/fixtures/critical33/ignore.txt). */
+ * TYPE, as in DOS 3.30 (kernel/tests/fixtures/critical33/ignore.txt).
+ * After Fail, DOS 3.30 reads again and asks again until A, R or I
+ * (critical33/fail-fail-abort.txt). Its TYPE also writes AX=5 bytes of
+ * stale buffer before each new prompt; this one writes nothing the read
+ * did not fill (initech-winh). */
 static void builtin_type(const char *arg)
 {
     char name[CMD_TOKEN_MAX];
@@ -3050,6 +3065,8 @@ static void builtin_type(const char *arg)
          * CLOSE and the redirect epilogue without emitting any buffer bytes.
          * Ref: User's Guide p.159 / PDF244; ADR-0003 DEC-16 Fork A. */
         if (g_shell_break.interrupted) break;
+        if (got == DOS_READ_ERROR && dos_ext_error() == INT21_ERR_FAIL_I24)
+            continue;       /* Fail: read the same sector again, ask again */
         if (got == DOS_READ_ERROR || got > sizeof(chunk)) {
             /* initech-winh: a read failure is NOT a byte count -- abort
              * rather than flush `chunk` (possibly never written this call)

@@ -51,6 +51,7 @@ static int dos_creat(const char *s) { return call_host(0x3c00,0,0,(uintptr_t)s,0
 #define DOS_READ_ERROR 0xffffffffu
 static uint32_t dos_read(int h,uint8_t *p,uint32_t n)
 { if(getenv("SHELL_BREAK_READ")){g_shell_break.interrupted=1;memset(p,'X',n);return break_read_calls++ ? 0:1;} int r=call_host(0x3f00,(unsigned)h,n,(uintptr_t)p,0); return r<0 ? DOS_READ_ERROR:(uint32_t)r; }
+static uint16_t dos_ext_error(void) { return (uint16_t)call_host(0x5900,0,0,0,0); }
 #define DOS_WRITE_ERROR 0xffffffffu
 static uint32_t dos_write_h(int h,const uint8_t *p,uint32_t n)
 { int r=call_host(0x4000,(unsigned)h,n,(uintptr_t)p,0); return r<0 ? DOS_WRITE_ERROR:(uint32_t)r; }

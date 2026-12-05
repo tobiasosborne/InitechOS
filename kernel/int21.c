@@ -4941,6 +4941,11 @@ void KERNEL_ASM_ABI int27_dispatch(int_frame_t *frame)
  * the raw error CODE (AX) set by the failing functions; the class/action/locus
  * are derived from a small table for the codes we actually return. */
 static uint16_t g_last_error = 0u;   /* 0 = no error */
+/* Set when the operator answers Fail to a critical error raised during the
+ * INT 21h call in flight. Genuine DOS 3.30 then fails the call with AX=5 and
+ * AH=59h reports 53h, class 0Dh, action 04h, locus 01h
+ * (tests/fixtures/critical33/probe.txt, a read answered F). */
+static uint8_t g_int24_failed = 0u;
 
 void int21_note_error(uint16_t code) { g_last_error = code; }
 
@@ -5214,6 +5219,10 @@ static void do_geterr(int_frame_t *f)
         cls = 0x0Bu;   /* MEDIA / access   */
         act = 0x04u;   /* ABORT            */
         locus = 0x02u; /* BLOCK DEVICE (disk) */
+    } else if (code == INT21_ERR_FAIL_I24) {
+        cls = 0x0Du;   /* UNKNOWN error class (critical33/probe.txt) */
+        act = 0x04u;   /* ABORT            */
+        locus = 0x01u; /* UNKNOWN          */
     } else if (code == INT21_ERR_INVALID_HANDLE ||
                code == INT21_ERR_TOO_MANY_OPEN) {
         cls = 0x09u;   /* BAD FORMAT / resource */
@@ -5748,7 +5757,11 @@ void KERNEL_ASM_ABI int21_dispatch(int_frame_t *frame)
         dos_reentry_panic();   /* never returns (routes to the panic path) */
     }
     g_indos++;
+    uint8_t outer_failed = g_int24_failed;   /* an EXEC child nests calls */
+    g_int24_failed = 0u;
     int21_dispatch_body(frame);
+    uint8_t failed = g_int24_failed;
+    g_int24_failed = outer_failed;
     /* AH=59h GET EXTENDED ERROR reports the most-recent INT 21h error. Capture
      * it at this single dispatch choke point: every handler that fails returns
      * CF=1 with its INT21_ERR_* code in AX (the universal DOS error convention),
@@ -5758,7 +5771,13 @@ void KERNEL_ASM_ABI int21_dispatch(int_frame_t *frame)
      * returns CF=0, so it never clobbers the value it just reported; a
      * successful call (CF=0) leaves the last error intact, as DOS does. */
     if (frame->eflags & CF_BIT) {
-        int21_note_error((uint16_t)(frame->eax & 0xFFFFu));
+        if (failed) {
+            /* A Fail answer: AX=5 for the call, 53h for AH=59h (probe.txt). */
+            frame->eax = (frame->eax & 0xFFFF0000u) | INT21_ERR_ACCESS_DENIED;
+            int21_note_error(INT21_ERR_FAIL_I24);
+        } else {
+            int21_note_error((uint16_t)(frame->eax & 0xFFFFu));
+        }
     }
     g_indos--;
 }
@@ -5905,6 +5924,7 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
             return ignore_allowed ? INT21_CRIT_IGNORE : INT21_CRIT_FAIL;
         case 2u:                       /* Fail */
         default:
+            g_int24_failed = 1u;       /* the call fails as DOS 3.30's does */
             return INT21_CRIT_FAIL;
     }
 }
