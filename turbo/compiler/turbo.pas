@@ -197,6 +197,7 @@ var
   TokKind, TokValue, TokOffset, TokLength: integer;
   TokPos, TokLine, TokCol: integer;
   TypeNameDeclared: boolean;
+  ProgramEndLine: integer;
   TokText, FoldedText, DumpText: string;
   HadError, ParseFailed: boolean;
   InputName, OutputAsmName, OutputComName, OutputExeName: string;
@@ -5757,6 +5758,8 @@ begin
       begin GenText := '    ret'; GenLine(GenText) end;
       begin GenText := ''; GenLine(GenText) end
     end;
+  { TPC 5.5 counts lines to the closing period, not trailing text. }
+  ProgramEndLine := TokLine;
   if not ParseFailed then ExpectToken(TkDot, TkDot);
   if not ParseFailed then
     if TokKind <> TkEof then FailParse(TkEof);
@@ -8477,6 +8480,7 @@ begin
   begin
     InputName := BuildInput; DumpMode := false; QuietCompile := true;
     CompileSource(); CompileLines := DocLines;
+    if FirstKind = 0 then CompileLines := ProgramEndLine;
     if FirstKind = 5 then Code := FirstDetail
     else if FirstKind = 4 then Code := 101
     else if FirstKind <> 0 then
@@ -8586,8 +8590,7 @@ var ReportName: string;
 begin
   ReportName := InputName;
   Upper(ReportName);
-  Lines := ScanLine;
-  if ScanCol = 1 then Lines := Lines - 1;
+  Lines := ProgramEndLine;
   Writeln(ReportName);
   Writeln(Lines, ' lines, ', Native[3] + 31, ' bytes code, ', GlobalBytes, ' bytes data.')
 end;

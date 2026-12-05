@@ -32,6 +32,12 @@ begin
   ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
   ShotName := 'OLDTYPE.PAS'; DoLoad(ShotName);
   ProductKey(KeyAltF9); FinishBuild(); DumpScreen();
+  { TP 5.5 after.txt (tests/unknown): Lines compiled: 3. }
+  ShotName := 'AFTER.PAS'; DoLoad(ShotName);
+  ProductKey(KeyAltF9); FinishBuild();
+  if (FirstKind <> 0) or (CompileLines <> 3) then
+  begin Writeln('FAIL trailing lines counted ', CompileLines); Halt(1) end;
+  ProductKey(KeyEsc);
   ProductCleanup();
   Writeln('PASS compiler, real Error 85, Compile/Make and fresh output')
 end.

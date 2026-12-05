@@ -172,6 +172,7 @@ begin
   begin
     InputName := BuildInput; DumpMode := false; QuietCompile := true;
     CompileSource(); CompileLines := DocLines;
+    if FirstKind = 0 then CompileLines := ProgramEndLine;
     if FirstKind = 5 then Code := FirstDetail
     else if FirstKind = 4 then Code := 101
     else if FirstKind <> 0 then

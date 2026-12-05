@@ -27,6 +27,14 @@ set -- $(od -An -tu1 -j40 -N4 "$out/plain/TURBOOUT.EXE")
 data_bytes=$(($1 + $2 * 256 + $3 * 65536 + $4 * 16777216 - 1))
 assert 'ordinary compilation reports line and image sizes' grep -Fx \
   "12 lines, $module_bytes bytes code, $data_bytes bytes data." "$out/plain/transcript"
+# Genuine TPC 5.5 counts lines to the closing period (tests/tpc).
+setup sh -c 'cd "$TOP/turbo/compiler/tests/tpc" && sha256sum --quiet -c SHA256SUMS'
+setup mkdir -p "$out/after"
+setup cp "$TOP/turbo/compiler/tests/tpc/AFTER.PAS" "$out/after/"
+assert 'trailing text compiles' compile_cli "$out/after" AFTER.PAS
+tpc_lines=$(tr -d '\r' < "$TOP/turbo/compiler/tests/tpc/AFTER.LOG" | sed -n 's/^\([0-9]*\) lines, .*/\1/p')
+setup test -n "$tpc_lines"
+assert 'line count ends at the closing period, as TPC 5.5' grep -Eq "^$tpc_lines lines, " "$out/after/transcript"
 assert 'ordinary compilation reports only that summary' test "$(wc -l < "$out/plain/transcript")" -eq 2
 assert 'ordinary compilation creates no assembly dump (MINT07 disk read-back)' test ! -e "$out/plain/TURBOOUT.S"
 assert 'dump mode source compiles' compile_cli "$out/dump" /DUMP LEDGER.PAS

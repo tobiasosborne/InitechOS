@@ -18,7 +18,7 @@ setup mkdir -p "$scratch"
 setup cp "$corpus/goldens/minted/MINT06/disk/DEMO.BAK" "$scratch/DEMO.PAS"
 setup sh -c 'cd tests/unknown && sha256sum --quiet -c SHA256SUMS'
 setup cp tests/unknown/TYPOS.PAS tests/unknown/VARCALL.PAS tests/unknown/FORVAR.PAS \
-  tests/unknown/OLDTYPE.PAS "$scratch/"
+  tests/unknown/OLDTYPE.PAS tests/unknown/AFTER.PAS "$scratch/"
 compile_model() {
   model_rc=0
   (cd "$scratch" && "$out/compile-host") > "$scratch/stdout" 2>&1 || model_rc=$?

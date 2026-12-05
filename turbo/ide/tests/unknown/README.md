@@ -9,3 +9,5 @@ parenthesis (row 5, column 7 from zero).
 FORVAR.PAS (an undeclared FOR counter) and OLDTYPE.PAS (an undeclared
 type name) with forvar and oldtype come from the same captures: Error 3
 with the cursor on "missing".
+AFTER.PAS (end. on line 3, then a blank and a comment line) compiled in
+TP 5.5 with "Lines compiled: 3" in the compile box.
