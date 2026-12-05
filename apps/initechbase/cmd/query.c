@@ -2699,10 +2699,10 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     { ibase_pal_t *pal=xb_interp_pal(ip);int d=pal->curdrive?pal->curdrive(pal):-1;
       if(d>='A'&&d<='Z'){char drive[3]={(char)d,':',0};qi_text(q,drive);} }
     qi_line(q);
-    /* Real III+ with a printer (audit-captures/initech-hc3ox) names PRN:
-     * until the printer has been used, then LPT1:, also after PRINT OFF.
-     * The printer position stands in for "used"; EJECT is uncaptured. */
-    qi_text(q,ctx->set_print||ctx->printer_row||ctx->printer_col?
+    /* Real III+ with a printer names PRN: until SET PRINT is first ON,
+     * then LPT1: for good, also after PRINT OFF, EJECT or a toggle with
+     * nothing printed (audit-captures/initech-hc3ox, initech-avnfn-a/b). */
+    qi_text(q,ctx->set_print||ctx->printer_used?
               "Print destination:  LPT1:":"Print destination:  PRN:");qi_line(q);
     qi_text(q,"Margin = ");qi_uint(q,0,5);qi_line(q);
     qi_text(q,"Current work area = ");qi_uint(q,(unsigned)wa_selected(env),4);qi_line(q);
@@ -3100,6 +3100,10 @@ static int query_cmd_hook(void *user, xb_interp *ip,
     if (!ip || !verb)
         return CMD_UNKNOWN;
 
+    /* This hook is first in the chain (ibase_main.c registers query
+     * before set), so it sees the command after any SET PRINT ON and
+     * latches the destination before PRINT can go OFF again. */
+    if (xb_interp_ctx(ip)->set_print) xb_interp_ctx(ip)->printer_used = 1;
     qs = query_state_for(ip);
     if (!qs) { if (err_code) *err_code = 0; return -INTERP_ERR_NOMEM; }
 

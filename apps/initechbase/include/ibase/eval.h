@@ -682,6 +682,8 @@ typedef struct xb_ctx {
     uint8_t device_print;
     /* SET PRINT / SET MARGIN: real III+ w2 set-mint/margin PRINTER.OUT. */
     uint8_t set_print;
+    /* Set once SET PRINT has been ON; never cleared (cmd/query.c). */
+    uint8_t printer_used;
     uint16_t set_margin;
     /* SET MEMOWIDTH (real III+ 1.1 set-mint/memowidth): stored as width+1 so a
      * zeroed ctx means the default 50; the width is the low byte of the SET
