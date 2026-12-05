@@ -1463,14 +1463,19 @@ static int q_get_commit(xb_interp *ip,xb_get *g,int *ec)
     }
     q_get_paint(ip,&ctx->gets[ctx->ngets-1]);
     {
-        int cr=g->row,cc;
-        if(delim&&pal->paint&&g->col+g->width<80) {
+        /* Real III+ forms-get: @ 8,75 GET of ten characters with
+         * delimiters continues under column 76, closes at (10,78) and
+         * leaves ROW()/COL() at (10,79), the same cells the edit uses. */
+        unsigned close=q_get_cell(g,g->width);
+        unsigned after=q_get_cell(g,g->width+(delim?1u:0u));
+        if(delim&&pal->paint&&close<25u*80) {
             if(pal->set_attr)pal->set_attr(pal,(uint8_t)ss->color_standard);
-            (void)pal->paint(pal,g->row,(uint8_t)(g->col+g->width),&ss->delim_r,1);
+            (void)pal->paint(pal,(uint8_t)(close/80u),(uint8_t)(close%80u),&ss->delim_r,1);
         }
-        cc=g->col+g->width+(delim?1:0);
-        while(cc>=80){cc-=80;cr++;}
-        ctx->screen_row=(uint16_t)cr;ctx->screen_col=(uint16_t)cc;
+        if(after>=25u*80) {   /* a field starting past column 79 */
+            after=g->row*80u+g->col+g->width+(delim?1u:0u);
+        }
+        ctx->screen_row=(uint16_t)(after/80u);ctx->screen_col=(uint16_t)(after%80u);
     }
     if(ec)*ec=0;
     return INTERP_OK;
