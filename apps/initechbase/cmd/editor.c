@@ -296,12 +296,18 @@ static uint32_t ed_at(const ed_t *e)
 
 /* ---- editing ---- */
 
-/* Typing past column 79 wraps the last word with a soft return (m08). */
-static void ed_wrap(ed_t *e)
+/* Typing past column 79 wraps the last word with a soft return (m08). At
+ * the end of a line the margin is WordStar's (cmd-m17, m18, m19): a space
+ * typed at column 64 or later ends the line after itself, and anything
+ * else typed at column 66 or later takes its word down with it, or breaks
+ * the line right there when the line has no space. The space stays before
+ * the 8Dh 0Ah. */
+#define ED_MARGIN 64u
+static void ed_wrap(ed_t *e, uint32_t lim)
 {
-    uint32_t end, s = ed_span(e, e->line, &end), b = 80;
+    uint32_t end, s = ed_span(e, e->line, &end), b = lim;
     while (b && e->buf[s+b-1] != ' ') b--;
-    if (!b) b = 80;
+    if (!b) b = lim;
     if (ed_insert(e, s + b, "\x8D\n", 2)) return;
     e->col -= b;
     e->line++;
@@ -310,10 +316,42 @@ static void ed_wrap(ed_t *e)
 static void ed_type(ed_t *e, char ch)
 {
     uint32_t end, s = ed_span(e, e->line, &end), at = s + e->col;
+    int tail = at >= end;
+    if (tail && ch != ' ' && e->col >= ED_MARGIN + 2) {
+        ed_wrap(e, e->col);
+        s = ed_span(e, e->line, &end);
+        at = s + e->col;
+    }
     if (!e->insert && at < end) { e->buf[at] = ch; e->changed = 1; }
     else if (ed_insert(e, at, &ch, 1)) return;
     e->col++;
-    if (e->col >= 80) ed_wrap(e);
+    if (tail && ch == ' ' && e->col > ED_MARGIN) ed_wrap(e, e->col);
+    else if (e->col >= 80) ed_wrap(e, 80);
+}
+/* ^KB (cmd-m11, cmd-m17): from the cursor's line to the paragraph's hard
+ * return, the soft returns come out and the text is wrapped again as
+ * typing wraps it. The cursor goes to column 0 of the same line. */
+static void ed_reflow(ed_t *e)
+{
+    uint32_t end, term, s, ls, i, last = 0;
+    int hard;
+    for (;;) {
+        (void)ed_line(e, e->line, &end, &term, &hard);
+        if (!term || hard) break;
+        ed_delete(e, end, 2);
+    }
+    s = ed_line(e, e->line, &end, &term, &hard);
+    for (ls = i = s; i < end; i++) {
+        uint32_t b;
+        if (e->buf[i] == ' ') {
+            if (i - ls < ED_MARGIN) { last = i + 1; continue; }
+            b = i + 1;
+        } else if (i - ls >= ED_MARGIN + 2) b = last ? last : i;
+        else continue;
+        if (ed_insert(e, b, "\x8D\n", 2)) break;
+        end += 2; i += 2; ls = b + 2; last = 0;
+    }
+    e->col = 0;
 }
 static void ed_enter(ed_t *e)
 {
@@ -542,7 +580,7 @@ static int ed_session(ed_t *e)
                     ed_find(e, ed_at(e));
                 }
             } else if (c == 'L') ed_find(e, ed_at(e) + 1);
-            else if (c == 'B') e->col = 0;   /* hard-return lines: cmd-m11 reformat */
+            else if (c == 'B') ed_reflow(e);
             ed_title(e);
             ed_show(e);
             ed_text(e);

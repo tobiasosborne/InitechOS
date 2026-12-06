@@ -1,0 +1,47 @@
+# Typing past the margin when the last word started after a space: a
+# word crossing column 66, a long run after an early space, and the
+# same spaces in insert mode; then Ctrl-W.
+WAIT 90
+TEXT MODIFY COMMAND W
+KEY ENTER
+WAIT 36
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT  abcdefgh
+WAIT 4
+WAIT 9
+DUMP worda
+KEY ENTER
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxx
+WAIT 4
+TEXT  xxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxx
+WAIT 4
+WAIT 9
+DUMP runb
+KEY ENTER
+KEY INSERT
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT  y y y y y y
+WAIT 4
+WAIT 9
+DUMP insc
+KEY CTRL-W
+WAIT 9
+DUMP saved
+TEXT QUIT
+KEY ENTER

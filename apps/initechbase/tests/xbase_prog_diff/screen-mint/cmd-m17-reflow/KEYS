@@ -1,0 +1,47 @@
+# ^KB on a paragraph typed as one long line (soft-wrapped), after
+# deleting two words from its first line; then typing in insert mode
+# until the first line passes column 80; then Ctrl-W.
+WAIT 90
+TEXT MODIFY COMMAND R
+KEY ENTER
+WAIT 36
+TEXT This paragraph is typed 
+WAIT 4
+TEXT as one long line so that 
+WAIT 4
+TEXT the editor must wrap it 
+WAIT 4
+TEXT with a soft return at the 
+WAIT 4
+TEXT right margin and then 
+WAIT 4
+TEXT reformat it.
+WAIT 9
+DUMP typed
+KEY UP
+KEY CTRL-LEFT
+KEY CTRL-F
+KEY CTRL-F
+WAIT 4
+KEY CTRL-T
+KEY CTRL-T
+WAIT 9
+DUMP deleted
+KEY CTRL-K
+TEXT B
+WAIT 9
+DUMP reflow
+KEY INSERT
+KEY CTRL-LEFT
+KEY CTRL-F
+WAIT 4
+TEXT WIDE WIDE 
+WAIT 4
+TEXT WIDE WIDE 
+WAIT 9
+DUMP inswide
+KEY CTRL-W
+WAIT 9
+DUMP saved
+TEXT QUIT
+KEY ENTER

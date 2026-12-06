@@ -1,0 +1,45 @@
+# Where typing wraps: spaces typed at columns 58 to 68, a space at
+# column 63, and a run with no space past column 80; then Ctrl-W.
+WAIT 90
+TEXT MODIFY COMMAND M
+KEY ENTER
+WAIT 36
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT  y y y y y y
+WAIT 4
+WAIT 9
+DUMP linea
+KEY ENTER
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT  z z
+WAIT 4
+WAIT 9
+DUMP lineb
+KEY ENTER
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxxxxxxxxxxxx
+WAIT 4
+TEXT xxxxxxxxxx
+WAIT 4
+TEXT QQQQQQQQQQQQ
+WAIT 4
+WAIT 9
+DUMP linec
+KEY CTRL-W
+WAIT 9
+DUMP saved
+TEXT QUIT
+KEY ENTER

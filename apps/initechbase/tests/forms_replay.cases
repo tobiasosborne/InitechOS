@@ -154,6 +154,9 @@ case cmd-m13b-limit
 case cmd-m14-edges
 case cmd-m15-keys
 case cmd-m16-words
+case cmd-m17-reflow
+case cmd-m18-margin
+case cmd-m19-wordwrap
 case forms-l01-create
 case forms-l02-options
 case forms-l03-sizes
