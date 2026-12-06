@@ -99,10 +99,10 @@ DOW RECNO RECCOUNT EOF BOF FOUND DELETED FIELD DBF FILE LEFT RIGHT STUFF REPLICA
 AT ISALPHA ISUPPER ISLOWER TRANSFORM EXP LOG SQRT TIME LUPDATE NDX ROW COL PROW
 PCOL INKEY READKEY LASTKEY ISCOLOR FKLABEL OS VERSION GETENV DISKSPACE.
 
-32 SET spellings (31 distinct options because HEADING/HEADINGS are aliases):
+33 SET spellings (32 distinct options because HEADING/HEADINGS are aliases):
 
 ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DELETED FILTER RELATION
-TALK SAFETY ESCAPE HEADING HEADINGS CONSOLE STATUS SCOREBOARD COLOR DEVICE
+TALK SAFETY ESCAPE HEADING HEADINGS HELP CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS.
 
@@ -110,18 +110,26 @@ RELATION follows one child per work area by index key or record number.
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
 
-Omissions and current refusals (the catalogue text is retained verbatim):
+Omissions and current refusals. This list is frozen: the fixture
+`tests/audit-captures/initech-y29t4-omissions` runs every entry and expects
+the number and catalogue text below, which genuine III+ 1.1 uses for the same
+paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- CREATE, MODIFY, EDIT, BROWSE, ASSIST, COUNT, SUM, AVERAGE, JOIN, UPDATE,
-  INSERT, TEXT, DIR: #16, `*** Unrecognized command verb.`
-- SET DEFAULT, PATH, FIELDS, VIEW and other unregistered SET options: #10,
+- ASSIST, AVERAGE, BROWSE, CHANGE, COUNT, CREATE (every form), DIR, EDIT,
+  HELP, INSERT, JOIN, MODIFY (every form), SUM, SUSPEND, TEXT, UPDATE: #16,
+  `*** Unrecognized command verb.`
+- COPY TO and COPY STRUCTURE (any COPY other than COPY FILE), DISPLAY or LIST
+  STRUCTURE and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in
+  command.`, as genuine III+ answers any phrase of a known verb it does not
+  accept.
+- APPEND without BLANK or FROM: #10, `Syntax error.` Interactive table and
+  schema editors do not exist.
+- SET DEFAULT, PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
+  CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
-- COPY TO is outside the COPY FILE subset; unrecognised supported-verb
-  clauses use #36, `Unrecognized phrase/keyword in command.`, or #10 depending
-  on the parser. Interactive table/schema editors do not exist.
 - Unhandled errors in an interactive program show the active program and
   offer Cancel, Ignore or Suspend. Mistyped dot-prompt verbs repeat the
   command under a question mark.

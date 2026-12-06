@@ -1,5 +1,6 @@
 #!/bin/sh
-# Ground truth from genuine III+ 1.1 on DOS 3.30, phase 4 audit.
+# Ground truth from genuine III+ 1.1 on DOS 3.30, phase 4 audit, and the
+# README's frozen omission list (initech-y29t4-omissions, see its README).
 set -eu
 bins=$1
 work=$bins/work/audit-captures

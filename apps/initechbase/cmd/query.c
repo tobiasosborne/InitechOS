@@ -3120,6 +3120,13 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         while(*tail && !q_isspace(*tail))tail++;
         return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,inspection*2+is_display,ip,tail,err_code);
     }
+    /* STRUCTURE and FILES are on the README's omission list: refused as an
+     * unaccepted phrase, genuine #36 (audit-captures/initech-y29t4-omissions),
+     * rather than read as a missing field or variable. */
+    if(rt_kw_word(tail,"STRUCTURE\0FILES\0",(int *)0)>=0) {
+        if (err_code) *err_code = 36;
+        return -INTERP_ERR_SYNTAX;
+    }
     if (q_split_clauses(args, &qc) != 0) { if (err_code) *err_code = 0; return -INTERP_ERR_SYNTAX; }
     return q_walk(ip, area, &qc, /*is_display_default=*/is_display, err_code);
 }

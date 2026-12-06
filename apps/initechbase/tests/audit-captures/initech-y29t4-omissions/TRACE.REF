@@ -1,0 +1,88 @@
+
+ASSIST
+        16 *** Unrecognized command verb.
+AVERAGE QTY
+        16 *** Unrecognized command verb.
+BROWSE
+        16 *** Unrecognized command verb.
+CHANGE
+        16 *** Unrecognized command verb.
+COUNT
+        16 *** Unrecognized command verb.
+CREATE AUDIT
+        16 *** Unrecognized command verb.
+CREATE REPORT R
+        16 *** Unrecognized command verb.
+DIR
+        16 *** Unrecognized command verb.
+EDIT
+        16 *** Unrecognized command verb.
+HELP
+        16 *** Unrecognized command verb.
+INSERT
+        16 *** Unrecognized command verb.
+JOIN WITH X TO Y FOR .T.
+        16 *** Unrecognized command verb.
+MODIFY COMMAND X
+        16 *** Unrecognized command verb.
+MODIFY STRUCTURE
+        16 *** Unrecognized command verb.
+SUM QTY
+        16 *** Unrecognized command verb.
+SUSPEND
+        16 *** Unrecognized command verb.
+TEXT
+        16 *** Unrecognized command verb.
+UPDATE ON CODE FROM X REPLACE QTY WITH 1
+        16 *** Unrecognized command verb.
+CALL X
+        83 is not a dBASE command.
+LOAD X
+        83 is not a dBASE command.
+IMPORT FROM X
+        83 is not a dBASE command.
+EXPORT TO X
+        83 is not a dBASE command.
+COPY TO BACKUP
+        36 Unrecognized phrase/keyword in command.
+COPY STRUCTURE TO S2
+        36 Unrecognized phrase/keyword in command.
+COPY STRUCTURE EXTENDED TO E
+        36 Unrecognized phrase/keyword in command.
+DISPLAY STRUCTURE
+        36 Unrecognized phrase/keyword in command.
+LIST STRUCTURE
+        36 Unrecognized phrase/keyword in command.
+DISPLAY FILES
+        36 Unrecognized phrase/keyword in command.
+LIST FILES
+        36 Unrecognized phrase/keyword in command.
+APPEND
+        10 Syntax error.
+SET DEFAULT TO C
+        10 Syntax error.
+SET PATH TO X
+        10 Syntax error.
+SET FIELDS TO CODE
+        10 Syntax error.
+SET VIEW TO V
+        10 Syntax error.
+SET FORMAT TO F
+        10 Syntax error.
+SET CATALOG TO C
+        10 Syntax error.
+SET MENUS OFF
+        10 Syntax error.
+SET DEBUG ON
+        10 Syntax error.
+SET ECHO ON
+        10 Syntax error.
+SET STEP ON
+        10 Syntax error.
+SET CARRY ON
+        10 Syntax error.
+SET FUNCTION 2 TO 'X'
+        10 Syntax error.
+SET TYPEAHEAD TO 20
+        10 Syntax error.
+END
