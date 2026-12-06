@@ -157,6 +157,9 @@ case cmd-m16-words
 case cmd-m17-reflow
 case cmd-m18-margin
 case cmd-m19-wordwrap
+case cmd-m20-midline
+case cmd-m21-midtab
+case cmd-m22-longkb
 case forms-l01-create
 case forms-l02-options
 case forms-l03-sizes
