@@ -12,7 +12,7 @@ printf 'label: dos\nlabel-id: 0x19920302\nunit: sectors\n\n63,65457,4,*\n' | sfd
 mformat -i "$out/runtime.img@@32256" -T 65457 -h 16 -s 63 -c 4 -r 32 -H 63 -N 19920302 ::
 for f in DBASE.EXE DBASE.OVL DBASE.MSG DBASEINL.OVL; do mcopy -i "$out/runtime.img@@32256" "$ref/mint/work/$f" ::; done
 truncate -s 1474560 "$out/data.img"; mformat -i "$out/data.img" -f 1440 -N 19920302 ::
-for f in BASE.DBF RESULT.DBF NAMES.NDX REPAIRED.DBF STALE.NDX FIELDS.DBF FIELDS.DBT NEWT.DBF NEWT.DBT; do mcopy -i "$out/data.img" "$product/$f" ::; done
+for f in BASE.DBF RESULT.DBF NAMES.NDX REPAIRED.DBF STALE.NDX FIELDS.DBF FIELDS.DBT NEWT.DBF NEWT.DBT CLIENTS.DBF; do mcopy -i "$out/data.img" "$product/$f" ::; done
 mcopy -i "$out/data.img" "$core/build/core-memo.dbf" ::MEMO.DBF
 mcopy -i "$out/data.img" "$core/build/core-memo.dbt" ::MEMO.DBT
 mcopy -i "$out/data.img" "$core/build/FLUSHERR.DBF" ::FLUSHERR.DBF
@@ -75,6 +75,10 @@ USE B:NEWT
 IF RECCOUNT()=0 .AND. TYPE("NAME")="C" .AND. TYPE("AMT")="N" .AND. TYPE("WHEN")="D" .AND. TYPE("OK")="L" .AND. TYPE("NOTE")="M"
 ? 'CREATE-OK'
 ENDIF
+USE B:CLIENTS
+IF RECCOUNT()=3 .AND. TYPE("NAME")="C" .AND. TYPE("TOWN")="C" .AND. TYPE("CITY")="U" .AND. TYPE("BAL")="N"
+? 'MODIFY-OK'
+ENDIF
 USE B:MEMO
 IF RECCOUNT()=1
 ? NOTE
@@ -93,8 +97,8 @@ printf 'sleep 3\nkey ret\nwait REOPEN-DONE\nshot result\nend\n' > "$out/steps"
 "$out/drive" "$out" "$out/boot.img" "$out/data.img" "$out/runtime.img" "$out/steps"
 mcopy -i "$out/runtime.img@@32256" ::TRACE.TXT "$out/TRACE.TXT"
 tr -d '\r\032' < "$out/TRACE.TXT" > "$out/trace.txt"
-for marker in RECORDS-OK INDEX-OK MEMO-OK PRESERVED-OK C21-RECORDS-OK C21-INDEX-OK FORMS-OK CREATE-OK; do grep -Fx "$marker" "$out/trace.txt"; done
+for marker in RECORDS-OK INDEX-OK MEMO-OK PRESERVED-OK C21-RECORDS-OK C21-INDEX-OK FORMS-OK CREATE-OK MODIFY-OK; do grep -Fx "$marker" "$out/trace.txt"; done
 memo_line=$(printf 'hello%45s' '')
 grep -Fx "$memo_line" "$out/trace.txt"
 if grep -F REOPEN-ERROR "$out/trace.txt"; then exit 1; fi
-echo 'GREEN: real III+ reopened target DBF/NDX, repaired C21 pair, edited forms DBF/DBT, the table CREATE wrote and host DBF/DBT with exact values'
+echo 'GREEN: real III+ reopened target DBF/NDX, repaired C21 pair, edited forms DBF/DBT, the tables CREATE and MODIFY STRUCTURE wrote and host DBF/DBT with exact values'

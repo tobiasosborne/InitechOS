@@ -53,6 +53,7 @@ run_emulator() {
   mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
  forms_prepare
+ struct_prepare
  forms_keys=$(forms_trace) || fail "invalid forms key script"
  struct_keys=$(struct_trace) || fail "invalid structure editor key script"
  forms_keys=$forms_keys,$struct_keys
@@ -90,11 +91,12 @@ run_emulator() {
   # FORMS-READY line (the journey frontend's W wait), and each T dump waits
   # until READ has taken its keys and the page holds (emu/bochs.c settle).
   printf '%s,WFORMS-READY,%s,kq,ku,ki,kt,kret,w%s,%s\n' "$(cat "$dir/pre-forms")" "$forms_keys" "$exit_pause" "$(cat "$dir/return-keys")" > "$dir/keys"
-  export DESKTOP_SERIAL="$dir/run.serial" DESKTOP_WAIT_MS=${IBASE_SMOKE_TIMEOUT_MS:-150000}
+  export DESKTOP_SERIAL="$dir/run.serial" DESKTOP_WAIT_MS=${IBASE_SMOKE_TIMEOUT_MS:-180000}
   export INITECH_TEXT_SCREEN_SETTLE_MS=10000
  fi
- # The structure editor leg (tests/struct-smoke.sh) settles eight more
- # pages on Bochs; 90 s no longer held the whole journey.
+ # The structure editor legs (tests/struct-smoke.sh) settle eleven more
+ # pages on Bochs; 90 s no longer held the whole journey, and the CREATE
+ # leg alone took it to about 110 s.
  driver=build/factory/${emulator}_harness
  [ "$emulator" = qemu ] || driver=build/factory/desktop-bochs
  marker=initechbasesmokecomplete
@@ -102,7 +104,7 @@ run_emulator() {
  if ! media_run "$emulator" "$driver" \
     "$@" --keys-after SHELL-READY --keys "$(cat "$dir/keys")" \
     --expect "$marker" --quit-after "$marker" \
-    --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-150000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
+    --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-180000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
   cat "$dir/report"; fail "$emulator session incomplete";
  fi
  tr -d "\r" < "$dir/run.serial" | sed "s/\[DML-BEGIN\]//g; s/\[DML-END\].*//; s/\. [a-z?].*//" > "$dir/serial.txt"

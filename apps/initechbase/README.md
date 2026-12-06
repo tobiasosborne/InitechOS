@@ -418,9 +418,9 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   whose files stay as they were, and on its last record (s17).
 
 Y to "Input data records now?" opens the APPEND form. In the booted
-image `tests/struct-smoke.sh` types s01 on QEMU and Bochs, grades its
-pages, table and memo file, and genuine III+ reopens the table
-(`tests/write-safety/reopen.sh`).
+image `tests/struct-smoke.sh` types s01 (CREATE) and s09 (MODIFY
+STRUCTURE) on QEMU and Bochs, grades their pages and files, and genuine
+III+ reopens both tables (`tests/write-safety/reopen.sh`).
 
 ## Write preservation
 

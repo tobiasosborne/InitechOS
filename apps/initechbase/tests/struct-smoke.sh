@@ -1,22 +1,32 @@
 # Sourced by tests/smoke/run.sh after tests/forms-smoke.sh. The structure
-# editor in the booted product: the keys of the real III+ capture
-# struct-s01-create are typed at the dot prompt the forms journey leaves,
-# every page is compared with that capture, the table and memo file are
-# compared with what real III+ wrote, and tests/write-safety/reopen.sh hands
-# both to genuine III+ (GOLDEN-MASTER item 5: genuine III+ reopens it).
+# editor in the booted product: the keys of the real III+ captures
+# struct-s01-create (CREATE NEWT) and struct-s09-copyall (MODIFY STRUCTURE
+# of CLIENTS, CITY renamed TOWN, every field copied) are typed at the dot
+# prompt the forms journey leaves, every page is compared with the capture,
+# the files are compared with what real III+ wrote, and
+# tests/write-safety/reopen.sh hands the tables to genuine III+
+# (GOLDEN-MASTER item 5: real dBASE III+ opens them).
 struct_case=$src/tests/xbase_prog_diff/screen-mint/struct-s01-create
+struct_modify=$src/tests/xbase_prog_diff/screen-mint/struct-s09-copyall
 
-struct_trace() {
- LC_ALL=C awk -v emulator="$emulator" -v dir="$dir" '
+struct_prepare() {
+ mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" ::APPS/
+}
+
+# struct_keys CASE PREFIX [full]: the capture's keys up to its QUIT, dumps
+# named PREFIX-<dump>; with full, Bochs waits as long as QEMU.
+struct_keys() {
+ LC_ALL=C awk -v emulator="$emulator" -v dir="$dir" -v prefix="$2" -v full="${3-}" '
   function emit(token) { printf "%s%s", separator, token; separator = "," }
-  BEGIN { key["ENTER"] = "ret"; key["CTRL-END"] = "ctrl-end" }
+  BEGIN { key["ENTER"] = "ret"; key["CTRL-END"] = "ctrl-end"; key["DOWN"] = "down"; key["CTRL-Y"] = "ctrl-y" }
   $0 == "TEXT QUIT" { exit }
   # Bochs settles each T dump on its own (empty keyboard ring, stable
-  # page); its waits stay short to fit the journey in the session timeout.
-  $1 == "WAIT" && NF == 2 { emit("w" (NR == 1 ? 1000 : emulator == "bochs" ? 100 : 55 * $2)); next }
+  # page); its waits stay short to fit the journey in the session timeout,
+  # except where a command reads the disk before the page is dumped.
+  $1 == "WAIT" && NF == 2 { emit("w" (NR == 1 ? 1000 : emulator == "bochs" && full == "" ? 100 : 55 * $2)); next }
   $1 == "DUMP" && NF == 2 {
-   if (emulator == "qemu") emit("D" dir "/struct-" $2 ".ppm")
-   else emit("Tstruct-" $2)
+   if (emulator == "qemu") emit("D" dir "/" prefix "-" $2 ".ppm")
+   else emit("T" prefix "-" $2)
    next
   }
   $1 == "KEY" && NF == 2 && $2 in key { emit("k" key[$2]); next }
@@ -32,30 +42,49 @@ struct_trace() {
   }
   { exit 2 }
   END { printf "\n" }
- ' "$struct_case/KEYS"
+ ' "$1/KEYS"
 }
 
-struct_readback() {
- for name in NEWT.DBF NEWT.DBT; do
-  mcopy -o -i "$media_volume" "::APPS/$name" "$dir/$name" || fail "$emulator CREATE did not write $name"
- done
- python3 "$src/tests/conformance/read_dbf.py" "$dir/NEWT.DBF" > "$dir/newt.txt"
- python3 "$src/tests/conformance/read_dbf.py" "$struct_case/exports/NEWT.DBF" > "$dir/newt.want"
- diff -u "$dir/newt.want" "$dir/newt.txt" || fail "$emulator CREATE wrote a different table"
- # Block 0 after its next-block word is real III+ buffer residue
- # (tests/test_ibase_forms_replay.c normalise); the rest must be equal.
- cmp -n 4 "$struct_case/exports/NEWT.DBT" "$dir/NEWT.DBT" &&
-  cmp -i 512 "$struct_case/exports/NEWT.DBT" "$dir/NEWT.DBT" || fail "$emulator CREATE wrote a different memo file"
- checks=$((checks+2))
+struct_trace() {
+ struct_create=$(struct_keys "$struct_case" struct) &&
+  struct_alter=$(struct_keys "$struct_modify" modify full) || return 1
+ printf '%s,%s\n' "$struct_create" "$struct_alter"
+}
+
+# struct_screens CASE PREFIX WHAT
+struct_screens() {
  suffix=.encoded
  if [ "$emulator" = qemu ]; then suffix=.ppm.screen; fi
  while IFS= read -r name; do
   if [ "$emulator" = bochs ]; then
-   "$forms_bins/screen_tool" encode "$dir/struct-$name.screen" "$dir/struct-$name.encoded"
+   "$forms_bins/screen_tool" encode "$dir/$2-$name.screen" "$dir/$2-$name.encoded"
   fi
-  "$forms_bins/screen_tool" compare "$struct_case/$name.screen" "$dir/struct-$name$suffix" ||
-   fail "$emulator CREATE screen $name"
+  "$forms_bins/screen_tool" compare "$1/$name.screen" "$dir/$2-$name$suffix" ||
+   fail "$emulator $3 screen $name"
   checks=$((checks+1))
- done < "$struct_case/DUMPS"
- echo "ok $emulator: CREATE's pages, table and memo file match real III+"
+ done < "$1/DUMPS"
+}
+
+# struct_table NAME CASE WHAT: the file through the independent reader.
+struct_table() {
+ mcopy -o -i "$media_volume" "::APPS/$1" "$dir/$1" || fail "$emulator $3 did not write $1"
+ python3 "$src/tests/conformance/read_dbf.py" "$dir/$1" > "$dir/$1.txt"
+ python3 "$src/tests/conformance/read_dbf.py" "$2/exports/$1" > "$dir/$1.want"
+ diff -u "$dir/$1.want" "$dir/$1.txt" || fail "$emulator $3 wrote a different $1"
+ checks=$((checks+1))
+}
+
+struct_readback() {
+ struct_table NEWT.DBF "$struct_case" CREATE
+ mcopy -o -i "$media_volume" ::APPS/NEWT.DBT "$dir/NEWT.DBT" || fail "$emulator CREATE did not write NEWT.DBT"
+ # Block 0 after its next-block word is real III+ buffer residue
+ # (tests/test_ibase_forms_replay.c normalise); the rest must be equal.
+ cmp -n 4 "$struct_case/exports/NEWT.DBT" "$dir/NEWT.DBT" &&
+  cmp -i 512 "$struct_case/exports/NEWT.DBT" "$dir/NEWT.DBT" || fail "$emulator CREATE wrote a different memo file"
+ checks=$((checks+1))
+ struct_screens "$struct_case" struct CREATE
+ struct_table CLIENTS.DBF "$struct_modify" 'MODIFY STRUCTURE'
+ struct_table CLIENTS.BAK "$struct_modify" 'MODIFY STRUCTURE'
+ struct_screens "$struct_modify" modify 'MODIFY STRUCTURE'
+ echo "ok $emulator: CREATE's and MODIFY STRUCTURE's pages and files match real III+"
 }
