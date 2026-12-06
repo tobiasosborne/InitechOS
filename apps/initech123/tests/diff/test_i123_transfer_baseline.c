@@ -11,6 +11,8 @@
 #include <sys/wait.h>
 #include "i123.h"
 #include "oracle_server.h"
+#include "test_assert.h"
+TEST_HARNESS();
 static uint8_t mem[2][131072],in[65536],out[65536];
 static const char *const names[]={"CIRC01","MINT01","MINT02","MINT03","MINT04","MINT05"};
 static int oracle(const char *corpus,const char *reader,const char *file,const char *result)
@@ -43,13 +45,15 @@ int main(int argc,char **argv)
         for(int mode=0;mode<2;mode++) {
             int rc=i123_transfer(&src,&dst,rg,0,0,mode);
             if(!rc)rc=i123_wk1_write(&dst,out,sizeof out,&n);
-            if(rc){fprintf(stderr,"baseline %s mode %d refused %d\n",names[f],mode,rc);return 1;}
+            g_checks++;
+            if(rc){printf("FAIL baseline %s mode %d refused %d\n",names[f],mode,rc);g_fails++;return TEST_SUMMARY("i123-transfer-baseline");}
             fp=fopen(saved,"wb");if(!fp)return 2;
             if(fwrite(out,1,n,fp)!=n)return 2;
             fclose(fp);
             if(oracle(argv[1],argv[3],saved,b))return 2;
-            if(!equal(a,b)){fprintf(stderr,"RED-REASON baseline %s %s FORMULA body\n",names[f],mode?"Move":"Copy");return 1;}
+            if(!equal(a,b)){printf("FAIL RED-REASON baseline %s %s FORMULA body\n",names[f],mode?"Move":"Copy");g_fails++;return TEST_SUMMARY("i123-transfer-baseline");}
         }
     }
-    puts("i123-transfer-baseline: 12/12 self-transfers match real cached values and FORMULA bytes via wk1_formula_ref.py");return 0;
+    puts("i123-transfer-baseline: 12/12 self-transfers match real cached values and FORMULA bytes via wk1_formula_ref.py");
+    return TEST_SUMMARY("i123-transfer-baseline");
 }

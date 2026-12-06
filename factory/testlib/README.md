@@ -216,13 +216,8 @@ print a completed summary with a positive check count and no failures
 counts failures fails `FAIL count`. So a test either satisfies the contract
 or fails loudly, before a mutation sweep finds out. Tests with a custom
 `<test>_COUNT_PATTERN` are graded by that pattern instead.
-summary-contract.known lists, temporarily and issue-linked, the tests that
-did not print a summary when the rule was introduced (2026-11-15). The list
-excuses a missing summary only: a listed test whose summary counts a failure
-fails `FAIL count` like any other (initech-1lmgb). A listed test with no
-summary passes with a NOTE and can never kill a mutant until its owner fixes it
-and deletes the row. A row whose test now prints a summary prints a NOTE
-asking for its deletion. The file is deleted when it is empty.
+No test is excused: the temporary ledger of tests without a summary
+(summary-contract.known) was emptied and deleted on 2026-12-06.
 
 A wrapper that turns any exit 1 into `FAIL <name>` and a summary satisfies
 items 2 and 3 without proving anything; item 4 is what stops it counting a

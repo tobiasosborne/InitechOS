@@ -1,6 +1,0 @@
-# Temporary: tests that pass without a completed check summary, so a mutant
-# can never be killed through them (factory/testlib/README.md, Kill contract).
-# One row each: component test issue. A row is removed when its owner makes
-# the test print INITECH_CHECKS (or a counted summary); any other test
-# without one fails make test. The file is deleted when it is empty.
-apps/initech123 test_i123_transfer_baseline initech-u5jow
