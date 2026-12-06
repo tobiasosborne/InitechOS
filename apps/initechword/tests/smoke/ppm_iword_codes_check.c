@@ -1,5 +1,5 @@
 /*
- * tools/ppm_iword_codes_check.c -- grade InitechWord's STYLED CELLS on a
+ * tests/smoke/ppm_iword_codes_check.c (from legacy-final tools/) -- grade InitechWord's STYLED CELLS on a
  * 640x480 P6 screendump, pixel for pixel (factory C; bead initech-jojk,
  * IWORD P2 slice 1; test-flair-iword-codes leg STYLE).
  *
@@ -9,7 +9,7 @@
  * strike (spec/toolbox_gate.h Sec 7a), which the factory does not hold, so
  * the PLAIN line IS the reference strike: each styled cell must equal the
  * plain cell above it transformed by the synthesis rules, restated here from
- * their documentation (never from os/flair/text.h or tbxgate.c -- Law 2):
+ * their documentation (never from os/flair/text.h or tbxgate.c):
  *   BOLD      every ink pixel also inks the pixel to its right (the 1-px
  *             smear; ../system7-decomp specs/fonts/font-manager.md Sec 6.1);
  *   ITALIC    row r moves floor((B - r) / 5) px right (left for rows below
@@ -34,7 +34,7 @@
  *   Every column between segments, and [0, last to), must be identical on
  *   the two lines (plain text and blanks stay plain).
  * Prints one line per leg; exit 0 green, 1 RED, 2 malformed input.
- * ASCII-clean (Rule 12). Deterministic.
+ * ASCII-clean. Deterministic.
  */
 #include <stdio.h>
 #include <stdlib.h>

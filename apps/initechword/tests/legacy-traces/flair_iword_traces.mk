@@ -1,8 +1,8 @@
-# spec/flair_iword_traces.mk -- the LOCKED input traces of test-flair-iword
+# tests/legacy-traces/flair_iword_traces.mk (from legacy-final spec/) -- the LOCKED input traces of test-flair-iword
 # (bead initech-l4tj, IWORD P1: InitechWord opens from the Finder as a disk
 # application, takes a paragraph that wraps, saves it with F10, clears the
 # screen through F7 and retrieves it with Shift-F10). Locked spec-data
-# (CLAUDE.md Rule 8, Rule 11); bound by every convention of
+# (legacy-final locked spec-data); bound by every convention of
 # spec/flair_app_launch_traces.mk (cursor starts (320,240); "m<dx>:<dy>"
 # relative, y down, int8-safe; "l1"/"l0" left button; "k<chord>" one
 # keystroke, "kshift-h" a capital H, "kshift-f10" Shift-F10).
@@ -37,7 +37,7 @@
 #    114 tokens.
 FLAIR_IWORD_SPEC := m100:-88,m100:-88,m80:0,l1,l0,l1,l0,m-100:10,m-100:10,m-100:10,m-100:8,m-77:0,l1,l0,l1,l0,m78:10,m78:10,l1,l0,l1,l0,kshift-i,kn,ki,kt,ke,kc,kh,kspc,kw,ko,kr,kd,kspc,kp,kr,ko,kc,ke,ks,ks,ki,kn,kg,kspc,ki,ks,kspc,kh,ke,kr,ke,kdot,kspc,kshift-t,kh,ke,kspc,kq,ku,ki,kc,kk,kspc,kb,kr,ko,kw,kn,kspc,kf,ko,kx,kspc,kj,ku,km,kp,ks,kspc,ko,kv,ke,kr,kspc,kt,kh,ke,kspc,kl,ka,kz,ky,kspc,kd,ko,kg,kdot,kf10,km,ke,km,ko,kret,kf7,kn,kn,kshift-f10,km,ke,km,ko,kret
 
-# 2. FLAIR_IWORD_TYPE_SPEC -- the record clip's trace (iword_typing, Rule 14):
+# 2. FLAIR_IWORD_TYPE_SPEC -- the record clip's trace (iword_typing):
 #    launch and type the paragraph only (the wrap happening). 99 tokens.
 FLAIR_IWORD_TYPE_SPEC := m100:-88,m100:-88,m80:0,l1,l0,l1,l0,m-100:10,m-100:10,m-100:10,m-100:8,m-77:0,l1,l0,l1,l0,m78:10,m78:10,l1,l0,l1,l0,kshift-i,kn,ki,kt,ke,kc,kh,kspc,kw,ko,kr,kd,kspc,kp,kr,ko,kc,ke,ks,ks,ki,kn,kg,kspc,ki,ks,kspc,kh,ke,kr,ke,kdot,kspc,kshift-t,kh,ke,kspc,kq,ku,ki,kc,kk,kspc,kb,kr,ko,kw,kn,kspc,kf,ko,kx,kspc,kj,ku,km,kp,ks,kspc,ko,kv,ke,kr,kspc,kt,kh,ke,kspc,kl,ka,kz,ky,kspc,kd,ko,kg,kdot
 
@@ -66,7 +66,7 @@ FLAIR_IWORD_BLOCK_SPEC := m100:-88,m100:-88,m80:0,l1,l0,l1,l0,m-100:10,m-100:10,
 
 # 5. FLAIR_IWORD_FORMAT_SPEC -- test-flair-iword-format and the iword_format
 #    clip (bead initech-jojk, IWORD P2 slice 3; added 2026-10-16, a new locked
-#    trace, Rule 8): launch (A, B, CWORD + double-click), then the keys of
+#    trace): launch (A, B, CWORD + double-click), then the keys of
 #    ../wordperfect51-decomp mint/wpMINT32.steps, the document the real WP.EXE
 #    saved as MINT32 (re/mint-results-004.md): Return, Shift-F8 1 (Format:
 #    Line) 6 "2" Enter (Line Spacing 2) 3 2 (Justification Center) F7,
@@ -80,7 +80,7 @@ FLAIR_IWORD_FORMAT_SPEC := m100:-88,m100:-88,m80:0,l1,l0,l1,l0,m-100:10,m-100:10
 # Reference printed pp. 963-966, Template pp. 5-6. No document/file edits.
 FLAIR_IWORD_LAUNCH := m100:-88,m100:-88,m80:0,l1,l0,l1,l0,m-100:10,m-100:10,m-100:10,m-100:8,m-77:0,l1,l0,l1,l0,m78:10,m78:10,l1,l0,l1,l0
 # All 48 slots; F1 backs out of prompts, F7 n n clears the document.
-# Rule-8 note 2026-10-20 (initech-qvgd): F5 is live (List Files), so its
+# Note 2026-10-20 (initech-qvgd): F5 is live (List Files), so its
 # "Dir A:\*.*" prompt is backed out with F1 (kf1 after kf5), as the other
 # prompts are.
 # F11/F12 aliases are also driven with Block on. Final F9: pixel waypoint.
@@ -98,7 +98,7 @@ FLAIR_IWORD_UNDO_SPEC := $(FLAIR_IWORD_LAUNCH),ka,kb,kc,kd,kbspc,kleft,kright,kb
 # Setup choices persist. Exit WORD cleanly and re-open the same Finder icon.
 FLAIR_IWORD_SETUP_SPEC := $(FLAIR_IWORD_LAUNCH),kshift-f1,k3,k8,k1,kc,k2,kp,kf7,k1,k2,ky,kf7,kf7,kf7,kf7,kn,ky,w200,l1,l0,l1,l0,kshift-f1,k3,k8,kf7,k1
 
-# Short Rule-14 demonstrations; the full acceptance traces above also cover
+# Short demonstrations; the full acceptance traces above also cover
 # persistence and boundary cases. Keeping a clip below a minute avoids a
 # wall-injection/RTC minute-boundary race without masking clock pixels or
 # relaxing record-flair-repro's byte equality. Reference pp. 552, 697, 698-699.
@@ -112,11 +112,11 @@ FLAIR_IWORD_SETUP_CLIP_SPEC := $(FLAIR_IWORD_LAUNCH),kshift-f1,k3,k1,k2,ky,kf7,k
 # Enter (DOCS, ".. Parent" selected), Down x3 (LETTER.WP5), 6 (Look), Esc,
 # 1 (Retrieve onto the empty document), F5, Enter, Down, Right, Enter, Enter,
 # Down x3, 1 ("Retrieve into current document? No (Yes)"), n, 1, y. No disk
-# writes. 25 keys. Locked (Rule 8).
+# writes. 25 keys. Locked.
 FLAIR_IWORD_LISTFILES_SPEC := $(FLAIR_IWORD_LAUNCH),kf5,kret,kdown,kright,kret,kret,kdown,kdown,kdown,k6,kesc,k1,kf5,kret,kdown,kright,kret,kret,kdown,kdown,kdown,k1,kn,k1,ky
 
-# initech-1zk9 / initech-10bx (audit 2026-10-23 L024 L025 L015), Rule 14
-# clips. Added 2026-10-23 (Rule 8: new traces, no existing trace changed).
+# initech-1zk9 / initech-10bx (audit 2026-10-23 L024 L025 L015)
+# clips. Added 2026-10-23 (new traces, no existing trace changed).
 # FLAIR_IWORD_GOTO_CLIP_SPEC: "One" Ctrl-Enter "Two" Ctrl-Enter "Three" (three
 # hard pages), Home Home Up, PgDn PgDn PgUp PgUp (the first line of the next /
 # previous page at the top of the screen; Reference Manual p. 104), Go To
@@ -146,6 +146,6 @@ FLAIR_IWORD_LISTFILES_OPS_FULL_SPEC := $(FLAIR_IWORD_OPS_START),k8,kb,ke,kt,ka,k
 # same-file refusal returns to List Files; Y there has no operation.
 FLAIR_IWORD_LISTFILES_ALIAS_SPEC := $(FLAIR_IWORD_OPS_START),k3,ka,kshift-semicolon,kbsl,ko,kp,ks,kdot,kbsl,ka,kl,kp,kh,ka,kdot,kt,kx,kt,kret,ky,kf7,kf10,ka,kf,kt,ke,kr,kret
 
-# Short Rule-14 demonstration; the gate trace above also saves and compares
+# Short demonstration; the gate trace above also saves and compares
 # the active document before/after. No long waits or clock-boundary masking.
 FLAIR_IWORD_LISTFILES_OPS_CLIP_SPEC := $(FLAIR_IWORD_LAUNCH),kshift-k,ke,ke,kp,kspc,ka,kc,kt,ki,kv,ke,kdot,kf5,kret,kdown,kdown,kright,kret,kret,kdown,k2,kn,k8,kc,ko,kp,ky,kdot,kt,kx,kt,kret,k3,kn,ke,kw,kdot,kt,kx,kt,kret,kf7

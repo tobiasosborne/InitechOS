@@ -73,7 +73,7 @@ shipping command projection in include/iword/commands.h and the face.
 Sources: include/iword/{fkeys.json,listfiles.h,reveal_codes.h}, app/face_a.c
 (function_key, prompt_key, format_key, setup_key, lf_key, block_key), frozen
 legacy docs/audits/2026-10-23-iword/REPORT.md L040-L084 and TRIAGE.md, and
-attic/triage/triage.md's apps-iword table; revised phase-2 design approval.
+legacy-final triage/triage.md's apps-iword table; revised phase-2 design approval.
 
 - 23 omitted function-key entries: F3 Help; F9 End Field;
   Shift-F3 Switch, Shift-F4 reverse Indent, Shift-F5 Date/Outline, Shift-F6

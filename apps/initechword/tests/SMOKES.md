@@ -11,7 +11,7 @@ factory/DESKTOP-ACCEPTANCE.md for current runs and capture paths.
 The following additional legacy gates remain deferred. They are broader than
 this journey, especially the raster/captured-pane checks; host face tests do
 not substitute for pixels. The InitechWord/factory importer owns these remaining
-attic traces and pixel consumers. The list describes historical gate names,
+legacy traces and pixel consumers. The list describes historical gate names,
 not runnable new-tree targets.
 
 Each row has both test-flair-iword<suffix> and its -mutant twin:
@@ -43,10 +43,11 @@ Cross-component coverage remains with SDK/factory: test-flair-fullsave and its
 -mutant (Word/Text/123 saves on a full volume preserve old targets), Finder
 launch/menu/close dispatch, styled cell/font rasterization and tenant loading.
 The host suites retain their serial-grading modes for eventual factory reuse,
-but make test does not invoke those modes. tools/ppm_iword_codes_check.c stays
-in attic because it needs real emulator pixels, not a tier-0 host substitute.
+but make test does not invoke those modes. tests/smoke/ppm_iword_codes_check.c is kept
+unbuilt because it needs real emulator pixels, not a tier-0 host substitute;
+the locked legacy traces are in tests/legacy-traces/.
 
 Publication captures: test-pubs-iword-flair-screens replays the manual's
 FLAIRSHOTS traces and compares committed PNGs pixel for pixel, with printed /
 unreplayed figure accounting. pubs-iword-flair-screens is its manual capture
-command. Both remain with the publications/factory importer (attic/pubs/pubs.mk).
+command. Both remain with the publications/factory importer (legacy-final pubs/pubs.mk).
