@@ -215,3 +215,6 @@ case forms-p04-groups
 case forms-p05-numeric-column
 case forms-p06-two-columns
 case forms-p07-options-save
+case forms-p08-modify
+case forms-p09-f1-existing
+case forms-p10-groups-save

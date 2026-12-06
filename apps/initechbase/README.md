@@ -148,8 +148,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, BROWSE, CREATE (every form but CREATE <file>, LABEL and
-  REPORT),
-  DIR, HELP, MODIFY (all but COMMAND, FILE, LABEL and
+  REPORT), DIR, HELP, MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
@@ -202,24 +201,24 @@ missing name (both still #16).
 
 ### Report designer
 
-`CREATE REPORT <file>` runs III+'s report designer (Options, Groups,
+`CREATE REPORT <file>` and `MODIFY REPORT <file>` run III+'s report designer (Options, Groups,
 Columns, Locate and Exit; the title and heading boxes, integer and
 expression entry, the toggles, PgUp/PgDn between columns, the Report Format
-box, the abandon question) and writes the 1990-byte .FRM that REPORT FORM
+box, F1 between the help box and the Report Format box, the abandon question;
+an existing file is loaded) and write the 1990-byte .FRM that REPORT FORM
 reads. The forms replay grades every screen and the saved .FRM against the
-genuine captures `forms-p01-*` ... `forms-p07-*`; p06 also runs REPORT FORM
-on the saved file. Genuine III+ leaves RAM in parts of the .FRM (unused heap
+genuine captures `forms-p01-*` ... `forms-p10-*`; p06, p08 and p10 also
+run REPORT FORM on the saved file. Genuine III+ leaves RAM in parts of the .FRM (unused heap
 offsets, the gap after the heap, each column's fifth byte, the space after
 the columns); the replay clears those bytes on both sides and InitechBase
 writes them blank. REPORT FORM finds the title, groups and headings through
 the footer's expression numbers at 0x7AC, so a column without a heading
 (0xFFFF) reads. Not captured yet and [inferred] in `cmd/report.c`: the
-integer ranges, the text of the last three Groups help lines, F1, heading
-lines 2-4 in the Report Format box, the pictures of date and logical
-columns, Enter and Esc in the title and heading boxes, CREATE REPORT of an
-existing file (it loads it). Not yet: MODIFY REPORT (#16), the F10 field
-menu, Ctrl-N/Ctrl-U/Ctrl-T and zoom, `CREATE REPORT ?` and a missing name
-(#16).
+integer ranges, the fourth and sixth Groups help lines, heading lines 2-4
+in the Report Format box, the pictures of date and logical columns, Enter
+and Esc in the title and heading boxes, where a title goes in the heap of
+a grouped report. Not yet: the F10 field menu, Ctrl-N/Ctrl-U/Ctrl-T and
+zoom, `CREATE REPORT ?` and a missing name (#16).
 
 ### Full-screen forms (initech-p3nn0)
 

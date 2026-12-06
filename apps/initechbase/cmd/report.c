@@ -1086,7 +1086,7 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
     return *ec ? -1 : 0;
 }
 
-/* ---- CREATE REPORT, the report designer (GOLDEN-MASTER item 5) ----
+/* ---- CREATE REPORT and MODIFY REPORT, the report designer (GOLDEN-MASTER item 5) ----
  * Captured from genuine III+ 1.1 under the screen mint, CLIENTS.DBF in use:
  *   p01 the five menus, the Report Format box that replaces the help box
  *       once Columns is visited, Esc and its question;
@@ -1097,7 +1097,14 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
  *   p05 a numeric column (width, decimals and total from the field), the
  *       width entry, PgDn to a new column;
  *   p06 two columns, PgUp/PgDn, Locate, the saved .FRM and REPORT FORM;
- *   p07 integer entry, the four toggles and the option byte they save.
+ *   p07 integer entry, the four toggles and the option byte they save;
+ *   p08 MODIFY REPORT loads p03's file; a C column's picture keeps the
+ *       value's width; the saved file and REPORT FORM;
+ *   p09 CREATE REPORT of an existing file loads it; F1 swaps the help box
+ *       and the Report Format box;
+ *   p10 a group and a sub-group, the "Enter new value." heading entry, the
+ *       heap order (each level's heading before its expression) and the
+ *       grouped REPORT FORM.
  * The .FRM is frm.md's 1990-byte record with the expression numbers the
  * footer holds at 0x7AC (title, group, subgroup, group heading, subgroup
  * heading; 0xFFFF none), as the three Sample_Programs .FRMs and p03/p06/p07
@@ -1124,8 +1131,9 @@ static IBASE_OVL_DATA(generate) const char rg_ohelp[9][80] = {
 static IBASE_OVL_DATA(generate) const char rg_gitem[6][24] = {
     "Group on expression", "Group heading", "Summary report only", "Page eject after group",
     "Sub-group on expression", "Sub-group heading" };
-/* p04 shows the first three; the other three are [inferred] by analogy. */
-static IBASE_OVL_DATA(generate) const char rg_ghelp[6][80] = {
+/* p04 shows the first three, p10 the fifth; the fourth and sixth are
+ * [inferred] by analogy. */
+static IBASE_OVL_DATA(generate) const char rg_ghelp[6][81] = {
     "Enter a field or expression on which to break for the first level of subtotals.",
     "Enter text to display at the beginning of each group.",
     "Choose whether or not to omit detail lines.",
@@ -1146,8 +1154,9 @@ static IBASE_OVL_DATA(generate) const char rg_text[][80] = {
     "Enter report title.  Exit - Ctrl-End.",
     "Enter column heading.  Exit - Ctrl-End.",
     "Step to any column immediately by selecting the column expression.",
-    "No columns defined." };
-enum { R_CHANGE, R_CNAV, R_TITLE, R_HEAD, R_LOC, R_NOCOL };
+    "No columns defined.",
+    "Enter new value.  Finish with \x11\xC4\xD9." };
+enum { R_CHANGE, R_CNAV, R_TITLE, R_HEAD, R_LOC, R_NOCOL, R_TEXT };
 typedef struct {
     char x[RG_X + 1], h[4][RG_HL + 1];
     int w, dec, tot, num, vw, vd;
@@ -1244,10 +1253,11 @@ static IBASE_OVL_TEXT(generate) void rg_format(void)
     for (j = 0; j < P.ncol; j++) {
         rg_col *q = &P.col[j];
         /* p05: a numeric column shows its value's picture right-aligned,
-         * in '#' while it is totalled and in '9' when it is not. */
+         * in '#' while it is totalled and in '9' when it is not; p08: any
+         * other column shows the value's width in 'X', whatever its own. */
         for (k = 0; k < q->w && c + k < 79; k++) {
             int p = k - (q->w - q->vw);
-            b[c + k] = !q->num ? 'X' : p < 0 ? ' ' : q->vd && p == q->vw - q->vd - 1 ? '.' : q->tot ? '#' : '9';
+            b[c + k] = !q->num ? (k < q->vw ? 'X' : ' ') : p < 0 ? ' ' : q->vd && p == q->vw - q->vd - 1 ? '.' : q->tot ? '#' : '9';
         }
         c += q->w + 1;
     }
@@ -1258,7 +1268,7 @@ static IBASE_OVL_TEXT(generate) void rg_format(void)
 static IBASE_OVL_TEXT(generate) void rg_menu(void)
 {
     int i, s = G.sel[G.menu], n = rg_items();
-    for (i = 1; i < (P.fmt ? 13 : 16); i++) lg_fill(i, 0, 7, ' ', 80);
+    for (i = 1; i < (P.fmt ? 13 : 21); i++) lg_fill(i, 0, 7, ' ', 80);     /* p09 */
     if (P.fmt) rg_format(); else lg_helpbox();
     lg_bar();
     lg_status(G.menu == RG_COL ? -(P.cur + 1) : s + 1, n);
@@ -1347,7 +1357,7 @@ static IBASE_OVL_TEXT(generate) int rg_expr(char *dst, int row, int col, int win
     int k, ec;
     xb_val v;
     rt_memcpy(b, dst, (uint32_t)lg_len(dst) + 1u);
-    lg_center(23, 0x0F, lg_text[T_EXPR]);
+    lg_center(23, 0x0F, text ? rg_text[R_TEXT] : lg_text[T_EXPR]);     /* p10 */
     for (;;) {
         k = gen_line(b, RG_X, row, col, win);
         if (k != 13) return 0;
@@ -1400,11 +1410,13 @@ static IBASE_OVL_TEXT(generate) void rg_enter(void)
         if (P.ncol) { P.cur = s; G.menu = RG_COL; G.sel[RG_COL] = 0; }
     }
 }
-static IBASE_OVL_TEXT(generate) int rg_add(const char *s, int *heap, int *ns)
+/* String s into the heap as the next expression: its number, 0xFFFF for an
+ * empty one unless keep, -1 when the heap is full. */
+static IBASE_OVL_TEXT(generate) int rg_add(const char *s, int *heap, int *ns, int keep)
 {
     uint8_t *f = R.frm;
     int n = lg_len(s) + 1;
-    if (n == 1) return 0xFFFF;
+    if (n == 1 && !keep) return 0xFFFF;
     if (*ns >= 55 || *heap + n > 0x68C - 0xE0) return -1;
     rt_memcpy(f + 0xE0 + *heap, s, (uint32_t)n);
     f[4 + 2 * *ns] = (uint8_t)n; f[5 + 2 * *ns] = (uint8_t)(n >> 8);
@@ -1432,18 +1444,18 @@ static IBASE_OVL_TEXT(generate) int rg_save(void)
     rt_memset(f, 0, RP_FRM);
     f[0] = 2;
     rg_join(t, P.title);
-    x[0] = rg_add(t, &heap, &ns);
-    if (P.g[0][0]) {
-        x[1] = rg_add(P.g[0], &heap, &ns); x[3] = rg_add(P.g[1], &heap, &ns);
-        x[2] = P.g[2][0] ? rg_add(P.g[2], &heap, &ns) : 0xFFFF;
-        x[4] = P.g[2][0] ? rg_add(P.g[3], &heap, &ns) : 0xFFFF;
-    } else x[1] = x[2] = x[3] = x[4] = 0xFFFF;
+    x[0] = rg_add(t, &heap, &ns, 0);
+    /* p10: each level's heading, then its expression; a level's empty
+     * heading is still written, as an empty string. */
+    x[1] = x[2] = x[3] = x[4] = 0xFFFF;
+    if (P.g[0][0]) { x[3] = rg_add(P.g[1], &heap, &ns, 1); x[1] = rg_add(P.g[0], &heap, &ns, 0); }
+    if (P.g[0][0] && P.g[2][0]) { x[4] = rg_add(P.g[3], &heap, &ns, 1); x[2] = rg_add(P.g[2], &heap, &ns, 0); }
     for (i = 0; i < 5; i++) { if (x[i] < 0) return 50; rg_put16(0x7AC + 2 * i, x[i]); }
     rt_memset(f + 0x68C, ' ', 0x7AC - 0x68C);
     for (i = 0; i < P.ncol; i++) {
         int o = 0x68C + 12 * i;
         rg_join(t, P.col[i].h);
-        if ((e = rg_add(P.col[i].x, &heap, &ns)) < 0 || (h = rg_add(t, &heap, &ns)) < 0) return 50;
+        if ((e = rg_add(P.col[i].x, &heap, &ns, 0)) < 0 || (h = rg_add(t, &heap, &ns, 0)) < 0) return 50;
         rg_put16(o, P.col[i].w); rg_put16(o + 2, 1);
         f[o + 5] = P.col[i].tot ? 'Y' : 'N';
         rg_put16(o + 6, P.col[i].dec); rg_put16(o + 8, e); rg_put16(o + 10, h);
@@ -1481,7 +1493,7 @@ static IBASE_OVL_TEXT(generate) int rg_get(int k, char *d, int max, char t[4][RG
  * [inferred: no capture of a load yet] */
 static IBASE_OVL_TEXT(generate) int rg_load(void)
 {
-    int i, n, ec;
+    int i, n, ec, bad;
     xb_val v;
     pal_fd fd = R.pal->open(R.pal, R.fn, PAL_RD);
     if (fd < 0) return fd == -PAL_ENOENT ? 0 : -29;
@@ -1496,8 +1508,10 @@ static IBASE_OVL_TEXT(generate) int rg_load(void)
         rg_col *c = &P.col[i];
         if (rg_get(gen_u16(o + 8), c->x, RG_X, 0) || rg_get(gen_u16(o + 10), 0, 0, c->h)) return -50;
         c->w = gen_u16(o); c->dec = gen_u16(o + 6); c->tot = R.frm[o + 5] == 'Y';
-        c->num = c->x[0] && !xb_interp_eval(R.ip, c->x, &v, &ec) && v.t == XB_N;
-        if (c->num) { c->vw = v.num_width; c->vd = v.num_dec; }
+        bad = c->x[0] ? xb_interp_eval(R.ip, c->x, &v, &ec) : 1;
+        c->num = !bad && v.t == XB_N;
+        c->vw = bad ? c->w : v.t == XB_N ? v.num_width : v.t == XB_C ? v.u.c.len : v.t == XB_D ? 8 : 1;
+        c->vd = c->num ? v.num_dec : 0;
     }
     P.opt[0] = gen_u16(0x7B6); P.opt[3] = gen_u16(0x7B8); P.opt[1] = gen_u16(0x7BA); P.opt[2] = gen_u16(0x7BC);
     P.tog[0] = R.frm[0x7C0] == 'Y'; P.sum = R.frm[0x7C1] == 'Y'; P.eject = R.frm[0x7C2] == 'Y';
@@ -1553,11 +1567,12 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
     return *ec ? -1 : 0;
 }
 
-/* Overlay GENERATE: k = 2 CREATE LABEL, 3 MODIFY LABEL, 4 CREATE REPORT. */
+/* Overlay GENERATE: k = 2 CREATE LABEL, 3 MODIFY LABEL, 4 CREATE REPORT,
+ * 5 MODIFY REPORT. */
 static IBASE_OVL_TEXT(generate) int generate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     (void)ip;
-    if (k == 4) return rg_run(0, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
+    if (k >= 4) return rg_run(k == 5, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     return lg_run(k == 3, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
 }
 IBASE_OVL_HEADER(generate, IBASE_OVL_GENERATE, generate_ovl_entry);
@@ -1578,11 +1593,12 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
 {
     int k;
     (void)user;
-    /* CREATE/MODIFY LABEL; owner C's CREATE/MODIFY STRUCTURE hook passes these. */
+    /* CREATE/MODIFY LABEL and REPORT; owner C's CREATE/MODIFY STRUCTURE hook passes these. */
     while (*args == ' ') args++;
     if ((rp_word(verb, "CREATE") || rp_word(verb, "MODIFY")) && rp_word(args, "LABEL"))
         k = rp_word(verb, "MODIFY") ? 3 : 2;
-    else if (rp_word(verb, "CREATE") && rp_word(args, "REPORT")) k = 4;
+    else if ((rp_word(verb, "CREATE") || rp_word(verb, "MODIFY")) && rp_word(args, "REPORT"))
+        k = rp_word(verb, "MODIFY") ? 5 : 4;
     else if (rp_word(verb, "LABEL")) k = 1;
     else if (rp_word(verb, "REPORT")) k = 0;
     else return CMD_UNKNOWN;

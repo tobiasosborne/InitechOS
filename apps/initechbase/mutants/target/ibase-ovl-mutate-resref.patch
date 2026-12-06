@@ -1,11 +1,11 @@
 # target: static-resref
 --- a/cmd/report.c
 +++ b/cmd/report.c
-@@ -1045,6 +1045,7 @@
+@@ -1591,6 +1591,7 @@
  static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
                             const char *args, int *err_code)
  {
 +    if (!verb[0]) return (int)(uintptr_t)(void *)rp_run;
      int k;
      (void)user;
-     /* CREATE/MODIFY LABEL; owner C's CREATE/MODIFY STRUCTURE hook passes these. */
+     /* CREATE/MODIFY LABEL and REPORT; owner C's CREATE/MODIFY STRUCTURE hook passes these. */
