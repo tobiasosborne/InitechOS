@@ -72,4 +72,30 @@ void ibase_get_paint(xb_interp *ip, const xb_get *g);
 void ibase_get_cursor(xb_interp *ip, const xb_get *g, int pos);
 void ibase_get_free(xb_interp *ip, xb_get *g);
 
+/* A pending GET on field `name` of the selected work area at (row,col),
+ * painted and appended to the list READ edits (as @ row,col GET name). */
+int ibase_get_field(xb_interp *ip, int row, int col, const char *name, int *ec);
+
+/* READ's key loop as a form: the pending GETs stay pending afterwards
+ * (release them with ibase_gets_clear) and READKEY() is untouched. */
+typedef struct {
+    uint32_t cur;     /* in: GET to start on; out: the GET it left on */
+    int pos, insert;  /* in/out: cursor offset, Ins state */
+    int any_change;   /* in/out: some GET was changed */
+    int code;         /* out: READ's exit code (2 3 4 5 6 7 12 14 15), or
+                         0 when `key` ended it */
+    int key;          /* out: IBASE_KEY_F1, IBASE_KEY_CTRLHOME or Ctrl-U (21) */
+    int saved;        /* out: the current GET was written (all but Esc) */
+    int defer;        /* in: field GETs are checked but not stored; the
+                         caller stores them with ibase_gets_write */
+} ibase_read_form;
+int ibase_read_form_run(xb_interp *ip, ibase_read_form *rf, int *ec);
+/* Store every changed pending field GET (a record form's save). */
+int ibase_gets_write(xb_interp *ip, int *ec);
+/* A record form's memo cell at (row,col) for descriptor `field` of the
+ * selected work area: the word memo in the field colour, a pending GET the
+ * cursor stops on that takes no typing (real III+ forms-edit-types f1, edit-memo
+ * k1). */
+int ibase_get_memo(xb_interp *ip, int row, int col, int field, int *ec);
+
 #endif

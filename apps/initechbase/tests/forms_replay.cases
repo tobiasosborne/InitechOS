@@ -183,3 +183,15 @@ differs struct-s15-memo dump:listed rows:17-22 LIST prints a memo's text where r
 differs struct-s14-safety dump:append rows:1-24+cursor Y to Input data records now? waits for the APPEND form (initech-4a5fl)
 differs struct-s14-safety dump:escaped rows:21-23 Y to Input data records now? waits for the APPEND form (initech-4a5fl)
 differs struct-s14-safety dump:after rows:19-21 Y to Input data records now? waits for the APPEND form (initech-4a5fl)
+case forms-edit-nav
+case forms-edit-ends
+case forms-edit-keys
+case forms-edit-types
+case forms-edit-move
+case forms-edit-del
+differs forms-edit-ends dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
+differs forms-edit-ends dump:b4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
+differs forms-edit-move dump:m3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
+differs forms-edit-del dump:u6 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
+differs forms-edit-del dump:u3 rows:20 real III+ keeps an abandoned Ctrl-U mark in the record buffer until the pointer moves (initech-2akfl)
+differs forms-edit-del dump:u4 rows:7-9+rows:22 End stops inside a record form are not yet real III+'s (initech-0nqnx)

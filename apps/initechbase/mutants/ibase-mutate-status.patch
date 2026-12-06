@@ -1,10 +1,10 @@
 # test: test_ibase_status
 --- a/core/screen.c
 +++ b/core/screen.c
-@@ -51,7 +51,7 @@
-         uint32_t n=number(value,rec);value[n++]='/';n+=number(value+n,count);value[n]=0;
+@@ -62,7 +62,7 @@
          put(row,51,65,value);
      }
+     if(del) put(row,69,72,"Del");
 -    if(repaint) s->draw(s->user,22,0,0x70,row,80);
 +    if(repaint) { rt_memset(row,' ',80);s->draw(s->user,22,0,0x07,row,80); }
      else for(uint8_t i=0;i<80;) {

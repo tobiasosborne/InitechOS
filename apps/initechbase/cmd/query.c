@@ -1681,6 +1681,10 @@ static int q_get_declare(xb_interp *ip,int row,int col,const char *tail,int *ec)
     if(rc)return rc;
     return q_get_commit(ip,&g,ec);
 }
+int ibase_get_field(xb_interp *ip,int row,int col,const char *name,int *ec)
+{
+    return q_get_declare(ip,row,col,name,ec);
+}
 /* Buffer -> value at confirm (stage 3 unformatted conversion). Returns 1 when
  * valid; an invalid date stays in the field (F08b refuses Enter). */
 /* Pictured-field geometry: buf may carry a one-cell prefix ('(' from @()
@@ -1786,6 +1790,7 @@ static void q_get_reshow(xb_interp *ip,xb_get *g,const xb_val *v)
     rt_memset(g->buf,' ',g->width);rt_memcpy(g->buf+(g->width-n),fv.u.c.p+(fv.u.c.len-n),n);
     q_get_paint(ip,g);
 }
+static uint8_t q_defer; /* ibase_read_form_run with defer set */
 static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
 {
     xb_val v;wa_env *env=xb_interp_env(ip);
@@ -1795,7 +1800,10 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
      * N=-12.5 and forms-f20l (01 typed over 01/01/02 keeps 2002). */
     if(!g->changed)return 1;
     if(!q_get_parse(ip,g,&v))return -1;
-    if(g->kind>=2)return 1; /* its work area was closed (forms-f20k), or unbound */
+    if(g->kind>=2)return 1; /* its work area was closed (forms-f20k), unbound, or a memo cell */
+    /* A record form stores its fields only when the record is left with a
+     * save key: Esc abandons every field typed (real III+ forms-edit-move m3). */
+    if(q_defer&&g->kind==1) { q_get_reshow(ip,g,&v);return 1; }
     if(g->kind==0&&g->type==XB_L&&g->buf[0]==' ')return 1; /* forms-f20m M: blank keeps the value */
     if(g->kind==0) {
         char tmp[256];
@@ -1885,6 +1893,12 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
     int confirm=ss?ss->confirm:0,pos=st->pos,insert=st->insert,result=IBASE_GET_DONE;
     char before[256],paintref[256];
     if(!g||!g->buf)return IBASE_GET_OTHER;
+    if(g->kind==4) {
+        /* A memo cell takes no typing (real III+ edit-memo k1: X leaves
+         * memo as it was); Home and End belong to the form's chains. */
+        if(k==QK_HOME||k==1||k==QK_END||k==6)return IBASE_GET_OTHER;
+        st->pos=0;q_get_cursor(ip,g->row,g->col);return IBASE_GET_DONE;
+    }
     rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);
     if(k==QK_HOME||k==1) {
         /* Home and Ctrl-A move a word left: to the start of the word
@@ -2087,45 +2101,23 @@ void ibase_get_free(xb_interp *ip,xb_get *g)
     if(g&&g->buf&&pal)pal->release(pal,g->buf);
     if(g)g->buf=(char *)0;
 }
-static int q_read_run(xb_interp *ip,const char *args,int *ec)
+/* READ's key loop over the pending GETs, from GET rf->cur at offset rf->pos
+ * (include/ibase/forms.h ibase_read_form_run). In a form (the record editors)
+ * F1, Ctrl-Home and Ctrl-U also end it, with rf->code 0 and the key in
+ * rf->key; READ itself ignores them. */
+static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
-    uint32_t cur=0;int pos=0,insert=0,any_change=0,code=15,done=0,save_cur=1;
-    const char *t=q_skip_ws(args);
-    if(*t) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; } /* READ SAVE: frozen omission */
-    /* A field GET whose work area is at end of file stops READ before any
-     * key: real III+ forms-f20c (GET FC after GO BOTTOM, SKIP) and forms-f20g
-     * (the same field as the second GET) report #4 "End of file
-     * encountered." at READ entry and leave FORM.DBF untouched. */
-    {
-        uint32_t i;wa_env *env=xb_interp_env(ip);
-        for(i=0;i<ctx->ngets;i++) {
-            const xb_get *g=&ctx->gets[i];
-            if(g->kind==1&&wa_is_open(env,g->area)&&wa_eof(env,g->area)) {
-                ibase_gets_clear(ip);
-                if(ec)*ec=4;
-                return -INTERP_ERR_EVAL;
-            }
-        }
-    }
-    {
-        uint32_t i;
-        for(i=0;i<ctx->ngets;i++) {
-            int rb=q_get_rebind(ip,&ctx->gets[i],ec);
-            if(rb<0) { ibase_gets_clear(ip);return rb; }
-            if(rb==1) { /* forms-f20j: no key is read, nothing is written */
-                ctx->readkey=1;ibase_gets_clear(ip);q_get_cursor(ip,23,0);
-                if(ec)*ec=0;
-                return INTERP_OK;
-            }
-        }
-    }
-    { uint32_t i;for(i=0;i<ctx->ngets;i++)ctx->gets[i].started=0; }
-    if(ctx->ngets) { xb_get *g0=&ctx->gets[0];q_get_cursor(ip,g0->row,g0->col); }
+    uint32_t cur=rf->cur;int pos=rf->pos,insert=rf->insert,any_change=rf->any_change;
+    int code=15,done=0,save_cur=1;
+    rf->key=0;
     while(!done) {
         int k=ibase_get_read_key(pal);
         xb_get *g=ctx->ngets?&ctx->gets[cur]:(xb_get *)0;
         if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
+        /* A record form leaves on F1 (help box), Ctrl-Home (memo) and Ctrl-U
+         * (delete mark): real III+ forms-edit-nav a2, forms-edit-move m5. */
+        if(form&&(k==QK_F1||k==QK_CTRLHOME||k==21)) { rf->key=k;code=0;done=1;break; }
         if(k==0||k>=QK_F1)continue; /* F1, ^Home, ^Left, ^Right: no READ meaning */
         /* Exit keys shared by empty and active READs (F01/F03). */
         if(k==QK_ESC||k==17) { code=12;save_cur=0;done=1;break; }
@@ -2227,6 +2219,84 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
         if(w==-2)return -INTERP_ERR_EVAL;
         /* A save-exit on an unparseable current field keeps the old value:
          * the buffer is dropped with the list below. */
+    }
+    rf->cur=cur;rf->pos=pos;rf->insert=insert;rf->any_change=any_change;
+    rf->code=code;rf->saved=save_cur;
+    return INTERP_OK;
+}
+int ibase_read_form_run(xb_interp *ip,ibase_read_form *rf,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    if(!ctx->ngets) { if(ec)*ec=0;return -INTERP_ERR_EVAL; }
+    if(rf->cur>=ctx->ngets) { rf->cur=ctx->ngets-1u;rf->pos=0; }
+    if(rf->pos<0||rf->pos>=ctx->gets[rf->cur].width)rf->pos=0;
+    q_get_edit_cursor(ip,&ctx->gets[rf->cur],(unsigned)rf->pos);
+    q_defer=(uint8_t)(rf->defer!=0);
+    {
+        int rc=q_read_loop(ip,rf,1,ec);
+        q_defer=0;
+        return rc;
+    }
+}
+int ibase_gets_write(xb_interp *ip,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);uint32_t i;
+    for(i=0;i<ctx->ngets;i++) {
+        /* An unparseable field keeps its stored value, as READ's save exit
+         * does (the loop refuses to leave on one, forms-f08). */
+        if(q_get_write(ip,&ctx->gets[i],ec)==-2)return -INTERP_ERR_EVAL;
+    }
+    if(ec)*ec=0;
+    return INTERP_OK;
+}
+int ibase_get_memo(xb_interp *ip,int row,int col,int field,int *ec)
+{
+    xb_get g;int rc=ibase_get_init(ip,&g,row,col,XB_C,4,0,"memo");
+    if(rc) { if(ec)*ec=0;return rc; }
+    g.kind=4;g.field=(int16_t)field;g.area=(int16_t)wa_selected(xb_interp_env(ip));
+    return q_get_commit(ip,&g,ec);
+}
+static int q_read_run(xb_interp *ip,const char *args,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    int any_change=0,code=15,save_cur=1;
+    const char *t=q_skip_ws(args);
+    if(*t) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; } /* READ SAVE: frozen omission */
+    /* A field GET whose work area is at end of file stops READ before any
+     * key: real III+ forms-f20c (GET FC after GO BOTTOM, SKIP) and forms-f20g
+     * (the same field as the second GET) report #4 "End of file
+     * encountered." at READ entry and leave FORM.DBF untouched. */
+    {
+        uint32_t i;wa_env *env=xb_interp_env(ip);
+        for(i=0;i<ctx->ngets;i++) {
+            const xb_get *g=&ctx->gets[i];
+            if(g->kind==1&&wa_is_open(env,g->area)&&wa_eof(env,g->area)) {
+                ibase_gets_clear(ip);
+                if(ec)*ec=4;
+                return -INTERP_ERR_EVAL;
+            }
+        }
+    }
+    {
+        uint32_t i;
+        for(i=0;i<ctx->ngets;i++) {
+            int rb=q_get_rebind(ip,&ctx->gets[i],ec);
+            if(rb<0) { ibase_gets_clear(ip);return rb; }
+            if(rb==1) { /* forms-f20j: no key is read, nothing is written */
+                ctx->readkey=1;ibase_gets_clear(ip);q_get_cursor(ip,23,0);
+                if(ec)*ec=0;
+                return INTERP_OK;
+            }
+        }
+    }
+    { uint32_t i;for(i=0;i<ctx->ngets;i++)ctx->gets[i].started=0; }
+    if(ctx->ngets) { xb_get *g0=&ctx->gets[0];q_get_cursor(ip,g0->row,g0->col); }
+    {
+        ibase_read_form rf;int rc;
+        rt_memset(&rf,0,sizeof rf);
+        rc=q_read_loop(ip,&rf,0,ec);
+        if(rc)return rc;
+        code=rf.code;save_cur=rf.saved;any_change=rf.any_change;
     }
     if(code>=0)ctx->readkey=code+((save_cur&&any_change)?256:0);
     ibase_gets_clear(ip);

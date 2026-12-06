@@ -66,7 +66,7 @@ This is the present subset, not a promise of complete III+ compatibility.
 Sources: cmd/*_verbs.def, cmd/set_options.def, core/fn_builtins.c:fn_names,
 the accepted host capture lists, and attic/triage/triage.md's Base findings.
 
-60 dispatch spellings (including aliases and punctuation):
+62 dispatch spellings (including aliases and punctuation):
 
 - Query: LIST, DISPLAY, ?, ??, LOCATE, CONTINUE, SEEK, FIND, GO, GOTO, SKIP,
   @ (SAY/GET), EJECT, CLEAR, READ.
@@ -77,6 +77,7 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
+- Record editors (cmd/edit.c): EDIT, CHANGE.
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
 COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
@@ -89,6 +90,13 @@ writes the empty table (audit-captures/initech-gm5-copy).
 JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.
+
+EDIT and CHANGE take a record number (or RECORD n) and FIELDS, and show
+genuine III+'s full-screen form (screen-mint forms-edit-nav, -ends, -keys,
+-types, -move, -del): the help box (F1), PgUp/PgDn and the arrow chains
+between records, BOF/EOF exits, Ctrl-W/Ctrl-End save, Esc/Ctrl-Q abandon
+the record, and Ctrl-U marks it. Not yet: the memo editor (Ctrl-Home), forms
+longer than one screen, and the other scopes, FOR and WHILE (#36).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
@@ -131,8 +139,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, BROWSE, CHANGE, CREATE (every form but CREATE <file> and LABEL),
-  DIR, EDIT, HELP, INSERT, MODIFY (all but COMMAND, FILE, LABEL and
+- ASSIST, BROWSE, CREATE (every form but CREATE <file> and LABEL),
+  DIR, HELP, INSERT, MODIFY (all but COMMAND, FILE, LABEL and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY

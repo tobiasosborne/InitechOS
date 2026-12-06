@@ -35,8 +35,8 @@ static void clear_page(ibase_screen *s)
 void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint32_t rec,uint32_t count)
 {
     char row[80],value[24];
-    int repaint=mode&IBASE_STATUS_REPAINT;
-    mode&=~IBASE_STATUS_REPAINT;
+    int repaint=mode&IBASE_STATUS_REPAINT,del=mode&IBASE_STATUS_DEL;
+    mode&=~(IBASE_STATUS_REPAINT|IBASE_STATUS_DEL);
     if((mode==IBASE_STATUS_OFF)!=(s->active==IBASE_STATUS_OFF)) { clear_page(s);repaint=1; }
     s->active=(uint8_t)mode;
     if(!mode || !s->draw)return;
@@ -44,16 +44,24 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
     rt_memset(row,' ',sizeof row);
     /* Real III+ forms-susp suspended: a suspended program's nested dot
      * prompt reads Suspended. */
-    put(row,0,16,mode==IBASE_STATUS_DOT?"Command Line":
-                 mode==IBASE_STATUS_SUSPENDED?"Suspended":"Command");
+    {
+        static const char *const label[]={"","Command Line","Command","Suspended",
+            "EDIT","CHANGE","APPEND","INSERT","BROWSE","CREATE"};
+        put(row,0,16,mode>0&&mode<(int)(sizeof label/sizeof label[0])?label[mode]:"Command");
+    }
     row[16]=row[21]=row[45]=row[65]=row[72]=(char)0xba;
     row[17]='<';row[18]=drive;row[19]=':';row[20]='>';
     put(row,22,45,db);
     if(*db) {
+        uint32_t n;
         put(row,46,65,"Rec: ");
-        uint32_t n=number(value,rec);value[n++]='/';n+=number(value+n,count);value[n]=0;
+        /* Past the last record the cell reads EOF (real III+ forms-edit-ends b3,
+         * append-a d1: Rec: EOF/3). */
+        if(rec>count) { rt_memcpy(value,"EOF",3);n=3; } else n=number(value,rec);
+        value[n++]='/';n+=number(value+n,count);value[n]=0;
         put(row,51,65,value);
     }
+    if(del) put(row,69,72,"Del");
     if(repaint) s->draw(s->user,22,0,0x70,row,80);
     else for(uint8_t i=0;i<80;) {
         if(s->status[i]==row[i]) { i++;continue; }

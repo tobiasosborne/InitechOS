@@ -3,8 +3,8 @@
 +++ b/core/screen.c
 @@ -37,6 +37,7 @@
      char row[80],value[24];
-     int repaint=mode&IBASE_STATUS_REPAINT;
-     mode&=~IBASE_STATUS_REPAINT;
+     int repaint=mode&IBASE_STATUS_REPAINT,del=mode&IBASE_STATUS_DEL;
+     mode&=~(IBASE_STATUS_REPAINT|IBASE_STATUS_DEL);
 +    if(mode && !s->active)s->attr=7;
      if((mode==IBASE_STATUS_OFF)!=(s->active==IBASE_STATUS_OFF)) { clear_page(s);repaint=1; }
      s->active=(uint8_t)mode;
