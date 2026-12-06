@@ -20,7 +20,12 @@ smoke_emulators() {
         emulator=${smoke_job#*:}
         rc=0
         wait "${smoke_job%:*}" || rc=$?
-        cat "$out/$emulator.smoke-log"
+        # An unreadable log fails this emulator, never the collector: the
+        # remaining statuses must still be reported and waited for.
+        if ! cat "$out/$emulator.smoke-log"; then
+            echo "FAIL smoke: $0 $emulator log unreadable" >&2
+            [ "$rc" -ne 0 ] || rc=1
+        fi
         if [ "$rc" -ne 0 ]; then
             echo "FAIL smoke: $0 $emulator (exit $rc)" >&2
             if [ "$rc" -gt "$smoke_rc" ]; then smoke_rc=$rc; fi

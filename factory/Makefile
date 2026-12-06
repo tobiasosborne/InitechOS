@@ -43,7 +43,10 @@ $(OUT)/pixels-desktop: pixels-desktop.c | $(OUT)
 all: $(OUT)/speaker-events
 $(OUT)/speaker-events: speaker-events.c | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
-test: speaker-events-test
+test: speaker-events-test smoke-emulators-test
+.PHONY: smoke-emulators-test
+smoke-emulators-test:
+	sh tests/smoke-emulators.sh
 .PHONY: speaker-events-test
 speaker-events-test: $(OUT)/speaker-events
 	sh tests/speaker-events.sh $(OUT)/speaker-events
