@@ -1,0 +1,56 @@
+
+Y1
+Record#  NOTES LASTNAME
+      1  Memo  Buckman             
+      2  Memo  Lisbonn             
+      3  Memo  Bicksby             
+
+Y2
+Record#  NOTES LASTNAME
+      2  Memo  Lisbonn             
+
+Y3
+ NOTES LASTNAME
+ Memo  Buckman             
+ Memo  Lisbonn             
+ Memo  Bicksby             
+
+Y4
+Record#  AGENT NOTES PAID
+      1  RA    Memo  .T.
+      2  MM    Memo  .F.
+      3  LB    Memo  .T.
+
+Y5
+Record#  AGENT NOTES PAID
+      1  RA    Memo  .T.
+      2  MM    Memo  .F.
+      3  LB    Memo  .T.
+
+Y6
+Record#  AGENT PAID
+      1  RA    .T.
+      3  LB    .T.
+
+Y7
+Record#  AGENT
+
+Y8
+Record#  AGENT
+
+Y9
+
+ERR         10 Syntax error.
+Y10
+Record#  AGENT
+
+Y11
+ AGENT
+ RA
+ MM
+
+Y12
+Record#  FIRSTNAME            LASTNAME             PHONE         TRAVELCODE TRAVELPLAN                               DEPARTURE       COST PAID AGENT RESERVDATE NOTES
+      1  Claire               Buckman              (555)456-9059 CI10       10-night Caribbean Island Cruise         10/24/85     1199.00 .T.  MM    07/15/85   Memo
+
+Y99

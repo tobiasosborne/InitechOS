@@ -554,6 +554,15 @@ static int q_split_clauses(const char *args, query_clauses *qc)
         if(h==scope_at) h=scope_end;
         if(h==off_at) h=q_skip_ws(h+3);
         if(h==scope_at) h=scope_end;
+        /* Real III+ 1.1 LIST/DISPLAY [FIELDS] <list> (audit-captures/
+         * initech-wgfht-memo); FIELDS with no list is #10. */
+        {
+            int fl = q_match_kw(h, "FIELDS");
+            if (fl) {
+                h = q_skip_ws(h + fl);
+                if (!*h || h == for_at || h == while_at || h == off_at || h == scope_at) return -2;
+            }
+        }
         cands[0] = for_at; cands[1] = while_at; cands[2] = off_at; cands[3]=scope_at;
         for (i = 0; i < 4; i++) {
             if (cands[i] && cands[i]>=h && (!head_end || cands[i] < head_end))
@@ -785,14 +794,17 @@ static int q_render_heading(xb_interp *ip,int area,const query_clauses *qc,int *
         v=xb_u();
         if(!f) { rc=xb_interp_eval(ip,expr,&v,ec); if(rc) return rc; }
         width=q_column_width(ip,f,expr,&v);
+        n=rt_strlen(expr);
+        /* Real III+ 1.1 (audit-captures/initech-wgfht-memo): the full
+         * record shows the word Memo, its column as wide as the name. */
+        if(!qc->has_exprlist && f->type=='M') width=n>4u?n:4u;
         if(!first) q_append_cstr(line,&pos,sizeof(line)," ");
         first=0;
         if(pos+width+1>=sizeof(line)) { q_putn(ip,line,pos);pos=0; }
-        n=rt_strlen(expr);
         /* Real III+ base-caps/initech-1x6x2.14-res: at SET MEMOWIDTH TO 257
          * (wrap 1) NOTES stacks down its column one letter a line; at 256
          * (wrap 0) no heading is printed. */
-        if((f && f->type=='M') || (!f && v.t==XB_M)) {
+        if(qc->has_exprlist && ((f && f->type=='M') || (!f && v.t==XB_M))) {
             uint32_t off=0u,len=n;
             n=q_memo_next(expr,len,&off,q_mw(xb_interp_ctx(ip)));
             if(off<len) {
@@ -891,7 +903,10 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             if (rc != INTERP_OK)
                 return rc;
             const dbf_field_t *f=q_field_descriptor(ip,expr);
+            /* The last column is not padded out to its heading: a C field
+             * keeps its bytes, an L field its three (initech-wgfht-memo). */
             uint32_t width=(!*q_skip_ws(p) && f && f->type=='C')?f->field_len:
+                (!*q_skip_ws(p) && f && f->type=='L')?3u:
                 q_column_width(ip,f,expr,&v);
             mc.scol = spos;
             q_render_field(ip,line, &pos, sizeof(line), &v,f,xb_interp_ctx(ip),width,&mc);
@@ -912,6 +927,16 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
                 q_append_cstr(line, &pos, sizeof(line), " ");
                 spos++;
             }
+            /* Real III+ 1.1 (audit-captures/initech-wgfht-memo): a memo in
+             * the full record is the word Memo, as wide as its heading. */
+            if (f->type == 'M') {
+                uint32_t n = rt_strlen(f->name), w = 4u;
+                if (fi < nf - 1 && xb_interp_ctx(ip)->set_heading && n > w) w = n;
+                q_append_cstr(line, &pos, sizeof(line), "Memo");
+                for (n = 4u; n < w; n++) q_append_cstr(line, &pos, sizeof(line), " ");
+                spos += w;
+                continue;
+            }
             rc = xb_interp_eval(ip, f->name, &v, ec);
             if (rc != INTERP_OK)
                 return rc;
@@ -919,6 +944,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             /* Genuine III+ C23: the last character cell retains its field
              * bytes but has no extra padding for a wider column heading. */
             uint32_t width=(fi==nf-1 && f->type=='C')?f->field_len:
+                (fi==nf-1 && f->type=='L')?3u:
                 q_column_width(ip,f,f->name,&v);
             mc.scol = spos;
             q_render_field(ip,line, &pos, sizeof(line), &v, f, xb_interp_ctx(ip),width,&mc);
@@ -3405,7 +3431,12 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         if (err_code) *err_code = 36;
         return -INTERP_ERR_SYNTAX;
     }
-    if (q_split_clauses(args, &qc) != 0) { if (err_code) *err_code = 0; return -INTERP_ERR_SYNTAX; }
+    {
+        int rc = q_split_clauses(args, &qc);
+        /* Genuine LIST FIELDS starts the listing's blank line first. */
+        if (rc == -2) q_putn(ip, "\r\n", 2u);
+        if (rc != 0) { if (err_code) *err_code = 0; return -INTERP_ERR_SYNTAX; }
+    }
     return q_walk(ip, area, &qc, /*is_display_default=*/is_display, err_code);
 }
 

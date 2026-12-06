@@ -420,8 +420,7 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
 Y to "Input data records now?" opens the APPEND form. In the booted
 image `tests/struct-smoke.sh` types s01 on QEMU and Bochs, grades its
 pages, table and memo file, and genuine III+ reopens the table
-(`tests/write-safety/reopen.sh`). Recorded disagreement: LIST prints a
-memo's text where III+ prints `Memo` (initech-wgfht).
+(`tests/write-safety/reopen.sh`).
 
 ## Write preservation
 

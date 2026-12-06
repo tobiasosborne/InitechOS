@@ -1,0 +1,106 @@
+
+L1
+Record#  FIRSTNAME            LASTNAME             PHONE         TRAVELCODE TRAVELPLAN                               DEPARTURE       COST PAID AGENT RESERVDATE NOTES
+      1  Claire               Buckman              (555)456-9059 CI10       10-night Caribbean Island Cruise         10/24/85     1199.00 .T.  MM    07/15/85   Memo
+      2  Rick                 Lisbonn              (555)455-3344 AV10       9-night Alaska/Vancouver Cruise          08/05/85     1378.00 .T.  JT    07/15/85   Memo
+      3  Hank                 Bicksby              (555)966-1278 KS19       19-day Kenya Safari                      11/15/85     3195.00 .T.  RA    07/15/85   Memo
+
+L2
+Record#  FIRSTNAME            LASTNAME             PHONE         TRAVELCODE TRAVELPLAN                               DEPARTURE       COST PAID AGENT RESERVDATE NOTES
+      1  Claire               Buckman              (555)456-9059 CI10       10-night Caribbean Island Cruise         10/24/85     1199.00 .T.  MM    07/15/85   Memo
+
+L3
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+
+L4
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+
+L5
+ FIRSTNAME            LASTNAME             PHONE         TRAVELCODE TRAVELPLAN                               DEPARTURE       COST PAID AGENT RESERVDATE NOTES
+ Claire               Buckman              (555)456-9059 CI10       10-night Caribbean Island Cruise         10/24/85     1199.00 .T.  MM    07/15/85   Memo
+ Rick                 Lisbonn              (555)455-3344 AV10       9-night Alaska/Vancouver Cruise          08/05/85     1378.00 .T.  JT    07/15/85   Memo
+
+L6
+Record#  NOTES                                              LASTNAME
+      1                                                     Buckman             
+         Paid on 7/15/85    Visa 9999-111-999-999          
+                                                           
+         Name on the Card: Claire M. Buckman               
+                                                           
+         Expiration Date: 5/86                             
+                                                           
+         Approval: JK                                      
+                                                           
+                                                           
+      2                                                     Lisbonn             
+         Payment arrangement made by Rick Trutna,          
+         supervisor of national sales operations.          
+
+L7
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+
+L8
+Record#  NOTES
+      1                                                    
+         Paid on 7/15/85    Visa 9999-111-999-999          
+                                                           
+         Name on the Card: Claire M. Buckman               
+                                                           
+         Expiration Date: 5/86                             
+                                                           
+         Approval: JK                                      
+                                                           
+                                                           
+      2                                                    
+         Payment arrangement made by Rick Trutna,          
+         supervisor of national sales operations.          
+
+L9
+Record#  FIRSTNAME            LASTNAME             PHONE         TRAVELCODE TRAVELPLAN                               DEPARTURE       COST PAID AGENT RESERVDATE NOTES
+      2  Rick                 Lisbonn              (555)455-3344 AV10       9-night Alaska/Vancouver Cruise          08/05/85     1378.00 .T.  JT    07/15/85   Memo
+
+Record#  NOTES
+      2                      
+         Payment arrangement 
+         made by Rick Trutna,
+         supervisor of       
+         national sales      
+         operations.         
+
+L99
