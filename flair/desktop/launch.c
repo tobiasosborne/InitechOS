@@ -38,6 +38,10 @@ void flair_live_tenant_service(flair_live_ctx_t *ctx, const boot_info_t *bi)
         if(reaped<0) (void)finder_notice(ctx,bi,
             reaped==-2?FINDER_WIN_ERR_LAUNCH:FINDER_WIN_ERR_CRASH,"");
     }
+    /* The Finder comes forward again: an open window lists what the program
+     * saved, renamed or deleted in it, as after a DOS program below
+     * (initech-msilh). A window whose folder did not change is left as is. */
+    if (g_finder_shell != (finder_shell_t *)0) finder_shell_refresh_windows(g_finder_shell);
     flair_live_repaint(ctx);
     if (g_ten_barport != (GrafPort *)0)
         DrawMenuBar(g_ten_barport, shell_front_menubar(ctx->scene,
