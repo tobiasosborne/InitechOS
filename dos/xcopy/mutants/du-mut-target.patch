@@ -2,8 +2,8 @@
 # test: test-xcopy-tree test-xcopy-cwd-host test-dos-stamp-copy-host
 --- a/xcopy/xcopy_tree.c
 +++ b/xcopy/xcopy_tree.c
-@@ -401,6 +401,7 @@
-         text("\r\n"); if (error) return error;
+@@ -585,6 +585,7 @@
+         text(echo);
          isdir=c == 'D';
      } else if (trailing) isdir=1;
 +    isdir=1;

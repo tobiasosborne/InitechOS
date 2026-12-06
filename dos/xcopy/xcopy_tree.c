@@ -58,12 +58,14 @@ static void text(const char *s)
     if (call(0x4000,1,n,(uintptr_t)s) != (int)n) error=5;
 }
 static void line(const char *s) { text(s); text("\r\n"); }
+static int typed;   /* the last key as typed, for the F/D echo */
 static int key(void)
 {
     /* AH=07h deliberately leaves ^C to XCOPY, so /W returns its documented
      * code 2 instead of the kernel's default INT23 abort code. IBM DOS 3.30
      * Technical Reference p.6-59; MS-DOS 3.3 Reference p.128. */
     int c = call(0x0700,0,0,0) & 255;
+    typed=c;
     if (c == 3) error=2;
     return upper((char)c);
 }
@@ -74,11 +76,13 @@ static int yes(void)
     text(c == 'Y' ? "Y\r\n" : "N\r\n");
     return c == 'Y' && !error;
 }
+/* DOS 3.30 XCOPY.EXE: "%9d File(s) copied" (compat33-layout/XC1.TXT). */
 static void number(unsigned n)
 {
     char buf[12]; unsigned at=11;
     buf[at]=0;
     do { buf[--at]=(char)('0'+n%10); n/=10; } while (n);
+    while (at > 2) buf[--at]=' ';
     text(buf+at);
 }
 
@@ -558,17 +562,27 @@ int du_main(int tree, char *tail)
     if (!join(spec,src,pattern)) goto invalid;
     if (!nth(spec,0,0,&fd)) {
         if (error) return error;
-        if (!(flags & S_RECURSE)) { line("0" MSG_DOS_0024 "copied"); return 1; }
+        if (!(flags & S_RECURSE)) { number(0); line(MSG_DOS_0024 "copied"); return 1; }
     }
     int isdir=directory(dst);
     unsigned tlen=length(target);
     int trailing=tlen && (target[tlen-1] == '\\' || target[tlen-1] == ':');
     int exists=call(0x4300,0,0,(uintptr_t)dst) >= 0;
     if (!isdir && !exists && !trailing) {
-        text("Does "); text(target); text(" specify a file name or directory name on the target (F = file, D = directory)?");
+        /* DOS 3.30 names the last component, in capitals, over three
+         * lines, and echoes the key as typed (compat33-layout/XC2.TXT). */
+        unsigned leaf=tlen;
+        while (leaf && target[leaf-1] != '\\' && target[leaf-1] != ':') leaf--;
+        char name[CAP]; unsigned k=0;
+        while (target[leaf+k] && k+1 < CAP) { name[k]=upper(target[leaf+k]); k++; }
+        name[k]=0;
+        text("\r\nDoes "); text(name); text(" specify a file name\r\n");
+        text("or directory name on the target\r\n(F = file, D = directory)? ");
         int c;
         do { c=key(); } while (!error && c != 'F' && c != 'D');
-        text("\r\n"); if (error) return error;
+        if (error) { text("\r\n"); return error; }
+        char echo[4]={(char)typed,'\r','\n',0};
+        text(echo);
         isdir=c == 'D';
     } else if (trailing) isdir=1;
     if ((flags & S_RECURSE) && isdir) {
@@ -589,6 +603,7 @@ int du_main(int tree, char *tail)
         /* Multiple sources cannot be collapsed onto one file. */
         if (nth(spec,0,1,&fd)) goto invalid;
     }
+    text("\r\nReading source file(s)...\r\n");
     copy_dir(src,dst,isdir ? 0 : target_file,0);
     /* Appendix F (p.337) assigns Insufficient disk space to Xcopy. */
     if (error == 5) line(error_full ? MSG_DOS_0005 : MSG_DOS_0009);

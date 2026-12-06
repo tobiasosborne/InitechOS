@@ -50,7 +50,7 @@ if [ "$mode" = host ]; then
     run XCOPY 'SRC DST /S /E /V' || fail '/S /E /V execution'
     mcopy -s -m -i "$work/ref.img" '::SRC/*' ::DST
     compare '/S /E /V'
-    tr -d '\r' < "$work/output" | grep -qx '4 File(s) copied' || fail 'copied count'
+    tr -d '\r' < "$work/output" | grep -qx '        4 File(s) copied' || fail 'copied count'
     fresh
     run XCOPY 'SRC DST /S' || fail '/S execution'
     mcopy -s -m -i "$work/ref.img" '::SRC/*' ::DST
@@ -97,7 +97,9 @@ if [ "$mode" = host ]; then
     for choice in F D; do
         fresh
         run XCOPY 'SRC\ROOT.TXT NEW' "$choice" || fail "target $choice execution"
-        grep -q 'Does NEW specify a file name or directory name on the target (F = file, D = directory)?' "$work/output" || fail 'F/D prompt'
+        tr -d '\r' < "$work/output" > "$work/fd.txt"
+        grep -qx 'Does NEW specify a file name' "$work/fd.txt" || fail 'F/D prompt'
+        grep -qx "(F = file, D = directory)? $choice" "$work/fd.txt" || fail 'F/D prompt answer'
         mdir -b -i "$work/art.img" :: > "$work/target.list"
         if [ "$choice" = F ]; then entry=::/NEW; else entry=::/NEW/; fi
         grep -qxF "$entry" "$work/target.list" || fail "target $choice file/directory kind"
@@ -117,6 +119,17 @@ if [ "$mode" = host ]; then
     if run XCOPY 'SRC DST /E' ; then fail '/E accepted without /S'; fi
     if run XCOPY 'SRC SRC\BRANCH /S'; then fail 'cyclic copy accepted'; fi
     grep -q 'Cannot perform a cyclic copy' "$work/output" || fail 'cyclic diagnostic'
+    # XCOPY console layout: genuine DOS 3.30 captures (compat33-layout).
+    l=dos/xcopy/tests/compat33-layout
+    fresh
+    mmd -i "$work/art.img" ::SAMPLES
+    for f in CLIENTS.DBF INVOICE.DBF PARTS.DBF TPS.DBF TPSPARM.DAT Y2KACCT.PRG; do
+        mcopy -i "$work/art.img" "$work/old.txt" "::SAMPLES/$f"
+    done
+    run XCOPY '\SAMPLES \XS\' || fail 'XCOPY layout execution'
+    cmp -s "$work/output" "$l/XC1.TXT" || fail 'XCOPY report differs from the DOS 3.30 capture'
+    run XCOPY '\SAMPLES\CLIENTS.DBF \X2' f || fail 'XCOPY F/D layout execution'
+    cmp -s "$work/output" "$l/XC2.TXT" || fail 'XCOPY F/D question differs from the DOS 3.30 capture'
     # TREE layout: genuine DOS 3.30 captures, byte for byte (compat33-tree).
     g=dos/xcopy/tests/compat33-tree
     tree_disk() {
@@ -359,7 +372,7 @@ if [ "$mode" = host ]; then
     grep -q 'exit=5' "$work/run.log" || fail 'disk full exit'
     tr -d '\r' < "$work/output" | grep -qx 'Insufficient disk space' || fail 'disk full message'
     if tr -d '\r' < "$work/output" | grep -qx 'Access denied'; then fail 'disk full reported as Access denied'; fi
-    tr -d '\r' < "$work/output" | grep -qx '0 File(s) copied' || fail 'disk full count'
+    tr -d '\r' < "$work/output" | grep -qx '        0 File(s) copied' || fail 'disk full count'
     if mtype -i "$work/art.img" ::DST/BIG.BIN > "$work/art.bytes" 2>/dev/null; then fail 'disk full left a partial destination'; fi
     mdir -a -b -i "$work/art.img" ::DST > "$work/private.list"
     if grep -E 'XCOPY[0-9A-F]{3}\.(TMP|BAK)$' "$work/private.list"; then fail 'disk full leaked partial stage'; fi

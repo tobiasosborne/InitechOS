@@ -1,0 +1,8 @@
+
+Does X2 specify a file name
+or directory name on the target
+(F = file, D = directory)? f
+
+Reading source file(s)...
+\SAMPLES\CLIENTS.DBF
+        1 File(s) copied
