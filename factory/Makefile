@@ -6,7 +6,7 @@ export LOTUS123_DECOMP WORDPERFECT51_DECOMP
 all: $(OUT)/qemu_harness $(OUT)/bochs_harness $(OUT)/boot_system
 $(OUT)/qemu_harness: emu/qemu.c emu/qemu_main.c emu/qemu.h emu/port_lock.h emu/run_status.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) emu/qemu.c emu/qemu_main.c -o $@
-$(OUT)/bochs_harness: emu/bochs.c emu/bochs_main.c emu/bochs.h emu/bochs_trace.h emu/rfb_port.h emu/run_status.h | $(OUT)
+$(OUT)/bochs_harness: emu/bochs.c emu/bochs_main.c emu/bochs.h emu/bochs_tz.h emu/bochs_trace.h emu/rfb_port.h emu/run_status.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) emu/bochs.c emu/bochs_main.c -o $@
 $(OUT)/bochs_harness: | $(OUT)/bochs-rfb.so
 $(OUT)/boot_system: image/boot_system.c | $(OUT)
@@ -100,7 +100,7 @@ mutants:
 $(OUT)/bochs-verdict-test: tests/bochs-verdict.c emu/bochs.c emu/bochs.h emu/bochs_trace.h emu/rfb_port.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
 test: gate-test
-gate-test: $(OUT)/bochs-verdict-test $(OUT)/qemu-deadline-test $(OUT)/port-lock-test $(OUT)/rfb-port-test
+gate-test: $(OUT)/bochs-verdict-test $(OUT)/qemu-deadline-test $(OUT)/port-lock-test $(OUT)/rfb-port-test $(OUT)/bochs-tz-test
 	$(OUT)/bochs-verdict-test
 	sh tests/worksheet.sh
 	+sh tests/registration.sh
@@ -114,6 +114,7 @@ gate-test: $(OUT)/bochs-verdict-test $(OUT)/qemu-deadline-test $(OUT)/port-lock-
 	$(OUT)/qemu-deadline-test
 	$(OUT)/port-lock-test
 	$(OUT)/rfb-port-test
+	$(OUT)/bochs-tz-test
 	rm -f $(OUT)/emu-exit.infra
 	$(OUT)/emu-exit-test $(OUT)/emu-exit.infra
 gate-test: $(OUT)/emu-exit-test emu-cli-check console-symbols-check
@@ -139,6 +140,8 @@ $(OUT)/emu-cli-bochs: emu/bochs_main.c tests/emu-cli-stub.c emu/bochs.h emu/run_
 $(OUT)/emu-exit-test: tests/emu-exit.c emu/run_status.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
 $(OUT)/rfb-port-test: tests/rfb-port.c emu/rfb_port.h | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+$(OUT)/bochs-tz-test: tests/bochs-tz.c emu/bochs_tz.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
 $(OUT)/port-lock-test: tests/port-lock.c emu/port_lock.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@

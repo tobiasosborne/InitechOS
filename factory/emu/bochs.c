@@ -25,6 +25,7 @@
 #include "bochs.h"
 #include "run_status.h"
 #include "bochs_trace.h"
+#include "bochs_tz.h"
 #include "rfb_port.h"
 #include "console_symbols.h"
 
@@ -1068,9 +1069,8 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
         if (logfd >= 0) { dup2(logfd, 1); dup2(logfd, 2); }
         if (dbg[0] >= 0) { dup2(dbg[0], 0); close(dbg[0]); close(dbg[1]); }
         else if (nullfd >= 0) dup2(nullfd, 0);
-        /* A numeric time0 is localtime()d by Bochs 2.7 cmos.cc: pin UTC so
-         * the guest RTC matches qemu -rtc base=<ISO> (UTC). */
-        if (cfg->rtc_time0 > 0) setenv("TZ", "UTC", 1);
+        /* UTC for time0 and for a guest-set clock (emu/bochs_tz.h). */
+        if (cfg->rtc_time0 > 0) setenv("TZ", BOCHS_CHILD_TZ, 1);
         if (bochs_preload_rfb() != 0) {
             fputs("bochs_run: cannot preload sibling bochs-rfb.so\n", stderr);
             _exit(126);
