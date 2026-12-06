@@ -1,2 +1,3 @@
-TURBO-TYPE-ERROR line=5 col=3 semantic rule violation
+TURBO-PARSE-OK
+TURBO-TYPE-ERROR line=5 col=3 unknown identifier: second
 TURBO-GEN-SKIP type-error

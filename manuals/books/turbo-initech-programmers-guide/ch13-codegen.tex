@@ -19,9 +19,9 @@ does.
 
 \section{The passes of the compiler}
 \ix{passes}
-The compiler reads \file{TURBOIN.PAS} four times, each time from the
-beginning, and prints the result of each reading between its own pair of
-lines:
+The compiler reads the source four times, each time from the beginning.
+With \code{/DUMP} it prints the result of each reading between its own pair
+of lines:
 
 \begin{BorTable}{The four passes}{p{24mm}p{74mm}}
 \Hd{Pass} & \Hd{What it does}\EndHd
@@ -30,8 +30,9 @@ lines:
   traces it\\
 \code{TURBO-TYPE} & checks the declarations and types and lists the symbol
   table\\
-\code{TURBO-GEN} & checks the program once more while writing the assembly
-  language to \file{TURBOOUT.S}\\
+\code{TURBO-GEN} & checks the program once more while writing the machine
+  code to \file{TURBOOUT.EXE} and \file{TURBOOUT.COM}, and with
+  \code{/DUMP} the assembly language to \file{TURBOOUT.S}\\
 \end{BorTable}
 
 A pass that finds an error reports it and the later passes are skipped.  No
@@ -60,8 +61,9 @@ is \code{pas\_main}.
 \section{Deterministic output}
 \ix{reproducibility}
 \ix{deterministic output}
-Turbo Initech writes exactly the same \file{TURBOOUT.S} every time it
-compiles the same source.  Its tables are arrays kept in the order the
+Turbo Initech writes exactly the same \file{TURBOOUT.EXE},
+\file{TURBOOUT.COM} and \file{TURBOOUT.S} every time it compiles the same
+source.  Its tables are arrays kept in the order the
 declarations appear, there is one label counter, and nothing in the output
 depends on the date, the time, the computer or the directory.  This is what
 allows Turbo Initech to compile its own source and prove that the result

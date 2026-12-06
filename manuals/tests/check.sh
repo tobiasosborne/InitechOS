@@ -152,5 +152,29 @@ for book in turbo-initech-programmers-guide turbo-initech-quick-reference; do
     done < "$work/rtl.msgs"
 done
 
+# Turbo Initech semantic errors: every message FailType in the shipped
+# compiler source prints is a TYPE error entry of both books.
+sed -n '/^procedure FailType(/,/^end;/p' ../turbo/compiler/turbo.pas |
+    sed -n "s/^ *\(else \)\{0,1\}Write('\([^ '][^']*\)'[,)].*/\2/p" |
+    grep -v '^TURBO-' |
+    sed 's/ *$//' > "$work/type.msgs"
+test "$(wc -l < "$work/type.msgs")" -ge 8 || fail "no semantic error messages read from turbo.pas"
+for book in turbo-initech-programmers-guide turbo-initech-quick-reference; do
+    sed -n 's/^TYPE-[A-Z0-9]*|//p' "$out/$book/main.msgs" > "$work/type.printed"
+    while IFS= read -r msg; do
+        grep -qxF "$msg" "$work/type.printed" ||
+            fail "$book does not list the semantic error: $msg"
+    done < "$work/type.msgs"
+done
+
+# Every status line the compiler can print is in the User's Guide's table
+# of the compiler's output (Chapter 8).
+grep -o "'TURBO-[A-Z]*-[A-Z]*" ../turbo/compiler/turbo.pas | tr -d "'" | sort -u > "$work/protocol"
+test "$(wc -l < "$work/protocol")" -ge 16 || fail "no status lines read from turbo.pas"
+while IFS= read -r line; do
+    grep -q "^$line|protocol|" "$out/turbo-initech-users-guide/main.cmds" ||
+        fail "turbo-initech-users-guide does not list the compiler line $line"
+done < "$work/protocol"
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"

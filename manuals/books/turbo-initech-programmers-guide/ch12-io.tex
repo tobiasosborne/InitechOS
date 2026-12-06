@@ -1,6 +1,6 @@
 % Chapter 12 -- Input and output issues (model: TP 6.0 PG Ch 19).
-% Sources (Law 1): seed/rt/start.asm and start_dos.asm (serial_putc,
-% serial_puts, serial_put_int: OUT to COM1 port 3F8h; decimal integers;
+% Sources: seed/rt/start_dos.asm (serial_putc, serial_puts,
+% serial_put_int: INT 21h AH=40h on handle 1; decimal integers;
 % NUL-terminated literals); turbo/compiler/turbo.pas ParseWriteArg (TRUE/FALSE
 % strings, __str_write length-counted strings, char via serial_putc, line
 % end chr 10); seed/rt/fileio.asm (Assign/Reset/Rewrite/BlockRead/BlockWrite
@@ -13,14 +13,13 @@
 \ix{input and output}
 
 \section{Output from Write and Writeln}
-\ix{COM1}
-\ix{serial port}
+\ix{standard output}
+\ix{redirection}
 \std{write}{Write} and \std{writeln}{Writeln} send their output to the
-first serial communications port, COM1, one byte at a time.  They do not
-write to the display, and the output is not redirected by InitechDOS.  To
-see the output of a program, connect a terminal or a second computer to
-COM1, or capture the port as the \doctitle{User's Guide}, Chapter 1,
-describes.
+standard output, handle 1 of InitechDOS, one byte at a time.  The
+standard output is the screen unless the command that starts the program
+redirects it: \typed{PAYROLL > PAYROLL.TXT} writes the output of
+\file{PAYROLL.EXE} to the file \file{PAYROLL.TXT}.
 
 \begin{BorTable}{How values are written}{p{24mm}p{74mm}}
 \Hd{Argument} & \Hd{Bytes written}\EndHd
@@ -84,7 +83,7 @@ negative count, the run-time library writes a line of the form
 FILEIO-ERROR AX=code
 \end{TypeIn}
 
-to COM1 and ends the program with exit code 1.  The \textit{code} is the
+to the standard output and ends the program with exit code 1.  The \textit{code} is the
 InitechDOS error code, or 1 for an argument the run-time library refused.
 Appendix A lists the codes.  A program cannot test for an error and
 continue: a file that might not exist must not be opened with

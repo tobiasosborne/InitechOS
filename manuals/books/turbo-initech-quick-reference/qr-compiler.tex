@@ -10,14 +10,16 @@
 \QRItem{TURBO \textit{filename}}{Compiles to TURBOOUT.EXE and writes
   TURBOOUT.COM if the program fits.}
 \QRItem{TURBO /DUMP \textit{filename}}{Also writes TURBOOUT.S and
-  displays the listings below on COM1.}
+  prints the listings below.}
 \QRItem{TURBO-LEX-BEGIN ... TURBO-LEX-END}{One token per line.}
 \QRItem{TURBO-PARSE-BEGIN ... TURBO-PARSE-OK ... TURBO-PARSE-END}{ENTER and EXIT
   of each grammar rule, with the line reached.}
 \QRItem{TURBO-TYPE-BEGIN ... TURBO-TYPE-OK ... TURBO-TYPE-END}{SCOPE, SYM and
   FIELD rows: every name, its type, offset and size.}
 \QRItem{TURBO-GEN-BEGIN\\ TURBO-GEN-OK bytes=\textit{n} labels=\textit{n}\\
-  TURBO-GEN-END}{TURBOOUT.S written.}
+  TURBO-NATIVE-OK form=\textit{n} bytes=\textit{n} end=\textit{n}\\
+  TURBO-GEN-END}{TURBOOUT.S written, then TURBOOUT.COM (form 0) and
+  TURBOOUT.EXE (form 1).}
 \QRItem{TURBO-\textit{pass}-SKIP \textit{reason}}{A pass skipped after an
   earlier error.}
 

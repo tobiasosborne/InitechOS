@@ -38,6 +38,12 @@ the books named in the Makefile's REPLAYED list on it
 minted from `screens/disk` as drive A, the console read back exactly),
 then compares each capture byte for byte with the screen the book prints.
 A book joins the list when its replay under initech-ipu5 is done.
+It then runs `tests/turbo.sh` on the Turbo Initech books: every program
+they print is compiled by Free Pascal (the independent reader) and by the
+shipped compiler source, and the output both print must equal the book's;
+every compiler listing and message is regenerated and compared; and every
+compiled program is run in one boot of the image, with the User's Guide's
+`TURBO HELLO.PAS` and a redirected program.
 `tests/legacy/` still holds the legacy transcript replays and inventories
 not yet ported.
 

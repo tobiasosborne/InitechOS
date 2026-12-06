@@ -249,11 +249,11 @@
 %% \CompilerOutput{name}{REGION}: the region (LEX, PARSE, TYPE, GEN) of what
 %% Turbo Initech prints when it compiles examples/name.pas, from
 %% examples/name.REGION.txt (REGION ERR: only its status lines -- the
-%% TPS-x-OK, TPS-x-ERROR and TPS-x-SKIP lines); replayed through the compiler.
+%% TURBO-x-OK, TURBO-x-ERROR and TURBO-x-SKIP lines); replayed by tests/turbo.sh.
 \newcommand\CompilerOutput[2]{\immediate\write\im@turboexamples{compiler|#1|#2}%
   \begingroup\setlength\linewidth{\imFullWidth}%
   \VerbatimInput[fontsize=\fontsize{8}{10},xleftmargin=-\imHang,formatcom=\ttfamily]{examples/#1.#2.txt}\endgroup}
-%% \AssemblyOutput{name}{label}: the lines of TPSOUT.S for examples/name.pas
+%% \AssemblyOutput{name}{label}: the lines of TURBOOUT.S for examples/name.pas
 %% from `label:' to the next top-level label, from examples/name.label.s.
 \newcommand\AssemblyOutput[2]{\immediate\write\im@turboexamples{assembly|#1|#2}%
   \VerbatimInput[fontsize=\fontsize{8.5}{10.5},xleftmargin=4mm,formatcom=\ttfamily]{examples/#1.#2.s}}

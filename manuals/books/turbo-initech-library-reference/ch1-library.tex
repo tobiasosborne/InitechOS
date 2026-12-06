@@ -8,7 +8,7 @@
 % to 1), NameIsFileBuiltin; seed/rt/fileio.asm (Assign closes and copies
 % the ASCIIZ name; Reset AH=3Dh read-only; Rewrite AH=3Ch create/truncate;
 % BlockRead AH=3Fh; BlockWrite AH=40h; record size 1; negative count;
-% FILEIO-ERROR AX= and exit 1); seed/rt/start*.asm serial_* (COM1).  Every
+% FILEIO-ERROR AX= and exit 1); seed/rt/start_dos.asm serial_* (standard output).  Every
 % rule was checked by compiling probes with the shipped compiler; the
 % examples are replayed by test-pubs-turbo (Free Pascal; the file examples run
 % on InitechDOS).
@@ -73,7 +73,7 @@ of the right length, so that the characters read are part of the string's
 value.
 
 If InitechDOS reports an error, or \textit{Count} is negative, the program
-ends with the message \code{FILEIO-ERROR AX=}\textit{code} on COM1 and exit
+ends with the message \code{FILEIO-ERROR AX=}\textit{code} and exit
 code 1.
 \LRestrictions \textit{Buf} must be a character of a variable of a
 \rw{string} type.  \textit{Result} must be an integer variable named by itself.
@@ -97,7 +97,7 @@ variable, are written at the current position of the file, which then
 advances.  \textit{Result} receives the number of bytes written.
 
 If InitechDOS reports an error, or \textit{Count} is negative, the program
-ends with the message \code{FILEIO-ERROR AX=}\textit{code} on COM1 and exit
+ends with the message \code{FILEIO-ERROR AX=}\textit{code} and exit
 code 1.
 \LRestrictions As for \std{blockread}{BlockRead}.
 \LSeeAlso \std{blockread}{BlockRead}, \std{rewrite}{Rewrite}
@@ -163,7 +163,7 @@ the record size; it may be left out, in which case it is 1, and when it is
 given it must have the value 1.
 
 If the file does not exist, or InitechDOS reports another error, the
-program ends with the message \code{FILEIO-ERROR AX=}\textit{code} on COM1
+program ends with the message \code{FILEIO-ERROR AX=}\textit{code}
 and exit code 1; a \textit{Size} other than 1 gives code 1.
 \LRestrictions A file opened with \std{reset}{Reset} is opened for reading
 only.
@@ -194,7 +194,7 @@ The named file is created; if it exists, its contents are discarded.
 \textit{Size} is as for \std{reset}{Reset}.
 
 If InitechDOS reports an error, the program ends with the message
-\code{FILEIO-ERROR AX=}\textit{code} on COM1 and exit code 1.
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.
 \LArrow Rewriting an existing file destroys its contents.
 \LSeeAlso \std{assign}{Assign}, \std{blockwrite}{BlockWrite},
 \std{reset}{Reset}
@@ -206,7 +206,7 @@ written last.
 \end{LibEntry}
 
 \begin{LibEntry}{Write}{procedure}{write}
-\LFunction Writes values to the serial port COM1.
+\LFunction Writes values to the standard output.
 \LDeclaration \Decl{\textbf{procedure} Write(V1 {[}, V2, ..., Vn{]})}
 \LRemarks Each argument is a string literal or an expression of type
 \rw{integer}, \rw{boolean}, \rw{char} or \rw{string}.  The arguments are
@@ -214,7 +214,8 @@ written one after another without separators: an integer in decimal, with
 a minus sign if it is negative; a Boolean value as \code{TRUE} or
 \code{FALSE}; a character or a string as it is.  \std{write}{Write} is a
 reserved word with a statement form of its own (the \doctitle{Programmer's
-Guide}, Chapter 6).  The output goes to COM1, not to the display.
+Guide}, Chapter 6).  The output goes to the standard output: the screen,
+unless the command that started the program redirects it.
 \LRestrictions An argument that begins with a string literal is that
 literal alone; put an expression such as \code{'A' + S} in parentheses.
 Records, arrays and files cannot be written.  There are no field widths.
@@ -225,7 +226,7 @@ Records, arrays and files cannot be written.  There are no field widths.
 \end{LibEntry}
 
 \begin{LibEntry}{Writeln}{procedure}{writeln}
-\LFunction Writes values to the serial port COM1 and ends the line.
+\LFunction Writes values to the standard output and ends the line.
 \LDeclaration \Decl{\textbf{procedure} Writeln{[}(V1 {[}, V2, ..., Vn{]}){]}}
 \LRemarks \std{writeln}{Writeln} writes its arguments as \std{write}{Write}
 does, then a line-feed character (code 10).  With no arguments, with or

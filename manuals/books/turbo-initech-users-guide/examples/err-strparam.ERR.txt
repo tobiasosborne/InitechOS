@@ -1,2 +1,3 @@
+TURBO-PARSE-OK
 TURBO-TYPE-ERROR line=2 col=25 semantic rule violation
 TURBO-GEN-SKIP type-error

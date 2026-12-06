@@ -228,8 +228,7 @@ The target of an assignment is a file variable.
 The program breaks a rule of the language that has no message of its own.
 The position points at the construct concerned.  The rules are:
 \begin{itemize}
-\item a name is used that is not declared before this point, including a
-  call of a routine declared later without \rw{forward};
+\item the control variable of \rw{for} names a routine;
 \item a call has the wrong number of arguments, or an argument of the wrong
   type;
 \item a function is called as a statement, or a procedure in an expression;
@@ -262,6 +261,16 @@ The position points at the construct concerned.  The rules are:
 
 \CompilerOutput{err-cond}{ERR}
 
+\ErrorEntry{TYPE-8}{8}{unknown identifier:}{ \textit{name}}
+The name is not declared before this point: a variable or constant that
+is not declared, a misspelled name, or a call of a routine declared later
+without \rw{forward} (Chapter 7).  The position is that of the name.
+\begin{itemize}
+\item Check the spelling against the declaration.
+\item Declare the routine above its first call, or give it a \rw{forward}
+  declaration.
+\end{itemize}
+
 \ErrorEntry{TYPE-UNKNOWN}{}{unknown semantic failure code=}{\textit{n}}
 The semantic pass failed for a reason it has no message for.  This reports
 an error in the compiler; report it to Initech Technical Support.
@@ -273,7 +282,9 @@ runs only after the first three passes have accepted the program, so its
 messages, except the first, report errors in the compiler.
 
 \ErrorEntry{GEN-1}{1}{output short write}{}
-The compiler could not write all of \file{TURBOOUT.S}.
+The compiler could not write all of an output file: \file{TURBOOUT.EXE},
+\file{TURBOOUT.COM} or, with \code{/DUMP}, \file{TURBOOUT.S}.  The disk is
+probably full.
 \begin{itemize}
 \item Make room on the disk, or check that the disk is not write-protected,
   and compile again.

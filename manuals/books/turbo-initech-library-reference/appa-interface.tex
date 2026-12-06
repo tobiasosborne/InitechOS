@@ -17,20 +17,15 @@ written by Turbo Initech, every entry point that a compiled program calls
 or provides.  The entry points come from three places:
 
 \begin{itemize}
-\item the start object, linked first into every program, which contains
-  the entry point \code{\_start} and the output routines;
-\item the file object, linked into every program, which contains the
-  \code{rtl\_file\_} routines;
+\item the start object, which Turbo Initech places first in every program
+  it writes, and which contains the entry point \code{\_start} and the
+  output routines;
+\item the file object, which follows it in every program, and which
+  contains the \code{rtl\_file\_} routines;
 \item the program itself: when a program uses strings, Turbo Initech writes
-  the four \code{\_\_str\_} routines into its \file{TURBOOUT.S}.
+  the four \code{\_\_str\_} routines into it, and they appear in its
+  \file{TURBOOUT.S} listing.
 \end{itemize}
-
-There are two start objects.  The InitechDOS start object makes a
-\file{.COM} program; the stand-alone start object, used on the development
-system to test programs that do not use files, is loaded at the first
-megabyte of memory by the development system's loader, has its own 16K
-stack, and ends by writing to I/O port F4h and halting.  Both contain the
-same output routines, byte for byte.
 
 \section{The start object}
 
@@ -45,25 +40,27 @@ exit code 0.
 \end{RtlEntry}
 
 \begin{RtlEntry}{serial_putc}{serial\_putc}
-\LFunction Writes one character to COM1.
+\LFunction Writes one character to the standard output.
 \LCalling AL = the character; \code{call serial\_putc}.
-\LRemarks Writes AL to the data port of COM1 (3F8h).  Changes DX.
+\LRemarks Writes AL to handle 1 with InitechDOS function 40h.  Changes no
+register.
 \std{write}{Write} calls it for a \rw{char} argument and for the line end
 of \std{writeln}{Writeln}.
 \LSeeAlso \code{serial\_puts}, \code{serial\_put\_int}
 \end{RtlEntry}
 
 \begin{RtlEntry}{serial_puts}{serial\_puts}
-\LFunction Writes a string of bytes ended by a zero byte to COM1.
+\LFunction Writes a string of bytes ended by a zero byte to the standard
+output.
 \LCalling EAX = the address of the first byte; \code{call serial\_puts}.
 \LRemarks Writes each byte up to, not including, the first zero byte.
-Preserves ESI; changes EAX and DX.  \std{write}{Write} calls it for a string
+Preserves ESI; changes EAX.  \std{write}{Write} calls it for a string
 literal and for the texts \code{TRUE} and \code{FALSE}.
 \LSeeAlso \code{serial\_putc}
 \end{RtlEntry}
 
 \begin{RtlEntry}{serial_put_int}{serial\_put\_int}
-\LFunction Writes a signed integer to COM1 in decimal.
+\LFunction Writes a signed integer to the standard output in decimal.
 \LCalling EAX = the integer; \code{call serial\_put\_int}.
 \LRemarks Writes a minus sign for a negative value, then the digits, with
 no leading zeros or spaces.  Changes EAX, EBX, ECX and EDX; preserves ESI.
@@ -76,7 +73,7 @@ The file routines use the C calling convention of the compiled code
 caller removes them, and EBX, ESI, EDI and EBP are preserved.  Each takes
 the address of a file variable as its first argument.  When InitechDOS
 reports an error, each routine writes \code{FILEIO-ERROR AX=}\textit{code}
-to COM1 and ends the program with exit code 1.
+to the standard output and ends the program with exit code 1.
 
 \begin{RtlEntry}{rtl_file_assign}{rtl\_file\_assign}
 \LFunction The code of \std{assign}{Assign}.
@@ -178,7 +175,7 @@ to and greater than.
 \end{RtlEntry}
 
 \begin{RtlEntry}{__str_write}{\_\_str\_write}
-\LFunction Writes the characters of a string to COM1.
+\LFunction Writes the characters of a string to the standard output.
 \LCalling ESI = the string; \code{call \_\_str\_write}.
 \LRemarks Writes as many characters as the length byte gives, one at a time
 through \code{serial\_putc}.

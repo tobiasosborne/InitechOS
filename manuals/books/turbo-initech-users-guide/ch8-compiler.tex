@@ -25,11 +25,22 @@ files it uses, everything it prints, and its capacities.
 With no argument, \file{TURBO.COM} opens the editor. With a file name
 it compiles that source and writes \file{TURBOOUT.EXE}. If the program
 fits the conventional memory area, it also writes \file{TURBOOUT.COM}.
-The files are placed in the current directory.
+The files are placed in the current directory.  A successful compilation
+prints the name of the source and a summary:
 
-Use \code{/DUMP} with the source filename to see the listings on COM1
-and write the assembly listing \file{TURBOOUT.S}. The following
-sections describe the additional listings from that form of the command.
+\begin{TypeIn}
+HELLO.PAS
+4 lines, 1767 bytes code, 0 bytes data.
+\end{TypeIn}
+
+A compilation that fails prints only the line that reports the error
+(described below), and \file{TURBO.COM} ends with exit code 1.
+
+Use \code{/DUMP} with the source filename to see the listings of every
+pass and write the assembly listing \file{TURBOOUT.S}.  The compiler
+writes everything it prints to the standard output, so the listings can
+be redirected to a file: \typed{TURBO /DUMP HELLO.PAS > HELLO.LST}.  The
+following sections describe the listings from that form of the command.
 
 \section{The output}
 \ix{compiler output}
@@ -60,7 +71,14 @@ error:
 \ProtocolItem{TURBO-GEN-ERROR} & a code-generation error\\
 \ProtocolItem{TURBO-GEN-SKIP} & skipped: \code{lexer-error},
   \code{parser-error} or \code{type-error}\\
+\ProtocolItem{TURBO-NATIVE-OK} & an executable written: \code{form=0}
+  \file{TURBOOUT.COM}, \code{form=1} \file{TURBOOUT.EXE}; \code{bytes=}
+  the size of the file, \code{end=} the address just past the program's
+  variables (for \file{TURBOOUT.COM}, at its fixed load address)\\
 \ProtocolItem{TURBO-GEN-END} & end of code generation\\
+\ProtocolItem{TURBO-IO-ERROR} & \code{code=} the InitechDOS error code of a
+  file the compiler could not read or write (Appendix A of the
+  \doctitle{Programmer's Guide})\\
 \end{BorTable}
 
 The error lines and their messages are described in the

@@ -1,3 +1,5 @@
 TURBO-PARSE-OK
 TURBO-TYPE-OK
-TURBO-GEN-OK bytes=550 labels=1
+TURBO-GEN-OK bytes=540 labels=1
+TURBO-NATIVE-OK form=0 bytes=1755 end=264156
+TURBO-NATIVE-OK form=1 bytes=1835 end=1756

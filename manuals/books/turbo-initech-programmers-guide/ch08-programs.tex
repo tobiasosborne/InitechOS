@@ -47,11 +47,12 @@ because a \rw{var} \rw{string} parameter accepts only a string of capacity 255
 
 \section{Compiling a program}
 \ix{compiling}
-\ix{TURBOIN.PAS}
-\ix{TURBOOUT.S}
-The compiler reads the program from the file \file{TURBOIN.PAS} in the
-current directory and writes the assembly-language translation to
-\file{TURBOOUT.S}.  The program name in the heading need not match any file
+\ix{TURBOOUT.EXE}
+\ix{TURBOOUT.COM}
+The compiler reads the program from the file named in the \code{TURBO}
+command and writes the executable program to \file{TURBOOUT.EXE}, and to
+\file{TURBOOUT.COM} when it fits the conventional memory area, in the
+current directory.  The program name in the heading need not match any file
 name.  The \doctitle{User's Guide}, Chapter 8, describes the compiler's
 command, its output and its capacities; Chapter 13 of this book describes
 the code it writes, and Chapter 15 the assembly-language file.
