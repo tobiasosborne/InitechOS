@@ -42,6 +42,7 @@ typedef struct {
     int append;               /* APPEND: past the last record is a new one */
     int bar;                  /* the status bar is shown on row 22 */
     int del;                  /* Ctrl-U toggled the shown record's mark */
+    int top;                  /* the first field of the page shown */
     uint32_t at;              /* INSERT: the number the new record takes */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
 } edit_form;
@@ -96,9 +97,19 @@ static void ed_status(xb_interp *ip, const edit_form *f)
                 t ? dbf_name(t) : "", ed_shown(ip, f), wa_nrec(env, f->area));
 }
 
+/* A page of fields runs from row 7 under the help box (row 1 without it)
+ * to row 21, or to row 17 with the bar (forms-edit-wide x1, x5, x8;
+ * edit-wide w4). */
+static int ed_rows(const edit_form *f) { return (f->bar ? 17 : 21) - (f->menu ? 7 : 1) + 1; }
+static int ed_fit(const edit_form *f)
+{
+    int n = f->nf - f->top, r = ed_rows(f);
+    return n < r ? n : r;
+}
+
 /* Paint the form for the current record without its cells: the page, the
- * record number (STATUS OFF), the help box, the bar and each field's name.
- * Returns the number of fields that fit. */
+ * record number (STATUS OFF), the help box, the bar and the names of the
+ * page's fields. Returns how many fields the page shows. */
 static int ed_frame(xb_interp *ip, const edit_form *f)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
@@ -106,7 +117,7 @@ static int ed_frame(xb_interp *ip, const edit_form *f)
     const set_state *ss = set_get_state(ip);
     dbf_table *t = wa_table(env, f->area);
     uint8_t std = ss ? (uint8_t)ss->color_standard : 0x07;
-    int bottom = f->bar ? 21 : 24, base = f->menu ? 7 : 1, r, i;
+    int base = f->menu ? 7 : 1, n = ed_fit(f), r, i;
     char blank[80];
 
     /* The bar first: a bar under STATUS OFF (CREATE) switches the page
@@ -126,29 +137,46 @@ static int ed_frame(xb_interp *ip, const edit_form *f)
     }
     if (f->menu)
         for (r = 0; r < 6; r++) ed_paint(pal, r + 1, 0, ed_menu[r], 78);
-    for (i = 0; i < f->nf && base + i <= bottom; i++) {
-        const char *name = dbf_field(t, f->field[i])->name;
+    for (i = 0; i < n; i++) {
+        const char *name = dbf_field(t, f->field[f->top + i])->name;
         ed_paint(pal, base + i, 0, name, (uint32_t)rt_strlen(name));
     }
-    return i;
+    return n;
+}
+
+/* Show the page from field f->top: the frame, then the cells of its fields
+ * with what has been typed in them. */
+static void ed_page(xb_interp *ip, const edit_form *f)
+{
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    int base = f->menu ? 7 : 1, n = ed_frame(ip, f), i;
+    for (i = 0; i < n && (uint32_t)(f->top + i) < ctx->ngets; i++) {
+        xb_get *g = &ctx->gets[f->top + i];
+        g->row = (uint8_t)(base + i);
+        ibase_get_paint(ip, g);
+    }
 }
 
 /* The form for the current record, or with `blank` for a record not yet
- * added, its cells the pending GETs. A memo field's cell reads memo, with
+ * added: every field's cell is a pending GET, so what is typed on one page
+ * stays pending on the others and Esc abandons it all (forms-edit-wide2
+ * y1); the page from f->top is shown. A memo field's cell reads memo, with
  * text or without (forms-edit-types f1, edit-memo k1). */
 static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
 {
     dbf_table *t = wa_table(xb_interp_env(ip), f->area);
-    int base = f->menu ? 7 : 1, n = ed_frame(ip, f), i, rc;
+    int base = f->menu ? 7 : 1, i, rc;
 
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < f->nf; i++) {
         const dbf_field_t *fd = dbf_field(t, f->field[i]);
-        if (fd->type == 'M') rc = ibase_get_memo(ip, base + i, 12, f->field[i], ec);
-        else if (blank) rc = ibase_get_blank(ip, base + i, 12, fd->name, ec);
+        /* A cell off the page takes its row when its page is shown. */
+        int row = base + (i >= f->top && i < f->top + ed_fit(f) ? i - f->top : 0);
+        if (fd->type == 'M') rc = ibase_get_memo(ip, row, 12, f->field[i], ec);
+        else if (blank) rc = ibase_get_blank(ip, row, 12, fd->name, ec);
         else {
             const uint8_t *raw;
             uint16_t len, k = 0;
-            rc = ibase_get_field(ip, base + i, 12, fd->name, ec);
+            rc = ibase_get_field(ip, row, 12, fd->name, ec);
             /* A number APPEND BLANK left blank shows empty cells
              * (forms-append-b p3), not 0.00. */
             if (!rc && fd->type == 'N' &&
@@ -162,22 +190,9 @@ static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
         }
         if (rc) return rc;
     }
+    ed_page(ip, f);
     if (ec) *ec = 0;
     return INTERP_OK;
-}
-
-/* forms-edit-nav a2: F1 hides the help box and the fields move up with
- * what has been typed in them; F1 again brings it back. */
-static void ed_help(xb_interp *ip, edit_form *f)
-{
-    xb_ctx *ctx = xb_interp_ctx(ip);
-    uint32_t i;
-    f->menu = !f->menu;
-    (void)ed_frame(ip, f);
-    for (i = 0; i < ctx->ngets; i++) {
-        ctx->gets[i].row = (uint8_t)((f->menu ? 7 : 1) + (int)i);
-        ibase_get_paint(ip, &ctx->gets[i]);
-    }
 }
 
 /* Store the record shown: its typed fields, then Ctrl-U's mark, written as
@@ -210,15 +225,42 @@ static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *e
     return ed_save(ip, f, ec);
 }
 
-/* Read the form until a key leaves the record: F1 and Ctrl-U act inside
- * it. Ctrl-Home opens the memo editor: a later stack. */
+static int ed_step(int code);
+
+/* Read the form until a key leaves the record. F1, Ctrl-U and the pages
+ * act inside it; Ctrl-Home opens the memo editor: a later stack. */
 static int ed_read(xb_interp *ip, edit_form *f, ibase_read_form *rf, int *ec)
 {
     for (;;) {
-        int rc = ibase_read_form_run(ip, rf, ec);
-        if (rc || rf->code) return rc;
-        if (rf->key == IBASE_KEY_F1) ed_help(ip, f);
-        else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
+        int rc, step, rows = ed_rows(f);
+        rf->lo = (uint32_t)f->top;
+        rf->hi = (uint32_t)(f->top + ed_fit(f));
+        if (rf->cur < rf->lo || rf->cur >= rf->hi) { rf->cur = rf->lo; rf->pos = 0; }
+        rc = ibase_read_form_run(ip, rf, ec);
+        if (rc) return rc;
+        if (!rf->code) {
+            if (rf->key == IBASE_KEY_F1) {
+                /* F1 hides the help box, or brings it back: the page keeps
+                 * its first field, the cells move with what has been typed
+                 * in them and the cursor goes to the first (forms-edit-nav
+                 * a2, forms-edit-wide x5, forms-edit-wide2 y3, y4). */
+                f->menu = !f->menu;
+                ed_page(ip, f);
+                rf->cur = (uint32_t)f->top; rf->pos = 0;
+            } else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
+            continue;
+        }
+        /* Past a page that is not the last, the next one, which starts
+         * with the last field of this one (forms-edit-wide x2, x6;
+         * forms-edit-wide2 y2, y6); before a page that is not the first,
+         * the previous one (x4, x7). The cursor goes to the page's second
+         * field either way. Past the record's ends, the record is left. */
+        step = ed_step(rf->code);
+        if (step > 0 && f->top + rows < f->nf) f->top += rows - 1;
+        else if (step < 0 && f->top > 0) f->top = f->top > rows - 1 ? f->top - (rows - 1) : 0;
+        else return INTERP_OK;
+        ed_page(ip, f);
+        rf->cur = (uint32_t)f->top + 1u; rf->pos = 0;
     }
 }
 
@@ -257,7 +299,7 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
     for (;;) {
-        f->del = 0;
+        f->del = 0; f->top = 0;
         if (blank && wa_nrec(env, f->area) &&
             (wa_nav_go_bottom(env, f->area) != NAV_OK || wa_nav_skip(env, f->area, 1) != NAV_OK))
             return INTERP_OK;

@@ -90,6 +90,9 @@ typedef struct {
                          caller stores them with ibase_gets_write */
     int enter_ends;   /* in: Enter at the first cell of the first GET with
                          nothing typed ends the form (code 15) */
+    uint32_t lo, hi;  /* in: with hi set, a page of the form: the keys move
+                         among GETs lo..hi-1 and leave at its ends as at
+                         the list's (codes 2-7, 15) */
 } ibase_read_form;
 int ibase_read_form_run(xb_interp *ip, ibase_read_form *rf, int *ec);
 /* A record form's cell for field `name` of a record not yet added

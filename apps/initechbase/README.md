@@ -103,8 +103,12 @@ current one (or before it), with its number on the bar; any save key
 inserts it, typed or not, and Esc inserts nothing. With an index open, or
 at EOF, the record goes at the end (forms-insert-a, forms-insert-b).
 Until fs/dbf.c moves a memo pointer raw, INSERT that would move records
-of a table with a memo field answers #16 (initech-qj7sz). Not yet: the memo editor (Ctrl-Home), forms
-longer than one screen, and the other scopes, FOR and WHILE (#36).
+of a table with a memo field answers #16 (initech-qj7sz). A record with
+more fields than fit shows them in pages of 15 (11 with the bar), each
+starting with the last field of the one before; the arrows, Enter, PgUp
+and PgDn turn the pages before they leave the record, and Esc abandons
+what was typed on every page (forms-edit-wide, forms-edit-wide2). Not
+yet: the memo editor (Ctrl-Home) and the other scopes, FOR and WHILE (#36).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).

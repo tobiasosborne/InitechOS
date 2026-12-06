@@ -188,6 +188,8 @@ case forms-edit-keys
 case forms-edit-types
 case forms-edit-move
 case forms-edit-del
+case forms-edit-wide
+case forms-edit-wide2
 differs forms-edit-ends dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-edit-ends dump:b4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-edit-move dump:m3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
