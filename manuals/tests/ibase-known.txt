@@ -3,4 +3,3 @@
 # with the product fault filed for it. tests/ibase-screens.sh reports these
 # without failing, and fails once one matches: then remove its line.
 # book|stem|issue
-initechbase-volume-two|p19-notes|initech-3r928
