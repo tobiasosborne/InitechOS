@@ -1,0 +1,23 @@
+# Esc after a change asks before abandoning: answer N, then Esc and Y.
+WAIT 90
+TEXT MODIFY COMMAND PROG
+KEY ENTER
+WAIT 36
+TEXT XYZ
+WAIT 9
+DUMP changed
+KEY ESC
+WAIT 18
+DUMP asked
+TEXT N
+WAIT 18
+DUMP stayed
+KEY ESC
+WAIT 18
+DUMP asked2
+TEXT Y
+WAIT 36
+DUMP abandoned
+TEXT QUIT
+KEY ENTER
+WAIT 18

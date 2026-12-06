@@ -1,0 +1,33 @@
+# MODIFY COMMAND on a new file: type two lines, save with Ctrl-W, run it,
+# open it again, insert a line at the top, save with Ctrl-End.
+WAIT 90
+TEXT MODIFY COMMAND NEWP
+KEY ENTER
+WAIT 36
+DUMP new
+TEXT ? "HELLO"
+KEY ENTER
+TEXT RETURN
+WAIT 9
+DUMP typed
+KEY CTRL-W
+WAIT 36
+DUMP saved
+TEXT DO NEWP
+KEY ENTER
+WAIT 18
+DUMP ran
+TEXT MODIFY COMMAND NEWP
+KEY ENTER
+WAIT 36
+DUMP reopen
+TEXT * FIRST
+KEY ENTER
+WAIT 9
+DUMP split
+KEY CTRL-END
+WAIT 36
+DUMP closed
+TEXT QUIT
+KEY ENTER
+WAIT 18

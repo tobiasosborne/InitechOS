@@ -6,7 +6,7 @@ The supplied CLIENTS.DBF is the existing deterministic mint_clients_dbf fixture 
 `KEYS`: one directive per line; blank lines and lines beginning `#` are ignored.
 `WAIT n` waits n BIOS ticks (about 18.2/second), 1..65535; each key consumes one timer tick.
 `TEXT text` injects printable US ASCII; `KEY name` injects a BIOS key, with its scan code.
-Keys: ENTER ESC UP DOWN LEFT RIGHT HOME END PGUP PGDN TAB BACKSPACE DELETE CTRL-Y CTRL-END CTRL-HOME F1 F2 F10.
+Keys: ENTER ESC UP DOWN LEFT RIGHT HOME END PGUP PGDN TAB BACKSPACE DELETE CTRL-Y CTRL-END CTRL-HOME F1 F2 F10, and the INSERT, SHIFT-TAB and CTRL- chords listed in tests/screen_tool.c.
 `DUMP name` captures the active 80x25 colour text page and BIOS cursor while III+ is running.
 `DUMPS` lists each name once (letters/digits/hyphen/underscore, <=32 bytes); maximum eight dumps.
 Every listed dump must execute once; finish with UI cleanup, TEXT QUIT, KEY ENTER, WAIT 18.

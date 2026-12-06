@@ -1,0 +1,33 @@
+# Row 24 after opening: a 3-line, a 17-line and a 41-line file; then a
+# cursor key and a typed character on the long one.
+WAIT 90
+TEXT MODIFY COMMAND SHORT
+KEY ENTER
+WAIT 36
+DUMP short
+KEY ESC
+WAIT 18
+TEXT MODIFY COMMAND SEVENT
+KEY ENTER
+WAIT 36
+DUMP sevent
+KEY ESC
+WAIT 18
+TEXT MODIFY COMMAND PROG
+KEY ENTER
+WAIT 72
+DUMP prog
+KEY DOWN
+WAIT 9
+DUMP down
+TEXT X
+WAIT 9
+DUMP typed
+KEY ESC
+WAIT 18
+TEXT Y
+WAIT 18
+DUMP closed
+TEXT QUIT
+KEY ENTER
+WAIT 18
