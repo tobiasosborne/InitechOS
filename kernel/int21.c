@@ -5899,7 +5899,8 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
              * INT 23h, unwind the built-in and reprompt; genuine DOS 3.30
              * returns to its prompt (tests/fixtures/critical33/abort.txt). */
             if (g_break_recovery && g_break_recovery->owner == (struct psp *)g_cur_psp) {
-                g_break_recovery->interrupted = 1u;
+                if (!g_break_recovery->interrupted)  /* a latched ^C still asks */
+                    g_break_recovery->interrupted = INT21_BREAK_ABORT;
                 return INT21_CRIT_FAIL;
             }
             do_terminate(&f, 0x23u);

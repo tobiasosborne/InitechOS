@@ -4984,7 +4984,11 @@ static void run_batch_frame(batch_frame_t *frame)
          * GOTO nor redirected ECHO necessarily reads the keyboard. Poll only
          * at a safe command boundary and preserve ordinary typeahead. */
         int21_batch_checkpoint();
-        if (g_shell_break.interrupted) {
+        if (g_shell_break.interrupted == INT21_BREAK_ABORT) {
+            /* Abort on INT 24h ended the command only: DOS 3.30 asks no
+             * question and runs the next line (critical33/batch-abort.txt). */
+            g_shell_break.interrupted = 0u;
+        } else if (g_shell_break.interrupted) {
             if (batch_terminate_question()) {
                 for (batch_frame_t *f=frame; f; f=f->previous) {
                     f->cancelled=1; f->branch++;

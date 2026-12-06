@@ -183,6 +183,11 @@ typedef struct {
     struct psp *owner;
     uint8_t interrupted;
 } int21_break_recovery_t;
+/* interrupted is 1 after ^C and INT21_BREAK_ABORT after Abort on INT 24h.
+ * DOS 3.30 ends the command after an Abort but asks no Terminate batch job
+ * question and goes on with the next batch line
+ * (tests/fixtures/critical33/batch-abort.txt). */
+#define INT21_BREAK_ABORT 2u
 int21_break_recovery_t *int21_set_break_recovery(int21_break_recovery_t *scope);
 /* Resident batch boundary: detect Ctrl-C without consuming ordinary typeahead.
  * MS-DOS 3.3 Reference PAUSE p.149; uses the existing INT23 recovery scope. */
