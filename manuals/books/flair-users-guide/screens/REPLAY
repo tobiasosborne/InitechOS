@@ -52,7 +52,7 @@ d_insert|0,40,400,120
 d_select|0,40,400,120
 d_paste|0,40,400,140
 d_saveas|140,110,360,260
-d_closeask|full
+d_closeask|0,20,640,460
 d_scroll|0,20,640,440
 # Chapters 7, 8 and 9b
 icondrag|380,20,260,460
