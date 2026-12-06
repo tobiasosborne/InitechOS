@@ -89,6 +89,20 @@ branches (check with `git cherry origin/main <branch>` before deleting).
 - Bochs runs its Pentium model (no 486 in this build).
 - The Initech logo is the Initech Building Blocks; the menu behind it
   is the Blocks menu (operator, 2026-12-06).
+- Operator, 2026-12-06, on the frame's twelve open judgements
+  (reports `phase5/frame/DIFFERENCES.md`): accepted as they are: O1
+  chrome scale, O2 chart title bar, O3 glyph and clock in the menu bar,
+  O4 progress bar with a track, O8 caption size, O9 Mac window
+  highlighting, O11 the save stays on C:. To be fixed: O5 the total
+  right-aligned and bold, O6 a drawn double rule above the total, O7
+  the busy cursor ("should be the windows hourglass"), O10 a folder
+  MDDATA on Drive A, O12 Geneva 9 spacing after `m`.
+- Operator, 2026-12-06: FDISK on the system disk shows its menu and
+  the partition data and refuses only the options that change the disk
+  (initech-q0kg7; initech-136z5 stands). The Finder's whole-column
+  label rule stands (initech-yoj66 closed). InitechBase gains the
+  full-screen editors and everyday commands named in GOLDEN-MASTER
+  item 5.
 - Earlier rulings stand as recorded in `git show 270371b3:STATUS.md`
   and in the 2026-11-29 STATUS (`git show 442ce4ee:STATUS.md`).
 - Under `sh start.sh bochs` the mouse is captured with Ctrl and the

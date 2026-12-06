@@ -76,8 +76,15 @@ legacy tree to find more is not.
   opens them; the dot prompt; programs (`DO`), with the commands,
   functions and `SET` options that exist today plus `@...SAY/GET` and
   `READ`.
+- The full-screen editors and the everyday dot-prompt commands beside
+  them (operator, 2026-12-06: "i don't want to ship unfinished
+  product"): `CREATE` and `MODIFY STRUCTURE`, `APPEND`, `EDIT` and
+  `CHANGE`, `BROWSE`, `INSERT`; `DISPLAY`/`LIST STRUCTURE` and `FILES`,
+  `DIR`, `COUNT`, `SUM`, `AVERAGE`, `COPY TO` and `COPY STRUCTURE`,
+  `JOIN`, `UPDATE`. Each is captured from real dBASE III+ before it is
+  written.
 - A frozen omission list: what real dBASE III+ has that InitechBase
-  refuses, each refused with the period error message.
+  still refuses, each refused with the period error message.
 - *Accept:* the differential corpus against real dBASE III+; round-trip
   in both directions; the Y2K accounting program runs with its canon bug.
 
