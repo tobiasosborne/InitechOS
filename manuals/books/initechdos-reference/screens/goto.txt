@@ -1,4 +1,6 @@
+
 A:\>CD SAMPLES
+
 A:\SAMPLES>TYPE JUMP.BAT
 @ECHO OFF
 GOTO START
@@ -9,8 +11,6 @@ ECHO Processing starts at the label START.
 A:\SAMPLES>JUMP
 Processing starts at the label START.
 A:\SAMPLES>
-
-
 
 
 

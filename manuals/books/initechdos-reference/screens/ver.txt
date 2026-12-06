@@ -1,9 +1,9 @@
+
 A:\>VER
 
 InitechDOS Version 3.30
+
 A:\>
-
-
 
 
 

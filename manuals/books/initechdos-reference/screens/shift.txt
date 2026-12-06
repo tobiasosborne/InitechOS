@@ -1,4 +1,6 @@
+
 A:\>CD SAMPLES
+
 A:\SAMPLES>TYPE SHOWALL.BAT
 @ECHO OFF
 REM SHOWALL.BAT moves the parameters along with SHIFT.
@@ -13,8 +15,6 @@ ONE TWO THREE
 TWO THREE
 THREE
 A:\SAMPLES>
-
-
 
 
 

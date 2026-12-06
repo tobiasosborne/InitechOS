@@ -81,7 +81,9 @@ end
 %%   \Shot[from=N]{x}      (= \ScreenTranscript[from=N]{screens/x.txt}{screens/x.keys})
 %% prints the lines of a committed capture as a transcript (no frame): from
 %% line N (default 1) to the last line that is not blank, leaving out the
-%% final empty prompt the capture settles on.  Every printed line IS a line
+%% final empty prompt the capture settles on and the blank lines that open
+%% and close the span (the blank line InitechDOS writes before each prompt).
+%% Every printed line IS a line
 %% of the capture (the same 25-line/80-column/ASCII checks as \Screen), so
 %% `make test-pubs-screens` re-proves the example against the running OS.
 %% Like \Screen, a \Shot is entered in the figure registry (<job>.screens),
@@ -154,6 +156,8 @@ function initech_screen.transcript(path, keyfile, from)
   local last = 25
   while last > 0 and not string.find(lines[last], "[^ ]") do last = last - 1 end
   if last > 0 and string.match(lines[last], "^[A-Z]:\string\\[^>]*>$") then last = last - 1 end
+  while last > 0 and not string.find(lines[last], "[^ ]") do last = last - 1 end
+  while from >= 1 and from < last and not string.find(lines[from], "[^ ]") do from = from + 1 end
   if from < 1 or from > last then
     tex.error("initech-screen: " .. path .. " from=" .. from .. " leaves no lines")
     return

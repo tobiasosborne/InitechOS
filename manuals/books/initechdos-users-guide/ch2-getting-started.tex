@@ -105,7 +105,7 @@ Try it now:
 \end{Steps}
 Your screen now looks like Figure~\ref{fig:errors}.
 
-\Screen[rows=7, label=fig:errors]{screens/errors.txt}{Three kinds of mistake}
+\Screen[rows=11, label=fig:errors]{screens/errors.txt}{Three kinds of mistake}
 
 % B: is MSG-DOS-0004 since DEC-18 (spec/drive_letters.json: "B always
 % invalid"); the screen is re-captured from the running OS.
@@ -124,7 +124,7 @@ The \cmd{DIR} command lists the files in the current directory.
 \item Type \type{DIR} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=15, label=fig:dir]{screens/dir.txt}{A directory listing}
+\Screen[rows=17, label=fig:dir]{screens/dir.txt}{A directory listing}
 
 The listing in Figure~\ref{fig:dir} begins with the volume label of the disk
 and the name of the directory being listed.  Then comes one line for each
@@ -152,7 +152,7 @@ screen.
 \item Type \type{TYPE MEMO.TXT} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=10, label=fig:type]{screens/type.txt}{Displaying MEMO.TXT}
+\Screen[rows=11, label=fig:type]{screens/type.txt}{Displaying MEMO.TXT}
 
 \cmd{TYPE} shows the file exactly as it is stored.  Use it for text files
 only: a program file contains codes that are not meant to be displayed and
@@ -169,7 +169,7 @@ to copy from first, and the file to copy to second.
 \item Type \type{DIR} and press \key{Enter} to see the new file.
 \end{Steps}
 
-\Screen[rows=18, label=fig:copy]{screens/copy.txt}{Copying MEMO.TXT to MEMO.BAK}
+\Screen[rows=21, label=fig:copy]{screens/copy.txt}{Copying MEMO.TXT to MEMO.BAK}
 
 \cmd{COPY} reports \texttt{1 File(s) copied}, and the directory now lists
 \file{MEMO.BAK}, the same size as \file{MEMO.TXT}.
@@ -192,7 +192,7 @@ been made first.
 \item Type \type{TYPE MEMO.BAK} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=4, label=fig:del]{screens/del.txt}{Deleting MEMO.BAK}
+\Screen[rows=7, label=fig:del]{screens/del.txt}{Deleting MEMO.BAK}
 
 \cmd{DEL} displays nothing when it succeeds.  The \cmd{TYPE} command shows
 that the file is gone.  \cmd{DEL} accepts the wildcard names described in
@@ -228,7 +228,7 @@ the current directory.\index{CD@\texttt{CD}}
 \item Type \type{DIR} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=16, label=fig:paths]{screens/paths.txt}{The REPORTS subdirectory}
+\Screen[rows=21, label=fig:paths]{screens/paths.txt}{The REPORTS subdirectory}
 
 Every subdirectory contains two special entries.  \file{.} stands for the
 directory itself, and \file{..} for the directory that contains it, its

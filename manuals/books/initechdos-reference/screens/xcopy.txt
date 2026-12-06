@@ -1,11 +1,18 @@
 A:\>XCOPY *.TXT BACKUP\
+
+Reading source file(s)...
 \README.TXT
 \MEMO.TXT
 \PHONE.TXT
-3 File(s) copied
+        3 File(s) copied
+
 A:\>XCOPY SAMPLES SAVED /S
-Does SAVED specify a file name or directory name on the target (F = file, D = di
-rectory)?
+
+Does SAVED specify a file name
+or directory name on the target
+(F = file, D = directory)? D
+
+Reading source file(s)...
 \SAMPLES\GREET.BAT
 \SAMPLES\SHOWALL.BAT
 \SAMPLES\CHECK.BAT
@@ -13,13 +20,6 @@ rectory)?
 \SAMPLES\COVER.BAT
 \SAMPLES\SAVE.BAT
 \SAMPLES\JUMP.BAT
-7 File(s) copied
+        7 File(s) copied
+
 A:\>
-
-
-
-
-
-
-
-

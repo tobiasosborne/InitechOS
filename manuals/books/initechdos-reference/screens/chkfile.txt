@@ -1,3 +1,4 @@
+
 A:\>CHKDSK MEMO.TXT
 Volume INITECH     created Mar 1, 1992 8:00a
 
@@ -5,14 +6,13 @@ All specified file(s) are contiguous
   1457664 bytes total disk space
         0 bytes in 1 hidden files
      1024 bytes in 2 directories
-    45568 bytes in 17 user files
-  1411072 bytes available on disk
+    47616 bytes in 17 user files
+  1409024 bytes available on disk
 
    119024 bytes total memory
    119024 bytes free
+
 A:\>
-
-
 
 
 

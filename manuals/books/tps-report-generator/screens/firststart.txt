@@ -1,4 +1,3 @@
-C:\SAMPLES>DIR
 
  Volume in drive C is INITECH
 
@@ -13,7 +12,8 @@ TPS      DBF      940   1-01-80  12:00a
 TPSPARM  DAT       93   1-01-80  12:00a
 Y2KACCT  PRG      731   1-01-80  12:00a
 
-        8 File(s)   6795264 bytes free
+        8 File(s)   6782976 bytes free
+
 C:\SAMPLES>..\TPSREP TPS.DBF
 INITECH CORPORATION
 TPS REPORT GENERATOR  VERSION 2.11

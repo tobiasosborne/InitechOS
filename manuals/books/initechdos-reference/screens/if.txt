@@ -1,4 +1,6 @@
+
 A:\>CD SAMPLES
+
 A:\SAMPLES>TYPE CHECK.BAT
 @ECHO OFF
 IF "%1"=="" GOTO NONAME
@@ -16,8 +18,6 @@ NOFILE.TXT cannot be found.
 A:\SAMPLES>CHECK
 Type the name of a file after CHECK.
 A:\SAMPLES>
-
-
 
 
 

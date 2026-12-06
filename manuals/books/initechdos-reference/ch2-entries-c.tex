@@ -123,8 +123,9 @@ it:
 \end{DosEntry}
 
 % TREE -- kernel/xcopy_tree.c du_main(tree) (one path operand, default
-% the root; /F; volume heading; "Path:", "Sub-directories:", ":" at column
-% 16, "None", "Files:"; messages).  Shipped as APPS\TREE.COM.
+% the root; /F; volume heading; no block for the root; "Path:",
+% "Sub-directories:  ", "Files:" with the names in 8.3 columns from column
+% 19; "None"; "No sub-directories exist"; messages; 4809a4f8).  Shipped as APPS\TREE.COM.
 % Gates: test-xcopy-tree, test-xcopy-tree-emu.
 \begin{DosEntry}{TREE}{}{external}
 \Purpose Displays the directories of a disk and, optionally, the files in
@@ -139,11 +140,13 @@ of the drive; if you leave the drive out, it uses the current drive.
 \Param{/F} also lists the files in each directory.
 
 \cmd{TREE} displays the heading \texttt{DIRECTORY PATH LISTING FOR VOLUME}
-and the volume label.  Then, for the starting directory and each directory
-below it, it displays \texttt{Path:} and the path, and
-\texttt{Sub-directories:} followed by the names of the subdirectories, one
-to a line, or \texttt{None}.  With \kw{/F}, \texttt{Files:} and the names
-of the files follow, or \texttt{None}.
+and the volume label.  Then, for each directory below the root, it displays
+\texttt{Path:} and the path, and \texttt{Sub-directories:} followed by the
+names of the subdirectories, or \texttt{None}.  With \kw{/F},
+\texttt{Files:} and the names of the files follow, or \texttt{None}.  The
+names are set in columns, the first on the same line as its heading and the
+others below it.  If the disk has no subdirectories, \cmd{TREE} displays
+\texttt{No sub-directories exist}.
 
 If the drive is not available, \cmd{TREE} displays \texttt{Invalid path
 (or file not found)}.  A path displays \texttt{Invalid parameter}, a switch
@@ -237,14 +240,15 @@ existing directory, the files are copied into it, and the directory is
 created if necessary.  If the target does not exist and does not end with a
 backslash, \cmd{XCOPY} asks:
 \begin{TypeIn}
-Does name specify a file name or directory name on the target
+Does NAME specify a file name
+or directory name on the target
 (F = file, D = directory)?
 \end{TypeIn}
 Press \type{F} to copy into a file of that name, or \type{D} to create a
 directory.
 
-\cmd{XCOPY} displays the name of each file as it copies it, and at the end
-the number of files copied.  Each copy keeps the date and time of its
+\cmd{XCOPY} displays \texttt{Reading source file(s)...}, then the name of
+each file as it copies it, and at the end the number of files copied.  Each copy keeps the date and time of its
 source and has its archive attribute set; a read-only source gives a
 read-only copy.
 

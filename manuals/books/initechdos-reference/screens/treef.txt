@@ -1,25 +1,25 @@
-Path: \APPS
+Files:            CHKDSK  .COM
+                  ATTRIB  .COM
+                  LABEL   .COM
+                  XCOPY   .COM
+                  TREE    .COM
+                  EDLIN   .COM
 
-Sub-directories: None
 
-Files:
-        CHKDSK.COM
-        ATTRIB.COM
-        LABEL.COM
-        XCOPY.COM
-        TREE.COM
-        EDLIN.COM
 
 Path: \SAMPLES
 
-Sub-directories: None
+Sub-directories:  None
 
-Files:
-        GREET.BAT
-        SHOWALL.BAT
-        CHECK.BAT
-        WEEK.BAT
-        COVER.BAT
-        SAVE.BAT
-        JUMP.BAT
+Files:            GREET   .BAT
+                  SHOWALL .BAT
+                  CHECK   .BAT
+                  WEEK    .BAT
+                  COVER   .BAT
+                  SAVE    .BAT
+                  JUMP    .BAT
+
+
+
+
 A:\>

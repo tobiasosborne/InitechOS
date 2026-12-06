@@ -1,3 +1,4 @@
+
 A:\>DIR
 
  Volume in drive A is INITECH
@@ -11,10 +12,9 @@ PHONE    TXT      263   3-02-92   8:51a
 APPS            <DIR>   3-01-92  12:00p
 SAMPLES         <DIR>   3-01-92  12:30p
 
-        6 File(s)   1411072 bytes free
+        6 File(s)   1409024 bytes free
+
 A:\>
-
-
 
 
 

@@ -47,7 +47,7 @@ every time you start the system.  The startup disk has one:
 \item Type \type{SET} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=11, label=fig:autoexec]{screens/autoexec.txt}{The startup disk's AUTOEXEC.BAT}
+\Screen[rows=13, label=fig:autoexec]{screens/autoexec.txt}{The startup disk's AUTOEXEC.BAT}
 
 The first line, \texttt{@ECHO OFF}, stops InitechDOS from displaying the
 commands of the batch file as it carries them out.  The second puts the
@@ -72,7 +72,7 @@ this chapter are in the directory \file{SAMPLES}:
 \item Type \type{GREET Peter Friday} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=11, label=fig:greet]{screens/greet.txt}{A batch file with two parameters}
+\Screen[rows=13, label=fig:greet]{screens/greet.txt}{A batch file with two parameters}
 
 \texttt{\%1} was replaced by \texttt{Peter} and \texttt{\%2} by
 \texttt{Friday}.  \cmd{REM} lines are remarks: InitechDOS does not carry
@@ -94,7 +94,7 @@ type:
 \item Type \type{CHECK} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=18, label=fig:check]{screens/check.txt}{Testing whether a file exists}
+\Screen[rows=20, label=fig:check]{screens/check.txt}{Testing whether a file exists}
 
 \cmd{IF NOT} reverses a condition.  \cmd{IF} can also compare two strings,
 and test the exit code a program returned (\cmd{IF ERRORLEVEL}); the
@@ -114,7 +114,7 @@ then carries on with the next line.  \file{COVER.BAT} does both:
   space bar.
 \end{Steps}
 
-\Screen[rows=8, label=fig:cover]{screens/cover.txt}{A batch file that pauses and calls another}
+\Screen[rows=10, label=fig:cover]{screens/cover.txt}{A batch file that pauses and calls another}
 
 \section{Stopping a Batch File}
 To interrupt a batch file before it has finished, press \key{Ctrl-C}.

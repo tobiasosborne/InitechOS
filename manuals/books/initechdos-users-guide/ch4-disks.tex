@@ -61,7 +61,7 @@ A volume label names a disk, so that you can tell your disks apart.  The
 \item Type \type{VOL} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=4, label=fig:vol]{screens/vol.txt}{Displaying the volume label}
+\Screen[rows=6, label=fig:vol]{screens/vol.txt}{Displaying the volume label}
 
 The \cmd{LABEL} utility program changes the label.  Typed alone, it shows
 the current label and asks for a new one, of up to eleven characters:
@@ -72,7 +72,7 @@ the current label and asks for a new one, of up to eleven characters:
 \item Type \type{VOL} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=7, label=fig:label]{screens/label.txt}{Changing the volume label}
+\Screen[rows=10, label=fig:label]{screens/label.txt}{Changing the volume label}
 
 You can also give the label on the command line: \type{LABEL INITECH} puts
 the original label back.  If you press \key{Enter} without typing a label,
@@ -89,7 +89,7 @@ has stopped while it was writing to the disk.
 \item Type \type{CHKDSK} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=12, label=fig:chkdsk]{screens/chkdsk.txt}{A disk with no errors}
+\Screen[rows=14, label=fig:chkdsk]{screens/chkdsk.txt}{A disk with no errors}
 
 The report gives the space on the disk, how much of it is used by hidden
 files, directories and your own files, how much is still available, and the
@@ -112,7 +112,7 @@ into a new directory, \file{BACKUP}:
 \item Type \type{CD BACKUP} and press \key{Enter}, then \type{DIR}.
 \end{Steps}
 
-\Screen[rows=20, label=fig:backup]{screens/backup.txt}{Copying the text files with XCOPY}
+\Screen[rows=25, label=fig:backup]{screens/backup.txt}{Copying the text files with XCOPY}
 
 \cmd{XCOPY} lists each file as it copies it.  Each copy keeps the date and
 time of its original, so the listing shows when each file was last

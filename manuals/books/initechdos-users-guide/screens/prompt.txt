@@ -1,9 +1,9 @@
+
 A:\>PROMPT $N$G
+
 A>PROMPT
+
 A:\>
-
-
-
 
 
 

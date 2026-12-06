@@ -380,7 +380,7 @@ the following:
 \kw{\$B} & The \texttt{|} character\\
 \kw{\$Q} & The \texttt{=} character\\
 \kw{\$N} & The current drive letter\\
-\kw{\$T} & The time, as \texttt{hh:mm:ss.cc}\\
+\kw{\$T} & The time, as \ph{hh}\texttt{:}\ph{mm}\texttt{:}\ph{ss}\texttt{.}\ph{cc}, the hour without a leading zero\\
 \kw{\$\_} & Starts a new line\\
 \kw{\$V} & The version of InitechDOS\\
 \kw{\$E} & The escape character\\
@@ -389,8 +389,10 @@ the following:
 \par\medskip
 A dollar sign followed by any other character displays that character.
 
-\kw{\$D} displays the date, as \ph{mm}\texttt{-}\ph{dd}\texttt{-}\ph{yyyy}, and
-\kw{\$\$} displays the \texttt{\$} character.
+\kw{\$D} displays the day of the week and the date, as
+\ph{mm}\texttt{-}\ph{dd}\texttt{-}\ph{yyyy} with no leading zero in the
+month (\texttt{Mon~~3-02-1992}), and \kw{\$\$} displays the \texttt{\$}
+character.
 
 Typed with no parameter, \cmd{PROMPT} restores the standard prompt,
 \kw{\$P\$G}.  The prompt is kept in the environment variable
@@ -452,8 +454,8 @@ extension of every \file{.TXT} file in the directory.
 
 \cmd{REN} displays nothing when it succeeds.  If no file matches the first
 name, or a file with the new name already exists, \cmd{REN} displays
-\texttt{Duplicate file name}; with wildcards, the other files are still
-renamed.  If the new name has a path, it displays
+\texttt{Duplicate file name or File not found}; with wildcards, the other
+files are still renamed.  If the new name has a path, it displays
 \texttt{Bad command or file name}.  With only one name it displays
 \texttt{Required parameter missing}.
 \Example

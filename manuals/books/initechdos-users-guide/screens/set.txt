@@ -1,13 +1,13 @@
+
 A:\>SET DEPT=PUBS
+
 A:\>SET
 PATH=C:\;C:\APPS
 COMSPEC=C:\COMMAND.COM
 PROMPT=$P$G
 DEPT=PUBS
+
 A:\>
-
-
-
 
 
 

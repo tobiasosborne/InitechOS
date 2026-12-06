@@ -1,5 +1,8 @@
+
 A:\>MD REPORTS
+
 A:\>CD REPORTS
+
 A:\REPORTS>DIR
 
  Volume in drive A is INITECH
@@ -9,12 +12,9 @@ A:\REPORTS>DIR
 .               <DIR>   3-02-92   9:30a
 ..              <DIR>   3-02-92   9:30a
 
-        2 File(s)   1410560 bytes free
+        2 File(s)   1408512 bytes free
+
 A:\REPORTS>
-
-
-
-
 
 
 

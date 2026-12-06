@@ -1,14 +1,14 @@
+
 A:\>B:
 Invalid drive specification
+
 A:\>DIRECTORY
 Bad command or file name
+
 A:\>TYPE
 Invalid number of parameters
+
 A:\>
-
-
-
-
 
 
 

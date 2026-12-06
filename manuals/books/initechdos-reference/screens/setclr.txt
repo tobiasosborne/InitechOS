@@ -1,20 +1,20 @@
+
 A:\>SET DEPT=PUBS
+
 A:\>SET DEPT
 DEPT=PUBS
+
 A:\>SET DEPT=
+
 A:\>SET DEPT
 Environment variable not defined
+
 A:\>SET
 PATH=C:\;C:\APPS
 COMSPEC=C:\COMMAND.COM
 PROMPT=$P$G
+
 A:\>
-
-
-
-
-
-
 
 
 

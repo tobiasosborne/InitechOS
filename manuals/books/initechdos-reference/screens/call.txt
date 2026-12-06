@@ -1,4 +1,6 @@
+
 A:\>CD SAMPLES
+
 A:\SAMPLES>TYPE COVER.BAT
 @ECHO OFF
 ECHO Put the cover sheets in the printer.
@@ -13,8 +15,6 @@ Good morning, Peter.
 Your report is due Friday.
 The cover sheets are ready.
 A:\SAMPLES>
-
-
 
 
 

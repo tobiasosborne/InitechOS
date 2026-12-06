@@ -28,12 +28,12 @@ name for the same command.  Name the file first and the new name second.
 \item Type \type{DIR} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=16, label=fig:ren]{screens/ren.txt}{Renaming MEMO.TXT}
+\Screen[rows=19, label=fig:ren]{screens/ren.txt}{Renaming MEMO.TXT}
 
 The file keeps \Slip{VO30-06}{it's} size, date and directory; only the name changes.  If a
 file with the new name already exists, or the file you named does not,
-\cmd{REN} displays \texttt{Duplicate file name} and nothing is
-changed.  To put the old name back, type \type{REN MEMO.OLD MEMO.TXT}.
+\cmd{REN} displays \texttt{Duplicate file name or File not found}
+and nothing is changed.  To put the old name back, type \type{REN MEMO.OLD MEMO.TXT}.
 
 \section{Naming Groups of Files}
 \index{wildcards}
@@ -57,7 +57,7 @@ for each command.  To see which files a wildcard name matches, give it to
 \item Type \type{ATTRIB *.TXT} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=5, label=fig:wild]{screens/wild.txt}{The files that match *.TXT}
+\Screen[rows=7, label=fig:wild]{screens/wild.txt}{The files that match *.TXT}
 
 \begin{Important}
 Check a wildcard name with \cmd{ATTRIB} before you give it to \cmd{DEL}:
@@ -79,11 +79,11 @@ into \file{SAMPLES} and back:
   current directory.
 \item Type \type{CD ..} and press \key{Enter} to go back to the parent
   directory, the root.
-\item Type \type{CD}, then \type{CD SAMPLES}, then \type{DIR}, pressing
-  \key{Enter} after each.
+\item Type \type{CD} and press \key{Enter}.  The current directory is the
+  root again.
 \end{Steps}
 
-\Screen[rows=25, label=fig:cdsub]{screens/cdsub.txt}{Moving between directories}
+\Screen[rows=12, label=fig:cdsub]{screens/cdsub.txt}{Moving between directories}
 
 \section{Paths}
 \index{paths}
@@ -114,7 +114,7 @@ utility program displays it:
 \item Type \type{TREE} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=16, label=fig:tree]{screens/tree.txt}{The directories of the practice diskette}
+\Screen[rows=19, label=fig:tree]{screens/tree.txt}{The directories of the practice diskette}
 
 For each directory \cmd{TREE} shows its path and the subdirectories it
 holds.  Type \type{TREE /F} to see the files in each directory as well.

@@ -1,19 +1,19 @@
+
 A:\EXAMPLE>COPY /B ONE.TXT+TWO.TXT BOTH.TXT /B
 ONE.TXT
 TWO.TXT
         1 File(s) copied
+
 A:\EXAMPLE>COPY ONE.TXT+TWO.TXT /B
 ONE.TXT
 TWO.TXT
         1 File(s) copied
+
 A:\EXAMPLE>TYPE ONE.TXT
 One
 Two
 
 A:\EXAMPLE>
-
-
-
 
 
 

@@ -1,6 +1,4 @@
 
-TPS REPORT NO. 001015                                         PAGE 3
-
 RPT NO  EMPLOYEE              DEPARTMENT    PAGES  FILED     COVER
 ------  --------------------  ------------  -----  --------  -----
 000114  BOLTON, MICHAEL       SOFTWARE          9  10/13/89  YES
@@ -15,11 +13,13 @@ CORRECTIVE ACTION REQUIRED. SEE MEMO 88-114.
 TPS REPORT WRITTEN TO TPSREPT.TXT.
 PREVIOUS REPORT RETAINED AS TPSREPT.BAK.
 TPS REPORT GENERATOR TERMINATED. RETURN CODE 0.
+
 C:\SAMPLES>DIR TPSREPT.* /W
 
  Volume in drive C is INITECH
  Directory of  C:\SAMPLES
 
 TPSREPT  BAK    TPSREPT  TXT
-        2 File(s)   6787072 bytes free
+        2 File(s)   6774784 bytes free
+
 C:\SAMPLES>

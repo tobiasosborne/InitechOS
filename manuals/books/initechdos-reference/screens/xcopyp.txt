@@ -1,13 +1,13 @@
+
 A:\>XCOPY *.TXT A:\KEEP\ /P
+
+Reading source file(s)...
 \README.TXT (Y/N?)Y
 \MEMO.TXT (Y/N?)N
 \PHONE.TXT (Y/N?)Y
-2 File(s) copied
+        2 File(s) copied
+
 A:\>
-
-
-
-
 
 
 

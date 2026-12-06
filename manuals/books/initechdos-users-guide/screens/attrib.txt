@@ -1,13 +1,13 @@
+
 A:\>ATTRIB +R PHONE.TXT
+
 A:\>ATTRIB PHONE.TXT
   A    R  A:\PHONE.TXT
+
 A:\>DEL PHONE.TXT
 Access denied
+
 A:\>
-
-
-
-
 
 
 

@@ -1,3 +1,4 @@
+
 A:\>TYPE MEMO.TXT
 TO:      All Departments
 FROM:    Publications Department
@@ -8,7 +9,6 @@ carries the new cover sheet.  Copies of the cover sheet
 are available from the Help Desk (extension 2504).
 
 A:\>
-
 
 
 
