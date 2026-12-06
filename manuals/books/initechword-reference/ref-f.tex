@@ -16,7 +16,7 @@ InitechDOS.
 A name has one to eight characters, then, if you like, a period and one to
 three more characters, for example \Scr{MEMO}, \Scr{REPORT92} or
 \Scr{MINUTES.MAR}.  The characters may be letters, digits, the hyphen
-(\Scr{-}) and the underscore (\Scr{\_}).  You may type the letters in
+(\Scr{-}), the underscore (\Scr{\_}) and the exclamation mark (\Scr{!}).  You may type the letters in
 capitals or small letters; InitechWord shows and saves them in capitals.
 InitechWord does not add a period or an extension of its own: a document
 saved as \Scr{MEMO} is the file \Scr{MEMO}.
@@ -37,10 +37,13 @@ period, or with two periods is refused with \Scr{ERROR: Invalid file name}.  Pre
 return to the prompt and correct the name.
 
 \Topic{Where Documents Are Kept}
-Documents are saved in the top level of the data volume, which InitechWord
-shows as drive \Scr{C:}: a document named \Scr{MEMO} is shown on the
-status line as \Scr{C:\wbs MEMO}.  You type only the name, never a drive or
-a folder.
+A name typed alone is a document in the top level of the data volume,
+which InitechWord shows as drive \Scr{C:}: a document named \Scr{MEMO} is
+shown on the status line as \Scr{C:\wbs MEMO}.  To keep a document
+elsewhere, type a drive, directories or both before the name, separated by
+backslashes, as \Typed{C:\textbackslash LETTERS\textbackslash MEMO}; each
+directory name follows the same rules as a file name (see
+\InRef{Directories}).
 
 \SeeAlso{Retrieve; Save}
 \end{Feature}

@@ -70,7 +70,7 @@ was; Cancel does the same.
 % spec/iword/listfiles.h (the locked screen layout, the 80 -> 76 column
 % adaptation), os/iword/core/listfiles.c, face_a.c.
 \begin{Feature}{List Files}
-List Files shows the documents and other files on the data diskette, with
+List Files shows the documents and other files on the data volume, with
 the size and date of each, and lets you retrieve a document or look at one
 without leaving InitechWord.
 
@@ -103,14 +103,14 @@ cursor, or \Typed{N} to keep the screen as it is.
 \Topic{Delete, Move/Rename and Copy}
 Highlight the file before selecting an operation.  Select \Ch{Delete}{2}
 and answer \Typed{Y} to the \Scr{Delete} question to remove that file.
-Any other answer, including \K{Enter}, leaves it on the diskette.
+Any other answer, including \K{Enter}, leaves it on the volume.
 
 Select \Ch{Move/Rename}{3} to change a file's name or directory.  The
 \Scr{New name:} prompt offers its present name; typing a character replaces
 the offered name.  Select \Ch{Copy}{8} to make another copy, and enter its
 name after \Scr{Copy this file to:}.  A name without a drive or leading
 backslash is relative to the directory being listed.  A leading backslash
-or \Typed{A:\textbackslash} starts at the diskette's root.  You can include
+or \Typed{C:\textbackslash} starts at the root of the data volume.  You can include
 a subdirectory and a new name, or name an existing subdirectory to keep
 the file's name there.  Press \K{Enter} to perform the operation.
 
@@ -131,7 +131,7 @@ a diskette with room and press a key to try again, or press
 Each entry prints the file name, its size in bytes, and the date and time it
 was last saved, as the operating system's directory listing prints them.  The
 top line's \Scr{Used} figure is the total of the sizes listed; \Scr{Free} is
-the space left on the diskette.  For a drive other than the one InitechWord
+the space left on the volume.  For a drive other than the one InitechWord
 was started from, \Scr{Free} shows \Scr{--}: its free space is not reported.
 Directories print \Scr{<Dir>} in place of a size.
 

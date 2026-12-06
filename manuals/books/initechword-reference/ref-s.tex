@@ -40,7 +40,7 @@ Saved:} and, if the document has a name, that name.
 Type a new name (the first character you type replaces the name shown) and
 press \K{Enter}.
 \item If a document with that name is already on the data volume, the status
-line asks \Scr{Replace A:\wbs\textit{name}? No (Yes)}.  Type \Typed{y} to
+line asks \Scr{Replace C:\wbs\textit{name}? No (Yes)}.  Type \Typed{y} to
 replace it with the document on the screen.  Any other key asks you for a
 name again, so that you can choose another.
 \end{WPSteps}
@@ -332,8 +332,11 @@ Select \Ch{Backup Options}{1} on the Environment screen.  Select
 \Scr{Original Document Backup? No (Yes)}.  Type \Typed{y} or \Typed{n}.
 The screen shows the new value.
 \Documents{wpmenu}{Shift-F1,3,1,2=Original Document Backup}
-InitechWord records the answer, but in this release it keeps no backup copy
-either way: Save replaces a document as described under \InRef{Save}.
+With the answer Yes, each time Save replaces a document it first keeps the
+version on the disk as a backup copy: the same name with the extension
+\Scr{.BK!}, so that \Scr{MEMO} is kept as \Scr{MEMO.BK!}.  The backup copy
+of the version before replaces any older one.  With the answer No, Save
+replaces the document and keeps no copy.
 
 \Topic{Exit and Cancel}
 On every Setup screen \FK{Exit}{F7} goes back one screen: from Units of
@@ -439,7 +442,7 @@ messages.
 To read the status line,
 \begin{WPSteps}
 \item Look at the left end: the document's name once it has one, as
-\Scr{A:\wbs MEMO}; or \Scr{Block on} while Block is on; or
+\Scr{C:\wbs MEMO}; or \Scr{Block on} while Block is on; or
 \Scr{Move cursor; press Enter to retrieve.} while moved text waits.
 \item Look at the right end: \Scr{Doc 1 Pg 1 Ln 1" Pos 1"}.
 \end{WPSteps}
