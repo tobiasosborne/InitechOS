@@ -3,7 +3,8 @@
  * (sdk/include/toolbox_gate.h Sec 7): coordinates are content-local, every
  * draw is clipped to the window's content, a Geneva 9 run's bg box is the
  * sum of its advances wide and GENEVA9_CELL_H rows tall with the glyph ink
- * over it (FLAIR's public strike, flair/include/assets/geneva9.h); a Geneva
+ * over it (FLAIR's public strike, flair/include/assets/geneva9.h), bold
+ * the plain glyph smeared a pixel right in an advance a pixel wider; a Geneva
  * 12 run (fg font word TBX_TEXT_GENEVA12) the same in GENEVA12_CELL_H rows,
  * each glyph's ink at pen + lb (flair/include/assets/geneva12.h). It reads
  * only the op stream and the windows' recorded bounds with FLAIR's insets
@@ -51,10 +52,15 @@ static inline unsigned replay(replay_screen_t *s,int32_t win,unsigned from)
                 }
                 continue;
             }
+            /* Bold (face 1) smears each row a pixel right and adds a pixel
+             * to each advance (toolbox_gate.h Sec 7 STYLE). */
+            int bold=(((unsigned)o->a[3]>>TBX_TEXT_FACE_SHIFT)&1u)!=0;
             for(const char *c=o->text;*c;c++) {
-                const unsigned char *g=geneva9_glyph(*c); int adv=(int)geneva9_advance_w(*c);
-                for(int r=0;r<GENEVA9_CELL_H;r++) for(int k=0;k<adv;k++)
-                    replay_set(s,w,x0+k,o->a[2]+r,(k<8&&(g[r]&(0x80u>>k)))?fg:bg);
+                const unsigned char *g=geneva9_glyph(*c); int adv=(int)geneva9_advance_w(*c)+bold;
+                for(int r=0;r<GENEVA9_CELL_H;r++) for(int k=0;k<adv;k++) {
+                    unsigned row=(unsigned)g[r]<<1; if(bold) row|=row>>1;
+                    replay_set(s,w,x0+k,o->a[2]+r,(k<9&&(row&(0x100u>>k)))?fg:bg);
+                }
                 x0+=adv;
             }
         } else if(!strcmp(o->name,"tbx_draw_cells")) n++;

@@ -39,7 +39,11 @@ A document is ASCII text, CR LF lines, tab-separated:
 A cell is empty, a label with its Lotus prefix (`'text`, or `\c` to repeat
 `c` across the cell), or a format and a number: `(G) 570-`, `(F2) 98`,
 `(F1) 89302`, `(C2) 112276.87` (general, fixed and currency with their
-decimals). Numbers are written as Calc prints them, sign at the tail, in
+decimals). Any of these may follow marks in braces, the ledger's own and
+not Initech 123's: `B` bold, `R` set flush right, `=` a double rule across
+the cell's top, each at most once and in that order (`{BR}(C2) 112276.87`,
+`{=}` alone). Marks stay with their cell when it is edited or cleared; Calc
+has no command that sets them. Numbers are written as Calc prints them, sign at the tail, in
 Initech 123's shortest form, which is exponent form for very small and very
 large values (`(G) 1E-7`, `(G) 1.5E21-`); the reader and the typed-entry
 parser accept that form (initech-3yye3). The number written is the stored
@@ -81,9 +85,15 @@ the note's line at 324, inside the window's 327 rows of content. In a
 smaller window the vertical scrollbar reaches the foot, and the note wraps
 to the visible width. Arrow keys bring the cell pointer into view as it
 moves down or across the grid, following the Lotus keyboard behavior
-captured for Initech 123 (initech-j89c). All cells are left-aligned, as
-in the still. A label runs over empty cells to its right and stops at a full
-one. Arrows and Tab move the cell pointer; typing enters a value (a number,
+captured for Initech 123 (initech-j89c). Cells are left-aligned, as in
+the still (question 11), unless marked: a cell marked `R` ends a pixel
+short of the right rule of its own cell or, when wider, of the first empty
+cell to its right that gives it room, so the frame's total, bold, ends on
+C8's rule as LEDTOTAL does; when the view cannot hold such an entry whole
+it shows its end. A cell marked `=` has two black 1-pixel lines across it,
+rule to rule inclusive, over the grid: its top rule and the line 4 below
+(LEDRULE), so the rule under the total is drawn, not typed as `\=` labels.
+A label runs over empty cells to its right and stops at a full one. Arrows and Tab move the cell pointer; typing enters a value (a number,
 with a leading or trailing minus and for currency `$` and commas) or a label;
 `\` starts a repeating label; Return commits, Escape abandons, Del clears.
 A new number keeps the cell's format; a new cell is general.
@@ -182,7 +192,11 @@ stage-and-commit transaction. This guarantees reported failures, not crashes.
   and what the real tenant drew (cell texts at cell origins, the note and
   its place, below the total's row and every other row (the total is the row
   above the transcription's double rules; red when the note stood above
-  it), the chart labels, the chart window's title against CHT.TITLE (empty), and
+  it), the total bold and set right to the column whose still edge is
+  LEDTOTAL's and every other cell plain and left (the marks `{BR}` and `{=}`
+  in the documents), the double rule as two black lines across its cells
+  LEDRULE apart and no such pair anywhere else (red on the `\=` labels and
+  the plain left total it replaced, operator 2026-12-06), the chart labels, the chart window's title against CHT.TITLE (empty), and
   the chart replayed on the screen at the window's
   observed content origin and clipped to its observed size: every slice
   pixel's bounds within 4 px of geometry.tsv PIE/PIEDEPTH, and a ring at 80%
@@ -234,12 +248,15 @@ stage-and-commit transaction. This guarantees reported failures, not crashes.
   message that is no token in both; each leaves a full repaint's picture
   (red before the change: 183 + 340 calls for either token). After shrink,
   the scrollbar reaches the independently specified total and recovery note
-  at full and minimum width. The same text is visible after restoring the
+  at full and minimum width; at the minimum the bold total (71 pixels) is
+  wider than the view (69) and must end in it and fill it. The same text is visible after restoring the
   saved size.
 - `test_calc_picture`: the full repaint against a picture built without
   Calc's drawing code (initech-dbdp3), every pixel of both windows' content.
   The ledger is painted cell by cell, left to right, from transcription.tsv's
-  certain and probable readings and the layout above, in FLAIR's Geneva 9.
+  certain and probable readings and the layout above, in FLAIR's Geneva 9,
+  the total bold (smeared a pixel, each advance a pixel wider) and set right
+  to LEDTOTAL's column, the double rule's lines LEDRULE apart.
   The pie is a per-pixel test in floating point with the C library's sine
   from the specification under "The chart", and the model's own reach must
   be geometry.tsv's PIE/PIEDEPTH box exactly. Pixels whose centre is within

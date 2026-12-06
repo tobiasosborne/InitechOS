@@ -17,6 +17,12 @@ note='Blank entries were not recovered from the surviving material.'
 # Where it goes: the operator's ruling of 2026-11-15 on goldens/frame/README.md
 # question 9, "a strip at the foot of the ledger, below the total". The total
 # is the row above the still's double rules (LED.R17, "under the total").
+# How the total is set: the operator's ruling of 2026-12-06 on reports
+# phase5/frame/DIFFERENCES.md O5, "the total right-aligned and bold"; it ends
+# on the rule the still's LEDTOTAL ends on (geometry.tsv), and the double
+# rule under it is drawn, not typed (O6): two black lines, the row's top rule
+# and one LEDRULE's height less one below it.
+total_face=bold
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
@@ -32,6 +38,11 @@ awk -F'\t' '$1=="CANON.PIE116" { print $4 }' "$tsv" > "$tmp/canon"
 # unreadable, so it is not graded (README question 8).
 awk -F'\t' '$1=="CHT.TITLE" && ($5=="certain" || $5=="probable") { print "2\t" $4 }' "$tsv" > "$tmp/titles"
 awk -F'\t' '$1=="LEDWIN" || $1=="CHARTWIN" { print $11 "\t" $12 "\t" $13 "\t" $14 }' "$geom" > "$tmp/origins"
+# The column whose right rule the total ends on: the transcribed cell of the
+# total's row whose right edge is LEDTOTAL's, in the still's pixels.
+total_x1=$(awk -F'\t' '$1=="LEDTOTAL" { print $5 }' "$geom")
+total_end=$(awk -F'\t' -v x1="$total_x1" '$1 ~ /^LED\.R16\.C[0-9]$/ && $8==x1 { print substr($1,10,1) }' "$tsv")
+rule_lines=$(awk -F'\t' '$1=="LEDRULE" { print "0," $14-$12-1 }' "$geom")
 # The pie's place on the 640 x 480 screen: the top face's bounds (PIE) and
 # the foot of its side (PIEDEPTH), as measured on the still.
 pie_box=$(awk -F'\t' '$1=="PIE" { l=$11; t=$12; r=$13 } $1=="PIEDEPTH" { b=$14 } END { print l "\t" t "\t" r "\t" b }' "$geom")
@@ -44,7 +55,7 @@ tr -d '\r' < "$1" | awk -F'\t' -v q="'" '
 function grouped(s,   i, o, n) { n=length(s); o=""; for(i=1;i<=n;i++) { o=o substr(s,i,1); if((n-i)%3==0 && i<n) o=o "," } return o }
 function shown(f,   d, v, neg, s, p) {
     if(substr(f,1,1)==q) return substr(f,2)
-    if(substr(f,1,1)=="\\") return substr(f,2)=="=" ? "(double rule)" : "(repeat " substr(f,2) ")"
+    if(substr(f,1,1)=="\\") return "(repeat " substr(f,2) ")"
     if(f ~ /^\(G\) [0-9.]+-?$/) return substr(f,5)
     if(f !~ /^\([FC][0-9]\) [0-9.]+-?$/) return "(bad field " f ")"
     d=substr(f,3,1)+0; v=substr(f,6); neg=(substr(v,length(v))=="-"); if(neg) v=substr(v,1,length(v)-1)
@@ -57,7 +68,10 @@ $1=="CHART"  { print "WINDOW\t2\t" $2 "\t" $3 "\t" $4 "\t" $5; next }
 $1=="SERIES" { for(i=2;i<=NF;i++) print "LABEL\t" $i "%"; next }
 $1=="NOTE"   { print "NOTE\t" substr($0,6); next }
 $1=="ROWS"   { next }
-$1 ~ /^[0-9]+$/ { for(i=2;i<=NF;i++) if($i!="") print "CELL\t" $1 "\t" i-2 "\t" shown($i); next }
+$1 ~ /^[0-9]+$/ { for(i=2;i<=NF;i++) if($i!="") { f=$i
+    if(substr(f,1,1)=="{" && (e=index(f,"}"))) { m=substr(f,2,e-2); f=substr(f,e+1); print "MARK\t" $1 "\t" i-2 "\t" m
+        if(f=="" && m=="=") { print "CELL\t" $1 "\t" i-2 "\t(double rule)"; continue } }
+    print "CELL\t" $1 "\t" i-2 "\t" shown(f) }; next }
 { print "OTHER\t" $0 }'
 }
 read_document "$doc" > "$tmp/document"
@@ -68,20 +82,31 @@ read_document "$tmp/TABLES.TXT" > "$tmp/saved"
 
 grade() {   # $1 = name, $2 = observation file
     awk -F'\t' -v name="$1" -v note="$note" -v canon="$(cat "$tmp/canon")" -v pie="$pie_box" \
-        -v cells="$tmp/cells" -v labels="$tmp/labels" -v origins="$tmp/origins" -v titles="$tmp/titles" '
+        -v cells="$tmp/cells" -v labels="$tmp/labels" -v origins="$tmp/origins" -v titles="$tmp/titles" \
+        -v tend="$total_end" -v tface="$total_face" -v rulelines="$rule_lines" '
     BEGIN {
         while((getline l < cells) > 0) { split(l,f,"\t"); k=f[1] SUBSEP f[2]
             if((f[4]=="certain" || f[4]=="probable") && f[3]!="") want[k]=f[3]; else empty[k]=f[4]
             if(f[3]=="(double rule)" && (!rule || f[1]+0<rule)) rule=f[1]+0 }
+        for(k in want) { split(k,f,SUBSEP); if(f[1]==rule-1) total=k }
+        if(tend=="" || rulelines=="" || !(total in want)) { print "FAIL " name ": no total or rule in the reference package"; bad=1 }
         while((getline l < labels) > 0) { nl++; lab[nl]=l; v=l; sub(/%$/,"",v); val[nl]=v+0; sum+=v }
         while((getline l < origins) > 0) { no++; split(l,f,"\t"); ox[no]=f[1]; oy[no]=f[2]; ex[no]=f[3]; ey[no]=f[4] }
         while((getline l < titles) > 0) { split(l,f,"\t"); title[f[1]]=f[2]; titled[f[1]]=1 }
-        bad=0 }
+        bad+=0 }
     function fail(s) { print "FAIL " name ": " s; bad++ }
     $1=="CELL" { k=$2 SUBSEP $3; seen[k]=1
         if(!(k in want)) { fail("row " $2 " col " $3 " shows \"" $4 "\" where the still shows " ((k in empty) ? empty[k] : "nothing (row above the fragment)")); next }
-        got=$4; if(want[k]=="(double rule)" && got ~ /^===+$/) got="(double rule)"
-        if(got!=want[k]) fail("row " $2 " col " $3 " shows \"" $4 "\", the still reads \"" want[k] "\"") }
+        if($4!=want[k]) fail("row " $2 " col " $3 " shows \"" $4 "\", the still reads \"" want[k] "\"") }
+    $1=="SET" { k=$2 SUBSEP $3
+        if(k==total) { totalset=1; if($4!="right" || $5!=tend || $6!=tface) fail("the total is set " $4 " to column " $5 ", " $6 "; the ruling sets it right, to column " tend " (LEDTOTAL), " tface) }
+        else if($4!="left" || $6!="plain") fail("row " $2 " col " $3 " is set " $4 ", " $6 "; the still sets it left, plain (q11)") }
+    $1=="MARK" { k=$2 SUBSEP $3
+        if(k==total) { totalmarked=1; if($4!="BR") fail("the total is marked {" $4 "}; the ruling sets it bold and right, {BR}") }
+        else if($4!="=" || !(k in want) || want[k]!="(double rule)") fail("row " $2 " col " $3 " is marked {" $4 "}, where the still shows " ((k in want) ? want[k] : "no mark")) }
+    $1=="LINES" { k=$2 SUBSEP $3
+        if((k in want) && want[k]=="(double rule)") { seen[k]=1; if($4!=rulelines) fail("row " $2 " col " $3 " has black lines at " $4 "; the still'"'"'s double rule is " rulelines " (LEDRULE)") }
+        else if($4 ~ /,/) fail("row " $2 " col " $3 " has black lines at " $4 " where the still shows " ((k in want) ? want[k] : "none")) }
     $1=="LABEL" { ng++; if(lab[ng]!=$2) fail("chart label " ng " is \"" $2 "\", the still reads \"" lab[ng] "\"") }
     $1=="NOTE" { notes++; if($2!=note) fail("note reads \"" $2 "\"") }
     $1=="NOTEY" { notey=$2+0; noted=1 }
@@ -102,6 +127,8 @@ grade() {   # $1 = name, $2 = observation file
         if(ng!=nl) fail(ng " chart labels, the still has " nl)
         if(sum "%" != canon) fail("the still'"'"'s labels sum to " sum "%, canon " canon)
         if(notes!=1) fail(notes+0 " notes")
+        if(name=="drawn" && !totalset) fail("the total was not drawn")
+        if(name!="drawn" && !totalmarked) fail("the total is not marked")
         if(name=="drawn") {   # the note at the foot: below the total and every row
             if(!noted) fail("the note has no place")
             else if(!(rule-1 in rowy)) fail("no total drawn in row " rule-1)

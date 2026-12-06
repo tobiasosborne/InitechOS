@@ -85,6 +85,18 @@ static const int32_t inset_r[2]={21,6}, inset_b[2]={21,6};
 
 static uint8_t store[40960];
 static i123_sheet_t g_sheet;
+/* Cell marks (README "The ledger document"): the ledger's own, beside
+ * Initech 123's formats, kept by place. Bold; set flush right; a double rule
+ * across the cell's top. The frame's total is bold and flush right, and
+ * the double rule under it is drawn, not typed (operator, 2026-12-06,
+ * goldens/frame/README.md "Rulings of 2026-12-06", O5 and O6). */
+enum { MARK_BOLD=1, MARK_RIGHT=2, MARK_RULE=4, MARKS=3 };
+static const char mark_char[MARKS]={'B','R','='};
+static uint8_t marks[CALC_ROW_MAX][CALC_COLS];
+/* The double rule's two 1-px lines: the row's top rule and the line this
+ * far below it (geometry.tsv LEDRULE: two rules about 5 still pixels apart,
+ * 4 at 640 x 480). */
+#define RULE_GAP 4
 static int32_t win[2];
 #define ledger win[0]
 #define chart win[1]
@@ -197,10 +209,23 @@ static int number_field(const char *f,unsigned n,int32_t *v)
     for(unsigned i=0;i<n;i++) { if(f[i]<'0'||f[i]>'9') return 0; x=x*10+(f[i]-'0'); }
     *v=x; return 1;
 }
-/* One saved cell: 'label, \repeat, or (G) / (Fd) / (Cd) and a number. */
+/* One saved cell: marks in braces, each at most once and in the order
+ * B R =, then nothing, a 'label, a \repeat, or (G) / (Fd) / (Cd) and a
+ * number. */
 static int load_cell(unsigned c,unsigned r,const char *f,unsigned n)
 {
     if(!n) return 1;
+    if(f[0]=='{') {
+        unsigned k=1, next=0; uint8_t m=0;
+        for(;k<n&&f[k]!='}';k++) {
+            while(next<MARKS&&mark_char[next]!=f[k]) next++;
+            if(next==MARKS) return 0;
+            m|=(uint8_t)(1u<<next++);
+        }
+        if(k==n||!m) return 0;
+        marks[r][c]=m; f+=k+1; n-=k+1;
+        if(!n) return 1;
+    }
     if(f[0]=='\''||f[0]=='\\') {
         if(n<2||n>64) return 0;
         for(unsigned i=0;i<n;i++) if((unsigned char)f[i]<32||(unsigned char)f[i]>126) return 0;
@@ -237,6 +262,7 @@ static void fit(int32_t *b,const int32_t *fallback)
 static void empty_model(void)
 {
     i123_sheet_clear(&g_sheet); nseries=0; g_rows=CALC_ROW_MAX; note[0]=0;
+    for(unsigned r=0;r<CALC_ROW_MAX;r++) for(unsigned c=0;c<CALC_COLS;c++) marks[r][c]=0;
     for(int w=0;w<2;w++) for(int i=0;i<4;i++) bounds[w][i]=home[w][i];
 }
 /* Parse doc[0,len) into the model. On any error the model is left empty and
@@ -357,13 +383,18 @@ static unsigned serialise(void)
         unsigned lastc=CALC_COLS;
         for(unsigned c=0;c<CALC_COLS;c++) {
             const i123_cell_t *p=i123_find(&g_sheet,(uint16_t)c,(uint16_t)r);
-            if(p&&(p->kind==I123_K_LABEL||p->kind==I123_K_NUMBER||p->kind==I123_K_INTEGER)) lastc=c;
+            if(marks[r][c]||(p&&(p->kind==I123_K_LABEL||p->kind==I123_K_NUMBER||p->kind==I123_K_INTEGER))) lastc=c;
         }
         if(lastc==CALC_COLS) continue;
         put_int((int32_t)r+1);
         for(unsigned c=0;c<=lastc;c++) {
             const i123_cell_t *p=i123_find(&g_sheet,(uint16_t)c,(uint16_t)r);
             put("\t");
+            if(marks[r][c]) {
+                char t[MARKS+3]; unsigned k=0; t[k++]='{';
+                for(unsigned i=0;i<MARKS;i++) if(marks[r][c]>>i&1u) t[k++]=mark_char[i];
+                t[k++]='}'; t[k]=0; put(t);
+            }
             if(!p) continue;
             if(p->kind==I123_K_LABEL) {
                 const char *b=(const char *)i123_cell_bytes(&g_sheet,p);
@@ -412,6 +443,14 @@ static void layout_note(int width)
         note_ends[note_lines++]=end;
     }
 }
+/* The width of a Geneva 9 run; bold adds a pixel a glyph (sdk toolbox_gate.h
+ * Sec 7 STYLE). */
+static int run_width(const char *s,int bold)
+{
+    int w=0;
+    for(;*s;s++) w+=(int)geneva9_advance_w(*s)+(bold?1:0);
+    return w;
+}
 /* What cell (c,r) shows, into `line`: the entry being typed, its text, or
  * nothing (0), when a label to its left may run over it. */
 static int cell_shows(unsigned c,unsigned r)
@@ -419,21 +458,38 @@ static int cell_shows(unsigned c,unsigned r)
     if(entered&&c==i123_cursor_col(&g_sheet)&&r==i123_cursor_row(&g_sheet)) { copy(line,entry); return 1; }
     return cell_text(c,r,line,(unsigned)(colx[c+1]-colx[c]-2));
 }
+/* Where the text of cell (c,r), `w` pixels wide, starts: 2 right of the
+ * cell's rule. Set flush right, it ends a pixel short of the right rule of
+ * its own cell or, when wider, of the first empty cell to its right that
+ * gives it room, running over the empty cells between as a label does (the
+ * frame's total ends on C8's rule: geometry.tsv LEDTOTAL). Without room it
+ * is set as any other entry. `shown`: the row's cells that show something. */
+static int cell_x(unsigned c,unsigned r,int w,unsigned shown)
+{
+    int x=colx[c]+2;
+    if(!(marks[r][c]&MARK_RIGHT)) return x;
+    for(unsigned e=c;e<CALC_COLS;e++) {
+        if(e>c&&(shown>>e&1u)) break;
+        if(colx[e+1]-1-w>=x) return colx[e+1]-1-w;
+    }
+    return x;
+}
 /* Like Lotus 1-2-3 (Initech 123's arrow-key captures), bring the cell
- * pointer into view as it moves. The Toolbox supplies the vertical bar
+ * pointer into view as it moves. An entry set flush right is brought in
+ * from its end, where its units are, when the view cannot hold it whole. The Toolbox supplies the vertical bar
  * only (SDK toolbox_gate.h Sec 15); horizontal movement follows the keys. */
 static int reveal_column(int x,int width)
 {
     int max=colx[CALC_COLS]+1-width;
     if(max<=0) return 0;
-    unsigned c=i123_cursor_col(&g_sheet), r=i123_cursor_row(&g_sheet);
+    unsigned c=i123_cursor_col(&g_sheet), r=i123_cursor_row(&g_sheet), shown=0;
     int left=colx[c], right=colx[c+1]+1;
+    for(unsigned e=c+1;e<CALC_COLS;e++) if(cell_shows(e,r)) shown|=1u<<e;
     if(cell_shows(c,r)) {
-        int edge=left+2;
-        for(const char *p=line;*p;p++) edge+=(int)geneva9_advance_w(*p);
+        int w=run_width(line,marks[r][c]&MARK_BOLD), edge=cell_x(c,r,w,shown)+w;
         if(edge>right) right=edge;
     }
-    if(right>left+width) right=left+width;
+    if(right>left+width) { if(marks[r][c]&MARK_RIGHT) left=right-width; else right=left+width; }
     if(left<x) x=left;
     if(right>x+width) x=right-width;
     return x<max?x:max;
@@ -509,11 +565,21 @@ static void paint_band(unsigned r0,unsigned r1,int whole)
     for(unsigned c=0;c<CALC_COLS;c++) {
         stop_runs(c,r0,r1,1);
         for(unsigned r=r0;r<=r1;r++) if((row_shown[r]>>c&1u)&&cell_shows(c,r))
-            text(ledger,colx[c]+2-scroll_x,row_y(r)+1-scroll_y,line,TBX_COLOR_BLACK,TBX_COLOR_WHITE);
+            text(ledger,cell_x(c,r,run_width(line,marks[r][c]&MARK_BOLD),row_shown[r])-scroll_x,row_y(r)+1-scroll_y,line,
+                 TBX_COLOR_BLACK|(marks[r][c]&MARK_BOLD?TBX_TEXT_BOLD:0u),TBX_COLOR_WHITE);
     }
     for(unsigned c=1;c<CALC_COLS;c++) stop_runs(c,r0,r1,0);
     for(unsigned r=r0;r<=r1;r++) grid_rect(0,row_y(r),gw+1,row_y(r)+1,TBX_COLOR_GRAY);
     grid_rect(0,y1-1,gw+1,y1,TBX_COLOR_GRAY);
+    /* Double rules, a run of marked cells at a time, over the rules they
+     * cross; the band's foot is the next row's top, so its rule too. */
+    for(unsigned r=r0;r<=r1+1&&r<g_rows;r++) for(unsigned c=0;c<CALC_COLS;c++) {
+        if(!(marks[r][c]&MARK_RULE)) continue;
+        unsigned e=c; while(e+1<CALC_COLS&&(marks[r][e+1]&MARK_RULE)) e++;
+        grid_rect(colx[c],row_y(r),colx[e+1]+1,row_y(r)+1,TBX_COLOR_BLACK);
+        grid_rect(colx[c],row_y(r)+RULE_GAP,colx[e+1]+1,row_y(r)+RULE_GAP+1,TBX_COLOR_BLACK);
+        c=e;
+    }
     if(whole) for(unsigned i=0,start=0;i<note_lines;i++) {
         unsigned n=note_ends[i]-start;
         for(unsigned k=0;k<n;k++) line[k]=note[start+k];

@@ -12,7 +12,11 @@
  *     and probable readings, document row = fragment row + 9, README
  *     question 7), the double rule;
  *   - goldens/frame/geometry.tsv: the pie's box on screen (PIE, PIEDEPTH),
- *     which the model below must fill exactly;
+ *     which the model below must fill exactly; the column the total ends
+ *     on (LEDTOTAL) and the double rule's two lines (LEDRULE);
+ *   - the operator's ruling of 2026-12-06 (reports phase5/frame/
+ *     DIFFERENCES.md O5, O6): the total bold and set right, the double rule
+ *     drawn;
  *   - the canon: slices of value/sum of a turn, labels the values with a
  *     percent sign (40 35 18 14 9, 116%);
  *   - apps/initechcalc/README.md, "The ledger" and "The chart": the layout
@@ -73,18 +77,30 @@ static void fill(pic_t *p,int l,int t,int r,int b,unsigned char v)
     for(int y=t<0?0:t;y<b&&y<p->h;y++) for(int x=l<0?0:l;x<r&&x<p->w;x++) p->px[y][x]=v;
 }
 /* Geneva 9 text as the gate draws it (sdk/include/toolbox_gate.h Sec 7):
- * a box the sum of the advances wide and a cell tall, ink over it. */
-static void words(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned char bg)
+ * a box the sum of the advances wide and a cell tall, ink over it. Bold
+ * (Sec 7 STYLE): each advance a pixel wider, and a pixel is ink when the
+ * plain glyph has ink there or a pixel to its left. */
+static int bold_ink(const unsigned char *g,int r,int k)
+{
+    return (k<8&&(g[r]&(0x80u>>k)))||(k>=1&&k<=8&&(g[r]&(0x80u>>(k-1))));
+}
+static int words_width(const char *s,int bold)
+{
+    int w=0; for(;*s;s++) w+=(int)geneva9_advance_w(*s)+bold; return w;
+}
+static void styled_words(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned char bg,int bold)
 {
     for(;*s;s++) {
-        const unsigned char *g=geneva9_glyph(*s); int adv=(int)geneva9_advance_w(*s);
+        const unsigned char *g=geneva9_glyph(*s); int adv=(int)geneva9_advance_w(*s)+bold;
         for(int r=0;r<GENEVA9_CELL_H;r++) for(int k=0;k<adv;k++) {
-            int xx=x+k, yy=y+r;
-            if(xx>=0&&yy>=0&&xx<p->w&&yy<p->h) p->px[yy][xx]=(k<8&&(g[r]&(0x80u>>k)))?fg:bg;
+            int xx=x+k, yy=y+r, ink=bold?bold_ink(g,r,k):(k<8&&(g[r]&(0x80u>>k)));
+            if(xx>=0&&yy>=0&&xx<p->w&&yy<p->h) p->px[yy][xx]=ink?fg:bg;
         }
         x+=adv;
     }
 }
+static void words(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned char bg)
+{ styled_words(p,x,y,s,fg,bg,0); }
 /* The same in Geneva 12: a 16-row cell, each glyph's ink at pen + lb. */
 static void words12(pic_t *p,int x,int y,const char *s,unsigned char fg,unsigned char bg)
 {
@@ -152,8 +168,12 @@ static int geometry(const char *path,const char *id,int box[4])
  * a narrow one of 10; rows 12 pixels, a grey rule round every cell; text in
  * black Geneva 9 on white, 2 right of the cell's rule and 1 below it, left
  * aligned; a label runs over empty cells to its right and stops at a full
- * one; a repeating label (\=) fills the cell's interior with whole
- * characters. 26 rows: nine ruled rows stand for the ledger hidden under
+ * one. The total, the reading in the row above the double rule, is bold
+ * and set right: its box ends a pixel short of the right rule of the column
+ * whose still edge is LEDTOTAL's. The double rule is two black lines across
+ * its cells, rule to rule inclusive: the row's top rule and the line
+ * LEDRULE's height less one below it, drawn over the grid. 26 rows: nine
+ * ruled rows stand for the ledger hidden under
  * Drive A Files and the chart, then the still's 17 fragment rows. Below the
  * last row's rule, at the ledger's foot and so below the total's row
  * (LED.R16.C7), the note, 4 right of the edge, on white with no rules
@@ -164,6 +184,7 @@ static int geometry(const char *path,const char *id,int box[4])
 static const int lx[11]={0,100,146,192,238,284,330,376,422,468,478};
 static const char note_text[]="Blank entries were not recovered from the surviving material.";
 static char ledger_cell[L_ROWS][10][64];
+static int ledger_rule[L_ROWS][10], ledger_x1[L_ROWS][10];
 static int ledger_from_transcription(const char *path)
 {
     if(read_file(path,tsv_text,sizeof tsv_text)<0) return 0;
@@ -172,14 +193,15 @@ static int ledger_from_transcription(const char *path)
         char *nl=strchr(line,'\n'); if(nl) *nl=0;
         char id[32], reading[64], conf[16];
         tsv_field(line,0,id,sizeof id); tsv_field(line,3,reading,sizeof reading); tsv_field(line,4,conf,sizeof conf);
+        if(strlen(id)==10&&!strncmp(id,"LED.R",5)&&id[7]=='.'&&id[8]=='C'&&id[9]>='0'&&id[9]<='9') {
+            char x1[16]; int row=(id[5]-'0')*10+(id[6]-'0')+L_ABOVE-1;
+            if(row>=0&&row<L_ROWS) ledger_x1[row][id[9]-'0']=atoi(tsv_field(line,7,x1,sizeof x1));
+        }
         if(strlen(id)==10&&!strncmp(id,"LED.R",5)&&id[7]=='.'&&id[8]=='C'&&reading[0]&&(!strcmp(conf,"certain")||!strcmp(conf,"probable"))) {
             int row=(id[5]-'0')*10+(id[6]-'0')+L_ABOVE-1, col=id[9]=='L'?0:id[9]-'0';
             if(row<0||row>=L_ROWS||col<0||col>9) return 0;
-            if(!strcmp(reading,"(double rule)")) {   /* \= across the 44-pixel interior */
-                int k=0, room=lx[col+1]-lx[col]-2;
-                while((k+1)*(int)geneva9_advance_w('=')<=room) ledger_cell[row][col][k++]='=';
-                ledger_cell[row][col][k]=0;
-            } else snprintf(ledger_cell[row][col],sizeof ledger_cell[row][col],"%s",reading);
+            if(!strcmp(reading,"(double rule)")) ledger_rule[row][col]=1;
+            else snprintf(ledger_cell[row][col],sizeof ledger_cell[row][col],"%s",reading);
             n++;
         }
         line=nl?nl+1:0;
@@ -187,6 +209,25 @@ static int ledger_from_transcription(const char *path)
     return n;
 }
 static int ledger_row_y(int r) { return r*12; }
+static int total_row=-1, total_end=-1, rule_gap=-1;
+/* The total and the rule from the reference package; 0 if it has none. */
+static int ledger_total(const char *geom)
+{
+    int t[4], rule[4];
+    if(!geometry(geom,"LEDTOTAL",t)||!geometry(geom,"LEDRULE",rule)) return 0;
+    static char g[1<<14]; char f[16]; int x1=-1;
+    if(read_file(geom,g,sizeof g)<0) return 0;
+    for(char *line=g;line&&*line;) {   /* LEDTOTAL's right edge in still pixels */
+        char *nl=strchr(line,'\n'); if(nl) *nl=0;
+        if(!strcmp(tsv_field(line,0,f,sizeof f),"LEDTOTAL")) x1=atoi(tsv_field(line,4,f,sizeof f));
+        line=nl?nl+1:0;
+    }
+    for(int r=0;r<L_ROWS&&total_row<0;r++) for(int c=0;c<10;c++) if(ledger_rule[r][c]) { total_row=r-1; break; }
+    if(total_row<0) return 0;
+    for(int c=1;c<10;c++) if(ledger_x1[total_row][c]==x1) total_end=c;
+    rule_gap=rule[3]-rule[1]-1;
+    return total_end>0&&rule_gap>0;
+}
 static void model_ledger(pic_t *p)
 {
     const int bottom=ledger_row_y(L_ROWS-1)+12;
@@ -197,12 +238,17 @@ static void model_ledger(pic_t *p)
         for(int c=0;c<10;c++) {
             if(!ledger_cell[r][c][0]) continue;
             if(earlier) { fill(p,lx[c]+1,y+1,lx[c+1],y+12,WHITE); fill(p,lx[c],y,lx[c]+1,y+13,GREY); }
-            words(p,lx[c]+2,y+1,ledger_cell[r][c],BLACK,WHITE);
+            if(r==total_row) styled_words(p,lx[total_end+1]-1-words_width(ledger_cell[r][c],1),y+1,ledger_cell[r][c],BLACK,WHITE,1);
+            else words(p,lx[c]+2,y+1,ledger_cell[r][c],BLACK,WHITE);
             earlier=1;
         }
     }
     for(int r=0;r<L_ROWS;r++) fill(p,0,ledger_row_y(r),lx[10]+1,ledger_row_y(r)+1,GREY);
     fill(p,0,bottom,lx[10]+1,bottom+1,GREY);
+    for(int r=0;r<L_ROWS;r++) for(int c=0;c<10;c++) if(ledger_rule[r][c]) {
+        fill(p,lx[c],ledger_row_y(r),lx[c+1]+1,ledger_row_y(r)+1,BLACK);
+        fill(p,lx[c],ledger_row_y(r)+rule_gap,lx[c+1]+1,ledger_row_y(r)+rule_gap+1,BLACK);
+    }
     words(p,4,bottom+1,note_text,BLACK,WHITE);
     fill(p,0,0,lx[1]+1,1,BLACK); fill(p,0,12,lx[1]+1,13,BLACK);
     fill(p,0,0,1,13,BLACK); fill(p,lx[1],0,lx[1]+1,13,BLACK);
@@ -408,6 +454,7 @@ int main(void)
     int n=read_file("data/LEDGER.TXT",buf,sizeof buf);
     if(n<0) return 2;
     check(ledger_from_transcription(tsv)>0,"transcription.tsv has ledger readings");
+    check(ledger_total(geom),"the reference package places the total and its double rule");
 
     /* The shipped ledger: both windows. */
     if(!run(buf,(size_t)n,&want_l,&want_c)) { puts("FAIL the shipped ledger does not open"); return 1; }

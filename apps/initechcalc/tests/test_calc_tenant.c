@@ -26,7 +26,7 @@ static void event(int what,int msg)
         if(!strcmp(o->name,"tbx_fill_rect")) CHECK(o->a[0]==1||o->a[0]==2,"fills go to Calc's own windows");
         if(!strcmp(o->name,"tbx_draw_text")) {
             CHECK(o->a[0]==1||o->a[0]==2,"text goes to Calc's own windows");
-            CHECK(((uint32_t)o->a[3]&~3u)==(o->a[0]==2?TBX_TEXT_GENEVA12:TBX_TEXT_GENEVA9),"the ledger in Geneva 9, the chart labels in Geneva 12");
+            CHECK(((uint32_t)o->a[3]&~3u&~(o->a[0]==2?0u:TBX_TEXT_BOLD))==(o->a[0]==2?TBX_TEXT_GENEVA12:TBX_TEXT_GENEVA9),"the ledger in Geneva 9, plain or bold, the chart labels in Geneva 12");
             CHECK(strlen(o->text)<=80,"text within the Toolbox limit");
         }
     }
@@ -171,6 +171,9 @@ int main(void)
     /* The reader is all or nothing. */
     CHECK(opens(HDR "1\t'a\t(F2) 1\t(G) 2-\t(C2) 3\t\\=\r\n"),"a well-formed document opens");
     CHECK(!strcmp(shows(1,0),"1.00")&&!strcmp(shows(2,0),"2-")&&!strcmp(shows(3,0),"$3.00"),"each saved format shows as itself");
+    CHECK(opens(HDR "1\t{B}'a\t{R}(F2) 1\t{BR=}(C2) 3\t{=}\r\n")&&marks[0][0]==MARK_BOLD&&marks[0][1]==MARK_RIGHT&&
+          marks[0][2]==(MARK_BOLD|MARK_RIGHT|MARK_RULE)&&marks[0][3]==MARK_RULE&&!strcmp(shows(2,0),"$3.00")&&!shows(3,0)[0],
+          "cell marks open: bold, flush right, a double rule, alone or before a cell");
     const char *bad[]={
         "INITECH LEDGEr\r\nSERIES\t1\r\nROWS\t3\r\n",          /* header */
         HDR "1\t'a",                                              /* no CR LF at the end */
@@ -185,6 +188,11 @@ int main(void)
         HDR "1\t(X2) 5\r\n",                                      /* unknown format */
         HDR "1\t(F2) five\r\n",                                   /* not a number */
         HDR "1\t^centred\r\n",                                    /* unknown label prefix */
+        HDR "1\t{}'a\r\n",                                         /* no marks in the braces */
+        HDR "1\t{RB}'a\r\n",                                       /* marks out of order */
+        HDR "1\t{BB}'a\r\n",                                       /* a mark twice */
+        HDR "1\t{U}'a\r\n",                                        /* an unknown mark */
+        HDR "1\t{B'a\r\n",                                         /* no closing brace */
         HDR "1\t\t\t\t\t\t\t\t\t\t\t'eleventh\r\n",               /* eleven columns */
         "INITECH LEDGER\r\nSERIES\t0\r\nROWS\t3\r\n",             /* a zero slice */
         "INITECH LEDGER\r\nSERIES\t1\t2\t3\t4\t5\t6\t7\t8\t9\r\nROWS\t3\r\n", /* nine slices */

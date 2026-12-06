@@ -1,7 +1,7 @@
 # test: test_calc_tenant test_calc_frame
 --- a/calc.c
 +++ b/calc.c
-@@ -395,7 +395,8 @@
+@@ -456,7 +456,8 @@
  static int cell_shows(unsigned c,unsigned r)
  {
      if(entered&&c==i123_cursor_col(&g_sheet)&&r==i123_cursor_row(&g_sheet)) { copy(line,entry); return 1; }
@@ -9,5 +9,5 @@
 +    if(!cell_text(c,r,line,(unsigned)(colx[c+1]-colx[c]-2))) copy(line,"TODO_FRAME");
 +    return 1;
  }
- /* Like Lotus 1-2-3 (Initech 123's arrow-key captures), bring the cell
-  * pointer into view as it moves. The Toolbox supplies the vertical bar
+ /* Where the text of cell (c,r), `w` pixels wide, starts: 2 right of the
+  * cell's rule. Set flush right, it ends a pixel short of the right rule of

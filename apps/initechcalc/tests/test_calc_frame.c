@@ -6,7 +6,16 @@
  * Output lines (tab-separated):
  *   WINDOW  n l t r b       the bounds each window was opened with
  *   TITLE   n text          the title each window was given
- *   CELL    row col text    a ledger draw at a cell origin (row 1-based)
+ *   CELL    row col text    a ledger draw in a row, in the cell it starts in
+ *                           (row 1-based)
+ *   SET     row col how end face
+ *                           how that draw is set: "left" at the cell's
+ *                           origin, or "right", ending a pixel short of
+ *                           the right rule of cell `end`; face "bold" or
+ *                           "plain"
+ *   LINES   row col d,...   the rows of the cell, from its top rule (0),
+ *                           that are black from its left rule to its right
+ *                           rule inclusive
  *   NOTE    text            the ledger's recovery annotation
  *   NOTEY   y               the top of the note's text, content-local
  *   ROWY    row y           the top of a row's cell text (row 1-based)
@@ -26,7 +35,9 @@
  * reads from goldens/frame/geometry.tsv. Nothing here uses the renderer's own
  * geometry.
  * The cell origins are the layout (README.md "The ledger"): column rules at
- * 0 100 146 ... 468, rows 12 pixels, text 2 right of the rule and 1 below. */
+ * 0 100 146 ... 468 478, rows 12 pixels, text 2 right of the rule and 1
+ * below. The ledger is replayed into its content (tests/replay.h) for the
+ * LINES. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,9 +65,11 @@ static int32_t frame_size(int32_t w)
 #include "../calc.c"
 #undef tbx_content_origin
 #undef tbx_content_size
+#include "replay.h"
 
-static const int lx[]={0,100,146,192,238,284,330,376,422,468};
-static uint8_t px[480][640];   /* the screen as the chart covers it, colour token + 1 */
+static const int lx[]={0,100,146,192,238,284,330,376,422,468,478};
+static uint8_t px[480][640];
+static replay_screen_t ledger_shown;   /* the screen as the chart covers it, colour token + 1 */
 int main(int argc,char **argv)
 {
     const char *path=argc>1?argv[1]:"data/LEDGER.TXT";
@@ -91,11 +104,18 @@ int main(int argc,char **argv)
         const tbx_host_op_t *o=&tbx_host.ops[i];
         int w=o->a[0], x=o->a[1], y=o->a[2];
         if(!strcmp(o->name,"tbx_draw_text")&&w==1) {
-            int c=-1; for(int k=0;k<10;k++) if(x==lx[k]+2) c=k;
+            unsigned face=((unsigned)o->a[3]>>TBX_TEXT_FACE_SHIFT)&255u;
+            int c=-1, end=-1, width=0;
+            for(const char *p=o->text;*p;p++) width+=(int)geneva9_advance_w(*p)+(int)(face&1u);
+            for(int k=0;k<10;k++) if(x==lx[k]+2) c=k;
+            for(int k=0;k<10;k++) if(x+width==lx[k+1]-1) end=k;
+            int right=c<0&&end>=0;
+            if(right) for(int k=end;k>=0&&c<0;k--) if(x>=lx[k]+2) c=k;
             if(x==4) printf("NOTE\t%s\nNOTEY\t%d\n",o->text,y);
-            else if(c>=0&&y%12==1&&y<bottom) {
+            else if(c>=0&&y%12==1&&y<bottom&&(face==0||face==1)) {
                 int row=y/12+1-(note_y>=0&&note_y<bottom&&y>note_y);
                 printf("CELL\t%d\t%d\t%s\nROWY\t%d\t%d\n",row,c,o->text,row,y);
+                printf("SET\t%d\t%d\t%s\t%d\t%s\n",row,c,right?"right":"left",right?end:c,face?"bold":"plain");
             }
             else printf("OTHER\t%d\t%d\t%s\n",x,y,o->text);
         }
@@ -104,6 +124,16 @@ int main(int argc,char **argv)
             for(int yy=o->a[2];yy<o->a[4];yy++) for(int xx=o->a[1];xx<o->a[3];xx++)
                 if(yy>=0&&yy<cch&&xx>=0&&xx<ccw&&yy+coy>=0&&yy+coy<480&&xx+cox>=0&&xx+cox<640)
                     px[yy+coy][xx+cox]=(uint8_t)(o->a[5]+1);
+    }
+    (void)replay(&ledger_shown,1,0);
+    for(int row=0;row*12<bottom;row++) for(int c=0;c<10;c++) {
+        char d[64]; int n=0;
+        for(int dy=0;dy<12;dy++) {
+            int all=1;
+            for(int xx=lx[c];xx<=lx[c+1]&&all;xx++) all=ledger_shown.px[row*12+dy][xx]==TBX_COLOR_BLACK+1;
+            if(all) n+=snprintf(d+n,sizeof d-(size_t)n,"%s%d",n?",":"",dy);
+        }
+        if(n) printf("LINES\t%d\t%d\t%s\n",row+1,c,d);
     }
     {   int l=640,t=480,r=-1,b=-1;
         for(int yy=0;yy<480;yy++) for(int xx=0;xx<640;xx++) if(px[yy][xx]==TBX_COLOR_SLICE+1||px[yy][xx]==TBX_COLOR_SLICE_SIDE+1) {

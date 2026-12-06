@@ -102,6 +102,37 @@ product follows every recommendation, and the checks grade that reading.
     at LEDWIN's origin and larger than LEDWIN; the alternative is a smaller
     ledger face, which the hand-authored fonts do not have.
 
+## Rulings of 2026-12-06
+
+The operator looked at the live scene beside the still (reports
+`phase5/frame/DIFFERENCES.md`, rows O1 to O12) and ruled. Accepted as they
+are: O1 the chrome at 640 x 480 scale, O2 the chart's 22-row title bar, O3
+the Initech glyph and the clock in the menu bar, O4 the progress bar with a
+track, O8 FILE COPY's Chicago 12 caption, O9 Mac window highlighting, O11
+the save to C:. To be fixed:
+
+- **O5, the total right-aligned and bold.** LED.R16.C7 ends on C8's right
+  rule (LEDTOTAL) and looks heavier than the amounts. InitechCalc marks the
+  total `{BR}` in its document and sets it in Geneva 9 bold, ending a pixel
+  short of C8's right rule; the amounts stay left-aligned (question 11).
+- **O6, a drawn double rule.** LED.R17.C6-C8: two 1-pixel black rules
+  about 5 still pixels apart at the top of the row, directly under the
+  total (LEDRULE). The ruling's words were "above the total"; the still
+  puts the rule under it, at the foot of the total's row, and that is where
+  it is drawn. InitechCalc marks the three cells `{=}` and draws the row's
+  top rule and a line 4 below it in black, continuous across the cells and
+  their rules, where it showed `\=` repeat labels.
+- **O7, the busy cursor "should be the windows hourglass".** The still's
+  hourglass is about 13 by 21 pixels at 640 x 480 (COPYHOURGLASS), with end
+  caps, a light upper bulb and dark sand below: the Windows 3.1 hourglass.
+  The canon "the busy cursor is an hourglass" stands.
+- **O10, a folder MDDATA on Drive A.** DRA.ICON1 reads "MD Data", which an
+  8.3 name cannot spell; the folder is MDDATA. The second icon stays a
+  document: its name (DRA.ICON2) is under FILE COPY and cannot be read.
+- **O12, Geneva 9 after `m`.** Live, "Fiml" and "Chemical" set as "Fim l"
+  and "Chem ical". The strike's `m` advance is checked against the period
+  captures (initech-6grv) before anything changes.
+
 ## Departures the live scene states
 
 What the product draws differently from the still, and why; the pixel checks
