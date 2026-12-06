@@ -1727,7 +1727,8 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
     if(copy) {if(!m_match_kw(p,"FILE"))return CMD_UNKNOWN;p=m_skip_ws(p+4);}
     if(!d_word(&p,src,sizeof src) || !d_name(src,sizeof src,""))return d_fail(ec,10);
     if(!erase && !type) {
-        if(!m_match_kw(p,"TO"))return d_fail(ec,10);
+        /* COPY FILE A B: genuine #36 for the word where TO belongs. */
+        if(!m_match_kw(p,"TO"))return d_fail(ec,copy && *p ? 36 : 10);
         p=m_skip_ws(p+2);
         if(!d_word(&p,dst,sizeof dst) || !d_name(dst,sizeof dst,""))return d_fail(ec,10);
     }
@@ -1917,8 +1918,10 @@ static int mv_pack(xb_interp *ip, const char *args, int *ec)
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {
-    /* COPY: only COPY FILE is ours */
-    if (!m_match_kw(m_skip_ws(args), "FILE")) return CMD_UNKNOWN;
+    /* COPY: only COPY FILE is ours. Any other phrase (COPY TO, COPY
+     * STRUCTURE) is genuine III+'s #36 (audit-captures/initech-y29t4-paths). */
+    const char *s = m_skip_ws(args);
+    if (!m_match_kw(s, "FILE")) { if (ec) *ec = *s ? 36 : 0; return -INTERP_ERR_SYNTAX; }
     return mutate_cold(ip, args, ec, MUT_OP_COPY);
 }
 static inline __attribute__((always_inline)) int mv_replace(xb_interp *ip, const char *args, int *ec)

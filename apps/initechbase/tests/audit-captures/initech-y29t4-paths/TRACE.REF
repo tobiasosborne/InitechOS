@@ -1,0 +1,24 @@
+
+A
+ERR         16 *** Unrecognized command verb.
+B
+ERR         10 Syntax error.
+C
+ERR         31 Invalid function name.
+D
+
+ERR         12 Variable not found.
+E
+ERR         36 Unrecognized phrase/keyword in command.
+F
+ERR         36 Unrecognized phrase/keyword in command.
+G
+ERR         36 Unrecognized phrase/keyword in command.
+H
+
+ERR         12 Variable not found.
+I
+ERR         36 Unrecognized phrase/keyword in command.
+K
+ERR         36 Unrecognized phrase/keyword in command.
+END
