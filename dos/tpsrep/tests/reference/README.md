@@ -4,7 +4,8 @@ Claimed from legacy-final's harness/diff/tps and spec/tps_ritual.json.
 The table was written by real dBASE III PLUS 1.1 using tpsmk.prg; only its
 non-meaningful header year was normalized to 1989 in the original mint.
 The report and console goldens came from the REALDOS build under MS-DOS 6.22,
-as recorded in legacy-final harness/emu/fcb_tps.mk. They check the FCB path
+as recorded in legacy-final harness/emu/fcb_tps.mk; that 16-bit build of
+tpsrep_program.asm is at legacy-final and is no longer in this tree. They check the FCB path
 against the same program running under DOS; they are not an independent
 implementation of its formatter.
 

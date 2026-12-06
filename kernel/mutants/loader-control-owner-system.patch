@@ -9,4 +9,4 @@
 +    (void)mcb_set_arena_owner(&control,MCB_OWNER_SYSTEM);
      plan.psp_addr=psp; plan.params.alloc_end_linear=EXT_APP_CONTROL_CEIL;
      g_high_live=1;
- #ifdef LOADER_TEST_HIGH_DIRTY
+     for(uint32_t i=EXT_APP_BASE;i<EXT_APP_CEIL;i++) *(uint8_t *)(uintptr_t)i=0;

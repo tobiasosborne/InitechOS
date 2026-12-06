@@ -43,7 +43,6 @@ static uint32_t mz_rd32(const uint8_t *p)
 }
 
 /* Write a 32-bit little-endian dword to `p`. */
-#ifndef MZ_ONLY_PARSER
 static void mz_wr32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v        & 0xFFu);
@@ -51,8 +50,6 @@ static void mz_wr32(uint8_t *p, uint32_t v)
     p[2] = (uint8_t)((v >> 16) & 0xFFu);
     p[3] = (uint8_t)((v >> 24) & 0xFFu);
 }
-
-#endif
 
 /* ---- MZ header field offsets (from the start of the file) ---------------- */
 /* Ref: IBM DOS 3.3 Technical Reference / standard MZ layout. */
@@ -77,7 +74,6 @@ static void mz_wr32(uint8_t *p, uint32_t v)
 
 /* ---- API implementations ------------------------------------------------- */
 
-#ifndef MZ_ONLY_PARSER
 int mz_is_mz(const uint8_t *file, uint32_t len)
 {
     if (file == (const uint8_t *)0 || len < 2u) {
@@ -90,9 +86,6 @@ int mz_is_mz(const uint8_t *file, uint32_t len)
     return 0;
 }
 
-#endif
-
-#ifndef MZ_PARSE_EXTERNAL
 int mz_parse_header(const uint8_t *file, uint32_t file_len, mz_image_t *out)
 {
     uint16_t e_cblp, e_cp, e_crlc, e_cparhdr;
@@ -213,9 +206,6 @@ int mz_parse_header(const uint8_t *file, uint32_t file_len, mz_image_t *out)
     return MZ_OK;
 }
 
-#endif
-
-#ifndef MZ_ONLY_PARSER
 int mz_apply_relocs(uint8_t *image, uint32_t image_len,
                     uint32_t load_base,
                     const uint8_t *reloc_table, uint16_t reloc_count)
@@ -256,5 +246,3 @@ int mz_apply_relocs(uint8_t *image, uint32_t image_len,
 
     return MZ_OK;
 }
-
-#endif

@@ -407,12 +407,7 @@ typedef struct cmd_pipeline {
 int cmd_pipe_split(const char *line, cmd_pipeline_t *out);
 
 /* ---- The REPL (kernel-only; compiled out of the host build) --------------- */
-/* COMMAND_KERNEL_REPL is defined for the kernel command.o; the kmain BOOT_SHELL
- * object also needs the declaration, so BOOT_SHELL implies it for the header. */
-#if defined(BOOT_SHELL) && !defined(COMMAND_KERNEL_REPL)
-#define COMMAND_KERNEL_REPL
-#endif
-
+/* COMMAND_KERNEL_REPL is defined for the kernel command.o. */
 #ifdef COMMAND_KERNEL_REPL
 /* Run the interactive COMMAND.COM REPL: print the banner is the caller's job;
  * this prints the $P$G prompt (A:\>), reads a line via INT 21h AH=0Ah, parses

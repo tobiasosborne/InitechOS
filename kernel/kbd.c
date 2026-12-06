@@ -118,12 +118,6 @@ static const char SC1_SHIFT[0x3A] = {
     /* 0x38 */ 0,    ' '
 };
 
-/* Pure Set-1 decoder retains its measured -Oz policy within native -Os.
- * Ref: kbd.h Set-1 contract; test-kernel-native-boundaries. */
-#ifdef KERNEL_PURE_DECODE_OZ
-#pragma GCC push_options
-#pragma GCC optimize ("Oz", "no-strict-aliasing", "omit-frame-pointer")
-#endif
 void kbd_state_init(kbd_state_t *st)
 {
     st->shift = 0u;
@@ -242,10 +236,6 @@ uint8_t kbd_translate(kbd_state_t *st, uint8_t scancode)
     }
     return (uint8_t)base;
 }
-
-#ifdef KERNEL_PURE_DECODE_OZ
-#pragma GCC pop_options
-#endif
 
 /* initech-wuxo0. Ref: IBM PC AT TR 6280070 (Sep 1985), System BIOS
  * "Extended Functions", pp.5-18--5-19 and ROM tables K9/K12/K13/K15

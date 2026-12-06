@@ -369,22 +369,6 @@ uint8_t int21_get_break_flag(void)
     return g_break_flag;
 }
 
-#ifdef INT21_IRQTEST_SEAM
-/* MUTANT-ONLY test seam (the repository contract; compiled ONLY into the mutant-A
- * irqstorm image via -DINT21_IRQTEST_SEAM). It lets the mutant PIT ISR
- * (pit.c -DPIT_MUTATE_SCRIBBLE_DOS) reach a DOS dispatcher global so we can PROVE
- * the storm oracle detects async shared-state corruption: bumping the DTA's
- * search index mid-enumeration makes FINDNEXT skip an entry, so the directory listing comes
- * back WRONG and test-int21-irqstorm goes RED. NEVER compiled into a real build
- * (the flag is set only by the mutant image rule). Touches a dispatcher global
- * EXACTLY as a forbidden ISR<->DOS sharing would. */
-static uint32_t current_dta(void);
-void int21_irqtest_bump_find(void)
-{
-    uint32_t dta = current_dta();
-    if (dta) ((find_data_t *)(uintptr_t)dta)->dir_entry++;
-}
-#endif
 
 static int21_bell_fn g_bell;
 void int21_set_bell(int21_bell_fn bell) { g_bell = bell; }

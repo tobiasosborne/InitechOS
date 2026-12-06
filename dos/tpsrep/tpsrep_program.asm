@@ -20,10 +20,10 @@
 ; It issues NO handle call (AH=3Ch..46h): every file byte moves through the FCB
 ; API (AH=0Fh-24h). That is why the FCB API exists (initech-509.9).
 ;
-; ONE source, two builds (the fcbx_program.asm pattern): -DREALDOS gives the
-; 16-bit .COM that mints the golden under real MS-DOS 6.22; the default build is
-; the flat-32 InitechOS program at PROGRAM_IMAGE 0x40100. 32-bit registers
-; throughout; INT 21h pointers in EDX serve DS:DX and the flat ABI alike.
+; The flat-32 InitechOS program at PROGRAM_IMAGE 0x40100. 32-bit registers
+; throughout; INT 21h pointers in EDX serve DS:DX and the flat ABI alike. The
+; 16-bit REALDOS build of this source that minted the goldens under real MS-DOS
+; 6.22 is at legacy-final (tests/reference/README.md).
 ;
 ; Ref: IBM DOS 3.30 Technical Reference 80X0945 pp. 6-67..6-88 (FCB calls),
 ; pp. 7-8, 7-12..7-16 (PSP default FCBs, FCB layout); dBASE III PLUS .DBF
@@ -41,15 +41,9 @@
 ; count and the key are written only in the manual, spec/tps_ritual.json R2).
 ; -DTPS_MUTATE_UNCHECKED_BACKUP restores unchecked delete/rename (initech-56ch).
 
-%ifdef REALDOS
-bits 16
-org 0x0100
-PSP equ 0x0000
-%else
 bits 32
 org 0x00040100                 ; == kernel/include/memory_map.h PROGRAM_IMAGE
 PSP equ 0x00040000
-%endif
 
 FORM_COUNT equ 7               ; spec/tps_ritual.json R2 "count": 7
 

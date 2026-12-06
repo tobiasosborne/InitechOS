@@ -1358,13 +1358,6 @@ static loader_status_t loader_load_high(const dir_entry_t *de,const mz_image_t *
     (void)mcb_set_arena_owner(&control,(uint16_t)(psp >> 4));
     plan.psp_addr=psp; plan.params.alloc_end_linear=EXT_APP_CONTROL_CEIL;
     g_high_live=1;
-#ifdef LOADER_TEST_HIGH_DIRTY
-    /* Oracle-only arbitrary cold RAM, alternating on repeated launches. */
-    static uint8_t dirty_pattern;
-    dirty_pattern ^= 0xffu;
-    for(uint32_t i=EXT_APP_BASE;i<EXT_APP_CEIL;i++)
-        *(uint8_t *)(uintptr_t)i=dirty_pattern ? 0xa5u : 0x5au;
-#endif
     for(uint32_t i=EXT_APP_BASE;i<EXT_APP_CEIL;i++) *(uint8_t *)(uintptr_t)i=0;
     for(uint32_t i=EXT_APP_GUARD_BASE;i<EXT_APP_STACK_BOT;i+=4)
         *(uint32_t *)(uintptr_t)i=EXT_APP_GUARD_WORD;
@@ -1372,12 +1365,6 @@ static loader_status_t loader_load_high(const dir_entry_t *de,const mz_image_t *
                            (uint8_t *)(uintptr_t)plan.image_dst)) st=LOADER_ERR_READ;
     else st=loader_ovl_relocs(loader_ovl_fat_read,&source,img,
                             (uint8_t *)(uintptr_t)plan.image_dst,plan.image_dst,g_load_sector,1);
-#ifdef LOADER_TEST_HIGH_IO_FAIL
-    /* Oracle-only one-shot device refusal after destination writes, before
-     * transfer. Subsequent real reads must run with fully reclaimed ownership. */
-    static unsigned injected_io;
-    if(!injected_io++) st=LOADER_ERR_READ;
-#endif
     if(st==LOADER_OK) st=loader_run_plan(&plan,0,env,exec_path,out_rc);
     for(uint32_t i=EXT_APP_GUARD_BASE;i<EXT_APP_STACK_BOT;i+=4)
         if(*(uint32_t *)(uintptr_t)i!=EXT_APP_GUARD_WORD) __builtin_trap();

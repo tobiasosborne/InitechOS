@@ -108,12 +108,6 @@ void console_cursor_wait(console_t *con, uint32_t ticks, int active)
 {
     if (!con || !con->lfb) return;
     int want = active && (((ticks % 160u) * 3u / 80u) & 1u) == 0u;
-#ifdef CONSOLE_RECORD_CURSOR_STEADY
-    /* Record-image kernels ONLY (make record-flair): per-event clip frames are
-     * grabbed on a wall-clock settle, so the tick-phase blink made the repro
-     * proof flap (tps_journey, 2026-10-17). The shipped kernel keeps the blink. */
-    want = active;
-#endif
     console_bitmap_t bm = con_bitmap(con);
     if (con->cursor_on && (!want || con->cursor_col != con->cur_col ||
                                   con->cursor_row != con->cur_row)) {
