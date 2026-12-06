@@ -1,8 +1,8 @@
 gate	disposition	legacy recipe origin
 test-apple-menu	desktop/tests; parked unbuilt	#  recipe to execute (from 'Makefile', line 33734):
 test-apple-menu-mutant	desktop/tests; parked unbuilt	#  recipe to execute (from 'Makefile', line 33737):
-test-asset-lz	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/proptest/kernel_size_r5.mk', line 30):
-test-asset-lz-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/proptest/kernel_size_r5.mk', line 38):
+test-asset-lz	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r5.mk', line 30):
+test-asset-lz-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r5.mk', line 38):
 test-assets	tool claimed; local copyrighted frame unavailable; not counted	#  recipe to execute (from 'Makefile', line 28267):
 test-blitter	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13231):
 test-blitter-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13238):
@@ -10,7 +10,7 @@ test-boot-logo	imported; IMPORT.md program table / generation wrapper	#  recipe 
 test-boot-logo-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 34829):
 test-boot-screen	kernel-owned boot renderer; host source remains in attic	#  recipe to execute (from 'Makefile', line 34833):
 test-boot-screen-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 34838):
-test-boot-vesa-images	factory boot/VBE image producer; no Toolbox host assertions	#  recipe to execute (from 'harness/emu/vesa8.mk', line 70):
+test-boot-vesa-images	factory boot/VBE image producer; no Toolbox host assertions	#  recipe to execute (from 'legacy-final:harness/emu/vesa8.mk', line 70):
 test-canon	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13426):
 test-canon-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13431):
 test-canon-salami	InitechBase canonical accounting behavior; app-owned and left in attic	#  recipe to execute (from 'Makefile', line 3432):
@@ -21,8 +21,8 @@ test-chicago-art	imported; IMPORT.md program table / generation wrapper	#  recip
 test-chicago-art-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13275):
 test-chicago-metrics	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13299):
 test-chicago-metrics-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13301):
-test-chicago-pack	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 125):
-test-chicago-pack-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 128):
+test-chicago-pack	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 125):
+test-chicago-pack-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 128):
 test-chrome	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 12783):
 test-chrome-fidelity	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13073):
 test-chrome-fidelity-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13087):
@@ -35,7 +35,7 @@ test-color-canon-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe r
 test-color-canon-mutant-plat	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 16065):
 test-control	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 15706):
 test-control-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 15713):
-test-control-press-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/finder_alerts.mk', line 65):
+test-control-press-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/finder_alerts.mk', line 65):
 test-control-record	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 15947):
 test-control-record-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 15951):
 test-cursor	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13487):
@@ -46,54 +46,54 @@ test-dialog	imported; IMPORT.md program table / generation wrapper	#  recipe to 
 test-dialog-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 15867):
 test-dialog-record	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 15973):
 test-dialog-record-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 15977):
-test-dialog-tracking	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/finder_alerts.mk', line 45):
-test-dialog-tracking-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/finder_alerts.mk', line 55):
+test-dialog-tracking	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/finder_alerts.mk', line 45):
+test-dialog-tracking-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/finder_alerts.mk', line 55):
 test-drag	desktop/tests; parked unbuilt	#  recipe to execute (from 'Makefile', line 14915):
 test-drag-mutant	desktop/tests; parked unbuilt	#  recipe to execute (from 'Makefile', line 14922):
 test-drawing-ops	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 15986):
 test-drawing-ops-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 15990):
 test-event	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 14818):
 test-event-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 14826):
-test-film-scene	desktop/tests/test_film_scene.c; parked unbuilt	#  recipe to execute (from 'harness/film_scene.mk', line 7):
-test-film-scene-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/film_scene.mk', line 28):
+test-film-scene	desktop/tests/test_film_scene.c; parked unbuilt	#  recipe to execute (from 'legacy-final:harness/film_scene.mk', line 7):
+test-film-scene-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/film_scene.mk', line 28):
 test-flair-heap	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 12693):
 test-flair-heap-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 12698):
 test-flair-heap-ram	kernel-owned integration; left for kernel	#  recipe to execute (from 'Makefile', line 28785):
 test-flair-heap-ram-mutant	kernel-owned integration; left for kernel	#  recipe to execute (from 'Makefile', line 28788):
 test-font-styles	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 13367):
 test-font-styles-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 13374):
-test-geneva12-art	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 28):
-test-geneva12-art-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 37):
-test-geneva12-metrics	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 71):
-test-geneva12-metrics-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 73):
-test-geneva12-pack	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 54):
-test-geneva12-pack-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'harness/proptest/geneva12.mk', line 57):
+test-geneva12-art	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 28):
+test-geneva12-art-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 37):
+test-geneva12-metrics	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 71):
+test-geneva12-metrics-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 73):
+test-geneva12-pack	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 54):
+test-geneva12-pack-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'legacy-final:harness/proptest/geneva12.mk', line 57):
 test-grow-box	aggregate of imported chrome_fidelity/window and parked finder_ops; no extra program	#  recipe to execute (from 'Makefile', line 34567):
 test-grow-box-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 34569):
 test-interact	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 14244):
 test-interact-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 14249):
-test-kernel-abi-struct-return	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r7.mk', line 29):
-test-kernel-abi-struct-return-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r7.mk', line 35):
-test-kernel-cold-about	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 168):
-test-kernel-cold-about-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 171):
-test-kernel-cold-lto	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 124):
-test-kernel-cold-lto-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 131):
-test-kernel-df	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 61):
-test-kernel-df-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 64):
-test-kernel-gc	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 29):
-test-kernel-gc-lto-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 158):
-test-kernel-gc-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 33):
-test-kernel-gc-roots	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size.mk', line 64):
+test-kernel-abi-struct-return	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r7.mk', line 29):
+test-kernel-abi-struct-return-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r7.mk', line 35):
+test-kernel-cold-about	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 168):
+test-kernel-cold-about-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 171):
+test-kernel-cold-lto	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 124):
+test-kernel-cold-lto-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 131):
+test-kernel-df	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 61):
+test-kernel-df-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 64):
+test-kernel-gc	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 29):
+test-kernel-gc-lto-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 158):
+test-kernel-gc-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 33):
+test-kernel-gc-roots	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size.mk', line 64):
 test-kernel-headroom	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'Makefile', line 465):
 test-kernel-headroom-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'Makefile', line 485):
-test-kernel-native-boundaries	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 140):
-test-kernel-native-boundaries-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 151):
-test-kernel-size-ovl	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 237):
-test-kernel-size-ovl-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 250):
-test-kernel-size-r4	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 25):
-test-kernel-size-r4-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 31):
-test-kernel-transfer	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 77):
-test-kernel-transfer-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/kernel_size_r4.mk', line 80):
+test-kernel-native-boundaries	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 140):
+test-kernel-native-boundaries-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 151):
+test-kernel-size-ovl	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 237):
+test-kernel-size-ovl-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 250):
+test-kernel-size-r4	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 25):
+test-kernel-size-r4-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 31):
+test-kernel-transfer	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 77):
+test-kernel-transfer-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/kernel_size_r4.mk', line 80):
 test-list	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 14645):
 test-list-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 14650):
 test-mech-policy	META/retired; attic	#  recipe to execute (from 'Makefile', line 16093):
@@ -110,15 +110,15 @@ test-menubar-clock	desktop/tests/test_menubar_clock.c; parked unbuilt	#  recipe 
 test-menubar-clock-mutant	conditional mutation hook; MUTANTS-TODO.md; old recipe retired	#  recipe to execute (from 'Makefile', line 34324):
 test-mouse-producer	kernel-owned integration; left for kernel	#  recipe to execute (from 'Makefile', line 14866):
 test-mouse-producer-mutant	kernel-owned integration; left for kernel	#  recipe to execute (from 'Makefile', line 14871):
-test-ovl-absence	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 111):
-test-ovl-absence-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 118):
-test-ovl-absence-power-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/power_overlay.mk', line 33):
-test-ovl-context-static	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 178):
-test-ovl-context-static-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 185):
-test-ovl-stub-prune	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 153):
-test-ovl-stub-prune-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 157):
-test-ovl-window	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 68):
-test-ovl-window-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'harness/proptest/overlay.mk', line 78):
+test-ovl-absence	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 111):
+test-ovl-absence-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 118):
+test-ovl-absence-power-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/power_overlay.mk', line 33):
+test-ovl-context-static	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 178):
+test-ovl-context-static-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 185):
+test-ovl-stub-prune	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 153):
+test-ovl-stub-prune-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 157):
+test-ovl-window	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 68):
+test-ovl-window-mutant	SIZE/LAYOUT retired; attic	#  recipe to execute (from 'legacy-final:harness/proptest/overlay.mk', line 78):
 test-palette-seafoam	UNIT self-equality/retired; attic	#  recipe to execute (from 'Makefile', line 13450):
 test-palette-seafoam-mutant	UNIT self-equality/retired; attic	#  recipe to execute (from 'Makefile', line 13455):
 test-process	imported; IMPORT.md program table / generation wrapper	#  recipe to execute (from 'Makefile', line 14297):

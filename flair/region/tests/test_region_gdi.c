@@ -28,7 +28,7 @@
  *         (memcmp), plus GetRgnBox complexity, PtInRegion, and RectInRegion
  *         (the AM-4 OVERLAP semantic) against wine's point_in_region /
  *         rect_in_region. Missing vendored Wine source fails compilation.
- * The retired L3 layout checks are in attic/harness/proptest/test_region_meta.c.
+ * The retired L3 layout checks are in legacy-final:harness/proptest/test_region_meta.c.
  *
  * Patch mutants in ../mutants/ retain the legacy dispatch, overlap, emission
  * and parity faults. No mutant definitions remain in the engine.

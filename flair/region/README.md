@@ -41,7 +41,7 @@ dependency and no missing-oracle opt-out. `goldens/CORPORA.lock` pins the files.
 |---|---|---|
 | ORACLE-STRONG | 2 programs | `test-region`: 86 checks; `test-region-gdi`: 7 behavioral checks |
 | UNIT | embedded | Truth tables, constructors, degenerate inputs, exact-capacity/guard probes and alias regressions remain in the 86-check suite; no separate unit program |
-| META | 0 | Two L3 source-grep checks extracted to `attic/harness/proptest/test_region_meta.c`; tied to the retired `os/` tree |
+| META | 0 | Two L3 source-grep checks extracted to `legacy-final:harness/proptest/test_region_meta.c`; tied to the retired `os/` tree |
 | SIZE/LAYOUT | 0 | No region-specific legacy host gate in this class |
 
 Legacy `test-region-gdi` reports 9 checks; the difference is exactly those two
@@ -49,7 +49,7 @@ META checks. Property generators, shrinker and all behavioral assertions are
 retained. The alias probe also runs 24 child checks and the accumulation probe
 one child check; their child-local counters are not included in either legacy
 or new parent summaries. `--benchmark` is a timing mode, not a check gate.
-The retired mutation recipes in `attic/harness/toolbox_hardening.mk` remain
+The retired mutation recipes in `legacy-final:harness/toolbox_hardening.mk` remain
 unbuilt. Their two region mutants are carried as patches, together with the
 six unique mutants from `test-region-mutant` and `test-region-gdi-mutant`.
 Those four legacy targets plus `test-tbx-mutant-RGN_MUT_ALIAS_RESET` and
@@ -60,7 +60,7 @@ except the ASan scratch-overrun selection.
 Client integration suites (blitter, text clipping/styles, window, interaction,
 drag, process and desktop) remain in attic for their owning components; they
 link other product code and are not standalone region-engine gates.
-`attic/tools/ppm_region_count.c` counts image pixels, not engine regions.
+`legacy-final:tools/ppm_region_count.c` counts image pixels, not engine regions.
 
 ## Patch mutants
 
