@@ -1541,6 +1541,18 @@ int iw_ed_select(iw_ed_t *e, int what)
             ps = r;
         }
         while (pe < d->len && iw_unit_kind(d, pe) != IW_U_HRT && iw_unit_kind(d, pe) != IW_U_HPG) pe = iw_unit_next(d, pe);
+        if (what == 2 && ps == d->len && ps > 0u) {
+            /* the empty last line: the paragraph above it (phase 5 word
+             * audit, real WP5.1 wp-PARA para-at-eof and PARA.WP5) */
+            pe = iw_unit_prev(d, ps);
+            ps = pe;
+            while (ps > 0u) {
+                uint32_t r = iw_unit_prev(d, ps);
+                int k = iw_unit_kind(d, r);
+                if (k == IW_U_HRT || k == IW_U_HPG) break;
+                ps = r;
+            }
+        }
         if (what == 2) {
             /* (the unseen codes WP keeps before the HRt / HPg go with it) */
             s = ps;

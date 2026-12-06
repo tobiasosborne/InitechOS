@@ -1019,6 +1019,23 @@ static void t_move_nb(void)
     CHECK(m_exit_calls == 0, "F15", "still running");
 }
 
+/* initech-mxjjh. Real WP5.1 03-09-92, phase 5 word audit wp-PARA
+ * (para-at-eof.txt, copy-chosen.txt, retrieved.txt, PARA.WP5): on the
+ * empty last line, Move > Paragraph takes the paragraph above it. */
+static void t_move_para_eof(void)
+{
+    tks("First para.\rSecond para.\r");
+    fkey(F4, CTRL); tk('2');
+    CHECK(row_is(23, "1 Move; 2 Copy; 3 Delete: 0") && band(1, 0, 12), "para-eof",
+          "2 Paragraph on the empty last line selects the paragraph above (para-at-eof)");
+    tk('2');
+    CHECK(status_is("Move cursor; press Enter to retrieve.", "1.33\"", "1\"", 0), "para-eof",
+          "2 Copy: the cursor stays on the empty last line (copy-chosen)");
+    fkey(HOME, 0); fkey(HOME, 0); fkey(UP, 0); tk('\r');
+    CHECK(row_is(0, "Second para.") && row_is(1, "First para.") && row_is(2, "Second para.") &&
+          row_is(3, ""), "para-eof", "Enter retrieves the copy at the top (retrieved, PARA.WP5)");
+}
+
 /* ---- F16 PAGES: PgUp / PgDn and Go To (bead initech-1zk9; audit
  * docs/audits/2026-10-23-iword L024 / L025). Every expected status line and
  * row is typed by hand from the REAL WordPerfect 5.1 driven by fixtures/
@@ -1269,6 +1286,7 @@ int main(int argc, char **argv)
     launch("word_wrapped", t_word_wrapped);
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);
+    launch("move_para_eof", t_move_para_eof);
     launch("pages", t_pages);
     launch("names", t_names);
 #endif
