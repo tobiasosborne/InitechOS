@@ -100,6 +100,7 @@ extern int set_register(xb_interp *ip);
 extern int set_close_alternate(xb_interp *ip);
 extern int proc_register(xb_interp *ip);
 extern int report_register(xb_interp *ip);   /* cmd/report.c (initech-airx) */
+extern int editor_register(xb_interp *ip);   /* cmd/editor.c: MODIFY COMMAND/FILE */
 
 /*
  * proc_run(ip, line) is the proc module's program driver: it registers `line`
@@ -467,6 +468,9 @@ static int repl_register_modules(xb_interp *ip)
 
     /* REPORT FORM (Using III+ U5-177): before this the verb fell to #16. */
     rc = report_register(ip);
+    if (rc != INTERP_OK) return rc;
+
+    rc = editor_register(ip);
     if (rc != INTERP_OK) return rc;
 
     return INTERP_OK;

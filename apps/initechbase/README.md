@@ -126,7 +126,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, BROWSE, CHANGE, CREATE (every form), DIR, EDIT,
-  HELP, INSERT, JOIN, MODIFY (every form), SUSPEND, TEXT, UPDATE: #16,
+  HELP, INSERT, JOIN, MODIFY (all but COMMAND and FILE), SUSPEND, TEXT, UPDATE: #16,
   `*** Unrecognized command verb.`
 - COPY TO and COPY STRUCTURE (any COPY other than COPY FILE) and DISPLAY or
   LIST FILES: #36, `Unrecognized phrase/keyword in
@@ -140,6 +140,21 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - Unhandled errors in an interactive program show the active program and
   offer Cancel, Ignore or Suspend. Mistyped dot-prompt verbs repeat the
   command under a question mark.
+
+### The program editor (MODIFY COMMAND, MODIFY FILE)
+
+`cmd/editor.c` is dBASE III PLUS 1.1's full-screen text editor, from its own
+command hook (MODIFY COMMAND and MODIFY FILE only; other MODIFY forms fall
+through). Every screen, key and saved byte is pinned by twice-minted real
+III+ captures `tests/xbase_prog_diff/screen-mint/cmd-m01-*` ... `cmd-m14-*`,
+replayed whole-screen by `test-ibase-forms-replay`: the key panel and F1,
+cursor and word keys, PgUp/PgDn, overtype and Ins, Del, Backspace, ^T, ^Y,
+^N, Enter, word wrap with a soft return (8Dh 0Ah), ^W/^End/Ctrl-PgUp save,
+Esc and "Abort editing? (Y/N)", ^KR and ^KW, the .BAK, the final 1Ah, the
+"Enter file name:" prompt and "File too large, some data may be lost.".
+Not yet written: ^KF find, ^KL refind and ^KB reformat (the keys are
+accepted and do nothing). Known differences are `differs` lines in
+`tests/forms_replay.cases`.
 
 ### Full-screen forms (initech-p3nn0)
 

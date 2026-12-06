@@ -345,7 +345,10 @@ static const struct { const char *name; unsigned word; } keytab[] = {
     {"INSERT",0x5200},{"SHIFT-TAB",0x0f00},{"CTRL-A",0x1e01},{"CTRL-C",0x2e03},
     {"CTRL-D",0x2004},{"CTRL-E",0x1205},{"CTRL-F",0x2106},{"CTRL-G",0x2207},
     {"CTRL-Q",0x1011},{"CTRL-R",0x1312},{"CTRL-S",0x1f13},{"CTRL-V",0x2f16},
-    {"CTRL-W",0x1117},{"CTRL-X",0x2d18},{"CTRL-N",0x310e},{"CTRL-U",0x1615}
+    {"CTRL-W",0x1117},{"CTRL-X",0x2d18},{"CTRL-B",0x3002},{"CTRL-K",0x250b},
+    {"CTRL-L",0x260c},{"CTRL-N",0x310e},{"CTRL-T",0x1414},{"CTRL-U",0x1615},
+    {"CTRL-Z",0x2c1a},{"CTRL-PGUP",0x8400},{"CTRL-PGDN",0x7600},
+    {"CTRL-LEFT",0x7300},{"CTRL-RIGHT",0x7400}
 };
 static void add_byte(int b) { if (nev >= MAX_EV) screen_die("key stream too long"); ev[nev].kind = EV_BYTE; ev[nev++].byte = b; }
 static int load_keys(const char *dir, int barriers)
@@ -357,7 +360,7 @@ static int load_keys(const char *dir, int barriers)
     while (fgets(line, sizeof line, f)) {
         size_t n = strlen(line);
         while (n && (line[n-1] == '\n' || line[n-1] == '\r')) line[--n] = 0;
-        if (!strncmp(line, "WAIT ", 5) || !n) continue;
+        if (!strncmp(line, "WAIT ", 5) || !n || line[0] == '#') continue;
         if (!strncmp(line, "TEXT ", 5)) { for (char *s = line + 5; *s; s++) add_byte((uint8_t)*s); continue; }
         if (!strncmp(line, "DUMP ", 5)) {
             if (nev >= MAX_EV) screen_die("key stream too long");
@@ -659,13 +662,13 @@ static void comparator_controls(void)
 int main(void)
 {
     FILE *f = screen_open("tests/forms_replay.cases", "rb");
-    char line[512], cases[96][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
+    char line[512], cases[128][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
     const char *only = getenv("REPLAY_CASE");
     if (only && !*only) only = NULL;
     while (fgets(line, sizeof line, f)) {
         char a[64], b[64], c[96];
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 96) snprintf(cases[ncases++], 64, "%s", a); continue; }
+        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 128) snprintf(cases[ncases++], 64, "%s", a); continue; }
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&
@@ -683,7 +686,7 @@ int main(void)
     DIR *d = opendir(BASE);
     struct dirent *e; int pinned = 0;
     while (d && (e = readdir(d))) {
-        if (strncmp(e->d_name, "forms-", 6) && strncmp(e->d_name, "data-", 5)) continue;
+        if (strncmp(e->d_name, "forms-", 6) && strncmp(e->d_name, "data-", 5) && strncmp(e->d_name, "cmd-", 4)) continue;
         int listed = 0;
         for (int i = 0; i < ncases; i++) listed |= !strcmp(cases[i], e->d_name);
         for (int i = 0; i < nelse; i++) listed |= !strcmp(elsewhere[i], e->d_name);

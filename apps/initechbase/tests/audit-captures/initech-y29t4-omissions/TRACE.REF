@@ -19,8 +19,6 @@ INSERT
         16 *** Unrecognized command verb.
 JOIN WITH X TO Y FOR .T.
         16 *** Unrecognized command verb.
-MODIFY COMMAND X
-        16 *** Unrecognized command verb.
 MODIFY STRUCTURE
         16 *** Unrecognized command verb.
 SUSPEND
