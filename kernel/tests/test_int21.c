@@ -5,7 +5,7 @@
  *      convention: AH-dispatch, EDX flat ptr, ECX count, EBX handle, EAX
  *      return, CF in saved EFLAGS), Sec 6 (console subset);
  *      kernel/tests/data/int21h_calling_convention.json (LOCKED per-function contract);
- *      spec/int21h_register.json (controlled scope). the repository contract (oracle is
+ *      kernel/include/int21h_register.json (controlled scope). the repository contract (oracle is
  *      truth), the repository contract (RED->GREEN), the repository contract (mutation-prove), the repository contract (ASCII).
  *
  * Compiles HOSTED against the REAL artifact int21.c (the same int21_dispatch the

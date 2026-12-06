@@ -7,7 +7,7 @@
  *
  * Ref: docs/research/fs-mount-sft-ground-truth.md Sec 4 (the exact spec), Sec
  *      4.5 (the 43-byte DTA find-data layout); kernel/include/find_data.h (LOCKED);
- *      kernel/include/dos_structs.h (dir_entry_t); spec/int21h_register.json. CLAUDE.md
+ *      kernel/include/dos_structs.h (dir_entry_t); kernel/include/int21h_register.json. CLAUDE.md
  *      the repository contract (oracle is truth), the repository contract (RED->GREEN), the repository contract (mutation-prove),
  *      the repository contract (ASCII).
  *

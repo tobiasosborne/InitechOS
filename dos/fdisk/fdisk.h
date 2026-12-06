@@ -12,7 +12,7 @@ typedef struct {
     unsigned loaded_drive;
     void (*restart)(void);
     /* DEC-18 letter of (BIOS drive, primary 1..4), or 0 when no DOS letter
-     * maps it: the kernel's one resolver (spec/drive_letters.json). */
+     * maps it: the kernel's one resolver (kernel/include/drive_letters.json). */
     char (*letter)(unsigned drive,unsigned partition);
     /* Mounted FAT16 entry: its DOS letter, or zero if unprotected. */
     char (*protected_letter)(unsigned drive,unsigned partition);

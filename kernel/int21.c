@@ -6,7 +6,7 @@
  * Ref:   docs/research/internals-int21h-ground-truth.md Sec 5 (flat calling
  *        convention + the CF-in-EFLAGS return mechanism), Sec 6 (the console
  *        subset: 02h/09h/40h/30h/4Ch/00h); kernel/tests/data/int21h_calling_convention.json
- *        (the LOCKED ABI + per-function contract); spec/int21h_register.json
+ *        (the LOCKED ABI + per-function contract); kernel/include/int21h_register.json
  *        (the controlled scope -- the recognized AH set; ADR-0003 DEC-04);
  *        kernel/include/dos_messages.json (controlled diagnostics; ADR-0003 DEC-13).
  *        the repository contract, the repository contract, the repository contract (artifact = C), the repository contract (fail loud +
@@ -88,7 +88,7 @@ static int conin_get_pb(void);
 static int con_handle_ready(void);
 static int con_control(int c);
 
-/* Debug seam only: spec/hardware.json contracts no parallel printer port.
+/* Debug seam only: kernel/include/hardware.json contracts no parallel printer port.
  * PRN is the existing device callback (sysinit.c serial backend), not invented
  * LPT hardware. Printed MS-DOS 3.3 pp.158-159; lane 1p1g specifies Ctrl-N off
  * and any-key resume (the printed p.159 control table has ambiguous wording).
@@ -1028,12 +1028,12 @@ static uint8_t  frame_dh(const int_frame_t *f) { return (uint8_t)((f->edx >> 8) 
 static uint8_t  frame_ch(const int_frame_t *f) { return (uint8_t)((f->ecx >> 8) & 0xFFu); }
 static uint8_t  frame_cl(const int_frame_t *f) { return (uint8_t)(f->ecx & 0xFFu); }
 
-/* ---- controlled scope: is this AH sanctioned by spec/int21h_register.json? --
+/* ---- controlled scope: is this AH sanctioned by kernel/include/int21h_register.json? --
  * The locked register groups several functions into ranges (e.g. "01h-0Ch CON
  * I/O", "0Fh-24h FCB ops"). We recognize the EXACT set of single AHs + ranges
  * the register lists. An AH NOT here is UNKNOWN (-> "unknown" diagnostic). An AH
  * here that this subset has not yet implemented is RECOGNIZED-but-deferred (->
- * "not-yet-impl" diagnostic). Source: spec/int21h_register.json (verbatim). */
+ * "not-yet-impl" diagnostic). Source: kernel/include/int21h_register.json (verbatim). */
 /* AH=2Eh/54h VERIFY flag. Genuine DOS 3.30 boots with it off; AH=2Eh stores
  * AL AND 1 and leaves that value in AL, and AH=54h returns it in AL
  * (tests/fixtures/verify33). The sink makes disk writes read back while it
@@ -4930,7 +4930,7 @@ void KERNEL_ASM_ABI int27_dispatch(int_frame_t *frame)
  * DATE/TIME, GET DISK FREE SPACE, GET CWD, GET EXTENDED ERROR, GET PSP. All are
  * single-drive (A: only) / root-only this milestone (no subdirs -- ti8).
  * Ref (the repository contract): DOS 3.3 Programmer's Reference Manual, the named function pages;
- *   spec/int21h_register.json (all are in the locked register). The DATE/TIME
+ *   kernel/include/int21h_register.json (all are in the locked register). The DATE/TIME
  *   functions reach the wall clock through the CLOCK seam (g_clock_get/set ->
  *   the MC146818 RTC, os/initechdos/rtc.c).
  * ===========================================================================*/
@@ -5259,7 +5259,7 @@ static void do_getpsp(int_frame_t *f)
  * The flat ABI (kernel/tests/data/int21h_calling_convention.json): "All pointer arguments
  * are FLAT 32-bit LINEAR addresses -- no segment:offset"; the function selector
  * is AH and the primary pointer rides EDX. Both functions are in the locked
- * register (spec/int21h_register.json: "25h / 35h SETVECT / GETVECT", Core).
+ * register (kernel/include/int21h_register.json: "25h / 35h SETVECT / GETVECT", Core).
  * On this protected-flat kernel the "interrupt vector" is the IDT gate offset,
  * reached through the vector-table seam (g_setvect / g_getvect) so int21.c stays
  * host-testable. Ref (the repository contract): DOS 3.3 PRM AH=25h/35h; the two locked specs.
@@ -5308,7 +5308,7 @@ static void do_getvect(int_frame_t *f)
  *               a grep-able serial diagnostic; NEVER a silent no-op, NEVER
  *               misread as get/set (DEC-16 3.2 error contract; the repository contract fail-loud).
  * AL=00h/01h never set CF (a pure state read/write, no failure mode). Ref:
- * DOS 3.3 PRM Function 33h; RBIL INT 21h/AH=33h; spec/int21h_register.json (the
+ * DOS 3.3 PRM Function 33h; RBIL INT 21h/AH=33h; kernel/include/int21h_register.json (the
  * AH=33h BREAK row) + kernel/tests/data/int21h_calling_convention.json (the AH=33h stanza). */
 static void do_break(int_frame_t *f)
 {

@@ -39,7 +39,7 @@ Software License Agreement (see [Form 1024-L](SOFTWARE-LICENSE-AGREEMENT.md)).
 - VGA-compatible display adapter and monitor
 - Serial pointing device (recommended)
 
-CPU and memory requirements follow [`spec/hardware.json`](spec/hardware.json)
+CPU and memory requirements follow [`kernel/include/hardware.json`](kernel/include/hardware.json)
 (`cpu`, `memory.minimum_ram_mib`, `memory.extended_application`) and
 [ADR-0001 DEC-02](docs/adr/ADR-0001-Hardware-Target-386-Origin-486-Floor.md).
 The kernel checks the extended-memory minimum at boot.

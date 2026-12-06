@@ -23,5 +23,5 @@
   "error": "CF set, AH BIOS status; success clears CF; AH15 returns AH03 and CX:DX capacity, absent fixed disk AH00/CX:DX=0/CF clear",
   "parameters": "AH08 returns maximum CH/CL/DH, DL attached fixed disks, AH00/CF clear; absent drive AH07/CF set and CX/DX zero",
   "write_coherence": "successful writes overlapping mounted volume notify fileio_fat_absdisk_written with volume-relative overlap only",
-  "sources": ["PM physical service ruling", "spec/hardware.json storage.interface ATA PIO (no FDC)", "spec/mbr_partition_contract.json origin", "IBM DOS 3.30 Technical Reference pp9-6..9", "IBM PS/2 and PC BIOS Interface Technical Reference April 1987 pp2-58..61,2-64,2-67; docs/research/block-device-ground-truth.md"]
+  "sources": ["PM physical service ruling", "kernel/include/hardware.json storage.interface ATA PIO (no FDC)", "spec/mbr_partition_contract.json origin", "IBM DOS 3.30 Technical Reference pp9-6..9", "IBM PS/2 and PC BIOS Interface Technical Reference April 1987 pp2-58..61,2-64,2-67; docs/research/block-device-ground-truth.md"]
 }

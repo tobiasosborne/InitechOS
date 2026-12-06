@@ -9,7 +9,7 @@
  *        EAX return, CF in saved EFLAGS), Sec 5.4 (the register frame + the
  *        carry-flag return mechanism), Sec 6 (the console-output first
  *        functions); spec/int21h_calling_convention.json (the LOCKED ABI + the
- *        per-function table); spec/int21h_register.json (the controlled scope --
+ *        per-function table); kernel/include/int21h_register.json (the controlled scope --
  *        NO unlisted functions; ADR-0003 DEC-04 / DEC-13); spec/dos_messages.json
  *        (the controlled diagnostic catalogue). CLAUDE.md, The constitution (cite source),
  *        The constitution (oracle is truth), The constitution (artifact = C), The constitution (fail loud +
@@ -855,7 +855,7 @@ int int21_directory_path(const char *path, char *canon, uint32_t capacity);
  *         the whole IVT entry; here we rewrite the gate offset).
  *   get : return the current flat handler offset for `vec` (0 if none/unbound).
  * A NULL table (unbound default) makes SETVECT a graceful no-op and GETVECT
- * return 0 -- never a fault (The constitution). Ref: spec/int21h_register.json (25h/35h
+ * return 0 -- never a fault (The constitution). Ref: kernel/include/int21h_register.json (25h/35h
  * SETVECT/GETVECT, Core class); spec/int21h_calling_convention.json (flat ABI:
  * pointer args are flat 32-bit linear addresses). */
 typedef void     (*int21_setvect_fn)(uint8_t vec, uint32_t handler);
@@ -980,7 +980,7 @@ int dos_in_dos(void);
 
 /* The C dispatch routine the asm trap stub (int21_entry, isr.asm) invokes with a
  * pointer to the on-stack int_frame_t. Reads AH = (frame->eax >> 8) & 0xFF and
- * switches per spec/int21h_register.json. Writes the return value into
+ * switches per kernel/include/int21h_register.json. Writes the return value into
  * frame->eax and sets/clears CF (bit 0 of frame->eflags) before returning; the
  * stub's iretd then restores the modified EFLAGS so the caller sees CF. An AH
  * not in the locked register emits a diagnostic and returns CF=1/AX=0x0001 --

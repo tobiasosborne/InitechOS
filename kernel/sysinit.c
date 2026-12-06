@@ -125,7 +125,7 @@ static void sysinit_put_uint(sysinit_serial_fn serial, uint32_t v)
  * instead of triple-faulting. Pure decisions + CR0 arithmetic: fpu.h (graded on
  * the host by test_fpu.c). Contract + Intel citations: fpu.h header comment;
  * the control word: spec/fpu_contract.h (X87_BOOT_CONTROL_WORD) mirrored by
- * spec/hardware.json "fpu".boot_control_word (test-hardware-spec).
+ * kernel/include/hardware.json "fpu".boot_control_word (test-hardware-spec).
  *
  * Measured motivation (the RED run, beads initech-zj6w): the stage2 handoff
  * leaves CR0.EM=MP=NE=0 on both emulators, so x87 code ran WITHOUT a #NM --

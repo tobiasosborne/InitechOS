@@ -135,7 +135,7 @@ void KERNEL_ASM_ABI int13_dispatch(int_frame_t *f)
         else result(f,0);
         return;
     }
-    /* spec/hardware.json contracts ATA PIO, no FDC. */
+    /* kernel/include/hardware.json contracts ATA PIO, no FDC. */
     if(drive<BD_master_drive || drive>BD_slave_drive) {
         if(ah==0x15 && drive>=0x80) {
             f->ecx&=~65535u;f->edx&=~65535u;result(f,0);

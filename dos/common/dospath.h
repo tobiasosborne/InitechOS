@@ -7,7 +7,7 @@
  * (PDF127): CHDIR d: reports drive d's directory. IBM DOS 3.30 Technical
  * Reference p6-188 (PDF311): AH=47h GETCWD takes DL=drive (0=default,
  * 1=A:) and returns the path without drive or leading '\'. ADR-0003 DEC-18
- * + spec/drive_letters.json: A, C and D are independently mounted volumes.
+ * + kernel/include/drive_letters.json: A, C and D are independently mounted volumes.
  *
  * The result is always "D:\DIR\LEAF" (uppercase, drive explicit, root =
  * "D:\"), so every later INT 21h call names its own volume and nothing

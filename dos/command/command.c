@@ -463,7 +463,7 @@ void cmd_set_parse(const char *arg, set_cmd_t *out)
 }
 
 /* ---- Tranche-F PURE parsing/formatting (host-testable) --------------------
- * Ref: DOS 3.3 COMMAND.COM (DEC-11 / Appendix D); spec/int21h_register.json.
+ * Ref: DOS 3.3 COMMAND.COM (DEC-11 / Appendix D); kernel/include/int21h_register.json.
  * These carry NO asm + NO I/O so test_command.c links them directly; the REPL
  * (below, COMMAND_KERNEL_REPL) wires them to the matching int $0x21 calls. */
 

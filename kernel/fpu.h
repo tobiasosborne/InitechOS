@@ -8,7 +8,7 @@
  * pattern, spec/memory_map.h).
  *
  * THE CONTRACT (operator ruling 2026-10-03, beads initech-zj6w / initech-yjlo;
- * PRD Sec 5; ADR-0001 DEC-02/DEC-04; spec/hardware.json "fpu"):
+ * PRD Sec 5; ADR-0001 DEC-02/DEC-04; kernel/include/hardware.json "fpu"):
  *   - FPU present (486DX on-die, or a 387/487): CR0.EM=0, CR0.MP=1, CR0.NE=1,
  *     CR0.TS=0, FNINIT, FLDCW X87_BOOT_CONTROL_WORD (spec/fpu_contract.h).
  *     Single-task cooperative scheduling -> no lazy context switch, TS stays 0.

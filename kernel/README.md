@@ -39,7 +39,8 @@ path reported by the Turbo Pascal runtime probe from initech-311t2.
 
 Public machine/DOS contracts, including the existing physical-disk/INT13 host
 transport declarations in block_device.h, are in include/, claimed from attic/spec and the
-old kernel headers. dos_messages.json is compiled by gen_messages.c (host C)
+old kernel headers; the locked documents hardware.json, int21h_register.json,
+block_device_contract.json and drive_letters.json sit beside them. dos_messages.json is compiled by gen_messages.c (host C)
 into C/NASM catalogues under build/kernel. loader_validation.c is the real
 validation formerly in loader_cold.c, included by loader.c as before, with no
 external COLD mechanism. The console has private legacy pixel-format primitives

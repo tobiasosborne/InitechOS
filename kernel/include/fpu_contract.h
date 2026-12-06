@@ -2,7 +2,7 @@
  * spec/fpu_contract.h -- the locked x87 boot control word (beads initech-zj6w).
  *
  * LOCKED spec-data (CLAUDE.md, The constitution). The C-header companion of the
- * spec/hardware.json "fpu" row: the kernel's boot-path x87 bring-up
+ * kernel/include/hardware.json "fpu" row: the kernel's boot-path x87 bring-up
  * (os/initechdos/fpu.h fpu_init, called from sysinit_early) loads THIS value with
  * FLDCW after FNINIT, and test-hardware-spec cross-checks it against the JSON
  * "boot_control_word" field so the two can never drift silently.

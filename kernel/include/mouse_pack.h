@@ -31,14 +31,14 @@
  *   inb()/outb() and cannot run un-privileged on a host process).
  *
  * ARTIFACT code (The constitution): freestanding-safe (stdint.h only, no I/O, no libc).
- * Dual-compile: hosted (harness/proptest/test_mouse_producer.c) AND
+ * Dual-compile: hosted (kernel/tests/test_mouse_producer.c) AND
  * freestanding (included from os/initechdos/kmain.c under -m32 -ffreestanding).
  * The constitution (deterministic, pure function). The constitution (ASCII-clean).
  *
  * MUTATION PROBE (How the tree is organised):
  *   EVENT_MUTATE_FLIP_SIGN -- inverts the already-cooked screen-dy a SECOND
  *   time, exactly reproducing the initech-rgt8 polarity bug. Compiling
- *   harness/proptest/test_mouse_producer.c with this macro defined MUST
+ *   kernel/tests/test_mouse_producer.c with this macro defined MUST
  *   drive the independent physical-direction oracle (initech-8f5p) RED,
  *   while leaving harness/proptest/test_event.c (which never calls this
  *   function) GREEN -- the contrast that proves the OLD oracle was blind to

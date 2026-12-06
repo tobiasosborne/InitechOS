@@ -161,7 +161,7 @@ typedef struct set_cmd {
 void cmd_set_parse(const char *arg, set_cmd_t *out);
 
 /* ---- Tranche-F file/clock built-in parsing (PURE; host-testable) ----------
- * Ref: DOS 3.3 COMMAND.COM (DEC-11 / Appendix D); spec/int21h_register.json
+ * Ref: DOS 3.3 COMMAND.COM (DEC-11 / Appendix D); kernel/include/int21h_register.json
  *   (3Dh OPEN, 3Ch CREAT, 3Fh READ, 40h WRITE, 3Eh CLOSE, 41h UNLINK,
  *    56h RENAME, 4Eh/4Fh FINDFIRST/NEXT, 2Ah/2Bh DATE, 2Ch/2Dh TIME).
  *   - COPY <src> <dst> : two filename tokens (initech-hpls).

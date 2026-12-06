@@ -62,7 +62,7 @@
  * COMPILATION:
  *   Hosted (oracle run):
  *     gcc -std=c11 -Wall -Wextra -Werror -Ios/flair -Ios/milton -Ispec -Iseed \
- *         harness/proptest/test_mouse_producer.c os/flair/event.c \
+ *         kernel/tests/test_mouse_producer.c os/flair/event.c \
  *         -o /tmp/test_mouse_producer
  *     /tmp/test_mouse_producer      # must exit 0 (green)
  *

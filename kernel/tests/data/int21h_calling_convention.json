@@ -2,7 +2,7 @@
   "_comment": [
     "ADR-0009 Amendment DEC-03a (RATIFIED 2026-11-06), initech-ayj36: deliberate locked memory/model/ABI reconciliation.",
     "InitechDOS INT 21h Flat 32-bit Calling Convention -- LOCKED spec-data",
-    "(the repository contract). NEW locked file; companion to spec/int21h_register.json",
+    "(the repository contract). NEW locked file; companion to kernel/include/int21h_register.json",
     "(the COARSE function set) -- this file pins the per-register ABI + the",
     "per-function input/output/error contract for the functions implemented so",
     "far (the CONSOLE-output subset; file-handle/SFT functions arrive with",
@@ -14,7 +14,7 @@
     "ADR-0003 DEC-13 (controlled vocabulary -- no unlisted function).",
     "AH-dispatch: function selector in bits 15:8 of EAX (the AH byte).",
     "All pointer arguments are FLAT 32-bit LINEAR addresses -- no segment:offset.",
-    "Every `ah` documented here MUST exist in spec/int21h_register.json",
+    "Every `ah` documented here MUST exist in kernel/include/int21h_register.json",
     "(test-spec asserts this consistency)."
   ],
   "extended_model": {"provenance": "ADR-0009 Amendment DEC-03a (RATIFIED 2026-11-06), initech-ayj36", "tag": "0x5849", "version": 1, "selection": "current EXEC context, never syscall pointer", "48h": {"input": "EBX uint32 paragraphs", "success": "CF=0 EAX flat usable pointer"}, "49h": {"input": "EBX exact flat pointer", "success": "CF=0, live block owned by current PSP only"}, "4Ah": {"input": "EBX flat pointer, ECX uint32 paragraphs", "success": "CF=0, resize in place preserving bytes"}, "failure": "CF=1 AX=0007h corrupt metadata, 0008h shortage or zero/overflow count, 0009h invalid block/owner. No mutation on refusal. 48h/4Ah shortage returns full EBX largest usable paragraphs.", "legacy": "BX/CX counts and AX fake segments unchanged"},
@@ -151,7 +151,7 @@
     }
   ],
   "listed_but_unimplemented_behavior": {
-    "applies_to": "an AH that IS in spec/int21h_register.json but is not yet implemented in this subset (e.g. CON INPUT 01h/06h/0Ah which need the keyboard; file/SFT functions 3Dh-3Fh which need beads initech-509.3)",
+    "applies_to": "an AH that IS in kernel/include/int21h_register.json but is not yet implemented in this subset (e.g. CON INPUT 01h/06h/0Ah which need the keyboard; file/SFT functions 3Dh-3Fh which need beads initech-509.3)",
     "action": "return CF=1, AX=0x0001 (invalid function) for now",
     "serial_diagnostic": "INT21 not-yet-impl AH=NN",
     "rationale": "Distinct, recognized diagnostic -- NOT 'unknown function'. The AH is sanctioned by the locked register; the implementation is deferred."

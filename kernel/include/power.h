@@ -12,7 +12,7 @@
  *        PULSE the controller's output-port bits 0..3 low, and output-port
  *        bit 0 is wired to the CPU RESET line, so 0xFE (pulse bit 0 only)
  *        resets the system -- the period AT-class reset path. NOT backed by a local
- *        copy (cited the way spec/hardware.json cites the Intel SDM): no PC/AT
+ *        copy (cited the way kernel/include/hardware.json cites the Intel SDM): no PC/AT
  *        Technical Reference or 8042 datasheet is in the tree or the manuals
  *        corpus. os/initechdos/kbd.c / kbd.h already drive this controller (port
  *        0x60, the same chip) on the same citation footing.

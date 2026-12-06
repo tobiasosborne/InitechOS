@@ -1,6 +1,6 @@
 /* test_40oq.c -- CAPSTONE: INT 21h Appendix-A coverage certificate (beads initech-40oq).
  *
- * Ref: spec/int21h_register.json (locked Appendix-A AH set; ADR-0003 DEC-04);
+ * Ref: kernel/include/int21h_register.json (locked Appendix-A AH set; ADR-0003 DEC-04);
  *      ADR-0003 Appendix A (controlled scope); kernel/int21.c dispatch switch
  *      (int21_dispatch_body, ~line 4346 -- all case labels read verbatim);
  *      kernel/int21.c ah_is_listed() (~line 720 -- the recognized-set oracle);
@@ -174,7 +174,7 @@ static void *alloc_low(size_t n)
  * LOCAL MIRROR OF ah_is_listed() (int21.c ~line 720)
  *
  * Mirrors the EXACT same logic: single-AH switch cases + range checks.
- * Source: spec/int21h_register.json (ADR-0003 Appendix A).
+ * Source: kernel/include/int21h_register.json (ADR-0003 Appendix A).
  * Changes to ah_is_listed() in int21.c MUST be reflected here to keep the
  * manifest in sync -- that divergence is the very bug this cert would catch.
  * ========================================================================= */
@@ -314,7 +314,7 @@ static const uint8_t DISPATCHED[] = {
  * is therefore 0x0F..0x18 plus 0x1B..0x24 (20 AHs), with 0x19/0x1A excluded.
  * We enumerate them explicitly to avoid double-counting in the coverage bitmap.
  *
- * Ref: int21.c ah_is_listed() lines 720-762; spec/int21h_register.json. */
+ * Ref: int21.c ah_is_listed() lines 720-762; kernel/include/int21h_register.json. */
 /* initech-509.9 landed the FCB layer (do_fcb). The last waiver, 0x1F (get
  * default DPB; reserved in the IBM DOS 3.30 Technical Reference), ended with
  * WL-0167: the DPB is published from docs/research/dpb-ground-truth.md (MS-DOS

@@ -117,6 +117,11 @@ Host-seam edits remove stale includes and configure the reference interpreter; t
 EDLIN model keeps a local format-truncation warning exemption. Target-build
 rules and mk/ are unchanged; top-level changes only add kernel/dos to COMPONENTS.
 
+Claimed 2026-12-06 from the attic census, not yet built: test_mouse_producer.c,
+test_panic_reasons.c and ppm_panic_check.c (tests/), diagnostics/dosmsg_fault.c
+(the deferred DIAGNOSTIC smokes), programs/ansi_probe.golden and
+programs/conkeys/ (the owed AH=0Ah extended-key smoke).
+
 Left in attic: retired SIZE/LAYOUT and META policy/generator checks belong to
 the factory owner for eventual deletion. Pixel/panic checkers and special-image
 recipes belong to the future factory diagnostic owner. DESKTOP.DB, Finder and
