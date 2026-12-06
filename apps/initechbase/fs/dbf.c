@@ -1668,6 +1668,38 @@ int dbf_append_blank(dbf_table *tbl)
     return DBF_OK;
 }
 
+/* INSERT's record move (owner B; real III+ forms-insert-b): records recno..
+ * nrec move down one place byte for byte, delete mark and memo pointers
+ * with them, and record recno becomes a blank live record as
+ * dbf_append_blank makes one. nrec grows by one; the caller flushes. */
+int dbf_insert_blank(dbf_table *tbl, uint32_t recno)
+{
+    uint32_t n, len, fi, off;
+    uint8_t *from, *to, *rec;
+    int rc;
+    if (!tbl)
+        return -DBF_ERR_IO;
+    n = tbl->nrec;
+    if (recno < 1u || recno > n)
+        return -DBF_ERR_BAD_RECNO;
+    rc = dbf_append_blank(tbl);       /* grows the region, nrec = n + 1 */
+    if (rc != DBF_OK)
+        return rc;
+    len = (n - recno + 1u) * (uint32_t)tbl->record_length;
+    from = rec_ptr(tbl, recno) + len;
+    to = from + tbl->record_length;
+    while (len--) *--to = *--from;    /* overlapping, so from the end */
+    rec = rec_ptr(tbl, recno);
+    rec[0] = (uint8_t)DBF_REC_DELETE_LIVE;
+    off = (uint32_t)DBF_REC_FLAG_SIZE;
+    for (fi = 0u; fi < (uint32_t)tbl->nfields; fi++) {
+        fmt_blank_field(rec + off, tbl->fields[fi].field_len, tbl->fields[fi].type);
+        off += (uint32_t)tbl->fields[fi].field_len;
+    }
+    tbl->raw_recno = 0;
+    return DBF_OK;
+}
+
 /* Append uses the same staged serializer as REPLACE. A short count write
  * followed by a persistent media error cannot be repaired in place.
  * Preservation contract: tests/write-safety/README.md. */

@@ -681,6 +681,10 @@ int dbf_append_blank(dbf_table *tbl);
  * Ref: dbf.md ss2/4/8; refusal atomicity authored, no local reference.
  * Failure restores the staged count; a failed header rollback fails loud. */
 int dbf_append_blank_commit(dbf_table *tbl);
+/* INSERT: records recno..nrec move down one, raw (delete mark and memo
+ * pointers with them); record recno becomes blank and live; the caller
+ * flushes. DBF_OK or -DBF_ERR_* as dbf_append_blank. */
+int dbf_insert_blank(dbf_table *tbl, uint32_t recno);
 const char *dbf_name(const dbf_table *tbl);
 
 /*
