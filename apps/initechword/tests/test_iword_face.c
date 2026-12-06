@@ -1036,6 +1036,33 @@ static void t_move_para_eof(void)
           row_is(3, ""), "para-eof", "Enter retrieves the copy at the top (retrieved, PARA.WP5)");
 }
 
+/* initech-nkxkf. Real WP5.1 03-09-92, phase 5 word audit wp-GOTO
+ * (after-f7-1, after-f7-2, after-n) and wp-MENU (format-after-down): a
+ * key that is not an answer closes Go To (F7 is taken by the closing) and
+ * the Format screen (Down), and the next key acts on the document. */
+static void t_prompt_cancel(void)
+{
+    tks("First line.\rSecond line.");
+    fkey(HOME, CTRL);
+    CHECK(row_is(23, "Go to"), "prompt-cancel", "Ctrl-Home asks Go to (goto-prompt)");
+    fkey(F7, 0);
+    CHECK(g_mode == M_EDIT && row_is(1, "Second line.") && g_ed.cur == g_ed.doc.len, "prompt-cancel",
+          "F7 at Go to closes it and nothing else (after-f7-1)");
+    fkey(F7, 0);
+    CHECK(g_mode == M_SAVEQ, "prompt-cancel", "the second F7 asks to save (after-f7-2)");
+    tk('n');
+    CHECK(g_mode == M_EXITQ && row_is(1, "Second line."), "prompt-cancel", "n answers No and asks Exit WP? (after-n)");
+    fkey(F1, 0);
+    doc_reset(); paint_all();
+    tks("One two three.");
+    shift_f8();
+    CHECK(row_is(0, "Format"), "prompt-cancel", "Shift-F8 shows Format (format-menu)");
+    fkey(DOWN, 0);
+    tk('y');
+    CHECK(g_mode == M_EDIT && row_is(0, "One two three.y"), "prompt-cancel",
+          "Down closes Format and y is typed (format-after-down)");
+}
+
 /* ---- F16 PAGES: PgUp / PgDn and Go To (bead initech-1zk9; audit
  * docs/audits/2026-10-23-iword L024 / L025). Every expected status line and
  * row is typed by hand from the REAL WordPerfect 5.1 driven by fixtures/
@@ -1287,6 +1314,7 @@ int main(int argc, char **argv)
     launch("block_attr", t_block_attr);
     launch("move_nb", t_move_nb);
     launch("move_para_eof", t_move_para_eof);
+    launch("prompt_cancel", t_prompt_cancel);
     launch("pages", t_pages);
     launch("names", t_names);
 #endif

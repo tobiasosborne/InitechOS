@@ -2493,6 +2493,9 @@ static void format_key(char ch, uint8_t vk)
     case M_FORMAT:
         if (ch == '1') g_mode = M_FMTLINE;
         else if (cancel || enter || ch == '0' || vk == VK_F7) g_mode = M_EDIT;
+        /* a key that is no choice closes the Format screen (phase 5 word
+         * audit, real WP5.1 wp-MENU format-after-down: Down) */
+        else if (!ch && vk) g_mode = M_EDIT;
         break;
     case M_FMTLINE:
         if (vk == VK_F7) g_mode = M_EDIT;                    /* Exit (F7) */
@@ -2795,7 +2798,7 @@ static void goto_key(char ch, uint8_t vk, int32_t mods)
         if (g_goto_n < GOTO_DIGITS) { g_goto[g_goto_n++] = ch; g_goto[g_goto_n] = 0; }
         return;
     }
-    if (!first) return;
+    if (!first) { if (ch || vk) g_mode = M_EDIT; return; }
     if (ch == 0 && (vk == VK_UP || vk == VK_DOWN)) {
         if (vk == VK_UP) { iw_where_t w; iw_ed_where(&g_ed, &w); (void)iw_ed_page_top(&g_ed, w.page, 0); }
         else (void)iw_ed_page_bottom(&g_ed);
@@ -2815,7 +2818,11 @@ static void goto_key(char ch, uint8_t vk, int32_t mods)
     if (ch >= ' ' && ch <= '~') {
         g_mode = M_EDIT;
         if (iw_ed_goto_char(&g_ed, (uint8_t)ch) == IW_OK) g_prev = was;
+        return;
     }
+    /* Any other key is no answer: it closes Go to and is taken by the
+     * closing (phase 5 word audit, real WP5.1 wp-GOTO after-f7-1). */
+    if (ch || vk) g_mode = M_EDIT;
 }
 
 static void edit_key(char ch, uint8_t vk, int32_t mods)
