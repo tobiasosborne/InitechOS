@@ -3161,6 +3161,9 @@ static int copy_transfer(const char *source,const char *dest,int ascii,int appen
         /* A short count is the full-disk answer (TR pp.6-139/6-140): say so
          * with the [MS-DOS] message, Guide App. F p.337 (initech-66oc, L004). */
         uint32_t put=dos_write_h(dst,chunk,take);
+        /* A write answered F: DOS 3.30 deletes the destination and prints
+         * the count (critical33/write-fail.txt, initech-lzism). */
+        if(put==DOS_WRITE_ERROR && dos_ext_error()==INT21_ERR_FAIL_I24)goto refused;
         if(put==DOS_WRITE_ERROR)goto failed;
         if(put!=take)goto full;
         if(verify && take) {
@@ -3202,7 +3205,7 @@ full:
 refused:
     dos_close(src);dos_close(dst);
     if(!append)(void)dos_unlink(dest);
-    return -1;
+    return -2;   /* answered F: the caller counts, as after a full disk */
 failed:
     dos_close(src);if(dst>=0)dos_close(dst);
     if(!g_shell_break.interrupted)dos_print(MSG_DOS_0002 "\r\n$");
@@ -3388,6 +3391,11 @@ static void builtin_copy(const char *arg)
                     }
                 }
                 int result=copy_transfer(source,target,ascii,append,(int)plan.verify,!combined);
+                /* A later source of a + concatenation answered F ends that
+                 * source; DOS 3.30 keeps the joined destination, ends it
+                 * with Ctrl-Z and counts it (critical33/concat-fail.txt,
+                 * initech-ww602). */
+                if(result==-2 && plan.joined && any_copied)break;
                 if(result<=0){if(result<0)copy_count(done);return;}
                 append=1;any_copied=1;
                 if(!per_file && cmd_has_wildcard(spec)) {

@@ -6,7 +6,10 @@
  * The dead device raises the production INT 24h path, as the kernel's
  * critical-error wrapper does for a failed data-area read. After F, DOS
  * 3.30 reads again and asks again (initech-ty4pp). COPY of the same file
- * asks once too (initech-of76s). */
+ * asks once too (initech-of76s). The same sector also fails every write:
+ * COPY over AUDIT.TXT answered F deletes it (initech-lzism), and
+ * F on AUDIT.TXT in GOOD.TXT+AUDIT.TXT keeps the joined file
+ * (initech-ww602). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,6 +38,16 @@ static int dead_read(void *ctx, uint32_t lba, uint32_t n, void *buf)
         return int21_run_critical_error(0, -1, 1) == INT21_CRIT_IGNORE ? 0 : -1;
     }
     return bf.dev.read_sectors(ctx, lba, n, buf);
+}
+
+static unsigned dead_writes;
+static int dead_write(void *ctx, uint32_t lba, uint32_t n, const void *buf)
+{
+    if (lba <= dead && dead < lba + n) {
+        dead_writes++;
+        return int21_run_critical_error(1, -1, 1) == INT21_CRIT_IGNORE ? 0 : -1;
+    }
+    return bf.dev.write_sectors(ctx, lba, n, buf);
 }
 
 static unsigned prompts(void)
@@ -70,15 +83,17 @@ static void questions(const char *text, char *out, size_t cap)
 
 /* COPY's own output goes to the process stdout in this build. */
 static char copied[512];
-static void copy_once(const char *k)
+static void copy_args(const char *k, const char *args)
 {
-    used = 0; screen[0] = 0; dead_reads = 0; keys = k;
+    char line[64];
+    strcpy(line, args);
+    used = 0; screen[0] = 0; dead_reads = 0; dead_writes = 0; keys = k;
     g_shell_break.interrupted = 0;
     fflush(stdout);
     int saved = dup(1);
     FILE *t = tmpfile();
     if (saved < 0 || !t || dup2(fileno(t), 1) < 0) exit(2);
-    builtin_copy("AUDIT.TXT OUT.TXT");
+    builtin_copy(line);
     fflush(stdout);
     dup2(saved, 1); close(saved);
     rewind(t);
@@ -87,14 +102,31 @@ static void copy_once(const char *k)
     fclose(t);
 }
 
-static long out_size(void)
+static void copy_once(const char *k) { copy_args(k, "AUDIT.TXT OUT.TXT"); }
+
+/* A file's size and last byte through INT 21h; -1 when it cannot be opened. */
+static int last_byte;
+static long file_size(const char *name)
 {
-    int h = call_host(0x3d00, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    int h = call_host(0x3d00, 0, 0, (uintptr_t)name, 0);
     if (h < 0) return -1;
     long total = 0;
-    for (int r; (r = call_host(0x3f00, (unsigned)h, 512, (uintptr_t)bounce, 0)) > 0; ) total += r;
+    last_byte = -1;
+    for (int r; (r = call_host(0x3f00, (unsigned)h, 512, (uintptr_t)bounce, 0)) > 0; ) {
+        total += r;
+        last_byte = ((unsigned char *)bounce)[r - 1];
+    }
     (void)call_host(0x3e00, (unsigned)h, 0, 0, 0);
     return total;
+}
+static long out_size(void) { return file_size("OUT.TXT"); }
+
+/* The size DIR gives `name` (8-character name, then the extension) in a
+ * capture; -1 when the listing has no such line. */
+static long dir_size(const char *text, const char *name)
+{
+    const char *p = strstr(text, name);
+    return p ? strtol(p + strlen(name), NULL, 10) : -1;
 }
 
 /* The line of a capture that starts with `lead` after blanks, CRLF kept. */
@@ -123,7 +155,7 @@ static void slurp(const char *path, char *out, size_t cap)
 
 int main(int argc, char **argv)
 {
-    if (argc != 6) return 2;
+    if (argc != 8) return 2;
     char want[256] = "", line[128], fff[1024] = "", asked[1024], wanted[1024];
     FILE *cap = fopen(argv[2], "rb");
     if (!cap) return 2;
@@ -136,7 +168,7 @@ int main(int argc, char **argv)
     static fat12_volume_t vol;
     static unsigned char sector[512];
     if (blockdev_file_open_rw(&bf, argv[1])) return 2;
-    blockdev_t dev = { bf.dev.ctx, dead_read, bf.dev.write_sectors };
+    blockdev_t dev = { bf.dev.ctx, dead_read, dead_write };
     if (fat12_mount(&vol, &dev, sector) || fileio_fat_bind(&vol)) return 2;
     dir_entry_t e;
     if (fat12_find(&vol, sector, "AUDIT.TXT", &e) || e.file_size != 1235u) return 2;
@@ -215,8 +247,40 @@ int main(int argc, char **argv)
                screen, copied, size, wantq, line1);
         fails++;
     }
+    (void)call_host(0x4100, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    /* initech-ww602: F on the second source of a + concatenation keeps the
+     * joined file: GOOD.TXT and a Ctrl-Z, counted (concat-fail.txt). */
+    slurp(argv[7], text, sizeof text);
+    questions(text, wantq, sizeof wantq);
+    capture_line(text, "1 File(s) copied", line1, sizeof line1);
+    long want_size = dir_size(text, "OUT      TXT");
+    copy_args("f", "GOOD.TXT+AUDIT.TXT OUT.TXT");
+    questions(screen, asked, sizeof asked);
+    size = out_size();
+    if (strcmp(asked, wantq) || !line1[0] || !strstr(copied, line1) || want_size != 601 ||
+        size != want_size || last_byte != 26) {
+        printf("FAIL concat-critical: F on the second source gave\n%s%sOUT.TXT %ld bytes, last %d;"
+               " DOS 3.30 asks\n%s%s%ld bytes ending in Ctrl-Z\n", screen, copied, size,
+               last_byte, wantq, line1, want_size);
+        fails++;
+    }
+    (void)call_host(0x4100, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    /* initech-lzism: a destination write answered F; DOS 3.30 asks with
+     * the writing cause, counts 0 and deletes the destination (write-fail.txt). */
+    slurp(argv[6], text, sizeof text);
+    questions(text, wantq, sizeof wantq);
+    capture_line(text, "0 File(s) copied", line1, sizeof line1);
+    copy_args("f", "GOOD.TXT AUDIT.TXT");
+    questions(screen, asked, sizeof asked);
+    size = file_size("AUDIT.TXT");
+    if (strcmp(asked, wantq) || !line1[0] || strcmp(copied, line1) || dead_writes != 1 ||
+        dir_size(text, "AUDIT    TXT") != -1 || size != -1) {
+        printf("FAIL write-critical: F on the destination write gave\n%s%sAUDIT.TXT %ld bytes;"
+               " DOS 3.30 asks\n%s%sand deletes AUDIT.TXT\n", screen, copied, size, wantq, line1);
+        fails++;
+    }
     blockdev_file_close(&bf);
-    if (!fails) puts("GREEN type-critical: one prompt per TYPE and per COPY, as DOS 3.30; a later TYPE asks again; F asks again in TYPE and ends COPY");
-    printf("INITECH_CHECKS 6 failures=%d\n", fails);
+    if (!fails) puts("GREEN type-critical: one prompt per TYPE and per COPY, as DOS 3.30; a later TYPE asks again; F asks again in TYPE and ends COPY; failed writes and concatenations as DOS 3.30");
+    printf("INITECH_CHECKS 8 failures=%d\n", fails);
     return fails ? 1 : 0;
 }
