@@ -60,18 +60,21 @@ for word in ADR docs/adr spec/ hardware.json CLAUDE.md PRD 'interim toolchain' i
     ! grep -qF -- "$word" "$readme" || fail "README says \"$word\": $(grep -nF -- "$word" "$readme" | head -1)"
 done
 # The text files on both disks, read with mtools, cite no working document
-# (initech-e8yv8: MICHAEL.CFG named the PRD). TURBO.PAS is the Turbo
-# Initech listing and is checked with the compiler.
+# (initech-e8yv8: MICHAEL.CFG named the PRD). C:\TURBO\TURBO.PAS, which
+# README.TXT offers as the compiler source, names none of the tracker ids,
+# test paths, design records, reviews or other products the delivery
+# audit found in it (initech-at9ve).
 if [ "$mode" = full ]; then
     export MTOOLS_SKIP_CHECK=1
     mkdir "$work/c" "$work/a"
     mcopy -s -n -i "$dir/boot.img@@32256" '::*' "$work/c/"
     mcopy -s -n -i "$dir/data.img" '::*' "$work/a/"
     find "$work/c" "$work/a" -type f \( -iname '*.TXT' -o -iname '*.CFG' -o -iname '*.BAT' \
-        -o -iname '*.SYS' -o -iname '*.PRG' -o -iname '*.DAT' \) > "$work/texts"
+        -o -iname '*.SYS' -o -iname '*.PRG' -o -iname '*.DAT' -o -iname '*.PAS' \) > "$work/texts"
     grep -q '/APPS/MICHAEL.CFG$' "$work/texts" || fail 'C:\APPS\MICHAEL.CFG was not read'
+    grep -q '/TURBO/TURBO.PAS$' "$work/texts" || fail 'C:\TURBO\TURBO.PAS was not read'
     while read -r f; do
-        if LC_ALL=C grep -naE 'PRD|michael_bolton|ADR-[0-9]|CLAUDE|GOLDEN-MASTER|initech-[a-z0-9]{4,}' "$f" > "$work/hit"; then
+        if LC_ALL=C grep -naE 'PRD|michael_bolton|ADR-[0-9]|CLAUDE|GOLDEN-MASTER|initech-[a-z0-9]{4,}|tests/|NATIVE\.md|README\.md|operator.s save|ruling|November|audit|MODE DELPHI|Delphi|FPC|TP ?5\.5|MINT06|decomp' "$f" > "$work/hit"; then
             fail "${f#$work/} says $(head -1 "$work/hit" | tr -d '\r')"
         fi
     done < "$work/texts"
