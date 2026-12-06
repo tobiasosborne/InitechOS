@@ -29,7 +29,7 @@ Xvfb display, as fixtures/i123-width does. This sandbox cannot create X11
 sockets, so the actual mint used SDL's dummy driver and DX-CAPTURE instead:
 
 1. Copy mint/work_ref into a scratch directory with work/ and capture/.
-2. Compile harness/diff/wk1_diff/mint_i123_copy_steps.c (factory C).
+2. Compile tests/fixtures/mint_i123_copy_steps.c (factory C).
 3. Run it with a steps file and the ABSOLUTE scratch directory; redirect
    stdout to a .conf file. Run each steps file in a separate DOSBox-X launch:
    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy dosbox-x -conf FILE -nogui -exit

@@ -1,7 +1,7 @@
 # Deferred emulator gates
 
-Names below are from legacy-final Makefile and
-harness/diff/wk1_diff/i123_numeric.mk. Scenarios below await factory adoption;
+Names below are from the legacy-final Makefile and
+`legacy-final:harness/diff/wk1_diff/i123_numeric.mk`. Scenarios below await factory adoption;
 they are not the top-level product-image smoke.
 The normal gate is QEMU unless explicitly labelled Bochs. Each `-mutant` gate
 reruns the same action with deliberately wrong code and requires the named red.
@@ -39,6 +39,8 @@ reruns the same action with deliberately wrong code and requires the named red.
 
 Shared gates also exercise 123: test-flair-fullsave (safe saves on full disk),
 its mutant, and Finder/tenant launch and menu routing. They belong to sdk/factory.
-The trace make fragments and i123_copy_smoke_keys.h remain in attic/spec.
-The menu/numeric serial checker programs remain in attic/harness/diff/wk1_diff;
-they consume emulator evidence, not standalone tier-0 fixtures.
+The trace make fragments are in tests/legacy-traces/. The copy smoke keys
+(i123_copy_smoke_keys.h) and the menu/numeric serial checker programs
+(check_i123_menu_levels.c, check_i123_numeric.c) are in tests/smoke/; they
+consume emulator evidence, are not standalone tier-0 fixtures, and nothing
+builds them yet.

@@ -242,10 +242,11 @@ checked full reference. Historical inventory sources: legacy-final
 
 ## Remaining legacy material
 
-Factory owns adoption of the menu/numeric serial checker programs in
-attic/harness/diff/wk1_diff, emulator trace fragments and copy smoke keys in
-attic/spec, and the remaining emulator scenarios in tests/SMOKES.md. Fixture
-minting utilities are factory support, not additional host tests. Cross-app
+The legacy emulator material is claimed but not yet wired in: the trace
+fragments in tests/legacy-traces/, the copy smoke keys and the menu/numeric
+serial checker programs in tests/smoke/, and the fixture minting utilities
+mint_i123_copy_steps.c and mint_i123_numeric.c in tests/fixtures/ (factory
+C, not host tests). The remaining emulator scenarios are in tests/SMOKES.md. Cross-app
 Calculator, Finder and InitechWord tests belong to their respective importers.
 The retired factory bookkeeping and size-policy gates are not app behavior.
 This component does not consume any of those files while building or testing.

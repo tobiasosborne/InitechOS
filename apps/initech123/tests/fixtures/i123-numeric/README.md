@@ -12,7 +12,7 @@ Reference executable SHA256:
 `NUMENTRY.WK1` SHA256:
 `61d5e9e1589c47c52bff29733021f50beae55bcb94e4d448dbb8e0ab61a5fa4f`.
 Column A rows 1..14 correspond to the `entry` cases in
-`harness/diff/wk1_diff/mint_i123_numeric.c`. `$-12.34` and `$+12.34` are
+`tests/fixtures/mint_i123_numeric.c`. `$-12.34` and `$+12.34` are
 numbers; `-$12.34`, `+$12.34`, `$$12`, `12$34`, and `$` leave no cell.
 `$A$1` and `+$A$1` produce absolute-reference formulas, not numeric literals.
 
