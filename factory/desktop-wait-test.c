@@ -62,9 +62,9 @@ int main(void)
         /* Review F5: a wait renews the session only on output no earlier
          * wait has scanned. The first wait accepts its dispatch marker at
          * 1 s; the guest then hangs and the next wait starts at 9 s with no
-         * fresh output, so the 12 s session deadline stands. Without the
-         * session cursor it rescanned the consumed dispatch line and renewed
-         * to the 36 s ceiling. */
+         * fresh output, so the deadline the on-time marker set (1 s + 30 s,
+         * initech-8vw8a) stands. Without the session cursor it rescanned the
+         * consumed dispatch line and renewed to the 36 s ceiling. */
         setenv("DESKTOP_WAIT_MS","60000",1);
         clock_ms=0;next_progress=1000;marker_at=1000;marker="FLAIR-DISPATCH app=WORD";
         activity=NULL;published=0;journey_marker_consumed=0;journey_deadline_ref=0;
@@ -74,8 +74,8 @@ int main(void)
         int first=journey_parse("WFLAIR-DISPATCH app=WORD",24,&step);
         clock_ms=9000;journey_idle=NULL;
         int second=journey_parse("Wmissing",8,&step);
-        if(!first || second || deadline!=12000 || clock_ms!=12000) {
-            fprintf(stderr,"FAIL desktop wait: stale-history first=%d second=%d deadline=%lld elapsed=%lld expected=1/0/12000/12000\n",
+        if(!first || second || deadline!=31000 || clock_ms!=31000) {
+            fprintf(stderr,"FAIL desktop wait: stale-history first=%d second=%d deadline=%lld elapsed=%lld expected=1/0/31000/31000\n",
                     first,second,deadline,clock_ms);
             bad=1;
         } else printf("ok desktop wait: stale-history deadline=%lld\n",deadline);
@@ -98,6 +98,31 @@ int main(void)
         } else puts("ok desktop wait: plain-loop progress ignores heartbeats, counts a line once");
         if(ftruncate(fileno(serial),0)||fseek(serial,0,SEEK_SET))return 2;
         journey_progress_scanned=0;
+    }
+    {
+        /* initech-8vw8a: an ordered W marker that arrives on time is guest
+         * progress, so it renews the session like a painting line. With no
+         * other output the 12 s session's first marker arrives at 5 s
+         * (deadline to 35 s) and the next at 20 s is still in time. A
+         * marker that arrives at the expiry instant is still rejected. */
+        setenv("DESKTOP_WAIT_MS","60000",1);
+        if(ftruncate(fileno(serial),0)||fseek(serial,0,SEEK_SET))return 2;
+        clock_ms=0;marker_at=5000;marker="P001";activity=NULL;published=0;
+        journey_marker_consumed=0;journey_progress_scanned=0;journey_deadline_ref=0;
+        long long deadline=12000;
+        BOCHS_TRACE_BIND_IDLE(NULL);
+        journey_idle=produce;journey_context=NULL;
+        int first=journey_parse("WP001",5,&step);
+        long long renewed=deadline;
+        marker_at=20000;marker="P002";published=0;
+        int second=journey_parse("WP002",5,&step);
+        if(!first || renewed!=35000 || !second || clock_ms!=20000) {
+            fprintf(stderr,"FAIL desktop wait: marker renewal first=%d deadline=%lld second=%d elapsed=%lld expected 1/35000/1/20000\n",
+                    first,renewed,second,clock_ms);
+            bad=1;
+        } else printf("ok desktop wait: marker renewal deadline=%lld\n",renewed);
+        bad|=run("at-expiry",NULL,12000,12000,0,12000);
+        unsetenv("DESKTOP_WAIT_MS");
     }
     bad|=run("slow-input",input,15000,60000,1,15000);
     bad|=run("missing",NULL,999999,60000,0,10000);

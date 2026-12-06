@@ -105,7 +105,12 @@ static int journey_parse(const char *s, size_t n, BochsTraceStep *v)
             free(txt);
         }
         if(seen) {
+            /* An on-time ordered marker is guest progress too (initech-
+             * 8vw8a): a Turbo case's completion line renews the session
+             * like a painting line, within the same ceiling. Expiry was
+             * checked above, so a marker at or after it never renews. */
             journey_marker_consumed=end;
+            journey_renew(now);
             if(extensions)fprintf(stderr,"desktop: W marker '%s' reached after %lldms; progress renewals=%u\n",marker,now-start,extensions);
             memset(v,0,sizeof *v);v->kind=BX_WAIT;return 1;
         }
