@@ -261,6 +261,12 @@ static uint8_t g_last_child_rc = 0;
  * 4Dh reports AH=3 exactly when the child KEEP'd. Ref: DOS 3.3 PRM AH=4Dh (AH =
  * exit type); RBIL INT 21/AH=4Dh; RBIL INT 21/AH=31h (KEEP -> 4Dh AH=3). */
 static uint8_t g_last_child_term_type = 0;
+/* Set when the EXEC child just ended through the default INT 23h. Type 1
+ * alone does not say so: DOS 3.30 also reports type 1 after a divide
+ * overflow (divide33/exec.txt) but asks no Terminate batch job question
+ * then (divide33/batch.txt). do_exec hands a break to the caller's
+ * recovery scope when the child returns (initech-gct80). */
+static uint8_t g_last_child_broke = 0;
 
 /* The MCB memory arena behind AH=48h/49h/4Ah (beads initech-509.6). g_arena
  * walks the kernel's program-memory region (PROGRAM_BASE..PROGRAM_ALLOC_END,
@@ -4591,6 +4597,7 @@ static void do_exec(int_frame_t *f)
      * is what keeps a normal child run from inheriting a PRIOR KEEP child's type
      * (beads initech-bo40; DOS 3.3 4Dh reports the type of the child JUST run). */
     g_last_child_term_type = 0u;
+    g_last_child_broke = 0u;
 
     uint32_t indos_snapshot = g_indos;
     uint8_t rc = 0;
@@ -4613,6 +4620,12 @@ static void do_exec(int_frame_t *f)
      * own do_keep iff it ended via AH=31h KEEP -- so it already reflects this child
      * (beads initech-bo40); no action needed here. */
     g_last_child_rc = rc;
+    /* COMMAND.COM asks Terminate batch job after a child it ran ended on
+     * Ctrl-C, at its next batch boundary (batch_break_mint/exec-y.txt). */
+    if (g_last_child_broke && g_break_recovery &&
+        g_break_recovery->owner == (struct psp *)g_cur_psp)
+        g_break_recovery->interrupted = 1u;
+    g_last_child_broke = 0u;
     cf_clear(f);
 }
 
@@ -5397,6 +5410,7 @@ static void int23_dispatch_body(int_frame_t *frame)
      * cleanup. The parent shell consumes it after EXEC, before run_batch's
      * safe decision boundary (batch_break_mint/exec-{y,n}.txt). */
     g_last_child_term_type = 1u;
+    g_last_child_broke = 1u;
     do_terminate(frame, 0u);
 }
 
@@ -5404,11 +5418,10 @@ static void int23_dispatch_body(int_frame_t *frame)
  * has not set INT 0 itself. Genuine DOS 3.30 writes CR LF, "Divide overflow",
  * CR LF to the console and ends the program with code 0, closing its files;
  * a batch file goes on with its next line, with no "Terminate batch job"
- * question (tests/fixtures/divide33/prompt.txt and batch.txt). DOS 3.30's
- * AH=4Dh reports type 1 here (exec.txt), but COMMAND.COM asks that question
- * after any type 1 child, so the type stays 0 until the shell stops inferring
- * the question from the type (initech-gct80). The caller has
- * checked that the fault is the running program's; this does not return. */
+ * question (tests/fixtures/divide33/prompt.txt and batch.txt). AH=4Dh then
+ * reports type 1, as after Ctrl-C (exec.txt); only a break marks the
+ * shell's scope (initech-gct80). The caller has checked that the fault is
+ * the running program's; this does not return. */
 void int21_divide_overflow(void)
 {
     int_frame_t f;
@@ -5416,6 +5429,7 @@ void int21_divide_overflow(void)
         ((uint8_t *)&f)[i] = 0u;
     }
     con_puts("\r\n" MSG_DOS_0072 "\r\n");
+    g_last_child_term_type = 1u;
     do_terminate(&f, 0u);
 }
 

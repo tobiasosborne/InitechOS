@@ -10,6 +10,7 @@ static unsigned input_pos, input_count, loop_count, poll_count, exec_count;
 static unsigned redirected, child_cleaned;
 static uint16_t child_status;
 static uint16_t exec_status=0x0100u;
+static unsigned exec_broke=1u;
 static char output[8192];
 static unsigned output_n;
 static const char *files[3];
@@ -66,11 +67,15 @@ static uint16_t dos_exec(const char *p,const char *tail)
     (void)tail;
     if(!strstr(p,"BRKCHILD.COM"))return 2;
     exec_count++;
-    if(exec_status==0x0100u && (dos_conin()!=0 || !g_shell_break.interrupted))exit(1);
-    /* Child INT23 terminates its own PSP, not the resident recovery scope.
-     * test_dos_break proves this AH=4Dh status with the real dispatcher. */
+    const int broke=exec_status==0x0100u && exec_broke;
+    if(broke && (dos_conin()!=0 || !g_shell_break.interrupted))exit(1);
+    /* Child INT23 terminates its own PSP, not the resident recovery scope;
+     * EXEC marks the scope once the child is gone. A divide overflow is type
+     * 1 too and marks nothing (initech-gct80). test_dos_break proves both
+     * with the real dispatcher. */
     g_shell_break.interrupted=0;
     child_status=exec_status;child_cleaned=1;
+    if(broke)g_shell_break.interrupted=1;
     return 0;
 }
 static uint16_t dos_get_child_status(void)

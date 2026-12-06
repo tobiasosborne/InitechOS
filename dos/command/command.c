@@ -3839,10 +3839,12 @@ static void run_external(const char *command, const char *tail)
             uint16_t status = dos_get_child_status();
             g_errorlevel = (uint8_t)status;
             /* Real DOS 3.30 exec-y/exec-n mint: the child dies first, then
-             * COMMAND.COM asks. Latch only after EXEC's loader cleanup;
-             * run_batch decides at its next boundary after redirection too.
+             * COMMAND.COM asks. EXEC marks g_shell_break after its loader
+             * cleanup when the child ended on Ctrl-C; type 1 alone is not a
+             * break, since a divide overflow reports it too and asks nothing
+             * (divide33/exec.txt, batch.txt; initech-gct80). run_batch
+             * decides at its next boundary after redirection too.
              * Interactive EXEC shares cleanup but only run_batch asks. */
-            if ((status >> 8) == 1u) g_shell_break.interrupted = 1u;
             return;
         }
         /* h4bk: a found image whose required address is occupied must fail

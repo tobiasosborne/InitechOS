@@ -97,7 +97,8 @@ smoke-slow-disk:
 	sh tests/smoke/slow-disk.sh "$(TOP)" "$(OUT)/smoke/slow-disk"
 smoke-critical-desktop:
 	sh tests/smoke/critical-desktop.sh "$(TOP)" "$(OUT)/smoke/critical-desktop"
-smoke-divide: $(OUT)/smoke/divide/DIVZ.COM $(OUT)/smoke/divide/HOOK.COM
+smoke-divide: $(OUT)/smoke/divide/DIVZ.COM $(OUT)/smoke/divide/HOOK.COM \
+              $(OUT)/smoke/divide/DIVP.COM $(OUT)/smoke/divide/XPROBE.COM
 	sh tests/smoke/divide.sh "$(TOP)" "$(OUT)/smoke/divide"
 $(OUT)/smoke/divide/DIVZ.COM: tests/programs/divide_program.asm
 	@mkdir -p $(@D)
@@ -105,3 +106,9 @@ $(OUT)/smoke/divide/DIVZ.COM: tests/programs/divide_program.asm
 $(OUT)/smoke/divide/HOOK.COM: tests/programs/divide_program.asm
 	@mkdir -p $(@D)
 	$(NASM) -f bin -DHOOK $< -o $@
+$(OUT)/smoke/divide/DIVP.COM: tests/programs/divide_program.asm
+	@mkdir -p $(@D)
+	$(NASM) -f bin -DPIC $< -o $@
+$(OUT)/smoke/divide/XPROBE.COM: tests/programs/divide_program.asm
+	@mkdir -p $(@D)
+	$(NASM) -f bin -DXPROBE $< -o $@

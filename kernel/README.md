@@ -104,7 +104,10 @@ The kernel has no Toolbox include or link dependency.
 A divide error (#DE) in a running program's own code goes to the program's
 INT 0 handler when it set one with AH=25h; otherwise startup.c's
 program-fault hook prints DOS 3.30's `Divide overflow` and ends the program
-with code 0 through the ordinary terminate path. A fault in resident code,
+with code 0 through the ordinary terminate path. AH=4Dh then reports type 1,
+as after Ctrl-C, but only a Ctrl-C child marks the caller's break scope, so
+a batch asks Terminate batch job after a break and not after a divide
+overflow (initech-gct80). A fault in resident code,
 or any other exception, still halts. `make smoke-divide` checks both cases
 on QEMU and Bochs against `tests/fixtures/divide33` (initech-ui9gw).
 

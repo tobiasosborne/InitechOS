@@ -1,0 +1,15 @@
+# INT21_MUTATE_EXEC_DROP_CHILD_BREAK
+# test: test-dos-break
+--- a/int21.c
++++ b/int21.c
+@@ -4622,9 +4622,7 @@
+     g_last_child_rc = rc;
+     /* COMMAND.COM asks Terminate batch job after a child it ran ended on
+      * Ctrl-C, at its next batch boundary (batch_break_mint/exec-y.txt). */
+-    if (g_last_child_broke && g_break_recovery &&
+-        g_break_recovery->owner == (struct psp *)g_cur_psp)
+-        g_break_recovery->interrupted = 1u;
++    /* MUTANT: the child's Ctrl-C never reaches the caller's scope. */
+     g_last_child_broke = 0u;
+     cf_clear(f);
+ }

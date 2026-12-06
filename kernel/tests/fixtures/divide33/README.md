@@ -14,4 +14,5 @@ rows inside the capture are kept.
   CF clear, AX=0100, so type 1 (as for Ctrl-C) and code 0.
 
 The session copy of the diskette has BACKUP.COM deleted to make room.
-`kernel/tests/smoke/divide.sh` checks InitechDOS against prompt.txt lines 2-4.
+`kernel/tests/smoke/divide.sh` checks InitechDOS against prompt.txt lines 2-4
+and exec.txt lines 2-6.

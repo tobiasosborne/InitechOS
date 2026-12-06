@@ -93,6 +93,12 @@ int main(void)
     exec_status=0x0300u;run(external,0,0,"",0);
     check(!count("Terminate batch job") && count("ECHO EXEC_AFTER")==1,
           "TSR termination is not a break");
+    /* DOS 3.30 reports type 1 after a divide overflow (divide33/exec.txt)
+     * but the batch goes on with no question (divide33/batch.txt). */
+    exec_status=0x0100u;exec_broke=0u;run(external,0,0,"",0);
+    check(!count("Terminate batch job") && count("ECHO EXEC_AFTER")==1,
+          "type 1 without a break is not a break");
+    exec_broke=1u;
     exec_status=0x0100u;
     output_n=input_pos=0;output[0]=0;input="\003";input_count=1;
     g_shell_break.interrupted=0;run_external("BRKCHILD","");

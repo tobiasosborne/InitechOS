@@ -320,6 +320,12 @@ smoke-more-page:
 	+$(MAKE) -C $(TOP) image
 	+sh tests/runtime/morepage.sh "$(abspath $(TOP))" "$(abspath $(TOP))/build/image/boot.img" "$(abspath $(OUT))" "$$(mktemp -d "$(abspath $(OUT))/more-page.XXXXXX")"
 
+.PHONY: smoke-exec-break
+smoke: smoke-exec-break
+smoke-exec-break:
+	+$(MAKE) -C $(TOP) image
+	+sh tests/runtime/exec-break.sh "$(abspath $(TOP))" "$(abspath $(TOP))/build/image/boot.img" "$$(mktemp -d "$(abspath $(OUT))/exec-break.XXXXXX")"
+
 .PHONY: smoke-type-eof
 smoke: smoke-type-eof
 smoke-type-eof:

@@ -124,6 +124,48 @@ static int child_status(void)
     int21_set_break_recovery(old);int21_set_psp(NULL);pending=-1;
     return bad;
 }
+/* initech-gct80: DOS 3.30 reports AH=4Dh type 1 after a divide overflow
+ * as after Ctrl-C (tests/fixtures/divide33/exec.txt), but a batch goes on
+ * after it with no Terminate batch job question (divide33/batch.txt). EXEC
+ * hands only a child's Ctrl-C to the caller's recovery scope, once the
+ * child is gone. */
+static psp_t exec_child;
+static int exec_divides;
+static char exec_name[]="CHILD.COM";
+static uint16_t exec_run(const char *name,uint16_t dir,const char *tail,
+                         uint32_t tail_len,uint32_t env,uint8_t *rc)
+{
+    (void)name;(void)dir;(void)tail;(void)tail_len;(void)env;
+    psp_params_t params={0};params.alloc_end_linear=0x80000;
+    params.parent_jft=resident.jft;
+    psp_build(&exec_child,&params);sft_inherit(&exec_child);int21_set_psp(&exec_child);
+    if(exec_divides)int21_divide_overflow();
+    else{int21_set_break_flag(0);pending=3;call(0x0800,0,0,NULL);}
+    int21_set_psp(&resident);*rc=0;return 0;
+}
+static int exec_break_scope(void)
+{
+    int bad=0;
+    psp_params_t params={0};params.alloc_end_linear=0x80000;
+    psp_build(&resident,&params);sft_init();int21_set_psp(&resident);
+    int21_set_exec_backend(exec_run);
+    for(exec_divides=0;exec_divides<2;exec_divides++){
+        int21_break_recovery_t scope={&resident,0};
+        int21_break_recovery_t *old=int21_set_break_recovery(&scope);
+        exits=0;
+        int_frame_t f=call(0x4b00,0,0,exec_name);
+        bad+=check(!(f.eflags&1) && exits==1,"EXEC child runs and ends");
+        f=call(0x4d00,0,0,NULL);
+        bad+=check((f.eax&0xffff)==0x0100,
+            exec_divides?"divide overflow is AH=4Dh type 1":"Ctrl-C is AH=4Dh type 1");
+        bad+=check(scope.interrupted==(exec_divides?0u:1u),
+            exec_divides?"divide overflow leaves the caller's scope alone"
+                        :"EXEC marks the caller's scope after a child's Ctrl-C");
+        int21_set_break_recovery(old);
+    }
+    int21_set_exec_backend(0);int21_set_psp(NULL);pending=-1;
+    return bad;
+}
 int main(void)
 {
     int bad=0;
@@ -156,6 +198,7 @@ int main(void)
     bad+=check((f.eax&255)==3 && !exits,"direct AH=07h remains raw");
     bad+=resident_boundaries();
     bad+=child_status();
+    bad+=exec_break_scope();
     /* 0qw1: ECHO/GOTO has no blocking input; the boundary poll must still
      * detect Ctrl-C with BREAK OFF and preserve ordinary queued input. */
     {
