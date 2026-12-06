@@ -1,0 +1,8 @@
+# InitechText; press on File (52,9) and hold.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+m-38:-73
+l1
+w800

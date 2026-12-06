@@ -1,0 +1,13 @@
+# Save as MEMO.TXT.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+kctrl-s
+w1500
+kbackspace
+@type memo.txt
+kret
+w2000

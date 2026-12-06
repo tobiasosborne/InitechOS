@@ -1,0 +1,24 @@
+# Save as MEMO.TXT, then File (52,9) > Save As... (52,97), the same name.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+kctrl-s
+w1500
+kbackspace
+@type memo.txt
+kret
+w2000
+m-38:-73
+l1
+w300
+m0:88
+w300
+l0
+w1500
+kbackspace
+@type memo.txt
+kret
+w1500

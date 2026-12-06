@@ -1,0 +1,17 @@
+# Type a line; select Memo; press on Edit (90,9) and hold.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+m-75:-29
+l1
+w200
+m36:0
+w200
+l0
+w300
+m39:-44
+l1
+w800

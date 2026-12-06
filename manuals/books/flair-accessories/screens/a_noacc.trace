@@ -1,0 +1,16 @@
+# Drag CALCULAT.EXE (236,152) from APPS onto the Trash, then pull down the Apple menu.
+@open_volume
+@open_apps
+m146:70
+l1
+w300
+m91:67
+m91:67
+m91:67
+m91:67
+w300
+l0
+w1500
+m-580:-411
+l1
+w600

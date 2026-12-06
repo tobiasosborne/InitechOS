@@ -15,18 +15,20 @@
 \label{ch:moreacc}
 \index{Control Panels}\index{Note Pad}\index{Scrapbook}
 
-Three more accessories are in the Apple menu of the data disk as delivered.
-Like the Calculator, each is listed only while its program is in the
-\file{APPS} folder, and none opens while another application from the disk
-is open.
+Three more accessories are in the Apple menu as delivered.  Like the
+Calculator, each is listed only while its program is in the \file{APPS}
+folder of the startup disk, and none opens while another application from
+the disk is open.
 
 \section{Control Panels}
 Choose \menuitem{Control Panels} from the Apple menu.  A window lists five
 panels: \texttt{Date \& Time}, \texttt{Desktop Patterns}, \texttt{Mouse},
 \texttt{Sound} and \texttt{Memory}.  Click the name of a panel to open it.
-Every panel but \texttt{Memory} has an \texttt{OK} button, which keeps what
-you set and saves it on the disk in the file \file{CPANELS.DAT}, and a
-\texttt{Cancel} button, which puts everything back as it was.  If FLAIR
+Every panel has an \texttt{OK} button, which keeps what you set and saves
+it on the disk in the file \file{CPANELS.DAT}, and a \texttt{Cancel}
+button, which puts everything back as it was.  On the \texttt{Memory}
+panel, which changes nothing, \texttt{OK} simply returns to the list of
+panels.  If FLAIR
 cannot save the settings, the panel says \texttt{Settings could not be
 saved.}
 
@@ -52,11 +54,19 @@ or hides the clock at the right of the menu bar.
 
 \section{Note Pad}
 Note Pad keeps up to eight pages of text, each of at most 1024 characters,
-in the file \file{NOTEPAD.DAT}.  Type into the page in front; Note Pad asks
-whether to save before it closes.
+in the file \file{NOTEPAD.DAT}.  Type into the page in front.  Note Pad
+saves its pages by itself when it closes; if it cannot, it says
+\texttt{The pages could not be saved.} and stays open.  A page that already
+holds 1024 characters takes no more, and Note Pad says \texttt{This page is
+full.}  If \file{NOTEPAD.DAT} cannot be read, Note Pad says so when it
+opens, leaves the file as it is, and shows the pages without letting them
+be changed.
 
 \section{Scrapbook}
 Scrapbook keeps up to 32 pieces of text, each of at most 1024 characters, in
-the file \file{SCRAPBK.DAT}.  It keeps text only.  When it is full, or a
-piece is too large, it says \texttt{The Scrapbook is full, or this clip is
-too large.}
+the file \file{SCRAPBK.DAT}, and saves them by itself when it closes.  It
+keeps plain text only; anything else on the Clipboard is refused with
+\texttt{Only plain TEXT clips are supported.}  When all 32 pages are used
+it says \texttt{The Scrapbook is full. Clear a page before pasting
+another.}, and a piece longer than 1024 characters is refused with
+\texttt{This clip is too large for one page.}

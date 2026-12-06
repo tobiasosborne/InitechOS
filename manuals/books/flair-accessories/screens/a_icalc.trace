@@ -1,0 +1,5 @@
+# Open CALC.EXE from APPS.
+@open_volume
+@open_apps
+@launch CALC.EXE
+w3000

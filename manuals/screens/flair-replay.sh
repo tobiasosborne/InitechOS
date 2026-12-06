@@ -47,6 +47,7 @@ char_key() {
         ''|' ') printf 'kspc' ;;  .) printf 'kdot' ;;  ,) printf 'kcomma' ;;
         :) printf 'kshift-semicolon' ;;  -) printf 'kminus' ;;  "'") printf 'kapostrophe' ;;
         '(') printf 'kshift-9' ;;  ')') printf 'kshift-0' ;;
+        +) printf 'kshift-equal' ;;  '*') printf 'kshift-8' ;;  /) printf 'kslash' ;;  =) printf 'kequal' ;;
         *) echo "flair-replay: cannot type '$1'" >&2; printf 'XFAILX' ;;
     esac
 }

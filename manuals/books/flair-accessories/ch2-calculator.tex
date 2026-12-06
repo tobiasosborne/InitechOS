@@ -25,7 +25,7 @@ document.
 \begin{TaskSteps}
 \Step Choose \menuitem{Calculator} from the Apple menu.
 \Result{The Calculator opens in a small window with rounded corners, near
-the top of the screen.  The lower menu bar changes to the Calculator's
+the top of the screen.  The menu bar changes to the Calculator's
 menus.}
 \end{TaskSteps}
 
@@ -33,7 +33,8 @@ menus.}
 
 You can also open it by double-clicking \file{CALCULAT.EXE} in the
 \file{APPS} folder.  Like every application from the disk, it does not
-open while another one is open.
+open while another one is open: the notice \texttt{Close the running
+application before opening another.} appears instead.
 
 \section{The parts of the Calculator}
 \SideHead{Display}The box at the top shows the number you are typing, or
@@ -60,8 +61,6 @@ Clicking the Calculator's keys does exactly what typing does.
 Calculator.
 \Result{The display shows \texttt{15}.}
 \end{TaskSteps}
-
-\FlairScreen[scale=4, label=fig:calcclick]{a_calcclick}{7 + 8 = 15, clicked}
 
 \section{The keys on the keyboard}
 \index{Calculator!keys}
@@ -137,11 +136,9 @@ computer itself uses when it asks the Calculator to quit for Restart or Shut Dow
 menu}
 \subsection{Edit}
 \begin{MenuReference}{CALCULAT}{Edit}
-\MenuItemEntry{Undo}{Z}{off}{Dimmed.}
-\MenuItemEntry{Cut}{X}{off}{Dimmed.}
-\MenuItemEntry{Copy}{}{off}{Dimmed.  The Calculator does not put its
-display on the Clipboard in this version; write the result down, or type
-it into your document.}
-\MenuItemEntry{Paste}{V}{off}{Dimmed.}
-\MenuItemEntry{Clear}{}{off}{Dimmed.  Use the \texttt{C} key.}
+\MenuItemEntry{Copy}{}{on}{Puts the figure in the display on the
+Clipboard, to be pasted into InitechText, Note Pad or the Scrapbook.  If it
+cannot, the notice \texttt{The readout could not be copied.} appears.}
+\MenuItemEntry{Clear}{}{on}{Clears the Calculator, like the \texttt{C}
+key.}
 \end{MenuReference}

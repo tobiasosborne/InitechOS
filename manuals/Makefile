@@ -132,7 +132,7 @@ repro: all
 REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator \
 	initechbase-volume-one flair-users-guide
 # The FLAIR books' figures, captured from the shipped desktop.
-FLAIR_REPLAYED := flair-getting-started flair-users-guide
+FLAIR_REPLAYED := flair-getting-started flair-users-guide flair-accessories
 # Books whose dot-prompt transcripts are replayed in INITBASE.EXE.
 IBASE_REPLAYED := initechbase-volume-one initechbase-volume-two
 

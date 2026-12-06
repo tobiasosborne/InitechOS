@@ -1,0 +1,15 @@
+# Type a line; drag across Memo (15,53)-(41,53).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+m-75:-29
+l1
+w200
+m36:0
+w200
+l0
+w300
+m200:300

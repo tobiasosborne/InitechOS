@@ -15,9 +15,9 @@
 \chapter{The Apple Menu}
 \label{ch:apple}
 
-The Apple menu, at the left end of the upper menu bar, is available
-whatever you are doing.  It tells you about your computer, and it lists the
-accessories on the data disk, so that you can open one without going back
+The Apple menu, at the left end of the menu bar, is available whatever
+you are doing.  It tells you about your computer, and it lists the
+accessories on the startup disk, so that you can open one without going back
 to the Finder.
 
 \FlairScreen[scale=4, label=fig:applemenu]{applemenu}{The Apple menu}
@@ -46,8 +46,8 @@ Click \texttt{OK} or press \key{Enter} to put the alert away.
 \section{Accessories}
 \index{accessories}
 Below the line, the Apple menu lists one command for each accessory whose
-program is on the data disk, in alphabetical order.  The data disk as
-delivered holds four accessories: the Calculator (Chapter~\ref{ch:calculator}),
+program is in the \file{APPS} folder of the startup disk, in alphabetical
+order.  The startup disk as delivered holds four accessories: the Calculator (Chapter~\ref{ch:calculator}),
 Control Panels, Note Pad and Scrapbook (Chapter~\ref{ch:moreacc}).  Their programs are
 \file{CALCULAT.EXE}, \file{CPANELS.EXE}, \file{NOTEPAD.EXE} and \file{SCRAPBK.EXE}
 in the \file{APPS} folder.
@@ -59,7 +59,8 @@ no accessories, the line is left out too.
 
 Choosing an accessory opens it just as double-clicking its icon would.  An
 accessory is an application from the disk, so it does not open while
-another one is open: quit the other application first.
+another one is open: the notice \texttt{Close the running application
+before opening another.} appears.  Quit the other application first.
 
 \section{Removing and adding accessories}
 \index{accessories!removing}\index{accessories!adding}
@@ -67,20 +68,21 @@ Because the menu follows the disk, you remove an accessory from the Apple
 menu by moving its program out of the \file{APPS} folder, and add it back
 by moving the program in again.  Nothing else needs to be changed.
 \begin{TaskSteps}
-\Step Open the \file{APPS} folder and scroll to the end of its window.
-\Step Drag \file{CALCULAT.EXE} onto the \texttt{INITECH} icon.
-\Result{The program moves to the top level of the data disk.}
+\Step Open the \texttt{INITECH} icon, then the \file{APPS} folder.
+\Step Drag \file{CALCULAT.EXE} onto the Trash.
+\Result{The program moves to the Trash.}
 \Step Pull down the Apple menu.
-\Result{The Calculator is no longer listed, and the line below
-\menuitem{About This Computer...} has gone with it.}
+\Result{The Calculator is no longer listed.  The other accessories are.}
 \end{TaskSteps}
 
-\FlairScreen[scale=4, label=fig:noacc]{a_noacc}{The Apple menu with no
-accessory installed}
+\FlairScreen[scale=4, label=fig:noacc]{a_noacc}{The Apple menu after
+CALCULAT.EXE was moved to the Trash}
 
-To add the Calculator again, drag \file{CALCULAT.EXE} from the
-\texttt{Drive A Files} window back onto the \file{APPS} folder.  Its
-command returns to the menu the next time you pull the menu down.
+To add the Calculator again, open the Trash, select \file{CALCULAT.EXE}
+and choose \menuitem{Put Away} from the \menuname{File} menu.  Its command
+returns to the menu the next time you pull the menu down.  When no
+accessory is in \file{APPS}, the line below \menuitem{About This
+Computer...} is left out too.
 
 The Apple menu lists only the accessories FLAIR knows about.  Moving
 another application into \file{APPS} does not add it to the menu; open it

@@ -1,0 +1,22 @@
+# InitechCalc; to the first amount of Office Supplies; type -570, Enter.
+@open_volume
+@open_apps
+@launch CALC.EXE
+w3000
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kright
+@type -570
+kret
+w800

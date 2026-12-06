@@ -1,0 +1,21 @@
+# InitechCalc; twelve Downs and a Right to Film Costs; type 1200, Enter.
+@open_volume
+@open_apps
+@launch CALC.EXE
+w3000
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kdown
+kright
+@type 1200
+kret
+w800

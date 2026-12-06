@@ -13,63 +13,37 @@
 \label{ch:paint}
 \index{InitechPaint}
 
-InitechPaint opens a blank canvas in a document window, under a menu bar of
+InitechPaint opens a blank canvas in a document window, with a menu bar of
 eight menus: \menuname{File}, \menuname{Edit}, \menuname{Image},
 \menuname{Layer}, \menuname{Select}, \menuname{View}, \menuname{Window} and
-\menuname{Help}.  In this version of FLAIR the canvas stays blank and every
-command except \menuitem{Quit} is dimmed.
+\menuname{Help}.  The painting tools did not survive: in the reconstructed
+version the canvas stays blank, the \menuname{File} menu holds
+\menuitem{Close} and \menuitem{Quit}, and the other seven menus are empty.
 
 \section{Opening and quitting InitechPaint}
 \Operation{FLAIR-DISPATCH}
 \begin{TaskSteps}
-\Step Open the \file{APPS} folder and double-click \file{PAINT.EXE}.
+\Step Open the \file{APPS} folder on the startup disk and double-click
+\file{PAINT.EXE}.
 \Result{A canvas window titled \texttt{Untitled-1} opens at the right of
-the screen, and the lower menu bar shows InitechPaint's eight menus.
-InitechPaint's menu bar has no Apple menu; the Apple menu stays in the
-upper bar.}
+the screen, and the menu bar shows the Apple menu and InitechPaint's eight
+menus.}
 \end{TaskSteps}
 
-\FlairScreen[scale=4, label=fig:paint]{a_paint}{InitechPaint}
+\FlairScreen[label=fig:paint]{a_paint}{InitechPaint}
 
-To quit, choose \menuitem{Quit} from the \menuname{File} menu, press
-\key{Ctrl-Q}, or click the close box of the canvas.
+To quit, choose \menuitem{Close} or \menuitem{Quit} from the
+\menuname{File} menu, press \key{Ctrl-W} or \key{Ctrl-Q}, or click the
+close box of the canvas.
 
-\newcommand\PaintMenu[3]{%
-\section{The #1 menu}
-\FlairScreen[scale=4, label=fig:paint#2]{a_paint#2}{InitechPaint's #1 menu}
-\begin{MenuReference}{PAINT}{#1}
-#3
-\end{MenuReference}}
-\PaintMenu{File}{file}{%
-\MenuItemEntry{New...}{}{off}{Dimmed.}
-\MenuItemEntry{Open...}{}{off}{Dimmed.}
-\MenuItemEntry{Close}{}{off}{Dimmed.  Use the close box of the canvas.}
-\MenuItemEntry{Save}{}{off}{Dimmed.}
-\MenuItemEntry{Quit}{Q}{on}{Quits InitechPaint.}}
-\PaintMenu{Edit}{edit}{%
-\MenuItemEntry{Undo}{}{off}{Dimmed.}
-\MenuItemEntry{Cut}{}{off}{Dimmed.}
-\MenuItemEntry{Copy}{}{off}{Dimmed.}
-\MenuItemEntry{Paste}{}{off}{Dimmed.}
-\MenuItemEntry{Clear}{}{off}{Dimmed.}}
-\PaintMenu{Image}{image}{%
-\MenuItemEntry{Adjust}{}{off}{Dimmed.}
-\MenuItemEntry{Image Size...}{}{off}{Dimmed.}
-\MenuItemEntry{Canvas Size...}{}{off}{Dimmed.}}
-\PaintMenu{Layer}{layer}{%
-\MenuItemEntry{New Layer...}{}{off}{Dimmed.}
-\MenuItemEntry{Delete Layer}{}{off}{Dimmed.}
-\MenuItemEntry{Flatten Image}{}{off}{Dimmed.}}
-\PaintMenu{Select}{select}{%
-\MenuItemEntry{All}{}{off}{Dimmed.}
-\MenuItemEntry{None}{}{off}{Dimmed.}
-\MenuItemEntry{Inverse}{}{off}{Dimmed.}}
-\PaintMenu{View}{view}{%
-\MenuItemEntry{Zoom In}{}{off}{Dimmed.}
-\MenuItemEntry{Zoom Out}{}{off}{Dimmed.}
-\MenuItemEntry{Show Rulers}{}{off}{Dimmed.}}
-\PaintMenu{Window}{window}{%
-\MenuItemEntry{Show Brushes}{}{off}{Dimmed.}
-\MenuItemEntry{Show Layers}{}{off}{Dimmed.}}
-\PaintMenu{Help}{help}{%
-\MenuItemEntry{Paint Help}{}{off}{Dimmed.}}
+\section{The File menu}
+\FlairScreen[scale=4, label=fig:paintfile]{a_paintfile}{InitechPaint's File
+menu}
+\begin{MenuReference}{PAINT}{File}
+\MenuItemEntry{Close}{W}{on}{Closes the canvas and quits InitechPaint.}
+\MenuItemEntry{Quit}{Q}{on}{Quits InitechPaint.}
+\end{MenuReference}
+
+The \menuname{Edit}, \menuname{Image}, \menuname{Layer}, \menuname{Select},
+\menuname{View}, \menuname{Window} and \menuname{Help} menus have no
+commands: pulling one down shows nothing.

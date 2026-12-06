@@ -1,0 +1,33 @@
+# Save a memo in APPS as MEMO.TXT, quit, close the APPS window, open APPS again and type memo to select it.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+kctrl-s
+w1500
+m110:96
+l1
+l0
+w60
+l1
+l0
+w1500
+kbackspace
+@type memo.txt
+kret
+w2500
+kctrl-q
+w2500
+kctrl-w
+w1000
+@open_apps
+w500
+kup
+km
+ke
+km
+ko
+w1500
+m200:200

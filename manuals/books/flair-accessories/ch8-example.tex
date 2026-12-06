@@ -26,20 +26,22 @@ InitechText, saved in the \file{APPS} folder.
 \FlairScreen[scale=4, label=fig:calcmemo]{a_calcmemo}{125 * 12 = 1500}
 
 \begin{TaskSteps}[resume]
-\Step Write the figure down, then click the Calculator's close box.
-\Result{The Calculator's \menuitem{Copy} command is dimmed in this
-version, so the figure is carried to the memo by hand.  The Calculator must
-be closed before InitechText can open: only one application from the disk
-is open at a time.}
+\Step Choose \menuitem{Copy} from the Calculator's \menuname{Edit} menu.
+\Result{The figure is put on the Clipboard.}
+\Step Click the Calculator's close box.
+\Result{The Calculator must be closed before InitechText can open: only
+one application from the disk is open at a time.  The Clipboard keeps the
+figure.}
 \end{TaskSteps}
 
 \section{Writing the memo}
 \begin{TaskSteps}
-\Step Open the \file{APPS} folder and double-click \file{TEXT.EXE}.
-\Step Type the memo, with the figure in it.
+\Step Open the \texttt{INITECH} icon, then the \file{APPS} folder, and
+double-click \file{TEXT.EXE}.
+\Step Type the memo, and press \key{Ctrl-V} where the figure goes.
 \Step Press \key{Ctrl-S}.
 \Result{The Save dialog box asks for a name.  It lists the top level of the
-data disk.}
+startup disk.}
 \Step Double-click \file{APPS} in the list.
 \Result{The list now shows the contents of the \file{APPS} folder, and the
 box at the top names it.  The document will be saved there.}
@@ -52,20 +54,20 @@ APPS folder}
 \Step Erase the name in the name box with \key{Backspace}, type a name such
 as \type{memo.txt}, and press \key{Enter}.
 \Result{The memo is saved in the \file{APPS} folder, and the window takes
-its name.  Its icon appears in the \texttt{APPS} window the next time the
-window is opened.}
+its name.}
 \Step Press \key{Ctrl-Q} to quit InitechText.
 \end{TaskSteps}
 
 \section{Finding the memo}
 \index{documents!finding}
 \begin{TaskSteps}
-\Step If the \texttt{APPS} window is open, close it, then double-click the
-\file{APPS} folder in the \texttt{Drive A Files} window.
+\Step Close the \texttt{APPS} window, then open the \file{APPS} folder
+again from the \texttt{Drive C Files} window.
 \Result{A Finder window shows the files that were in its folder when it
 opened, so the window must be opened again to show the new memo.}
-\Step Scroll to the end of the \texttt{APPS} window.
-\Result{The icon of \file{MEMO.TXT} is the last one.}
+\Step Type \type{memo}.
+\Result{The icon of \file{MEMO.TXT}, the last one in the window, is
+selected and scrolled into view.}
 \end{TaskSteps}
 
 \FlairScreen[label=fig:memofiled]{a_memofiled}{MEMO.TXT in the APPS folder}
@@ -76,5 +78,5 @@ Double-clicking the memo's icon in the Finder does not open it.
 
 \section{Where to go from here}
 The \doctitle{FLAIR User's Guide} describes the desktop, the Finder and the
-Trash, and Chapter~20 of it tells you how to copy your memo to another disk
-at the InitechDOS prompt.
+Trash, and how to copy your memo to the \texttt{DATA} disk by dragging it
+there.

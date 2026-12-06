@@ -28,10 +28,11 @@ and the other Initech applications can read.
 \section{Opening InitechText}
 \Operation{TENANT-LOAD}
 \begin{TaskSteps}
-\Step Open the \file{APPS} folder and double-click \file{TEXT.EXE}.
+\Step Open the \file{APPS} folder on the startup disk and double-click
+\file{TEXT.EXE}.
 \Result{InitechText opens with a new, empty document in a window titled
-\texttt{untitled} that fills most of the screen.  The lower menu bar shows
-its menus: the Apple menu, \menuname{File} and \menuname{Edit}.}
+\texttt{untitled} that fills most of the screen.  The menu bar shows its
+menus: the Apple menu, \menuname{File} and \menuname{Edit}.}
 \Step Type your text.
 \Result{What you type appears at the insertion point.  When a line is full,
 the next word goes to the start of the next line by itself; press
@@ -54,9 +55,7 @@ selected text\\
 \end{tabular}
 \end{center}
 There is no key that erases the character after the insertion point, and
-\key{Home} and \key{End} are not used.  The backslash key is reserved by
-FLAIR (see the \doctitle{FLAIR User's Guide}, Chapter~18), so a backslash
-cannot be typed.  The insertion point is a steady vertical line; it does
+\key{Home} and \key{End} are not used.  The insertion point is a steady vertical line; it does
 not blink.
 
 \section{Selecting text}
@@ -103,14 +102,9 @@ a new line}
 
 The text stays on the Clipboard until you cut or copy something else, even
 after you quit InitechText or begin a new document, so you can paste it
-into another document later.  Figure~\ref{fig:clipnew} shows a whole memo
-copied with \menuitem{Select All} and \menuitem{Copy}, a new document begun
-with \menuitem{New} (its question about the unsaved memo answered with
-\texttt{Don't Save}), and the Clipboard pasted into the new, untitled
-document.  The Clipboard is emptied when the computer is restarted.
-
-\FlairScreen[label=fig:clipnew]{a_clipnew}{The Clipboard pasted into a new
-document}
+into another document later: copy a whole memo with \menuitem{Select
+All} and \menuitem{Copy}, begin a new document with \menuitem{New}, and
+paste.  The Clipboard is emptied when the computer is restarted.
 
 \section{Saving a document}
 \index{InitechText!saving}
@@ -159,12 +153,11 @@ InitechText holds one document at a time.  If the document in its window
 has unsaved changes, it first asks whether to save them.  A document can
 hold up to 4,096 characters.  InitechText does not open a longer file, and
 does not take typing or pasting that would make a document longer.  If you
-open a longer file, such as one of the programs in the \file{APPS} folder,
-a notice says so; click \texttt{OK}, and the document in the window is
-unchanged.
-
-\FlairScreen[label=fig:toolarge]{a_toolarge}{A file too long for
-InitechText}
+open a longer file, such as \file{123.MNU} in the \file{APPS} folder, the
+notice \texttt{This document is too large to be opened by InitechText.}
+appears; click \texttt{OK}, and the document in the window is unchanged.
+When typing or pasting would go past 4,096 characters, the notice
+\texttt{This document is full.  The edit could not be made.} appears.
 
 \section{Closing and quitting}
 \index{InitechText!quitting}
@@ -193,9 +186,6 @@ asking about unsaved changes.}
 document, asks for a name first.}
 \MenuItemEntry{Save As...}{}{on}{Saves the document under a name you give
 in the Save dialog box.}
-\MenuItemEntry{Page Setup...}{}{off}{Dimmed.  InitechText does not print.}
-\MenuItemEntry{Print...}{P}{off}{Dimmed.}
-\MenuItemEntry{Print One Copy}{}{off}{Dimmed.}
 \MenuItemEntry{Quit}{Q}{on}{Quits InitechText, after asking about unsaved
 changes.}
 \end{MenuReference}
@@ -204,7 +194,9 @@ changes.}
 \FlairScreen[scale=4, label=fig:textedit0]{a_textedit0}{InitechText's Edit
 menu with nothing selected}
 \begin{MenuReference}{TEXT}{Edit}
-\MenuItemEntry{Undo}{Z}{off}{Dimmed.}
+\MenuItemEntry{Undo}{Z}{off}{Takes back the last change to the document:
+a run of typing, a cut, a paste or a clear.  Choose it again to put the
+change back.  Dimmed until there is a change to take back.}
 \MenuItemEntry{Cut}{X}{off}{Removes the selected text and puts it on the
 Clipboard.  Dimmed when no text is selected.}
 \MenuItemEntry{Copy}{C}{off}{Puts a copy of the selected text on the
