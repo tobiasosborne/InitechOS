@@ -1,8 +1,8 @@
 # test: test_interp_flow
 --- a/cmd/flow.c
 +++ b/cmd/flow.c
-@@ -1382,6 +1382,17 @@
-             return rc;
+@@ -1452,6 +1452,17 @@
+         if (fp->recovered) { *next = endif + 1; return INTERP_OK; }
      }
  
 +    /* MUTANT (CLAUDE.md, The constitution -- mutants/flow-mutate-if-invert.patch; initech-0k2d): invert the

@@ -1,0 +1,27 @@
+
+Variable not found.
+           ?
+IF UNBOUND
+Called from - C:CAP.prg
+Called from - C:MINT.prg
+Cancel, Ignore, or Suspend? (C, I, or S) Ignore
+Variable not found.
+                 ?
+DO WHILE UNBOUND
+Called from - C:CAP.prg
+Called from - C:MINT.prg
+Cancel, Ignore, or Suspend? (C, I, or S) Ignore
+WHILEBODY
+Variable not found.
+             ?
+CASE UNBOUND
+Called from - C:CAP.prg
+Called from - C:MINT.prg
+Cancel, Ignore, or Suspend? (C, I, or S) Ignore
+Variable not found.
+           ?
+IF UNBOUND
+Called from - C:CAP.prg
+Called from - C:MINT.prg
+Cancel, Ignore, or Suspend? (C, I, or S) Ignore
+AFTER   555

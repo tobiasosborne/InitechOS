@@ -1407,7 +1407,9 @@ static void fl_guard_value(xb_interp *ip, int rc, int *truth)
  * The real IMMEDIATE-*-BODY probes also pin a handled immediate guard error
  * as entering its body; seed truth to true when no evaluated value exists.
  * Review capture guard-ignore: without a handler, the recovery dialog shows
- * the IF line, and Ignore leaves the guard false, so III+ skips the body. */
+ * the IF line. Answered there (fp->recovered), the guard keeps its seed:
+ * the caller decides (real III+ base-caps/initech-fj0fi: Ignore skips the
+ * whole IF, ELSE included, and enters a DO WHILE body once). */
 static int fl_guard(flow_prog *fp, const char *expr, const char *line,
                     int *truth, int *ec)
 {
@@ -1424,7 +1426,6 @@ static int fl_guard(flow_prog *fp, const char *expr, const char *line,
         fp->recovered = 0;
         rc = fl_handle_statement(fp, rc, ec, &retry, line);
         if (rc != INTERP_OK) return rc;
-        if (fp->recovered) *truth = 0;
     } while (retry);
     return INTERP_OK;
 }
@@ -1448,6 +1449,7 @@ static int run_if(flow_prog *fp, int start, int endif, int *next,
         rc = fl_guard(fp, rest, buf, &truth, ec);
         if (rc != INTERP_OK)
             return rc;
+        if (fp->recovered) { *next = endif + 1; return INTERP_OK; }
     }
 
 
@@ -1510,9 +1512,13 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
              * The real CASE-RETRY-AFTER probe pins RETRY as leaving this
              * selection without executing any CASE/OTHERWISE body. */
             if (rc != INTERP_OK || truth) {
-                rc = fl_handle_statement(fp, rc, ec, &retry, 0);
+                /* Real III+ base-caps/initech-fj0fi: the dialog shows the
+                 * CASE line, and Ignore runs neither the CASE body nor
+                 * OTHERWISE. */
+                fp->recovered = 0;
+                rc = fl_handle_statement(fp, rc, ec, &retry, buf);
                 if (rc != INTERP_OK) return rc;
-                if (retry) { *next = endcase + 1; return INTERP_OK; }
+                if (retry || fp->recovered) { *next = endcase + 1; return INTERP_OK; }
             }
             if (truth) { chosen = i; break; }   /* first true CASE wins */
             i++;
