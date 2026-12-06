@@ -15,7 +15,7 @@
 -		uint32_t count = bytes_per_cluster - first;
 -		uint32_t lba = cluster_lba(vol, tail);
 -		if (count > offset - old_size) count = offset - old_size;
--		rc = cluster_splice(vol, lba, first, NULL, count, cluster_buf);
+-		rc = cluster_splice(vol, lba, first, NULL, count, 0, cluster_buf);
 -		if (rc != FAT12_OK) return rc;
 -	}
  

@@ -13,4 +13,5 @@ build/type_critical "$w/a.img" kernel/tests/fixtures/critical33/ignore.txt \
     kernel/tests/fixtures/critical33/fail-fail-abort.txt \
     kernel/tests/fixtures/critical33/copy-ignore.txt kernel/tests/fixtures/critical33/copy-fail.txt \
     kernel/tests/fixtures/critical33/write-fail.txt \
-    kernel/tests/fixtures/critical33/concat-fail.txt
+    kernel/tests/fixtures/critical33/concat-fail.txt \
+    kernel/tests/fixtures/critical33/write-ignore.txt

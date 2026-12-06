@@ -7,7 +7,8 @@
  * critical-error wrapper does for a failed data-area read. After F, DOS
  * 3.30 reads again and asks again (initech-ty4pp). COPY of the same file
  * asks once too (initech-of76s). The same sector also fails every write:
- * COPY over AUDIT.TXT answered F deletes it (initech-lzism), and
+ * COPY over AUDIT.TXT answered F deletes it (initech-lzism), answered I
+ * asks once and copies (initech-2eyfj), and
  * F on AUDIT.TXT in GOOD.TXT+AUDIT.TXT keeps the joined file
  * (initech-ww602). */
 #include <stdio.h>
@@ -155,7 +156,7 @@ static void slurp(const char *path, char *out, size_t cap)
 
 int main(int argc, char **argv)
 {
-    if (argc != 8) return 2;
+    if (argc != 9) return 2;
     char want[256] = "", line[128], fff[1024] = "", asked[1024], wanted[1024];
     FILE *cap = fopen(argv[2], "rb");
     if (!cap) return 2;
@@ -265,6 +266,23 @@ int main(int argc, char **argv)
         fails++;
     }
     (void)call_host(0x4100, 0, 0, (uintptr_t)"OUT.TXT", 0);
+    /* initech-2eyfj: the same destination write answered I. DOS 3.30 asks
+     * once, counts 1 and keeps the 600-byte AUDIT.TXT (write-ignore.txt);
+     * a fresh cluster's sector is written once, not cleared and then
+     * written again. */
+    slurp(argv[8], text, sizeof text);
+    questions(text, wantq, sizeof wantq);
+    capture_line(text, "1 File(s) copied", line1, sizeof line1);
+    copy_args("i", "GOOD.TXT AUDIT.TXT");
+    questions(screen, asked, sizeof asked);
+    /* The ignored sector still fails reads: take the size DIR would show. */
+    size = fat12_find(&vol, sector, "AUDIT.TXT", &e) ? -1 : (long)e.file_size;
+    if (strcmp(asked, wantq) || !line1[0] || strcmp(copied, line1) || dead_writes != 1 ||
+        dir_size(text, "AUDIT    TXT") != 600 || size != 600) {
+        printf("FAIL write-ignore: I on the destination write gave %u writes of the failing sector and\n%s%sAUDIT.TXT %ld bytes;"
+               " DOS 3.30 asks\n%s%sand keeps 600 bytes\n", dead_writes, screen, copied, size, wantq, line1);
+        fails++;
+    }
     /* initech-lzism: a destination write answered F; DOS 3.30 asks with
      * the writing cause, counts 0 and deletes the destination (write-fail.txt). */
     slurp(argv[6], text, sizeof text);
@@ -281,6 +299,6 @@ int main(int argc, char **argv)
     }
     blockdev_file_close(&bf);
     if (!fails) puts("GREEN type-critical: one prompt per TYPE and per COPY, as DOS 3.30; a later TYPE asks again; F asks again in TYPE and ends COPY; failed writes and concatenations as DOS 3.30");
-    printf("INITECH_CHECKS 8 failures=%d\n", fails);
+    printf("INITECH_CHECKS 9 failures=%d\n", fails);
     return fails ? 1 : 0;
 }

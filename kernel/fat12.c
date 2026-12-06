@@ -47,9 +47,13 @@ static int cluster_read(const fat12_volume_t *v, uint32_t lba, uint32_t off,
 }
 
 /* Range RMW, including zero-filled holes (src == NULL). Unaffected sectors
- * stay on disk; only a partly covered sector needs to be read first. */
+ * stay on disk; only a partly covered sector needs to be read first. In a
+ * cluster this write has just claimed (fresh) nothing on disk is the file's
+ * yet: a partly covered sector starts as zeros, so each of its sectors is
+ * written once, as DOS 3.30 asks once (critical33/write-ignore.txt). */
 static int cluster_splice(const fat12_volume_t *v, uint32_t lba, uint32_t off,
-                          const uint8_t *src, uint32_t len, void *scratch)
+                          const uint8_t *src, uint32_t len, int fresh,
+                          void *scratch)
 {
 	uint8_t *buf = (uint8_t *)scratch;
 	while (len) {
@@ -57,12 +61,33 @@ static int cluster_splice(const fat12_volume_t *v, uint32_t lba, uint32_t off,
 		uint32_t n = BLOCKDEV_SECTOR_SIZE - pos;
 		uint32_t sector = lba + off / BLOCKDEV_SECTOR_SIZE;
 		if (n > len) n = len;
-		if ((pos || n != BLOCKDEV_SECTOR_SIZE) &&
-		    fat12_read_sectors(v, sector, 1u, buf)) return FAT12_ERR_READ;
+		if (fresh) {
+			for (uint32_t i = 0u; i < BLOCKDEV_SECTOR_SIZE; i++) buf[i] = 0u;
+		} else if ((pos || n != BLOCKDEV_SECTOR_SIZE) &&
+		           fat12_read_sectors(v, sector, 1u, buf)) {
+			return FAT12_ERR_READ;
+		}
 		for (uint32_t i = 0u; i < n; i++) buf[pos + i] = src ? src[i] : 0u;
 		if (fat12_write_sectors(v, sector, 1u, buf)) return FAT12_ERR_WRITE;
 		if (src) src += n;
 		off += n; len -= n;
+	}
+	return FAT12_OK;
+}
+
+/* Clear the sectors of a fresh cluster that the file bytes [lo, hi) do not
+ * touch; base is the cluster's first file byte. The data splice writes the
+ * touched sectors itself, once (initech-2eyfj). */
+static int cluster_clear_outside(const fat12_volume_t *v, uint32_t lba,
+                                 uint32_t base, uint32_t lo, uint32_t hi,
+                                 void *scratch)
+{
+	uint8_t *buf = (uint8_t *)scratch;
+	for (uint32_t i = 0u; i < BLOCKDEV_SECTOR_SIZE; i++) buf[i] = 0u;
+	for (uint32_t s = 0u; s < v->bpb.sectors_per_cluster; s++) {
+		uint32_t a = base + s * BLOCKDEV_SECTOR_SIZE;
+		if (a < hi && a + BLOCKDEV_SECTOR_SIZE > lo) continue;
+		if (fat12_write_sectors(v, lba + s, 1u, buf)) return FAT12_ERR_WRITE;
 	}
 	return FAT12_OK;
 }
@@ -2875,8 +2900,9 @@ int fat12_write_file(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
  *      allocate/link new clusters (lowest-free-first), marking the last EOC; if
  *      the file was empty (start_cluster 0) the first allocated cluster becomes
  *      start_cluster. Every NEWLY allocated cluster is zero-filled on disk
- *      immediately (so the hole + the last cluster's slack read back as zeroes,
- *      and a partial overwrite into a fresh cluster never exposes garbage). On a
+ *      immediately (so the hole + the last cluster's slack read back as zeroes),
+ *      except the sectors step 4 writes, which start from zeroes there and are
+ *      written once (a failing one asks once, initech-2eyfj). On a
  *      no-free-cluster failure mid-extend, roll back EVERY cluster claimed by
  *      THIS call (free + flush) and return FAT12_ERR_NO_SPACE -- *out_written 0.
  *   3. Flush BOTH FAT copies (the chain is fully laid down).
@@ -3149,9 +3175,11 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 				ext_first = cl;   /* first cluster THIS call allocated */
 			}
 
-			/* Zero-fill the fresh cluster on disk (hole + slack read as zero). */
+			/* Zero-fill the fresh cluster on disk (hole + slack read as zero),
+			 * except the sectors the data splice below writes. */
 			lba = cluster_lba(vol, cl);
-			if (cluster_fill(vol, lba, NULL, 0u, cluster_buf) != FAT12_OK) {
+			if (cluster_clear_outside(vol, lba, (have_clusters + i) * bytes_per_cluster,
+			                          offset, end, cluster_buf) != FAT12_OK) {
 				if (ext_first != 0u) {
 					(void)fat12_free_chain(vol, fat, fat_len, ext_first);
 				}
@@ -3181,7 +3209,7 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 		uint32_t count = bytes_per_cluster - first;
 		uint32_t lba = cluster_lba(vol, tail);
 		if (count > offset - old_size) count = offset - old_size;
-		rc = cluster_splice(vol, lba, first, NULL, count, cluster_buf);
+		rc = cluster_splice(vol, lba, first, NULL, count, 0, cluster_buf);
 		if (rc != FAT12_OK) return rc;
 	}
 
@@ -3216,6 +3244,7 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 
 	{
 		uint32_t  written = 0u;
+		uint32_t  index = end_cluster;   /* file cluster index of cur */
 
 		while (written < len) {
 			uint32_t in_off;
@@ -3236,7 +3265,8 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 
 			lba = cluster_lba(vol, cur);
 
-			rc = cluster_splice(vol, lba, in_off, data + written, take, cluster_buf);
+			rc = cluster_splice(vol, lba, in_off, data + written, take,
+			                    index >= have_clusters, cluster_buf);
 			if (rc != FAT12_OK) return rc;
 			written += take;
 
@@ -3251,6 +3281,7 @@ static int fat12_write_partial_inner(const fat12_volume_t *vol, void *fat, uint3
 					return FAT12_ERR_CHAIN;   /* extend should have prevented */
 				}
 				cur = next;
+				index++;
 				if (++steps > max_steps) {
 					return FAT12_ERR_CHAIN;
 				}
