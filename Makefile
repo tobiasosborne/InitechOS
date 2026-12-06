@@ -180,9 +180,12 @@ $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS)): smoke-turbo-execution-%:
 	TURBO_EXEC_SOURCES="$$(i=0; for s in $(TURBO_SOURCES); do i=$$((i+1)); [ $$(((i-1)%$(words $(TURBO_SHARDS))+1)) -ne $* ] || printf '%s ' "$$s"; done)" \
 	TURBO_EXEC_OUT=$$(mktemp -d build/turbo/smoke/execution/shard$*.XXXXXX) \
 	$(SMOKE_LEG) turbo-execution-$* sh turbo/tests/execution/run.sh
-# The ready-made distribution: build/dist/InitechOS.tar (GM item 8).
+# The ready-made distribution: build/dist/InitechOS.tar (GM item 8), with
+# the manuals, read back from the tar once it is made.
 dist: image
+	+$(MAKE) -C manuals
 	sh factory/image/dist.sh
+	sh factory/image/tests/dist-contents.sh build/dist/InitechOS.tar
 run run-bochs:
 	+sh factory/image/run.sh "$(MAKE)" "$@"
 repro:

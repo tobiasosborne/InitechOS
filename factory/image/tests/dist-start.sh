@@ -16,7 +16,7 @@ fail() { echo "FAIL dist start: $* ($out)" >&2; exit 1; }
 export MTOOLS_SKIP_CHECK=1
 make -s -C factory "$PWD/build/factory/bochs-rfb.so"
 rfb=$PWD/build/factory/bochs-rfb.so
-sh factory/image/dist.sh "$images" "$out/dist" > /dev/null
+sh factory/image/dist.sh "$images" "$out/dist" - > /dev/null
 mkdir "$out/u"
 tar -C "$out/u" -xf "$out/dist/InitechOS.tar"
 dir=$out/u/InitechOS

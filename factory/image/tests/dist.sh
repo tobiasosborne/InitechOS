@@ -12,10 +12,21 @@ mkdir "$work/masters" "$work/bin"
 # Bochs needs whole cylinders of 2 heads x 32 sectors.
 head -c 65536 /dev/zero | tr '\0' 'C' > "$work/masters/boot.img"
 head -c 32768 /dev/zero | tr '\0' 'A' > "$work/masters/data.img"
-sh "$root/factory/image/dist.sh" "$work/masters" "$work/dist" > /dev/null
+# One stand-in manual per book; the contents check reads the real PDFs
+# when `make dist` runs.
+for book in "$root"/manuals/books/*/; do
+ book=$(basename "$book"); mkdir -p "$work/manuals/$book"
+ echo "$book" > "$work/manuals/$book/main.pdf"
+ [ ! -f "$root/manuals/books/$book/strip.tex" ] || echo "$book strip" > "$work/manuals/$book/strip.pdf"
+done
+sh "$root/factory/image/dist.sh" "$work/masters" "$work/dist" "$work/manuals" > /dev/null
 # The tar is the same bytes on a second assembly.
-sh "$root/factory/image/dist.sh" "$work/masters" "$work/dist2" > /dev/null
+sh "$root/factory/image/dist.sh" "$work/masters" "$work/dist2" "$work/manuals" > /dev/null
 cmp "$work/dist/InitechOS.tar" "$work/dist2/InitechOS.tar" || fail "tar is not reproducible"
+# What ships, and what the shipped README says about it.
+sh "$root/factory/image/tests/dist-contents.sh" "$work/dist/InitechOS.tar" nopdf > /dev/null || fail "contents"
+rm -rf "$work/manuals/flair-accessories"
+if sh "$root/factory/image/dist.sh" "$work/masters" "$work/dist3" "$work/manuals" > /dev/null 2>&1; then fail "a missing manual was accepted"; fi
 
 cat > "$work/bin/make" <<'STUB'
 #!/bin/sh
