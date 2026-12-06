@@ -38,7 +38,7 @@ set -eu
 while [ "$1" != -f ]; do shift; done
 sed -n 's/^ata0-master:.*path="\([^"]*\)".*/\1/p' "$2" > "$LAUNCH_TEST_DIR/boot"
 sed -n 's/^ata0-slave:.*path="\([^"]*\)".*/\1/p' "$2" > "$LAUNCH_TEST_DIR/data"
-sed -n 's/^clock:.*time0=\([0-9]*\)$/\1/p' "$2" > "$LAUNCH_TEST_DIR/rtc"
+sed -n 's/^clock:.*time0=\([0-9]*\).*/\1/p' "$2" > "$LAUNCH_TEST_DIR/rtc"
 # The harness expects a real Bochs RFB session. Record its disk paths and
 # exit with a distinct status so the test can identify the deliberate stop.
 exit 86
