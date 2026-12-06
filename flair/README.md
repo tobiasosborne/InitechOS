@@ -37,7 +37,8 @@ Cancel, which the still lacks, sits on the caption row at (383,211)-(451,231),
 left of the vertical scroll bar. The bar keeps the measured 14-row CDEF
 height, centred on the still's 16 fill rows. A live caption is at most
 FLAIR_LIVECOPY_TEXT_W (221) pixels, so it never runs under Cancel; the SDK's
-TBX_FILECOPY_TEXT_W (314) still bounds the gate, which takes the smaller.
+TBX_FILECOPY_TEXT_W (314) bounds the gate, which accepts a longer caption
+and cuts it to fit, ending it in "..." (initech-hj8hn).
 test_dialog_tracking reads the expected boxes from geometry.tsv at run time.
 The live FILE COPY's body is the still's white and its bar's fill the still's
 blue (goldens/frame/colours.tsv filecopy_content and progress_fill: relative

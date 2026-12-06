@@ -1087,6 +1087,24 @@ static int fc_path_copy(char *dst, uint32_t p)
     for (int32_t i = 0; i <= len; i++) dst[i] = ((const char *)(uintptr_t)p)[i];
     return 1;
 }
+/* Cut `cap` to the live caption item: the longest prefix that leaves room
+ * for "..." within FLAIR_LIVECOPY_TEXT_W Chicago 12 pixels. */
+static void fc_caption_fit(char *cap)
+{
+    uint32_t run = 0u, keep_run = 0u;
+    int32_t i, keep = 0;
+    const uint32_t dots = 3u * (uint32_t)chicago_advance('.');
+    for (i = 0; cap[i] != '\0'; i++)
+        run += (uint32_t)chicago_advance((int)(unsigned char)cap[i]);
+    if (run <= FLAIR_LIVECOPY_TEXT_W) return;
+    for (i = 0; cap[i] != '\0'; i++) {
+        uint32_t adv = (uint32_t)chicago_advance((int)(unsigned char)cap[i]);
+        if (keep_run + adv + dots > FLAIR_LIVECOPY_TEXT_W) break;
+        keep_run += adv; keep = i + 1;
+    }
+    if (keep > (int32_t)TBX_ALERT_LINE_MAX - 4) keep = (int32_t)TBX_ALERT_LINE_MAX - 4;
+    cap[keep] = '.'; cap[keep + 1] = '.'; cap[keep + 2] = '.'; cap[keep + 3] = '\0';
+}
 static int32_t v_filecopy(const uint32_t *a)
 {
     const char *t = (const char *)(uintptr_t)a[0];
@@ -1096,13 +1114,15 @@ static int32_t v_filecopy(const uint32_t *a)
     if (g_slot.alert || g_slot.fcopy) return TBX_ERR_BUSY;
     if (len <= 0) return TBX_ERR_BADARG;
     for (int32_t i = 0; i < len; i++) if (t[i] == '\r') return TBX_ERR_BADARG;
-    /* The live box is the still's (dialog.c): its caption item is narrower
-     * than the SDK's TBX_FILECOPY_TEXT_W, so the tighter limit applies. */
+    /* The published limit is TBX_FILECOPY_TEXT_W (initech-hj8hn). The live
+     * box is the still's (dialog.c) and its caption item is only
+     * FLAIR_LIVECOPY_TEXT_W wide, so a longer caption is kept to what fits
+     * there and ends in the period's three dots. */
     if (!alert_copy(g_slot.fc_caption, TBX_ALERT_LINE_MAX, t, len,
-                    FLAIR_LIVECOPY_TEXT_W < TBX_FILECOPY_TEXT_W ?
-                    FLAIR_LIVECOPY_TEXT_W : TBX_FILECOPY_TEXT_W) ||
+                    TBX_FILECOPY_TEXT_W) ||
         !fc_path_copy(g_slot.fc_src, a[1]) || !fc_path_copy(g_slot.fc_dst, a[2]))
         return TBX_ERR_BADARG;
+    fc_caption_fit(g_slot.fc_caption);
     g_slot.fcopy = 1u;
     return TBX_OK;
 }

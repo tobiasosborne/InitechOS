@@ -108,6 +108,8 @@
 #include "menu.h"            /* MenuBar: leg M installs the tenant's own bar */
 #include "toolbox_gate.h"
 #include "flair_platform.h"
+#include "text.h"            /* chicago_advance: hj8hn measures the caption */
+#include "dialog.h"          /* FLAIR_LIVECOPY_TEXT_W */
 // #include "sft.h"             /* sft_init: the boot-time SFT the teardown reaps */
 #include "render.h"
 #include "chrome.h"
@@ -1168,6 +1170,45 @@ static void leg_file_drive(void)
     (void)launch();
 }
 
+/* initech-hj8hn: the published limit is TBX_FILECOPY_TEXT_W (314, sdk/include/
+ * toolbox_gate.h); the live box's caption item is FLAIR_LIVECOPY_TEXT_W wide
+ * (221, the still's COPY box). A 312-px caption (39 zeros, Chicago '0' = 8)
+ * must start the copy and come back cut to fit the drawn item. */
+#define IMG_FCCAP 0x160u
+#define IMG_FCSRC 0x190u
+#define IMG_FCDST 0x1A0u
+static void script_filecopy_wide(void)
+{
+    uint32_t rec = g_base + IMG_REC, rc = 0, a[3];
+    const char *cap = NULL, *src = NULL, *dst = NULL;
+    char *img = (char *)(uintptr_t)g_base;
+    uint32_t run = 0u;
+    CHECK(gate(TBX_REGISTER, 1, &rec) == TBX_OK, "FILECOPY tenant registers");
+    memset(img + IMG_FCCAP, '0', 39u); img[IMG_FCCAP + 39u] = '\0';
+    memcpy(img + IMG_FCSRC, "A:\\SRC.DAT", 11u);
+    memcpy(img + IMG_FCDST, "A:\\DST.DAT", 11u);
+    a[0] = g_base + IMG_FCCAP; a[1] = g_base + IMG_FCSRC; a[2] = g_base + IMG_FCDST;
+    CHECK(gate(TBX_FILECOPY, 3, a) == TBX_OK,
+          "hj8hn: a 312-px FILECOPY caption (published limit 314) starts the copy");
+    CHECK(tbx_take_filecopy(&cap, &src, &dst) == 1 && cap != NULL,
+          "hj8hn: the pump is handed the FILE COPY request");
+    if (cap != NULL) {
+        size_t n = strlen(cap);
+        for (size_t i = 0; i < n; i++) run += (uint32_t)chicago_advance((unsigned char)cap[i]);
+        printf("hj8hn caption \"%s\" %u px\n", cap, (unsigned)run);
+        CHECK(run <= FLAIR_LIVECOPY_TEXT_W && n >= 3u && strcmp(cap + n - 3u, "...") == 0,
+              "hj8hn: the caption is cut to the live item's 221 px and ends in ...");
+    }
+    CHECK(gate(TBX_EXIT, 1, &rc) == TBX_OK, "FILECOPY tenant requests EXIT");
+}
+
+static void leg_filecopy_wide(void)
+{
+    world_init();
+    TP.script = script_filecopy_wide;
+    (void)launch();
+}
+
 /* SDK Sec 7 content-local rectangles. Literal captured document insets give
  * content [346,579) x [122,299). The reader subtracts that origin in a wide
  * domain, never repeats the gate's narrowing/addition. */
@@ -1816,6 +1857,7 @@ int main(void)
     leg_title();
     leg_gate();
     leg_file_drive();
+    leg_filecopy_wide();
     leg_fill_geometry();
     leg_window_extremes();
     leg_plain_window();

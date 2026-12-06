@@ -553,7 +553,8 @@ DialogPtr FileCopyDialog(DialogRecord  *storage,
  * retains FileCopyDialog. Cancel sits at the right of the caption row; the
  * caption item ends FLAIR_LIVECOPY_TEXT_RIGHT pixels from the box's left
  * edge, 4 short of Cancel, so a live caption is at most FLAIR_LIVECOPY_TEXT_W
- * pixels (tbxgate.c applies the tighter of this and TBX_FILECOPY_TEXT_W). */
+ * pixels (tbxgate.c accepts up to TBX_FILECOPY_TEXT_W and cuts a longer
+ * caption to this width, ending it in "..."). */
 #define FLAIR_LIVECOPY_STRIP_H    13
 #define FLAIR_LIVECOPY_TEXT_RIGHT 229
 #define FLAIR_LIVECOPY_TEXT_W     221
