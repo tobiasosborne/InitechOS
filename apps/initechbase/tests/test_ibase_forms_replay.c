@@ -465,7 +465,7 @@ static long normalise(const char *name, unsigned char *b, long n)
 {
     size_t l = strlen(name);
     const char *ext = l > 4 ? name + l - 4 : "";
-    if (!strcasecmp(ext, ".DBF") && n >= 32) {
+    if ((!strcasecmp(ext, ".DBF") || !strcasecmp(ext, ".BAK")) && n >= 32) {
         memset(b + 1, 0, 3); memset(b + 12, 0, 20);
         for (long o = 32; o + 32 <= n && b[o] != 0x0d; o += 32) { memset(b + o + 12, 0, 4); memset(b + o + 18, 0, 14); }
         {

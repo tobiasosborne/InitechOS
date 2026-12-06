@@ -369,8 +369,10 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   from the backup by field name (a shorter C field is cut), or by position
   when a field was renamed and the answer to "Should data be COPIED from
   backup for all fields?" is Y. Memos are copied into the new `.DBT`. A
-  field whose type changed is left blank (s10, N to M); the conversions
-  between other types are not captured and are left blank as well.
+  field whose type changes is converted (s16): C to N by VAL, C to D by
+  CTOD (rolling over), N to C by STR at the old width and decimals, D to C
+  by DTOC, L to C and C to L byte for byte; N to D, D to N and any change
+  to or from a memo leave it blank (s10).
 
 Recorded disagreements: Y to "Input data records now?" waits for the
 APPEND form (initech-4a5fl); LIST prints a memo's text where III+ prints

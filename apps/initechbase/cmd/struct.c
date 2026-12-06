@@ -385,6 +385,9 @@ static int sx_next(sx_state *s)
     }
     if (s->cell == SX_TYPE) {
         /* Date, logical and memo widths are fixed (struct-s01, s10). */
+        /* A type committed as C drops the decimals (struct-s16-convert
+         * retyped; while Space cycles they stay on screen, s10 balchar). */
+        if (f->type == 'C') { f->dec = 0; f->has_dec = 0; }
         if (f->type == 'C' || f->type == 'N') return sx_enter(s, SX_WIDTH) ? -1 : SX_GO;
         f->width = f->type == 'D' ? 8 : f->type == 'L' ? 1 : 10;
         f->dec = 0; f->has_dec = 0;
@@ -734,7 +737,39 @@ static int sx_write_new(sx_state *s, const char *path, int defaulted, int *ec)
  * s15: both byte for byte the originals), the new table is written, and the
  * records are appended from the backup by field name, or by position when
  * the answer to "COPIED ... for all fields?" was Y (struct-s09). A field
- * whose type changed is left blank; the conversions are uncaptured. */
+ * whose type changed is converted (sx_convert). */
+/* A value carried across a type change (struct-s16-convert, real III+):
+ * C to N is VAL, C to D is CTOD (rolling over: 13/45/92 is 02/14/93), N to
+ * C is STR at the old width and decimals (a blank number gives 0.00), D to
+ * C is DTOC (a blank date keeps its slashes), L to C and C to L copy the
+ * byte as it is (C "n" stays n, which reads as .F.). N to D and D to N are
+ * left blank, and so is any change to or from a memo (struct-s10). */
+static int sx_convert(xb_interp *ip, dbf_table *src, uint32_t r, const dbf_field_t *of,
+                      const xb_val *in, char to, xb_val *out, uint8_t *raw)
+{
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    xb_val a[3];
+    int err = 0;
+    const uint8_t *p;
+    uint16_t n;
+    *out = xb_u();
+    *raw = 0;
+    if (of->type == 'C' && to == 'N') return xb_call_builtin("VAL", 3, in, 1, ctx, out, &err) ? -1 : 0;
+    if (of->type == 'C' && to == 'D') return xb_call_builtin("CTOD", 4, in, 1, ctx, out, &err) ? -1 : 0;
+    if (of->type == 'D' && to == 'C') return xb_call_builtin("DTOC", 4, in, 1, ctx, out, &err) ? -1 : 0;
+    if (of->type == 'N' && to == 'C') {
+        a[0] = in->t == XB_N ? *in : xb_n(0.0);
+        a[1] = xb_n((double)of->field_len);
+        a[2] = xb_n((double)of->dec_count);
+        return xb_call_builtin("STR", 3, a, 3, ctx, out, &err) ? -1 : 0;
+    }
+    if ((of->type == 'L' && to == 'C') || (of->type == 'C' && to == 'L')) {
+        if (dbf_field_bytes(src, r, of, &p, &n) || !n) return 0;
+        if (to == 'C') *out = xb_c((const char *)p, 1);
+        else *raw = p[0];
+    }
+    return 0;
+}
 static int sx_write_modified(sx_state *s, int copied, int *ec)
 {
     ibase_pal_t *pal = s->pal;
@@ -746,6 +781,9 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
     int had_memo, defaulted;
     uint32_t n, r;
     static xb_val row[SX_MAX], put[SX_MAX];
+    static uint8_t raw[SX_MAX];
+    xb_ctx *ctx = xb_interp_ctx(s->ip);
+    uint32_t mark = ctx->scratch_used;
     const char *a = wa_alias(env, area);
     uint32_t len = rt_strlen(dbf_name(old));
     if (len >= SX_PATH - 5) { *ec = 29; return -1; }
@@ -770,14 +808,16 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
             int from = -1;
             const dbf_field_t *of;
             put[j] = xb_u();
+            raw[j] = 0;
             if (copied) from = j < (int)dbf_nfields(src) ? j : -1;
             else for (i = 0; i < (int)dbf_nfields(src); i++)
                 if (!rt_strncmp(dbf_field(src, i)->name, sx_spec[j].name, 11)) { from = i; break; }
             if (from < 0) continue;
             of = dbf_field(src, from);
-            if (of->type != sx_spec[j].type) continue;
-            put[j] = row[from];
-            if (of->type == 'C' && put[j].t == XB_C && put[j].u.c.len > sx_spec[j].field_len)
+            if (of->type != sx_spec[j].type) {
+                if (sx_convert(s->ip, src, r, of, &row[from], sx_spec[j].type, &put[j], &raw[j])) { rc = 29; break; }
+            } else put[j] = row[from];
+            if (sx_spec[j].type == 'C' && put[j].t == XB_C && put[j].u.c.len > sx_spec[j].field_len)
                 put[j].u.c.len = sx_spec[j].field_len;
             if (of->type == 'M') {
                 uint8_t *text; uint32_t tl, nb;
@@ -792,9 +832,14 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
         if (rc) break;
         if (dbf_append_rec(out, put, del)) { rc = 29; break; }
         /* A logical with no value is a blank, as APPEND BLANK writes it
-         * (data-d01), not the codec's '?'. */
+         * (data-d01), not the codec's '?'; one converted from C keeps its
+         * byte (struct-s16-convert). */
         for (j = 0; j < nf; j++)
-            if (sx_spec[j].type == 'L' && put[j].t != XB_L) { xb_val b = xb_c(" ", 1); (void)dbf_replace_bytes(out, r, j, &b); }
+            if (sx_spec[j].type == 'L' && put[j].t != XB_L) {
+                xb_val b = xb_c(raw[j] ? (const char *)&raw[j] : " ", 1);
+                (void)dbf_replace_bytes(out, r, j, &b);
+            }
+        ctx->scratch_used = mark;
     }
     if (!rc && dbf_flush(out)) rc = 29;
     if (out) dbf_close(out);
