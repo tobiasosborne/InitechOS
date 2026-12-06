@@ -84,7 +84,12 @@ verify_emulator() {
   # Keep the original worksheet failure diagnostic for red-desktop.sh.
   label="$app saved content"
   [ "$app" != initech123 ] || label='worksheet content'
-  sh "$dir/verify.sh" "$out/$emulator-system.fat" "$out/$emulator-$app" || case $emulator in qemu) fail "QEMU $label";; bochs) fail "Bochs $label";; esac
+  fat=$out/$emulator-system.fat
+  if [ "$emulator" = bochs ]; then
+   fat=$(awk -v d="$dir" '$1==d {print $2}' "$out/journey-fat.list")
+   [ -n "$fat" ] || fail "Bochs has no session disk for $dir"
+  fi
+  sh "$dir/verify.sh" "$fat" "$out/$emulator-$app" || case $emulator in qemu) fail "QEMU $label";; bochs) fail "Bochs $label";; esac
   echo "ok $emulator: $app independent saved-file verifier"
   checks=$((checks+1))
  done

@@ -1218,6 +1218,11 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
                 unsigned x, y, buttons;
                 int consumed = bochs_trace_pointer_next(&pointer, &step, &x, &y, &buttons);
                 if (!rfb_pointer_event(&rfb, x, y, buttons)) break;
+#ifdef BOCHS_TRACE_POINTER_SETTLE
+                /* Phase 4 on: the model is at the clipped corner or later. */
+                if (pointer.phase >= 4 &&
+                    !BOCHS_TRACE_POINTER_SETTLE(&rfb, &pointer)) break;
+#endif
                 delay = pointer.hold_ms;
                 if (!consumed) { key_at = mono_ms() + delay; continue; }
                 /* Consecutive button edges replay a click or double-click.

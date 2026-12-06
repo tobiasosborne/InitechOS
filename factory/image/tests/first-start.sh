@@ -13,8 +13,10 @@ echo "First-start evidence: $out"
 fail() { echo "FAIL first start: $* ($out)" >&2; exit 1; }
 sha256sum "$images/boot.img" "$images/data.img" > "$out/masters.sha256"
 
-for emulator in qemu bochs; do
- for attachment in alone with-data; do
+# The four emulator/attachment chains share nothing but the read-only masters;
+# run them at once. Within a chain, reopen follows save on the written disk.
+chain() {
+ emulator=$1 attachment=$2
   mkdir "$out/$emulator-$attachment"
   media_prepare "$attachment" "$out/$emulator-$attachment" "$images"
   for pass in save reopen; do
@@ -104,6 +106,18 @@ for emulator in qemu bochs; do
    media_boot=$media_written
   done
   echo "ok $emulator $attachment: ordinary C: start, typed FLAIR, Note Pad save, DOS return and cold reload"
+}
+chains=
+for emulator in qemu bochs; do
+ for attachment in alone with-data; do
+  ( chain "$emulator" "$attachment" ) > "$out/$emulator-$attachment.log" 2>&1 &
+  chains="$chains $!:$emulator-$attachment"
  done
 done
+status=0
+for job in $chains; do
+ wait "${job%%:*}" || status=1
+ cat "$out/${job#*:}.log"
+done
+[ "$status" -eq 0 ] || exit 1
 sha256sum -c "$out/masters.sha256"

@@ -1,8 +1,8 @@
 --- a/factory/desktop-bochs.c
 +++ b/factory/desktop-bochs.c
-@@ -134,7 +134,7 @@
-     return progress;
- }
+@@ -161,7 +161,7 @@ static int journey_cursor_last(const char *txt, size_t complete, int *x, int *y)
+ static int journey_pointer_settle(void *transport, BochsTracePointer *p);
+ #define BOCHS_TRACE_POINTER_SETTLE(transport, pointer) journey_pointer_settle((transport), (pointer))
  #define BOCHS_SERIAL_PROGRESS(path, seen) journey_serial_progress((path), (seen))
 -#define BOCHS_TRACE_TAP_KEYS 1
 +#define BOCHS_TRACE_TAP_KEYS 0

@@ -125,32 +125,61 @@ smoke-selection:
 	@INITECH_FULL_SMOKE=1 sh factory/smoke-selection.sh Turbo-emulators "$${TURBO_EXEC_EMULATORS-qemu bochs}" 'qemu bochs'
 	@INITECH_FULL_SMOKE=1 sh factory/smoke-selection.sh Turbo-paths "$${TURBO_EXEC_PATHS-seed hosted hosted-flat resident resident-flat}" 'seed hosted hosted-flat resident resident-flat'
 	@INITECH_FULL_SMOKE=1 sh factory/smoke-selection.sh Turbo-sources "$${TURBO_EXEC_SOURCES-$$(echo turbo/compiler/fixtures/gen*.pas turbo/tests/execution/*.pas)}" "$$(echo turbo/compiler/fixtures/gen*.pas turbo/tests/execution/*.pas)"
+SMOKE_LEG = sh factory/smoke-leg.sh
 smoke: export INITECH_FULL_SMOKE := 1
 smoke: smoke-selection image
-	+$(MAKE) $(if $(filter -j%,$(MAKEFLAGS)),,-j16) -k --output-sync=target smoke-legs
+	+$(MAKE) $(if $(filter -j%,$(MAKEFLAGS)),,-j48) -k --output-sync=target smoke-legs
 	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/first-start, FILE COPY + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
 
 # The image is complete before these independent readers take their disk copies.
-.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS))
+# Each leg is split into its independent boots so that the slowest single
+# boot, not a chain of them, sets the wall time; -j48 leaves room for all
+# of them (about 35 jobs) on this 64-core machine.
+FILECOPY_CASES_ALL := $(shell sed -n "s/^case_list=[^']*'\([^']*\)'}\$$/\1/p" flair/tests/smoke-filecopy.sh)
+TURBO_SMOKE_LEGS := $(shell sed -n 's/^smoke-on-image: *//p' turbo/Makefile)
+TURBO_SOURCES := $(wildcard turbo/compiler/fixtures/gen*.pas turbo/tests/execution/*.pas)
+TURBO_SHARDS := 1 2 3 4 5
+.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS)) $(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL)) smoke-turbo-build smoke-turbo-legs $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS))
 smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy $(addprefix smoke-,$(SMOKE_COMPONENTS))
 smoke-dos:
-	sh factory/smoke.sh
+	$(SMOKE_LEG) dos sh factory/smoke.sh
 smoke-shell-fidelity:
-	sh factory/smoke-shell-fidelity.sh
+	$(SMOKE_LEG) shell-fidelity sh factory/smoke-shell-fidelity.sh
 smoke-programs smoke-desktop smoke-kernel: | smoke-frontend
 smoke-frontend:
 	+$(MAKE) -s -f factory/desktop-tools.mk desktop-bochs
 smoke-programs:
-	+$(MAKE) -C factory smoke-programs
+	+$(SMOKE_LEG) programs $(MAKE) -C factory smoke-programs
 smoke-first-start: | smoke-frontend
-	+$(MAKE) -C factory smoke-first-start
+	+$(SMOKE_LEG) first-start $(MAKE) -C factory smoke-first-start
 smoke-desktop:
-	sh factory/smoke-desktop.sh
-# FLAIR's FILE COPY session (what `make -C flair smoke` runs after the image).
-smoke-filecopy:
-	sh flair/tests/smoke-filecopy.sh
-$(addprefix smoke-,$(SMOKE_COMPONENTS)): smoke-%:
-	+$(MAKE) -C $* smoke-on-image
+	$(SMOKE_LEG) desktop sh factory/smoke-desktop.sh
+# FLAIR's FILE COPY session (what `make -C flair smoke` runs after the image),
+# one boot per case, all at once; the cases are the script's own default list.
+smoke-filecopy: $(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL))
+	@test -n '$(FILECOPY_CASES_ALL)' || { echo 'FAIL smoke: no FILE COPY cases in flair/tests/smoke-filecopy.sh' >&2; exit 1; }
+# Static pattern rules: make never searches implicit rules for a .PHONY
+# target, so a plain pattern rule here would "pass" with no recipe.
+$(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL)): smoke-filecopy-%:
+	FILECOPY_CASES=$* FILECOPY_SMOKE_OUT=build/flair/smoke-filecopy/$* $(SMOKE_LEG) filecopy-$* sh flair/tests/smoke-filecopy.sh
+$(addprefix smoke-,$(filter-out turbo,$(SMOKE_COMPONENTS))): smoke-%:
+	+$(SMOKE_LEG) $* $(MAKE) -C $* smoke-on-image
+# Turbo's smoke-on-image legs: execution runs its 200-program matrix per
+# emulator in five round-robin shards of its sources (every source in exactly
+# one shard), the other legs as turbo defines them.
+smoke-turbo: smoke-turbo-legs $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS))
+	@case ' $(TURBO_SMOKE_LEGS) ' in *' smoke-execution '*) ;; *) echo 'FAIL smoke: turbo smoke-on-image has no smoke-execution' >&2; exit 1;; esac
+	@test $(words $(TURBO_SOURCES)) -gt 0
+smoke-turbo-legs $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS)): | smoke-turbo-build
+smoke-turbo-build:
+	+$(MAKE) -C turbo all $(TOP)/build/turbo/smoke/TIMER.COM
+smoke-turbo-legs:
+	+$(SMOKE_LEG) turbo $(MAKE) -C turbo $(filter-out smoke-execution,$(TURBO_SMOKE_LEGS))
+$(addprefix smoke-turbo-execution-,$(TURBO_SHARDS)): smoke-turbo-execution-%:
+	mkdir -p build/turbo/smoke/execution
+	TURBO_EXEC_SOURCES="$$(i=0; for s in $(TURBO_SOURCES); do i=$$((i+1)); [ $$(((i-1)%$(words $(TURBO_SHARDS))+1)) -ne $* ] || printf '%s ' "$$s"; done)" \
+	TURBO_EXEC_OUT=$$(mktemp -d build/turbo/smoke/execution/shard$*.XXXXXX) \
+	$(SMOKE_LEG) turbo-execution-$* sh turbo/tests/execution/run.sh
 # The ready-made distribution: build/dist/InitechOS.tar (GM item 8).
 dist: image
 	sh factory/image/dist.sh

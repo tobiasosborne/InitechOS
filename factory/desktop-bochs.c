@@ -133,6 +133,33 @@ static int journey_serial_progress(const char *path, off_t *unused)
     free(txt);
     return progress;
 }
+/* initech-dcc1s: under load the Bochs desktop replay lost pointer packets
+ * that were queued behind one another (captured twice: the corner-sync walk
+ * 639,479 -> 539,379 -> 439,340 -> 420,340 never applied its second
+ * (-100,-100)), and every later click landed off by the lost motion. Once the
+ * model is synchronised, each packet now waits until FLAIR's latest
+ * FLAIR-CURSOR line (flair/desktop/input.c) names the model's position, so
+ * one packet is in flight at a time and a click is sent only at a position
+ * the guest has reported. A guest still working through queued keys reports
+ * late, and the wait renews on its progress like a W wait. */
+static int journey_cursor_last(const char *txt, size_t complete, int *x, int *y)
+{
+    static const char tag[]="FLAIR-CURSOR x=";
+    size_t n=sizeof tag-1;
+    for(size_t at=complete;at>0;) {
+        size_t start=at-1;
+        while(start>0 && txt[start-1]!='\n')start--;
+        if(at-start>n && !memcmp(txt+start,tag,n)) {
+            char line[64];size_t k=at-start<sizeof line-1?at-start:sizeof line-1;
+            memcpy(line,txt+start,k);line[k]=0;
+            return sscanf(line,"FLAIR-CURSOR x=%d y=%d",x,y)==2;
+        }
+        at=start;
+    }
+    return 0;
+}
+static int journey_pointer_settle(void *transport, BochsTracePointer *p);
+#define BOCHS_TRACE_POINTER_SETTLE(transport, pointer) journey_pointer_settle((transport), (pointer))
 #define BOCHS_SERIAL_PROGRESS(path, seen) journey_serial_progress((path), (seen))
 #define BOCHS_TRACE_TAP_KEYS 1
 #define bochs_trace_parse journey_parse
@@ -140,6 +167,44 @@ static int journey_serial_progress(const char *path, off_t *unused)
 #include "emu/bochs.c"
 #include "emu/bochs_main.c"
 static void journey_rfb_pump(void *context) { rfb_pump(context); }
+static int journey_pointer_settle(void *transport, BochsTracePointer *p)
+{
+    RfbShadow *r=transport;
+    const char *path=getenv("DESKTOP_SERIAL");
+    if(!path) {fputs("desktop: pointer replay needs DESKTOP_SERIAL\n",stderr);return 0;}
+    long long idle_ms=10000;
+    const char *limit=getenv("DESKTOP_WAIT_MS");
+    if(limit) {
+        char *end;unsigned long ms=strtoul(limit,&end,10);
+        if(*limit && !*end && ms>=20 && ms<=3600000)idle_ms=(long long)ms;
+    }
+    struct timespec pause={0,2000000};
+    long long start=mono_ms(), last_progress=start;
+    int gx=-1, gy=-1;
+    for(;;) {
+        long long now=mono_ms();
+        if((journey_deadline_now() && now>=journey_deadline_now()) || now-last_progress>=idle_ms) {
+            fprintf(stderr,"desktop: guest cursor at (%d,%d), replay wants (%d,%d): no progress for %lldms (waited %lldms; input stopped)\n",gx,gy,p->x,p->y,now-last_progress,now-start);
+            return 0;
+        }
+        rfb_pump(r);
+        if(r->err[0])return 0;
+        size_t len=0;char *txt=read_file(path,&len);
+        if(txt) {
+            size_t complete=len;
+            while(complete>0 && txt[complete-1]!='\n')complete--;
+            int x,y;
+            if(journey_cursor_last(txt,complete,&x,&y) && (x!=gx || y!=gy)) {
+                gx=x;gy=y;last_progress=now;
+            }
+            free(txt);
+        }
+        if(journey_serial_progress(path,0)) {last_progress=now;journey_renew(now);}
+        if(gx==p->x && gy==p->y)return 1;
+        nanosleep(&pause,0);
+    }
+}
+
 static void journey_bind(long long *deadline, void *transport)
 {
     RfbShadow *r = transport;

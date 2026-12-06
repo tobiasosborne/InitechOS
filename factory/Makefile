@@ -15,15 +15,18 @@ image: all
 image: $(OUT)/console-symbols-test
 	SYSTEM_IMAGE=$(TOP)/build/system/INITDOS$(if $(BIG_KERNEL),-big).SYS sh image/build.sh
 	sh tests/console-symbols.sh $(TOP)/build/system/system$(if $(BIG_KERNEL),-big).elf $(OUT)/console-symbols-test
-.PHONY: smoke-first-start
-smoke-first-start:
+# Five independent sessions on private copies, run at once after the tools.
+FIRST_START_PARTS := payload-corruption first-start dist-start speaker settle
+.PHONY: smoke-first-start first-start-tools $(addprefix first-start-,$(FIRST_START_PARTS))
+smoke-first-start: $(addprefix first-start-,$(FIRST_START_PARTS))
+$(addprefix first-start-,$(FIRST_START_PARTS)): first-start-tools
+first-start-tools:
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk all
 	+$(MAKE) -C $(TOP)/apps/notepad $(TOP)/build/apps/notepad/host/readback
-	SYSTEM_IMAGE=$(TOP)/build/system/INITDOS$(if $(BIG_KERNEL),-big).SYS sh image/tests/payload-corruption.sh
-	sh image/tests/first-start.sh
-	sh image/tests/dist-start.sh
-	sh image/tests/speaker.sh
-	sh image/tests/settle.sh
+first-start-payload-corruption:
+	SYSTEM_IMAGE=$(TOP)/build/system/INITDOS$(if $(BIG_KERNEL),-big).SYS sh smoke-leg.sh $@ sh image/tests/payload-corruption.sh
+first-start-first-start first-start-dist-start first-start-speaker first-start-settle: first-start-%:
+	sh smoke-leg.sh $@ sh image/tests/$*.sh
 .PHONY: desktop-parity
 desktop-parity:
 	sh desktop-parity.sh
