@@ -1,0 +1,28 @@
+
+DIRECTORY PATH LISTING FOR VOLUME FIXTURE    
+
+Path: \D1
+
+Sub-directories:  S1          
+                  S2          
+
+
+
+Path: \D1\S1
+
+Sub-directories:  None
+
+
+
+Path: \D1\S2
+
+Sub-directories:  None
+
+
+
+Path: \D2
+
+Sub-directories:  None
+
+
+

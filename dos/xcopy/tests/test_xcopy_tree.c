@@ -95,36 +95,51 @@ int du_call(du_regs *r)
 
 /* mdir emits ::/SRC/CHILD/ and ::/SRC/FILE.EXT, in directory order.
  * Keep that independent inventory; render its immediate children at each
- * path, then visit the subdirectories. No FAT or artifact helpers here. */
+ * path, then visit the subdirectories. No FAT or artifact helpers here.
+ * The layout is genuine DOS 3.30 TREE.COM (compat33-tree/README.md); the
+ * TREE gate first checks this renderer against those captures. */
 static char entries[256][260];
 static int nentries;
 static FILE *gold;
-static void render(const char *path, int files)
+static void leaf83(const char *leaf, size_t len)
 {
-    size_t n = strlen(path);
-    fprintf(gold, "\r\nPath: ");
-    if (!n) fputc('\\', gold);   /* the root of the named drive (q45q) */
-    for (const char *p = path; *p; p++) fputc(*p == '/' ? '\\' : *p, gold);
-    fputs("\r\n\r\nSub-directories:", gold);
-    int count = 0;
+    const char *dot = memchr(leaf, '.', len);
+    size_t base = dot ? (size_t)(dot-leaf) : len;
+    fprintf(gold, "%-8.*s%c%-3.*s", (int)base, leaf, dot ? '.' : ' ',
+            dot ? (int)(len-base-1) : 0, dot ? dot+1 : "");
+}
+/* List the immediate children of PATH: directories when DIRS, else files. */
+static int children(const char *path, int dirs, int print)
+{
+    size_t n = strlen(path); int count = 0;
     for (int i = 0; i < nentries; i++) {
         char *e = entries[i]; size_t len = strlen(e);
         if (strncmp(e, path, n) || e[n] != '/' || len <= n+1) continue;
         char *leaf = e+n+1, *slash = strchr(leaf, '/');
-        if (!slash || slash[1]) continue;
-        fprintf(gold, "%s%.*s\r\n", count++ ? "               : " : " ",
-                (int)(slash-leaf), leaf);
-    }
-    if (!count) fputs(" None\r\n", gold);
-    if (files) {
-        fputs("\r\nFiles:\r\n", gold); count = 0;
-        for (int i = 0; i < nentries; i++) {
-            char *e = entries[i];
-            if (!strncmp(e, path, n) && e[n] == '/' && e[n+1] && !strchr(e+n+1, '/')) {
-                fprintf(gold, "        %s\r\n", e+n+1); count++;
-            }
+        if (dirs ? (!slash || slash[1]) : slash != NULL) continue;
+        if (print) {
+            fputs(count ? "\r\n                  " : "", gold);
+            leaf83(leaf, slash ? (size_t)(slash-leaf) : strlen(leaf));
         }
-        if (!count) fputs("        None\r\n", gold);
+        count++;
+    }
+    return count;
+}
+static void render(const char *path, int files)
+{
+    size_t n = strlen(path);
+    if (n) {
+        fputs("Path: ", gold);
+        for (const char *p = path; *p; p++) fputc(*p == '/' ? '\\' : *p, gold);
+        fputs("\r\n\nSub-directories:  ", gold);
+        if (!children(path, 1, 1)) fputs("None", gold);
+        fputs("\r\n", gold);
+        if (files) {
+            fputs("\r\nFiles:            ", gold);
+            if (!children(path, 0, 1)) fputs("None", gold);
+            fputs("\r\n", gold);
+        }
+        fputs("\r\n\n\n", gold);
     }
     for (int i = 0; i < nentries; i++) {
         char child[260], *e = entries[i]; size_t len = strlen(e);
@@ -134,6 +149,19 @@ static void render(const char *path, int files)
         memcpy(child, e, len-1); child[len-1] = 0;
         render(child, files);
     }
+}
+static void render_root(int files, const char *label)
+{
+    fprintf(gold, "\r\nDIRECTORY PATH LISTING FOR VOLUME %-11s", label);
+    if (files && children("", 0, 0)) {
+        fputs("\r\n\nFiles:            ", gold);
+        children("", 0, 1);
+        fputs("\r\n", gold);
+    }
+    /* "No sub-directories exist" goes to the console, not this stream. */
+    if (!children("", 1, 0)) return;
+    fputs("\r\n\n", gold);
+    render("", files);
 }
 
 int main(int argc, char **argv)
@@ -152,9 +180,8 @@ int main(int argc, char **argv)
             strcpy(entries[nentries++], line+2);
         }
         fclose(in);
-        fprintf(gold, "DIRECTORY PATH LISTING FOR VOLUME %s\r\n",
-                argc == 7 ? argv[6] : "TESTVOL");
-        render(argv[3], atoi(argv[4]));
+        if (*argv[3]) return 92;   /* TREE takes a drive, never a path */
+        render_root(atoi(argv[4]), argc == 7 ? argv[6] : "TESTVOL");
         fclose(gold);
         return 0;
     }

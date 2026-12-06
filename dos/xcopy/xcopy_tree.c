@@ -389,25 +389,50 @@ static void copy_dir(const char *src, const char *dst, const char *target_file, 
     }
 }
 
+/* TREE's layout is genuine DOS 3.30 TREE.COM, byte for byte, captured in
+ * xcopy/tests/compat33-tree (initech-t3e5j). Names are blank-padded 8.3
+ * columns, a directory's missing extension leaving the dot blank; a line
+ * list continues in column 19; the root gets no Path: block; a lone LF
+ * follows each block, as in the original. */
+static void tree_name(const char *fname)
+{
+    char out[13]; unsigned i=0, j=0;
+    for (; i<12; i++) out[i]=' ';
+    out[12]=0;
+    while (fname[j] && fname[j] != '.' && j < 8) { out[j]=fname[j]; j++; }
+    while (fname[j] && fname[j] != '.') j++;
+    if (fname[j] == '.') {
+        out[8]='.'; j++;
+        for (i=9; fname[j] && i<12; ) out[i++]=fname[j++];
+    }
+    text(out);
+}
+static unsigned tree_list(const char *spec, int dirs)
+{
+    find_data_t fd; unsigned count=0;
+    for (unsigned n=0; !error && nth(spec,dirs ? 16 : 0,n,&fd); n++) {
+        if (!visible(&fd) || !(fd.attr & 16) != !dirs) continue;
+        text(count++ ? "\r\n                  " : "");
+        tree_name(fd.fname);
+    }
+    return count;
+}
 static void tree_dir(const char *path, int files, unsigned depth)
 {
     if (depth > 32) { error=4; return; }
-    char spec[CAP], child[CAP]; find_data_t fd; unsigned count=0;
-    text("\r\nPath: "); line(path+2);   /* IBM D-6: no drive in Path: */
-    text("\r\nSub-directories:");
+    char spec[CAP], child[CAP]; find_data_t fd;
     if (!join(spec,path,"*.*")) return;
-    for (unsigned n=0; !error && nth(spec,16,n,&fd); n++) {
-        if (!visible(&fd) || !(fd.attr & 16)) continue;
-        text(count++ ? "               : " : " "); line(fd.fname);
-    }
-    if (!count) line(" None");
-    if (files) {
-        text("\r\nFiles:\r\n"); count=0;
-        for (unsigned n=0; !error && nth(spec,0,n,&fd); n++) {
-            if (!visible(&fd)) continue;
-            text("        "); line(fd.fname); count++;
+    if (depth) {
+        text("Path: "); text(path+2);
+        text("\r\n\nSub-directories:  ");
+        if (!tree_list(spec,1)) text("None");
+        text("\r\n");
+        if (files) {
+            text("\r\nFiles:            ");
+            if (!tree_list(spec,0)) text("None");
+            text("\r\n");
         }
-        if (!count) line("        None");
+        text("\r\n\n\n");
     }
     for (unsigned n=0; !error && nth(spec,16,n,&fd); n++) {
         if (!visible(&fd) || !(fd.attr & 16)) continue;
@@ -415,19 +440,37 @@ static void tree_dir(const char *path, int files, unsigned depth)
         tree_dir(child,files,depth+1);
     }
 }
-static void volume_heading(char drive)
+static void tree_root(const char *root, int files)
 {
-    find_data_t fd;
-    char root[8]={drive,':'};   /* the walked drive's label (L014) */
-    put(root+2,"\\*.*");
-    text("DIRECTORY PATH LISTING FOR VOLUME ");
-    for (unsigned n=0; nth(root,8,n,&fd); n++) {
-        if (fd.attr & 8) {
-            text(fd.fname);
+    find_data_t fd; char spec[CAP]; unsigned subdirs=0;
+    if (!join(spec,root,"*.*")) return;
+    text("\r\nDIRECTORY PATH LISTING FOR VOLUME ");
+    for (unsigned n=0; nth(spec,8,n,&fd); n++) {
+        if (fd.attr & 8) {   /* the walked drive's label (L014), 11 columns */
+            char label[12]; unsigned i=0, j=0;
+            for (; fd.fname[j] && i<11; j++) if (j != 8 || fd.fname[j] != '.') label[i++]=fd.fname[j];
+            while (i<11) label[i++]=' ';
+            label[11]=0; text(label);
             break;
         }
     }
-    text("\r\n");
+    if (files) {
+        unsigned n=0;
+        for (; !error && nth(spec,0,n,&fd); n++) if (visible(&fd) && !(fd.attr & 16)) break;
+        if (nth(spec,0,n,&fd)) {
+            text("\r\n\nFiles:            "); tree_list(spec,0); text("\r\n");
+        }
+    }
+    for (unsigned n=0; !error && nth(spec,16,n,&fd); n++)
+        if (visible(&fd) && (fd.attr & 16)) subdirs++;
+    if (!subdirs) {
+        /* Written to the console, past any redirection (r-u2 screen). */
+        const char none[]="No sub-directories exist\r\n";
+        call(0x4000,2,sizeof none-1,(uintptr_t)none);
+        return;
+    }
+    text("\r\n\n");
+    tree_dir(root,files,0);
 }
 
 int du_main(int tree, char *tail)
@@ -491,7 +534,7 @@ int du_main(int tree, char *tail)
             root[0]=source[0]; root[1]=':'; root[2]='\\';
         }
         if (!absolute(root,src) || !directory(src)) goto path_error;
-        volume_heading(src[0]); tree_dir(src,files,0);
+        tree_root(src,files);
         return error;
     }
     if (!operands) goto parameters;

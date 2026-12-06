@@ -117,6 +117,30 @@ if [ "$mode" = host ]; then
     if run XCOPY 'SRC DST /E' ; then fail '/E accepted without /S'; fi
     if run XCOPY 'SRC SRC\BRANCH /S'; then fail 'cyclic copy accepted'; fi
     grep -q 'Cannot perform a cyclic copy' "$work/output" || fail 'cyclic diagnostic'
+    # TREE layout: genuine DOS 3.30 captures, byte for byte (compat33-tree).
+    g=dos/xcopy/tests/compat33-tree
+    tree_disk() {
+        dd if=/dev/zero of="$work/art.img" bs=512 count=2880 status=none
+        mformat -i "$work/art.img" -f 1440 -v "$1" ::
+        printf 'x\r\n' > "$work/x.txt"
+    }
+    tree_disk FIXTURE
+    mcopy -i "$work/art.img" "$work/x.txt" ::ROOT1.TXT
+    mmd -i "$work/art.img" ::D1 ::D1/S1 ::D1/S2 ::D2
+    for p in D1/S1/F.TXT D2/G.TXT D2/H.TXT; do mcopy -i "$work/art.img" "$work/x.txt" "::$p"; done
+    mdir -/ -b -i "$work/art.img" :: > "$work/mdir.list"
+    for flag in '' /F; do
+        files=0 want=$g/TREE.TXT; [ "$flag" != /F ] || { files=1 want=$g/TREEF.TXT; }
+        "$runner" --tree-golden "$work/mdir.list" '' "$files" "$work/expected" FIXTURE
+        cmp -s "$work/expected" "$want" || fail "TREE $flag renderer differs from the DOS 3.30 capture"
+        run TREE "A: $flag" || fail "TREE $flag fixture execution"
+        cmp -s "$work/output" "$want" || fail "TREE $flag differs from the DOS 3.30 capture"
+    done
+    tree_disk MS330APP01
+    mcopy -i "$work/art.img" "$work/x.txt" ::ONE.TXT
+    run TREE 'A:' || fail 'TREE without subdirectories execution'
+    { cat "$g/NOSUB.TXT"; printf 'No sub-directories exist\r\n'; } > "$work/expected"
+    cmp -s "$work/output" "$work/expected" || fail 'TREE without subdirectories differs from the DOS 3.30 capture'
     for flag in '' /F; do
         fresh
         # Genuine DOS 3.30 TREEPATH/TREEF return zero with this refusal.

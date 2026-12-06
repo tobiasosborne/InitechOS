@@ -1,0 +1,40 @@
+
+DIRECTORY PATH LISTING FOR VOLUME FIXTURE    
+
+Files:            ROOT1   .TXT
+
+
+Path: \D1
+
+Sub-directories:  S1          
+                  S2          
+
+Files:            None
+
+
+
+Path: \D1\S1
+
+Sub-directories:  None
+
+Files:            F       .TXT
+
+
+
+Path: \D1\S2
+
+Sub-directories:  None
+
+Files:            None
+
+
+
+Path: \D2
+
+Sub-directories:  None
+
+Files:            G       .TXT
+                  H       .TXT
+
+
+
