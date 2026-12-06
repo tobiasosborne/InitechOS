@@ -1472,8 +1472,80 @@ static void save_named(void)
     write_file();
 }
 
+/* DOS text in. Real WP 5.1 retrieves a file that is not a WordPerfect
+ * document (no FF 'WPC' signature) as text: CR LF and a lone LF end a line
+ * with [HRt], a lone CR becomes a space, Ctrl-Z ends the file and a Tab
+ * becomes a tab code (captures DOSTEXT, NOTES, MIXED, ZEND and LFONLY,
+ * saved back as T1..T5.WP5, initech-6a1n4). The n text bytes at buf[0] are
+ * moved to the end of the bank and rewritten in place after `plen` bytes of
+ * `prefix`; the body length is *out. The tab code's payload is left to
+ * iw_ed_fixup, which gives it the [Tab] sub-code WordPerfect writes for the
+ * Tab key; the capture's imported tab carries sub-code 00. Bytes outside
+ * printable ASCII (WP turns them into extended characters or keeps them
+ * as control bytes) are not taken: IW_E_CODE. IW_E_FULL when the body
+ * cannot fit the bank. */
+static int text_in(uint8_t *buf, uint32_t n, const uint8_t *prefix, uint32_t plen, uint32_t *out)
+{
+    static const uint8_t tab[IW_WP5_C1_LEN] = { IW_WP5_C1, IW_WP5_C1_TAB, 0, 0, 0, 0, 0, 0, IW_WP5_C1 };
+    uint32_t i, tabs = 0, src, w = plen;
+    for (i = 0; i < n && buf[i] != 0x1Au; i++) {
+        uint8_t c = buf[i];
+        if (c == '\t') tabs++;
+        else if (c != '\r' && c != '\n' && (c < 0x20u || c > 0x7Eu)) return IW_E_CODE;
+    }
+    n = i;
+    /* the writer never overtakes the reader: each byte read writes at most
+     * IW_WP5_C1_LEN bytes, the extra only for a tab */
+    if (plen + n + tabs * (IW_WP5_C1_LEN - 1u) > BANK) return IW_E_FULL;
+    src = BANK - n;
+    for (i = n; i > 0; i--) buf[src + i - 1u] = buf[i - 1u];
+    for (i = 0; i < plen; i++) buf[i] = prefix[i];
+    for (i = 0; i < n; i++) {
+        uint8_t c = buf[src + i];
+        if (c == '\r' && i + 1u < n && buf[src + i + 1u] == '\n') { buf[w++] = IW_WP5_HRT; i++; }
+        else if (c == '\r') buf[w++] = ' ';
+        else if (c == '\n') buf[w++] = IW_WP5_HRT;
+        else if (c == '\t') { for (uint32_t k = 0; k < IW_WP5_C1_LEN; k++) buf[w++] = tab[k]; }
+        else buf[w++] = c;
+    }
+    *out = w - plen;
+    return IW_OK;
+}
+
 /* g_path / g_shown into the document; an error returns to `back` (the
  * Retrieve prompt, or the List Files screen). */
+static void retrieve_text(uint8_t *buf, uint32_t n, int back)
+{
+    uint32_t plen = 0, body = 0;
+    int fresh = g_ed.doc.len == 0u;
+    const uint8_t *prefix = fresh ? iw_wp5_default_prefix(&plen) : (const uint8_t *)0;
+    int rc = text_in(buf, n, prefix, plen, &body);
+    if (rc == IW_E_CODE) { error("ERROR: Incompatible File Format", back); return; }
+    if (rc != IW_OK) { error("ERROR: Document too large", back); return; }
+    if (fresh) {
+        /* onto a clear screen: the text is the document, under its name */
+        g_ed.cur = 0;
+        g_ed.goal = 0xFFFFFFFFu;
+        adopt(plen + body, plen);
+        g_top = 0;
+        g_skip = 0;
+        scopy(g_current, g_shown);
+    } else {
+        uint32_t at = g_ed.cur;
+        if (iw_doc_insert(&g_ed.doc, at, buf, body) != IW_OK) {
+            error("ERROR: Document too large", back == M_GET_NAME ? M_EDIT : back);
+            return;
+        }
+    }
+    /* the lines are wrapped and the tab codes laid out, as after any edit */
+    rc = iw_reflow_all(&g_ed.doc, g_ed.width);
+    if (rc == IW_E_FULL) { compact(); rc = iw_reflow_all(&g_ed.doc, g_ed.width); }
+    rc = iw_ed_fixup(&g_ed);
+    if (rc == IW_E_FULL) { compact(); (void)iw_ed_fixup(&g_ed); }
+    g_ed.dirty = fresh ? 0u : 1u;
+    g_mode = M_EDIT;
+}
+
 static void retrieve_file(int back)
 {
     uint8_t *buf;
@@ -1499,6 +1571,10 @@ static void retrieve_file(int back)
     closed = tbx_file_close(h);
     if (size < 0 || (uint32_t)size > BANK) { error("ERROR: Document too large", back); return; }
     if (pos != (uint32_t)size || closed < 0) { error("ERROR: File Not Found", back); return; }
+    if (pos < 4u || buf[0] != 0xFFu || buf[1] != 'W' || buf[2] != 'P' || buf[3] != 'C') {
+        retrieve_text(buf, pos, back);
+        return;
+    }
     int parsed = iw_wp5_read(buf, pos, &w);
     /* Real WP5.1 W06 recovery, conformance/captures/W06-save/AFTER.WP5:
      * a final C3 0C regains its missing mirror. Appended text stays Bold.

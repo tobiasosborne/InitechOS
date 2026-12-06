@@ -319,7 +319,9 @@ static void t_errors(void)
     CHECK(row_is(23, "Document to be Retrieved: nofile"), "F4", "then the filename is redisplayed (PDF 572)");
     fkey(F1, 0);
     host_name("JUNK", hp);
-    f = fopen(hp, "wb"); fputs("not a WordPerfect document\r\n", f); fclose(f);
+    /* A WordPerfect signature on something that is not a 5.1 document; a
+     * plain DOS text file is retrieved as text (test_iword_retrieve). */
+    f = fopen(hp, "wb"); fputs("\xff" "WPC not a WordPerfect 5.1 document\r\n", f); fclose(f);
     fkey(F10, SHIFT);
     tks("junk\r");
     CHECK(row_is(23, "ERROR: Incompatible File Format"), "F4", "not a 5.1 document: Incompatible File Format (PDF 767)");
