@@ -1,0 +1,23 @@
+
+BEFORE
+Record#  CODE   QTY OK
+      1  AAA    101 .T.
+      2  BBB    200 .F.
+      3  CCC    100 .F.
+      4  DDD    300 .T.
+
+BACK C:PARTS.dbf          5
+CLOSED 
+Record#  CODE   QTY OK
+      1  AAA    102 .T.
+      2  BBB    200 .F.
+      3  CCC    100 .F.
+      4  DDD    300 .T.
+
+Record#  CODE   QTY
+      1  AAA    102
+      2  BBB    200
+      3  CCC    100
+      4  DDD    300
+
+END
