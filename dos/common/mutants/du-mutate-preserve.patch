@@ -9,4 +9,4 @@
 +            attr&=0x21;
              if (du_attr(path,1,&attr)<0) { error(MSG_DOS_0009); opt->failed=1; }
          } else {
-             /* IBM 7-18: R in column 1, full path in column 10. MS 3.3 p.33
+             /* Genuine DOS 3.30 ATTRIB (audit 2026-12-06, initech-t3e5j):

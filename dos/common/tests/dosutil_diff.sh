@@ -53,11 +53,17 @@ if [ "$mode" = attrib ]; then
     run_good '+R -A A:\ONE.TXT /S'
     for p in ONE.TXT SUB/ONE.TXT SUB/DEEP/ONE.TXT OTHER/ONE.TXT; do mattrib -i "$b.ref" +r -a "::$p"; done
     checkattrs 'A5 /S traverses every branch and depth'
+    # Columns from genuine DOS 3.30 ATTRIB (audit 2026-12-06, r-r3/s2.txt):
+    # "  A    R  C:\HELLO.TXT" and "  A       A:\COMMAND.COM" (r-r5/s1.txt).
     run_good 'A:\SUB\ONE.TXT'
-    printf 'R        A:\\SUB\\ONE.TXT\r\n' > "$b.expected"
+    printf '       R  A:\\SUB\\ONE.TXT\r\n' > "$b.expected"
     cmp -s "$b.out" "$b.expected" || fail 'A6 display R/A columns and full path'
     DOSUTIL_CWD=SUB run_good 'DEEP\..\ONE.TXT'
     cmp -s "$b.out" "$b.expected" || fail 'A6 relative CWD and dot normalization'
+    run_good '+A A:\SUB\ONE.TXT'; mattrib -i "$b.ref" +a ::SUB/ONE.TXT
+    run_good 'A:\SUB\ONE.TXT'
+    printf '  A    R  A:\\SUB\\ONE.TXT\r\n' > "$b.expected"
+    cmp -s "$b.out" "$b.expected" || fail 'A6 display A and R columns'
     cp -f "$b.img" "$b.before"
     for arg in '+H ONE.TXT' '+S ONE.TXT' 'SUB' 'ONE.TXT TWO.TXT' '/X ONE.TXT'; do
         if run "$arg"; then fail 'A7 invalid switches/operand/directory accepted'; fi

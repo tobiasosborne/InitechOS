@@ -97,12 +97,12 @@ static int attrib_walk(char dir[PATH_CAP],attr_options *opt)
             attr=(uint8_t)((attr&~opt->mask)|opt->bits);
             if (du_attr(path,1,&attr)<0) { error(MSG_DOS_0009); opt->failed=1; }
         } else {
-            /* IBM 7-18: R in column 1, full path in column 10. MS 3.3 p.33
-             * adds A, but its exact display column still needs a period
-             * golden: this next-field placement is not independently proven. */
-            char fields[]="         ";
-            if (attr&1) fields[0]='R';
-            if (attr&32) fields[3]='A';
+            /* Genuine DOS 3.30 ATTRIB (audit 2026-12-06, initech-t3e5j):
+             * "  A    R  C:\HELLO.TXT", A in column 3, R in column 8, the
+             * full path in column 11. */
+            char fields[]="          ";
+            if (attr&32) fields[2]='A';
+            if (attr&1) fields[7]='R';
             du_puts(fields);
             du_puts(path);
             du_puts("\r\n");

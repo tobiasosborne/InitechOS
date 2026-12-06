@@ -3,8 +3,8 @@
 --- a/common/dosutil.c
 +++ b/common/dosutil.c
 @@ -103,7 +103,7 @@
-             if (attr&1) fields[0]='R';
-             if (attr&32) fields[3]='A';
+             if (attr&32) fields[2]='A';
+             if (attr&1) fields[7]='R';
              du_puts(fields);
 -            du_puts(path);
 +            du_puts(entry.name);
