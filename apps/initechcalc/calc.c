@@ -536,7 +536,7 @@ static void paint_ledger(void) { paint_band(0,g_rows?g_rows-1:0,1); }
  * still shows: top face 378,107 to 581 across, side down to 265
  * (goldens/frame/geometry.tsv PIE, PIEDEPTH). Integer only. Angles: 65536 to
  * the turn, clockwise from 12 o'clock. */
-enum { PIE_CX=124, PIE_CY=70, PIE_A=96, PIE_B=55, PIE_D=42, PIE_X=6, PIE_LABEL=62 };
+enum { PIE_CX=124, PIE_CY=75, PIE_A=94, PIE_B=56, PIE_D=32, PIE_X=8, PIE_LABEL=62 };
 /* sin of a turn fraction, scaled 65536: the sine series to x^11 in 2.30
  * fixed point over a quarter turn (its first omitted term is below 6e-8 at
  * a right angle), so a slice's edge is where value/sum of a turn puts it to
@@ -584,7 +584,7 @@ static void piece_spans(uint32_t s,uint32_t e)
  * face and side rectangles over the black field: a gate call per scanline of
  * every slice made the chart about 1,100 gate calls (initech-kzras). The
  * picture covers everything the slices can reach (each is pushed out at most
- * PIE_X). 0 is the black field, PIE_FACE a face, PIE_SIDE a side, either
+ * PIE_X each way). 0 is the black field, PIE_FACE a face, PIE_SIDE a side, either
  * with PIE_SENT once sent. */
 enum { PIE_L=PIE_CX-PIE_A-PIE_X, PIE_T=PIE_CY-PIE_B-PIE_X,
        PIE_W=2*(PIE_A+PIE_X)+1, PIE_H=2*(PIE_B+PIE_X)+PIE_D+1,
@@ -664,18 +664,18 @@ static void paint_chart(void)
     for(unsigned k=0;k<nseries;k++) {
         unsigned i=order[k]; uint32_t s=slice_start(i), e=slice_start(i+1), m=(s+e)/2;
         if(e<=s) continue;
-        int ox=PIE_X*sine(m)/65536, oy=-PIE_X*cosine(m)*PIE_B/PIE_A/65536;
+        int ox=PIE_X*sine(m)/65536, oy=-PIE_X*cosine(m)/65536;
         if(e-s>32768u) { draw_piece(s,m,ox,oy); draw_piece(m,e,ox,oy); }
         else draw_piece(s,e,ox,oy);
     }
     send_pie();
     for(unsigned i=0;i<nseries;i++) {
         uint32_t s=slice_start(i), e=slice_start(i+1), m=(s+e)/2;
-        int ox=PIE_X*sine(m)/65536, oy=-PIE_X*cosine(m)*PIE_B/PIE_A/65536;
+        int ox=PIE_X*sine(m)/65536, oy=-PIE_X*cosine(m)/65536;
         int x=PIE_CX+ox+PIE_A*PIE_LABEL/100*sine(m)/65536, y=PIE_CY+oy-PIE_B*PIE_LABEL/100*cosine(m)/65536;
         i123_number_text(series[i],line,sizeof line);
         unsigned n=length(line); line[n]='%'; line[n+1]=0;
-        (void)tbx_draw_text(chart,x-4*(int)(n+1),y-7,line,TBX_COLOR_WHITE|TBX_TEXT_GENEVA12,TBX_COLOR_SLICE);
+        (void)tbx_draw_text(chart,x-4*(int)(n+1),y-12,line,TBX_COLOR_WHITE|TBX_TEXT_GENEVA12,TBX_COLOR_SLICE);
     }
 }
 static void paint(void) { paint_ledger(); paint_chart(); }

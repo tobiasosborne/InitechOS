@@ -99,17 +99,21 @@ so the labels really sum to 116%. Faces are the still's slice blue and sides
 its darker blue (goldens/frame/colours.tsv; the Toolbox's TBX_COLOR_SLICE,
 #4282FF, and TBX_COLOR_SLICE_SIDE, #334A87), edges black.
 
-Exactly, in the chart's content pixels: the disk's centre is (124,70) and its
-top face the pixel centres with (x/96)^2 + (y/55)^2 <= 1. Each slice is
-pushed out along its middle by 6 pixels across and 6*55/96 down, each cut to
-whole pixels toward zero. Its side is its face swept 42 rows down, in the
+Exactly, in the chart's content pixels: the disk's centre is (124,75) and its
+top face the pixel centres with (x/94)^2 + (y/56)^2 <= 1. Each slice is
+pushed out along its middle by 8 pixels across and 8 down, each cut to
+whole pixels toward zero. The push down is not foreshortened: the still
+parts its slices by dark bands about as wide where a seam runs across the
+pie as where it runs down it (40/35 about 15 pixels, 18/14 about 8, 14/9
+and the 12 o'clock cut about 7; initech-6i60d), and the push is sized to
+that within the PIE and PIEDEPTH box. Its side is its face swept 32 rows down, in the
 side's blue; the row below each face pixel that is not face is a black edge.
 A slice of more than half a turn is drawn as its
 two halves. Slices are drawn from the back (middle nearest 12 o'clock) to the
 front, ties in series order. A label, white Geneva 12 on the face's blue (the
 still's labels are about 11 rows tall and 40% 28 pixels wide, initech-6i5ri;
 Geneva 12 is the largest strike FLAIR owns), has its top-left corner
-7 rows above and 4 pixels per character left of the point 59 x 34 pixels
+12 rows above and 4 pixels per character left of the point 58 x 34 pixels
 (62% of the axes) out along the middle from the pushed-out centre. Angles
 are kept to 1/65536 of a turn, and the sine is the series to x^11 in fixed
 point (within about 1e-7), so an edge lies where value/sum puts it; the

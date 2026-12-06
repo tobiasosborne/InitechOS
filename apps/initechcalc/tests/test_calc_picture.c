@@ -211,26 +211,26 @@ static void model_ledger(pic_t *p)
 /* ---- the chart -------------------------------------------------------------
  * README "The chart": on a black field, an elliptical disk of slices, each
  * value/sum of a turn clockwise from 12 o'clock. In the chart's content
- * pixels the disk's centre is (124,70) and its top face the pixel centres
- * with (x/96)^2 + (y/55)^2 <= 1. Each slice is pushed out from the centre
- * along its middle by 6 pixels across and 6*55/96 down the screen, each cut
- * to whole pixels toward zero. Its side is its face swept 42 rows down, in
+ * pixels the disk's centre is (124,75) and its top face the pixel centres
+ * with (x/94)^2 + (y/56)^2 <= 1. Each slice is pushed out from the centre
+ * along its middle by 8 pixels across and 8 down the screen, each cut
+ * to whole pixels toward zero. Its side is its face swept 32 rows down, in
  * the side's blue; the row below each face pixel that is not face is a black
  * edge; the face is the face's blue. A slice of more than
  * half a turn is two halves, each swept on its own. Slices are drawn from the
  * back (middle nearest 12 o'clock) to the front. Each label, the value and a
- * percent sign in white Geneva 12 on the face's blue, has its top-left corner 7 rows above and 4
- * pixels per character left of the point 59 x 34 pixels (62% of the axes, cut
+ * percent sign in white Geneva 12 on the face's blue, has its top-left corner 12 rows above and 4
+ * pixels per character left of the point 58 x 34 pixels (62% of the axes, cut
  * to whole pixels) out along the slice's middle from its pushed-out centre.
  * The model's own reach must be geometry.tsv's PIE and PIEDEPTH box: the
  * place on screen comes from the still. */
 #define P_CX 124
-#define P_CY 70
-#define P_A 96
-#define P_B 55
-#define P_D 42
-#define P_X 6
-#define P_LX 59
+#define P_CY 75
+#define P_A 94
+#define P_B 56
+#define P_D 32
+#define P_X 8
+#define P_LX 58
 #define P_LY 34
 static const double TURN=6.283185307179586;
 /* Calc keeps an angle to 1/65536 of a turn and halves two of them for a
@@ -308,7 +308,7 @@ static void model_chart(pic_t *p,const series_t *sr,int take)
     at[0]=0; for(int i=0;i<sr->n;i++) at[i+1]=at[i]+sr->v[i]/sum;
     for(int i=0;i<sr->n;i++) {
         double m=(at[i]+at[i+1])/2;
-        ox[i]=cut(P_X,tsin(m),m); oy[i]=cut(-(double)P_X*P_B/P_A,tcos(m),m);
+        ox[i]=cut(P_X,tsin(m),m); oy[i]=cut(-(double)P_X,tcos(m),m);
         lx[i]=cut(P_LX,tsin(m),m); ly[i]=cut(P_LY,tcos(m),m);
     }
     int order[8]; for(int i=0;i<sr->n;i++) order[i]=i;
@@ -323,7 +323,7 @@ static void model_chart(pic_t *p,const series_t *sr,int take)
         else model_piece(p,&q,take);
     }
     for(int i=0;i<sr->n;i++)
-        words12(p,P_CX+ox[i]+lx[i]-4*(int)strlen(sr->label[i]),P_CY+oy[i]-ly[i]-7,sr->label[i],WHITE,FACE);
+        words12(p,P_CX+ox[i]+lx[i]-4*(int)strlen(sr->label[i]),P_CY+oy[i]-ly[i]-12,sr->label[i],WHITE,FACE);
 }
 
 /* ---- running the tenant --------------------------------------------------- */
