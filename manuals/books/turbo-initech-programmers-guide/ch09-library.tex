@@ -99,6 +99,16 @@ arguments in parentheses:
 \std{paramstr}{ParamStr}\code{(I)} & the \textit{I}th parameter\\
 \std{getdir}{GetDir}\code{(D, S)} & the current directory of drive
   \textit{D}, into the string \textit{S}\\
+\std{findfile}{FindFile}\code{(M, S)} & the next file name matching the
+  pattern \textit{M}, into the string \textit{S}\\
+\std{fileattributes}{FileAttributes}\code{(F)} & the attributes of the
+  file named for \textit{F}\\
+\std{screenpage}{ScreenPage}\code{(Op, C)} & saves or restores the screen
+  in an array of characters\\
+\std{dosmemory}{DosMemory}\code{()} & the free conventional memory, in
+  bytes\\
+\std{execute}{Execute}\code{(Path)} & runs another program and returns its
+  exit status\\
 \std{halt}{Halt}\code{(Code)} & ends the program with an exit code\\
 \end{BorTable}
 
@@ -116,9 +126,8 @@ happens when an operation fails.
 \ix{standard names}
 The names of the standard routines cannot be declared by a program.
 \std{write}{Write}, \std{writeln}{Writeln}, \std{ord}{Ord}, \std{chr}{Chr}
-and \std{length}{Length} are reserved words (Chapter 1).  The file
-routines and \std{readkey}{ReadKey}, \std{paramcount}{ParamCount},
-\std{paramstr}{ParamStr} and \std{halt}{Halt} are identifiers, but a
+and \std{length}{Length} are reserved words (Chapter 1).  The other
+standard routines, except \std{getdir}{GetDir}, are identifiers, but a
 declaration of a constant, variable, parameter or routine with one of their
 names is an error.  The types
 \rw{integer}, \rw{boolean}, \rw{char}, \rw{string} and \rw{file} and the

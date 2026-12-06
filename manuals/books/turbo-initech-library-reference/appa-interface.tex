@@ -2,10 +2,9 @@
 % point of the run-time objects (seed/rt/start.asm, start_dos.asm,
 % fileio.asm) and per string routine Turbo Initech writes into a program
 % (turbo/compiler/turbo.pas the __str_* prelude; turbo/compiler/CODEGEN.md s5); KIND
-% rtlentry of the generated inventory, both directions.  Sources (Law 1):
-% the assembly sources named above (register use, INT 21h functions, the
-% mutation entries SEED_MUT_FILEIO_SHORT_WRITE / _WRONG_HANDLE and the gate
-% that uses them, test-seed-fileio-os-mutant).
+% rtlentry; tests/check.sh requires an entry for every global of
+% start_dos.asm and fileio.asm.  Sources: the assembly sources named above
+% (register use, INT 21h functions).
 \Gates{test-tps-gen-fpc, test-tps-gen-os, test-seed-fileio-fpc, test-seed-fileio-build, test-seed-fileio-os-mutant, test-compiler-os, test-pubs-turbo}
 \NoLetterTabs
 \chapter{The run-time library interface}
@@ -68,12 +67,13 @@ no leading zeros or spaces.  Changes EAX, EBX, ECX and EDX; preserves ESI.
 \end{RtlEntry}
 
 \section{The file object}
-The file routines use the C calling convention of the compiled code
-(Programmer's Guide, Chapter 11): the arguments are pushed last first, the
-caller removes them, and EBX, ESI, EDI and EBP are preserved.  Each takes
-the address of a file variable as its first argument.  When InitechDOS
-reports an error, each routine writes \code{FILEIO-ERROR AX=}\textit{code}
-to the standard output and ends the program with exit code 1.
+The routines of the file object use the C calling convention of the
+compiled code (Programmer's Guide, Chapter 11): the arguments are pushed
+last first, the caller removes them, and EBX, ESI, EDI and EBP are
+preserved.  A function returns its result in EAX.  When InitechDOS reports
+an error, a file routine records the error code and returns; while an
+error is recorded, the file routines do nothing.  With I/O checking on,
+the compiler calls \code{rtl\_io\_check} after each of them.
 
 \begin{RtlEntry}{rtl_file_assign}{rtl\_file\_assign}
 \LFunction The code of \std{assign}{Assign}.
@@ -122,23 +122,107 @@ stores the number of bytes written in the result variable.
 \LSeeAlso \code{rtl\_file\_blockread}
 \end{RtlEntry}
 
-\begin{RtlEntry}{rtl_file_blockwrite_short}{rtl\_file\_blockwrite\_short}
-\LFunction A test entry that writes one byte less than asked and reports
-the full count.
-\LCalling As for \code{rtl\_file\_blockwrite}.
-\LRemarks Turbo Initech never calls this entry.  It exists so that the
-tests of the run-time library can prove that they detect a write that
-loses data.
-\LSeeAlso \code{rtl\_file\_blockwrite\_wrong\_handle}
+\begin{RtlEntry}{rtl_file_close}{rtl\_file\_close}
+\LFunction The code of \std{close}{Close}.
+\LCalling \code{push} the address of the file variable, \code{call}.
+\LRemarks Closes the handle with INT 21h function 3Eh and marks the file closed; records code 103 if the file is not open.
+\LSeeAlso \code{rtl\_file\_reset}
 \end{RtlEntry}
 
-\begin{RtlEntry}{rtl_file_blockwrite_wrong_handle}{rtl\_file\_blockwrite\_wrong\_handle}
-\LFunction A test entry that writes to the handle after the file's own.
-\LCalling As for \code{rtl\_file\_blockwrite}.
-\LRemarks Turbo Initech never calls this entry.  It exists so that the
-tests of the run-time library can prove that they detect a write to the
-wrong file.
-\LSeeAlso \code{rtl\_file\_blockwrite\_short}
+\begin{RtlEntry}{rtl_file_erase}{rtl\_file\_erase}
+\LFunction The code of \std{erase}{Erase}.
+\LCalling \code{push} the address of the file variable, \code{call}.
+\LRemarks Deletes the named file with INT 21h function 41h.
+\LSeeAlso \code{rtl\_file\_rename}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_file_rename}{rtl\_file\_rename}
+\LFunction The code of \std{rename}{Rename}.
+\LCalling \code{push} the address of the new name (a string with its length byte), \code{push} the address of the file variable, \code{call}.
+\LRemarks Renames the file with INT 21h function 56h, then copies the new name into the file variable.
+\LSeeAlso \code{rtl\_file\_erase}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_file_attributes}{rtl\_file\_attributes}
+\LFunction The code of \std{fileattributes}{FileAttributes}.
+\LCalling \code{push} the address of the file variable, \code{call}.
+\LRemarks Reads the attributes of the named file with INT 21h function 43h and returns them, or the error code made negative.  No error is recorded.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_ioresult}{rtl\_ioresult}
+\LFunction The code of \std{ioresult}{IOResult}.
+\LCalling \code{call}.
+\LRemarks Returns the recorded error code, or 0, and clears it.
+\LSeeAlso \code{rtl\_io\_check}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_io_check}{rtl\_io\_check}
+\LFunction Ends the program if a file operation has failed.
+\LCalling \code{call}, after a file routine, while I/O checking is on.
+\LRemarks If an error is recorded, writes \code{FILEIO-ERROR AX=}\textit{code} and a line feed to the standard output and ends the program with exit code 1.  Otherwise it returns with every register unchanged.
+\LSeeAlso \code{rtl\_ioresult}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_readkey}{rtl\_readkey}
+\LFunction The code of \std{readkey}{ReadKey}.
+\LCalling \code{call}.
+\LRemarks Reads a key with INT 21h function 07h and returns its character code in EAX.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_paramcount}{rtl\_paramcount}
+\LFunction The code of \std{paramcount}{ParamCount}.
+\LCalling \code{call}.
+\LRemarks Counts the words of the command line in the program segment prefix, which it finds with INT 21h function 62h.
+\LSeeAlso \code{rtl\_paramstr}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_paramstr}{rtl\_paramstr}
+\LFunction The code of \std{paramstr}{ParamStr}.
+\LCalling \code{push} the address of a string of capacity 255 for the result, \code{push} the number of the parameter, \code{call}.
+\LRemarks Copies the parameter into the string and returns its address in EAX.  Parameter 0 is the program's file name, read from the end of its environment.
+\LSeeAlso \code{rtl\_paramcount}
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_getdir}{rtl\_getdir}
+\LFunction The code of \std{getdir}{GetDir}.
+\LCalling \code{push} the address of the string, \code{push} the drive number, \code{call}.
+\LRemarks Uses INT 21h functions 19h and 47h.  Records code 15 for a drive number greater than 26.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_find_file}{rtl\_find\_file}
+\LFunction The code of \std{findfile}{FindFile}.
+\LCalling \code{push} the address of the entry string, \code{push} the address of the pattern, \code{call}.
+\LRemarks Points the disk transfer area into the entry string, searches with INT 21h function 4Eh or 4Fh, and restores the program's disk transfer area.  Returns the attribute byte, or the error code made negative.  No error is recorded.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_screen_page}{rtl\_screen\_page}
+\LFunction The code of \std{screenpage}{ScreenPage}.
+\LCalling \code{push} the address of the first array element, \code{push} the operation, \code{call}.
+\LRemarks Packs the array's 4,002 characters into bytes, or unpacks them, around INT 21h function FBh.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_execute}{rtl\_execute}
+\LFunction The code of \std{execute}{Execute}.
+\LCalling \code{push} the address of the path (a string with its length byte), \code{call}.
+\LRemarks Loads and runs the program with INT 21h function 4Bh, an empty command tail and the inherited environment, then returns the exit status from function 4Dh, or the load error made negative.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_dos_memory}{rtl\_dos\_memory}
+\LFunction The code of \std{dosmemory}{DosMemory}.
+\LCalling \code{call}.
+\LRemarks Asks INT 21h function 48h for 65,535 paragraphs and returns the size of the largest free block in bytes.  If the request succeeds, the block is given back with function 49h.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_halt}{rtl\_halt}
+\LFunction The code of \std{halt}{Halt}.
+\LCalling \code{push} the exit code, \code{call}.
+\LRemarks Ends the program with INT 21h function 4Ch and the low byte of the exit code.  It does not return.
+\end{RtlEntry}
+
+\begin{RtlEntry}{rtl_div_zero}{rtl\_div\_zero}
+\LFunction Ends the program after a division by zero.
+\LCalling Called by the compiled code in place of \rw{div} or \rw{mod} when the divisor is zero.
+\LRemarks Writes \code{Runtime error 200 at }\textit{ssss}\code{:}\textit{oooo}\code{.} to the standard output, where the address is that of the call within the program, and ends the program with exit code 200.  It does not return.
 \end{RtlEntry}
 
 \section{The string routines}

@@ -139,6 +139,17 @@ If InitechDOS reports an error, the program ends with the message
 \ProgramOutput{close}
 \end{LibEntry}
 
+\begin{LibEntry}{DosMemory}{function}{dosmemory}
+\LFunction Returns the amount of conventional memory free for another program.
+\LDeclaration \Decl{\textbf{function} DosMemory: \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks The result is the size in bytes of the largest block of memory
+InitechDOS could give a program started now (InitechDOS function 48h), at
+most 1,048,560.  Nothing is allocated.  Write the call with its
+parentheses: \code{DosMemory()}.
+\LSeeAlso \std{execute}{Execute}
+\end{LibEntry}
+
 \begin{LibEntry}{Erase}{procedure}{erase}
 \LFunction Deletes a file.
 \LDeclaration \Decl{\textbf{procedure} Erase(\textbf{var} F: \textbf{file})}
@@ -155,6 +166,69 @@ If InitechDOS reports an error, the program ends with the message
 \ProgramOutput{erase}
 \end{LibEntry}
 
+\begin{LibEntry}{Execute}{function}{execute}
+\LFunction Runs another program and returns its exit status.
+\LDeclaration \Decl{\textbf{function} Execute(Path: \textbf{string}): \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks \textit{Path} is the name of a \file{.COM} or \file{.EXE} file,
+with its extension and, if needed, its drive and directory; the
+\file{PATH} is not searched.  The program runs with an empty command line
+and a copy of the environment (InitechDOS function 4Bh).  When it ends,
+\std{execute}{Execute} returns its exit status (function 4Dh): the exit
+code in the low byte, and in the high byte 0 for a normal end.  If the
+program cannot be started, the result is the InitechDOS error code made
+negative, such as $-2$ for a file that does not exist.  The pending error of
+\std{ioresult}{IOResult} is not used.
+\LSeeAlso \std{dosmemory}{DosMemory}, \std{halt}{Halt}
+\LExample
+\DosProgram{execute}
+On InitechDOS, with no file \file{MISSING.EXE} in the current directory, it
+prints:
+\ProgramOutput{execute}
+\end{LibEntry}
+
+\begin{LibEntry}{FileAttributes}{function}{fileattributes}
+\LFunction Returns the attributes of a file.
+\LDeclaration \Decl{\textbf{function} FileAttributes(\textbf{var} F: \textbf{file}): \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks \textit{F} is a file variable to which a name has been given by
+\std{assign}{Assign}.  The result is the attribute byte of the named file
+(InitechDOS function 43h): 1 read-only, 2 hidden, 4 system, 16 directory,
+32 archive, added together.  If the file cannot be found, the result is the
+InitechDOS error code made negative.  The pending error of
+\std{ioresult}{IOResult} is neither used nor changed.
+\LSeeAlso \std{assign}{Assign}, \std{findfile}{FindFile}
+\LExample
+\DosProgram{fileattr}
+On InitechDOS, with no file \file{NONE.TXT} in the current directory, it
+prints:
+\ProgramOutput{fileattr}
+\end{LibEntry}
+
+\begin{LibEntry}{FindFile}{function}{findfile}
+\LFunction Finds the files whose names match a pattern, one at a time.
+\LDeclaration \Decl{\textbf{function} FindFile(Mask: \textbf{string}; \textbf{var} Entry: \textbf{string}): \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks A call with a \textit{Mask} that is not empty, such as
+\code{'*.TXT'}, begins a search (InitechDOS function 4Eh) for files and
+directories; a call with an empty \textit{Mask} continues it (function
+4Fh).  Each call that finds a name places it in \textit{Entry}, as
+\code{NAME.EXT}, and returns its attribute byte, as
+\std{fileattributes}{FileAttributes} gives it.  When no name is left, the
+result is $-18$; if the first call finds nothing, it is the InitechDOS error
+code made negative.
+\LRestrictions \textit{Entry} must be a variable of type \rw{string}
+(capacity 255), named by itself.  Its characters after the twelfth hold the
+state of the search: do not change \textit{Entry} between the calls of one
+search.
+\LSeeAlso \std{fileattributes}{FileAttributes}
+\LExample
+\DosProgram{findfile}
+On InitechDOS, in a directory whose only batch file is \file{RUN.BAT}, it
+prints:
+\ProgramOutput{findfile}
+\end{LibEntry}
+
 \begin{LibEntry}{GetDir}{procedure}{getdir}
 \LFunction Returns the current directory of a drive.
 \LDeclaration \Decl{\textbf{procedure} GetDir(D: \textbf{integer}; \textbf{var} S: \textbf{string})}
@@ -163,6 +237,11 @@ B, and so on.  \textit{S} receives the drive letter, a colon, a backslash
 and the path of the current directory of that drive, as in
 \code{C:\textbackslash TURBO}; for the root directory, \code{C:\textbackslash}.
 \std{getdir}{GetDir} uses InitechDOS functions 19h and 47h.
+
+If \textit{D} is greater than 26, or InitechDOS reports an error, the program
+ends with the message \code{FILEIO-ERROR AX=}\textit{code} and exit code 1;
+a \textit{D} greater than 26 gives code 15.  With I/O checking off
+(\code{\{\$I-\}}), the error is kept for \std{ioresult}{IOResult} instead.
 \LRestrictions \textit{S} must be a variable of type \rw{string} (capacity
 255), named by itself.
 \LExample
@@ -346,6 +425,24 @@ If InitechDOS reports an error, the program ends with the message
 \ProgramOutput{rewrite}
 After the second \std{rewrite}{Rewrite} the file holds only the three bytes
 written last.
+\end{LibEntry}
+
+\begin{LibEntry}{ScreenPage}{procedure}{screenpage}
+\LFunction Saves or restores the contents of the screen.
+\LDeclaration \Decl{\textbf{procedure} ScreenPage(Op: \textbf{integer}; \textbf{var} Cell: \textbf{char})}
+\LRemarks \textit{Cell} is the first element of an array of at least 4,002
+characters, such as \code{array[0..4001] of char}.  With \textit{Op} 0 the
+screen is copied into the array: for each of the 2,000 positions, row by
+row, its character and its attribute, then the cursor's row and column.
+With \textit{Op} 1 the array is copied back to the screen and the cursor
+placed; with \textit{Op} 2 only the positions that differ are redrawn.
+\std{screenpage}{ScreenPage} uses InitechDOS function FBh.
+
+If InitechDOS reports an error, the program ends with the message
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
+\LRestrictions \textit{Cell} must be an element of an array of \rw{char},
+not a character of a string.
 \end{LibEntry}
 
 \begin{LibEntry}{Write}{procedure}{write}

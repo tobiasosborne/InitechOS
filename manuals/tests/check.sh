@@ -192,5 +192,24 @@ for f in ../turbo/compiler/fixtures/gen_*.pas; do
         fail "turbo-initech-self-compilation-guide does not list the corpus program $(basename "$f")"
 done
 
+# Every standard routine the compiler recognizes by name has an entry in
+# the Library Reference.
+sed -n "/^function FileBuiltinId(/,/^end;/s/.*DumpText = '\([a-z]*\)'.*/\1/p" ../turbo/compiler/turbo.pas > "$work/builtins"
+test "$(wc -l < "$work/builtins")" -ge 19 || fail "no standard routines read from turbo.pas"
+while IFS= read -r name; do
+    grep -q "^$name|routine|" "$out/turbo-initech-library-reference/main.cmds" ||
+        fail "turbo-initech-library-reference has no entry for the standard routine $name"
+done < "$work/builtins"
+
+# Every entry point of the shipped run-time objects has an entry in the
+# Library Reference, Appendix A.
+cat ../turbo/seed/rt/start_dos.asm ../turbo/seed/rt/fileio.asm |
+    sed -n 's/^global \([A-Za-z_][A-Za-z0-9_]*\).*/\1/p' | sort -u > "$work/rtl.globals"
+test "$(wc -l < "$work/rtl.globals")" -ge 20 || fail "no run-time entry points read"
+while IFS= read -r name; do
+    grep -q "^$name|rtlentry|" "$out/turbo-initech-library-reference/main.cmds" ||
+        fail "turbo-initech-library-reference has no entry for the run-time entry point $name"
+done < "$work/rtl.globals"
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"

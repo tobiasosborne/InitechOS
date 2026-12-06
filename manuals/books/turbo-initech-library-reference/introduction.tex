@@ -17,8 +17,9 @@ The run-time library of Turbo Initech is deliberately small.  It provides
 output to the screen, conversion between characters, Boolean values
 and integers, the length of a string, procedures that open, read, write,
 close, rename and erase files through InitechDOS, with
-\std{ioresult}{IOResult} to test their errors, a key from the keyboard,
-the command line, the current directory, and \std{halt}{Halt}.  Everything else a
+\std{ioresult}{IOResult} to test their errors, a search for file names, a
+key from the keyboard, the screen, the command line, the current directory,
+the free memory, and the starting and ending of programs.  Everything else a
 program needs, it writes itself in Pascal: the compiler's own conversion of
 integers to decimal text, for example, is an ordinary Turbo Initech
 function built from \rw{div}, \rw{mod}, \std{chr}{Chr} and string

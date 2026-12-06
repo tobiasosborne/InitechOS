@@ -26,7 +26,8 @@
 
 \noindent{\fontsize{8.5}{10}\selectfont \textbf{case} is reserved but there
 is no case statement.  Assign, Reset, Rewrite, BlockRead, BlockWrite,
-Close, Erase, Rename, IOResult, ReadKey, ParamCount, ParamStr and Halt are
+Close, Erase, Rename, IOResult, ReadKey, FileAttributes, FindFile,
+ParamCount, ParamStr, ScreenPage, Execute, DosMemory and Halt are
 identifiers that may not be declared.\par}
 
 \QRHead{Program}
@@ -111,4 +112,13 @@ smaller.\par}
   command-line parameters.}
 \QRItem{GetDir(\textit{d}, \textit{s})}{Current directory of drive
   \textit{d} (0 = current).}
+\QRItem{FindFile(\textit{mask}, \textit{s}): integer}{Next matching name
+  into \textit{s}; '' continues; $-$18 at the end.}
+\QRItem{FileAttributes(\textit{f}): integer}{Attribute byte of the assigned
+  file, or $-$error.}
+\QRItem{ScreenPage(\textit{op}, \textit{a}[0])}{0 saves the screen in 4,002
+  characters, 1 restores it, 2 redraws changes.}
+\QRItem{DosMemory(): integer}{Largest free block, in bytes.}
+\QRItem{Execute(\textit{path}): integer}{Runs a program; its exit status,
+  or $-$error.}
 \QRItem{Halt(\textit{code})}{Ends the program with an exit code.}
