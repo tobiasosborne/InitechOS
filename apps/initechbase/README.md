@@ -166,6 +166,11 @@ against the genuine captures `forms-l01-*` ... `forms-l09-*`. Not yet: the
 F10 field menu, Ctrl-N/Ctrl-U/Ctrl-T and zoom, `CREATE LABEL ?` and a
 missing name (both still #16).
 
+CREATE REPORT and MODIFY REPORT are not built yet (#16). Their genuine III+
+captures are in `report-p01-*` ... `report-p07-*` (each minted twice; the
+screens agree, one unused .FRM heap byte is RAM leftover and must be
+normalised). They become `forms-*` replay cases with the designer.
+
 ### Full-screen forms (initech-p3nn0)
 
 GOLDEN-MASTER item 5 adds `@...SAY/GET` and `READ`. The surface below is
