@@ -1486,8 +1486,9 @@ static __attribute__((noinline)) int fl_guard_eval(xb_interp *ip, const char *ex
     if (!expand || !fl_has_macro(expr)) return eval_guard(ip, expr, truth, ec);
     while (expr[n] && n < FLOW_MAX_LINELEN) { text[n] = expr[n]; n++; }
     text[n] = 0;
-    /* A guard whose & names no character variable (an & in a string
-     * literal) is evaluated as written, as before macros were expanded. */
+    /* An & is expanded inside a quoted literal too ("R&D" reads "RZZ" when
+     * D is "ZZ"; capture initech-lnjlg). A guard whose & names no character
+     * variable is evaluated as written. */
     rc = flow_expand(ip, text, &ignored);
     return eval_guard(ip, rc == INTERP_OK ? text : expr, truth, ec);
 }
