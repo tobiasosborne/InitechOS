@@ -1800,10 +1800,12 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
      * N=-12.5 and forms-f20l (01 typed over 01/01/02 keeps 2002). */
     if(!g->changed)return 1;
     if(!q_get_parse(ip,g,&v))return -1;
-    if(g->kind>=2)return 1; /* its work area was closed (forms-f20k), unbound, or a memo cell */
+    /* Not stored: its work area was closed (forms-f20k), unbound, or a
+     * memo cell. Kind 5, a new record's cell, stores as a field. */
+    if(g->kind>=2&&g->kind!=5)return 1;
     /* A record form stores its fields only when the record is left with a
      * save key: Esc abandons every field typed (real III+ forms-edit-move m3). */
-    if(q_defer&&g->kind==1) { q_get_reshow(ip,g,&v);return 1; }
+    if(q_defer&&g->kind!=0) { q_get_reshow(ip,g,&v);return 1; }
     if(g->kind==0&&g->type==XB_L&&g->buf[0]==' ')return 1; /* forms-f20m M: blank keeps the value */
     if(g->kind==0) {
         char tmp[256];
@@ -2143,6 +2145,9 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             else code=15; /* Enter (forms-f12) and X (forms-f21c RK4) */
             done=1;break;
         }
+        /* Enter at the start of an untouched blank record ends APPEND
+         * (real III+ forms-append-a d4). */
+        if(form&&rf->enter_ends&&k==QK_ENTER&&cur==0&&pos==0&&!any_change) { code=15;done=1;break; }
         if(k==QK_ENTER||k==QK_DOWN||k==24) {
             int w=q_get_write(ip,g,ec);
             if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;} /* invalid date stays, cursor home (F08b) */
@@ -2247,6 +2252,28 @@ int ibase_gets_write(xb_interp *ip,int *ec)
         if(q_get_write(ip,&ctx->gets[i],ec)==-2)return -INTERP_ERR_EVAL;
     }
     if(ec)*ec=0;
+    return INTERP_OK;
+}
+void ibase_get_empty(xb_interp *ip,xb_get *g)
+{
+    uint32_t i;
+    /* Empty cells: APPEND shows "     .  " for an N(8,2) (real III+
+     * forms-append-a d1), as EDIT does for a field APPEND BLANK left blank
+     * (forms-append-b p3), and "  /  /  " for a date (forms-edit-types f1);
+     * digits and signs go, the point and the date separators stay. */
+    for(i=0;i<g->buflen;i++) {
+        char c=g->buf[i];
+        if(g->type==XB_C||g->type==XB_L||(c>='0'&&c<='9')||(g->type==XB_N&&c=='-'))g->buf[i]=' ';
+    }
+    q_get_paint(ip,g);
+}
+int ibase_get_blank(xb_interp *ip,int row,int col,const char *name,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    int rc=q_get_declare(ip,row,col,name,ec);
+    if(rc)return rc;
+    ctx->gets[ctx->ngets-1u].kind=5;
+    ibase_get_empty(ip,&ctx->gets[ctx->ngets-1u]);
     return INTERP_OK;
 }
 int ibase_get_memo(xb_interp *ip,int row,int col,int field,int *ec)

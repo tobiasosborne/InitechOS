@@ -77,7 +77,7 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
-- Record editors (cmd/edit.c): EDIT, CHANGE.
+- Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form).
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
 COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
@@ -95,7 +95,9 @@ EDIT and CHANGE take a record number (or RECORD n) and FIELDS, and show
 genuine III+'s full-screen form (screen-mint forms-edit-nav, -ends, -keys,
 -types, -move, -del): the help box (F1), PgUp/PgDn and the arrow chains
 between records, BOF/EOF exits, Ctrl-W/Ctrl-End save, Esc/Ctrl-Q abandon
-the record, and Ctrl-U marks it. Not yet: the memo editor (Ctrl-Home), forms
+the record, and Ctrl-U marks it. APPEND opens the same form on a blank new
+record; what is typed is added when the form is left with a save key, and
+PgUp goes back to the last record (forms-append-a, forms-append-b). Not yet: the memo editor (Ctrl-Home), forms
 longer than one screen, and the other scopes, FOR and WHILE (#36).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
@@ -147,8 +149,6 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   STRUCTURE TO) and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in
   command.`, as genuine III+ answers any phrase of a known verb it does not
   accept.
-- APPEND without BLANK or FROM: #10, `Syntax error.` Interactive table
-  editors do not exist.
 - SET DEFAULT, PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
   CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`

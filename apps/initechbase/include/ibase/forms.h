@@ -88,8 +88,16 @@ typedef struct {
     int saved;        /* out: the current GET was written (all but Esc) */
     int defer;        /* in: field GETs are checked but not stored; the
                          caller stores them with ibase_gets_write */
+    int enter_ends;   /* in: Enter at the first cell of the first GET with
+                         nothing typed ends the form (code 15) */
 } ibase_read_form;
 int ibase_read_form_run(xb_interp *ip, ibase_read_form *rf, int *ec);
+/* A record form's cell for field `name` of a record not yet added
+ * (APPEND, INSERT): the field's GET with its cells empty. ibase_gets_write
+ * stores it into the record current then. */
+int ibase_get_blank(xb_interp *ip, int row, int col, const char *name, int *ec);
+/* Empty a GET's cells as a blank record shows them and repaint it. */
+void ibase_get_empty(xb_interp *ip, xb_get *g);
 /* Store every changed pending field GET (a record form's save). */
 int ibase_gets_write(xb_interp *ip, int *ec);
 /* A record form's memo cell at (row,col) for descriptor `field` of the

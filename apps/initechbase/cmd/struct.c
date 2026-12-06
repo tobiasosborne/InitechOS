@@ -25,6 +25,8 @@
 #include "ibase/workarea.h"
 #include "ibase/set.h"
 #include "ibase/forms.h"
+#include "ibase/edit.h"
+#include "ibase/screen.h"
 
 #define SX_MAX   128      /* III+ fields per table */
 #define SX_BYTES 4000     /* struct-s01: Bytes remaining starts at 4000 */
@@ -896,7 +898,8 @@ static int sx_run(xb_interp *ip, int modify, const char *path, int defaulted, in
         sx_cursor(s, 23, end + 1);
         k = sx_key(s);
         sx_clear(s);
-        if (sx_yes(k)) return ibase_do(ip, "APPEND");
+        /* struct-s14 append: the APPEND form, CREATE on its bar. */
+        if (sx_yes(k)) return ibase_edit_append(ip, IBASE_STATUS_CREATE, ec);
         return INTERP_OK;
     }
     sx_clear(s);

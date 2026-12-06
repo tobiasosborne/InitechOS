@@ -31,6 +31,7 @@
 #include "ibase/set.h"
 #include "ibase/screen.h"
 #include "ibase/forms.h"
+#include "ibase/edit.h"
 
 int edit_register(xb_interp *ip);
 
@@ -38,6 +39,8 @@ int edit_register(xb_interp *ip);
 
 typedef struct {
     int area, mode, menu, nf;
+    int append;               /* APPEND: past the last record is a new one */
+    int bar;                  /* the status bar is shown on row 22 */
     int del;                  /* Ctrl-U toggled the shown record's mark */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
 } edit_form;
@@ -80,7 +83,7 @@ static void ed_status(xb_interp *ip, const edit_form *f)
     uint32_t n = wa_nrec(env, f->area);
     uint32_t r = wa_eof(env, f->area) ? n + 1u : wa_recno(env, f->area);
     int del = (wa_record_deleted(env, f->area) > 0) != (f->del != 0);
-    if (!xb_interp_ctx(ip)->set_status || !pal->status) return;
+    if (!f->bar || !pal->status) return;
     pal->status(pal, f->mode | IBASE_STATUS_REPAINT | (del ? IBASE_STATUS_DEL : 0),
                 t ? dbf_name(t) : "", r, n);
 }
@@ -91,29 +94,30 @@ static void ed_status(xb_interp *ip, const edit_form *f)
 static int ed_frame(xb_interp *ip, const edit_form *f)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    xb_ctx *ctx = xb_interp_ctx(ip);
     wa_env *env = xb_interp_env(ip);
     const set_state *ss = set_get_state(ip);
     dbf_table *t = wa_table(env, f->area);
     uint8_t std = ss ? (uint8_t)ss->color_standard : 0x07;
-    int bottom = ctx->set_status ? 21 : 24, base = f->menu ? 7 : 1, r, i;
+    int bottom = f->bar ? 21 : 24, base = f->menu ? 7 : 1, r, i;
     char blank[80];
 
+    /* The bar first: a bar under STATUS OFF (CREATE) switches the page
+     * model to the bar's layout, which clears it. */
+    ed_status(ip, f);
     rt_memset(blank, ' ', sizeof blank);
     if (pal->set_attr) pal->set_attr(pal, std);
     for (r = 0; r < 25; r++)
-        if (!(ctx->set_status && r == 22)) ed_paint(pal, r, 0, blank, 80);
-    if (!ctx->set_status) {
+        if (!(f->bar && r == 22)) ed_paint(pal, r, 0, blank, 80);
+    if (!f->bar) {
         /* forms-edit-keys c1: "Record No." and the number in seven columns. */
         char line[17];
-        uint32_t n = wa_recno(env, f->area);
+        uint32_t n = wa_eof(env, f->area) ? wa_nrec(env, f->area) + 1u : wa_recno(env, f->area);
         rt_memcpy(line, "Record No.       ", 17);
         for (i = 16; i >= 10; i--) { line[i] = (char)('0' + n % 10u); n /= 10u; if (!n) break; }
         ed_paint(pal, 0, 0, line, 17);
     }
     if (f->menu)
         for (r = 0; r < 6; r++) ed_paint(pal, r + 1, 0, ed_menu[r], 78);
-    ed_status(ip, f);
     for (i = 0; i < f->nf && base + i <= bottom; i++) {
         const char *name = dbf_field(t, f->field[i])->name;
         ed_paint(pal, base + i, 0, name, (uint32_t)rt_strlen(name));
@@ -121,10 +125,10 @@ static int ed_frame(xb_interp *ip, const edit_form *f)
     return i;
 }
 
-/* The form for the current record, its cells the pending GETs. A memo
- * field's cell reads memo, with text or without (forms-edit-types f1,
- * edit-memo k1). */
-static int ed_show(xb_interp *ip, const edit_form *f, int *ec)
+/* The form for the current record, or with `blank` for a record not yet
+ * added, its cells the pending GETs. A memo field's cell reads memo, with
+ * text or without (forms-edit-types f1, edit-memo k1). */
+static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
 {
     dbf_table *t = wa_table(xb_interp_env(ip), f->area);
     int base = f->menu ? 7 : 1, n = ed_frame(ip, f), i, rc;
@@ -132,7 +136,22 @@ static int ed_show(xb_interp *ip, const edit_form *f, int *ec)
     for (i = 0; i < n; i++) {
         const dbf_field_t *fd = dbf_field(t, f->field[i]);
         if (fd->type == 'M') rc = ibase_get_memo(ip, base + i, 12, f->field[i], ec);
-        else rc = ibase_get_field(ip, base + i, 12, fd->name, ec);
+        else if (blank) rc = ibase_get_blank(ip, base + i, 12, fd->name, ec);
+        else {
+            const uint8_t *raw;
+            uint16_t len, k = 0;
+            rc = ibase_get_field(ip, base + i, 12, fd->name, ec);
+            /* A number APPEND BLANK left blank shows empty cells
+             * (forms-append-b p3), not 0.00. */
+            if (!rc && fd->type == 'N' &&
+                dbf_field_bytes(t, wa_recno(xb_interp_env(ip), f->area), fd, &raw, &len) == DBF_OK) {
+                while (k < len && raw[k] == ' ') k++;
+                if (k == len) {
+                    xb_ctx *ctx = xb_interp_ctx(ip);
+                    ibase_get_empty(ip, &ctx->gets[ctx->ngets - 1u]);
+                }
+            }
+        }
         if (rc) return rc;
     }
     if (ec) *ec = 0;
@@ -171,21 +190,59 @@ static int ed_save(xb_interp *ip, edit_form *f, int *ec)
     return INTERP_OK;
 }
 
+/* Add the record typed on a blank form, as APPEND BLANK adds one, then
+ * store its cells (forms-append-a d3, forms-append-b p3 and p5). An
+ * untouched form adds nothing (forms-append-a d4). */
+static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *ec)
+{
+    int rc;
+    if (!rf->any_change) return INTERP_OK;
+    rc = ibase_do(ip, "APPEND BLANK");
+    if (rc) { if (ec) *ec = ibase_last_error(ip); return rc; }
+    return ed_save(ip, f, ec);
+}
+
+/* The record a key leaves to: -1 the previous, +1 the next, 0 none. */
+static int ed_step(int code)
+{
+    switch (code) {
+    case 2: case 4: case 6:
+        /* PgUp (forms-edit-nav a4), Up on the first field (forms-edit-move
+         * m1) and Home at its first cell (m4). */
+        return -1;
+    case 3: case 5: case 7: case 15:
+        /* PgDn (forms-edit-nav a3, forms-edit-keys c3), Down on the last
+         * field (forms-edit-move m2), End past it (forms-edit-del u4) and
+         * Enter on it. */
+        return 1;
+    default:
+        return 0;   /* Esc, Ctrl-Q; Ctrl-W, Ctrl-End (forms-edit-keys c1) */
+    }
+}
+
 /* The form loop. Returns INTERP_OK when the operator leaves the editor.
  * Typed fields and Ctrl-U's mark are stored only when the record is left
  * with a save key; Esc and Ctrl-Q abandon them (forms-edit-move m3,
- * forms-edit-keys c2, forms-edit-del u6). */
+ * forms-edit-keys c2, forms-edit-del u6). Before the first record the
+ * editor leaves at BOF() (forms-edit-ends b1); past the last EDIT leaves at
+ * EOF() (b3) and APPEND shows a blank form for a new record
+ * (forms-append-a d1-d3), from which PgUp goes back to the last record
+ * (forms-append-b p3) and any other exit leaves on it (p1, p4; d4). */
 static int ed_run(xb_interp *ip, edit_form *f, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     ibase_read_form rf;
-    int rc, step;
+    int rc, step, blank = f->append;
 
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
     for (;;) {
         f->del = 0;
-        rc = ed_show(ip, f, ec);
+        if (blank && wa_nrec(env, f->area) &&
+            (wa_nav_go_bottom(env, f->area) != NAV_OK || wa_nav_skip(env, f->area, 1) != NAV_OK))
+            return INTERP_OK;
+        rc = ed_show(ip, f, blank, ec);
+        rf.enter_ends = blank;
         while (rc == INTERP_OK) {
             rc = ibase_read_form_run(ip, &rf, ec);
             if (rc || rf.code) break;
@@ -193,28 +250,63 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
             else if (rf.key == 21) { f->del = !f->del; ed_status(ip, f); }
             /* Ctrl-Home opens the memo editor: a later stack. */
         }
-        if (rc == INTERP_OK && rf.code != 12) rc = ed_save(ip, f, ec);
+        if (rc == INTERP_OK && rf.code != 12)
+            rc = blank ? ed_add(ip, f, &rf, ec) : ed_save(ip, f, ec);
         ibase_gets_clear(ip);
         if (rc) return rc;
-        switch (rf.code) {
-        case 2: case 4: case 6:
-            /* PgUp (forms-edit-nav a4), Up on the first field (forms-edit-move
-             * m1) and Home at its first cell (m4) show the previous record;
-             * before the first the editor leaves at BOF() (forms-edit-ends b1). */
-            step = -1; break;
-        case 3: case 5: case 7: case 15:
-            /* PgDn (forms-edit-nav a3, forms-edit-keys c3), Down on the last
-             * field (forms-edit-move m2), End past it (forms-edit-del u4) and
-             * Enter on it show the next record; past the last the editor
-             * leaves at EOF() (forms-edit-ends b3). */
-            step = 1; break;
-        default:
-            return INTERP_OK;   /* Esc, Ctrl-Q; Ctrl-W, Ctrl-End (forms-edit-keys c1) */
+        step = ed_step(rf.code);
+        if (blank) {
+            int added = rf.code != 12 && rf.any_change;
+            if (step > 0 && added) { /* the next new record */ }
+            else {
+                if (!added && wa_nrec(env, f->area)) (void)wa_nav_go_bottom(env, f->area);
+                if (step >= 0 || !wa_nrec(env, f->area)) return INTERP_OK;
+                blank = 0;
+            }
+        } else {
+            if (!step) return INTERP_OK;
+            (void)wa_nav_skip(env, f->area, step);
+            if (step < 0 && wa_bof(env, f->area)) return INTERP_OK;
+            if (step > 0 && wa_eof(env, f->area)) {
+                if (!f->append) return INTERP_OK;
+                blank = 1;
+            }
         }
-        (void)wa_nav_skip(env, f->area, step);
-        if (step < 0 ? wa_bof(env, f->area) : wa_eof(env, f->area)) return INTERP_OK;
-        rf.cur = 0; rf.pos = 0;
+        rf.cur = 0; rf.pos = 0; rf.any_change = 0;
     }
+}
+
+/* The editors leave the form on the screen; the dot prompt takes the
+ * bottom row without scrolling (forms-edit-nav a5, forms-edit-ends b1/b3,
+ * forms-edit-keys c1, forms-append-a d4). */
+static int ed_finish(xb_interp *ip, int rc, int *ec)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    if (pal->paint) (void)pal->paint(pal, 0, 0, "", 0);
+    xb_interp_ctx(ip)->screen_row = 0; xb_interp_ctx(ip)->screen_col = 0;
+    ibase_status_refresh(ip);
+    if (rc == INTERP_OK && ec) *ec = 0;
+    return rc;
+}
+
+int ibase_edit_append(xb_interp *ip, int status_mode, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    edit_form f;
+    dbf_table *t;
+    int rc, i;
+
+    rc = xb_interp_ensure_table(ip, ec);
+    if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
+    rt_memset(&f, 0, sizeof f);
+    f.area = wa_selected(env); f.mode = status_mode; f.menu = 1; f.append = 1;
+    /* CREATE's APPEND shows its bar under STATUS OFF too, and no Record
+     * No. (real III+ struct-s14-safety append), as the structure form
+     * does (cmd/struct.c sx_status). */
+    f.bar = xb_interp_ctx(ip)->set_status || status_mode == IBASE_STATUS_CREATE;
+    t = wa_table(env, f.area);
+    for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
+    return ed_finish(ip, ed_run(ip, &f, ec), ec);
 }
 
 /* The field list of FIELDS <name>, <name> ... (forms-edit-types f4). */
@@ -253,7 +345,6 @@ static int ed_fields(const dbf_table *t, const char *p, edit_form *f, int *ec)
 static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
-    ibase_pal_t *pal = xb_interp_pal(ip);
     edit_form f;
     dbf_table *t;
     char expr[256];
@@ -265,6 +356,7 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
     f.area = wa_selected(env); f.mode = mode; f.menu = 1;
+    f.bar = xb_interp_ctx(ip)->set_status;
     t = wa_table(env, f.area);
 
     /* Split off FIELDS: the first word FIELDS outside quotes. */
@@ -304,16 +396,9 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
         for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
     }
     if (n && wa_nav_goto(env, f.area, n) != NAV_OK) { if (ec) *ec = 5; return -INTERP_ERR_EVAL; }
-    if (wa_eof(env, f.area)) { if (ec) *ec = 0; return INTERP_OK; }
-
-    rc = ed_run(ip, &f, ec);
-    /* forms-edit-nav a5, forms-edit-ends b1/b3, forms-edit-keys c1: the form stays on the
-     * screen and the dot prompt takes the bottom row without scrolling. */
-    if (pal->paint) (void)pal->paint(pal, 0, 0, "", 0);
-    xb_interp_ctx(ip)->screen_row = 0; xb_interp_ctx(ip)->screen_col = 0;
-    ibase_status_refresh(ip);
-    if (rc == INTERP_OK && ec) *ec = 0;
-    return rc;
+    /* forms-append-b p6: EDIT on an empty table, End of file encountered. */
+    if (wa_eof(env, f.area)) { if (ec) *ec = 4; return -INTERP_ERR_EVAL; }
+    return ed_finish(ip, ed_run(ip, &f, ec), ec);
 }
 
 static int edit_cmd_hook(void *user, xb_interp *ip, const char *verb,
@@ -321,9 +406,13 @@ static int edit_cmd_hook(void *user, xb_interp *ip, const char *verb,
 {
     (void)user;
     if (ec) *ec = 0;
-    switch (rt_kw_index(verb, "EDIT\0CHANGE\0")) {
+    switch (rt_kw_index(verb, "EDIT\0CHANGE\0APPEND\0")) {
     case 0: return ed_edit(ip, IBASE_STATUS_EDIT, args, ec);
     case 1: return ed_edit(ip, IBASE_STATUS_CHANGE, args, ec);
+    case 2:
+        /* APPEND BLANK and APPEND FROM belong to cmd/mutate.c. */
+        if (*ed_skip(args)) return CMD_UNKNOWN;
+        return ibase_edit_append(ip, IBASE_STATUS_APPEND, ec);
     default: return CMD_UNKNOWN;
     }
 }

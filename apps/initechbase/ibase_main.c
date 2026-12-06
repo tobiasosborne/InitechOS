@@ -496,16 +496,23 @@ static int repl_register_modules(xb_interp *ip)
 static void repl_error_help(ibase_pal_t *pal, xb_interp *ip)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
+    static const char ask[]="Do you want some help? (Y/N) ";
     char blank[80];
     int32_t key;
-    repl_puts(pal,"\r\nDo you want some help? (Y/N) ");
+    /* STATUS ON puts the offer on the message row: column 25 in attribute
+     * 0F, the cursor at (23,56) (real III+ forms-append-b p6, edit-wide w5),
+     * as the program error question does (cmd/proc.c p_recover). */
+    int row23=ctx->set_status && pal->message && pal_console_attached(pal);
+    if(row23) pal->message(pal,25,0x0F,ask,(uint32_t)sizeof ask-1u,56);
+    else { repl_puts(pal,"\r\n");repl_puts(pal,ask); }
     do {
         key=pal->conin_char(pal);
         if(key==0) (void)pal->conin_char(pal);
     } while(key>=0 && key!='Y' && key!='y' && key!='N' && key!='n' && key!='\r');
+    if(row23) pal->message(pal,0,0,"",0u,0);
     if(key<0)return;
     /* Real III+ forms-help: Enter answers No. */
-    if(key=='N' || key=='n' || key=='\r') { repl_puts(pal,"No");return; }
+    if(key=='N' || key=='n' || key=='\r') { if(!row23) repl_puts(pal,"No");return; }
     repl_puts(pal,"Yes\r\nHELP text not found.  Press any key to continue.");
     if(pal->conin_char(pal)==0) (void)pal->conin_char(pal);
     rt_memset(blank,' ',sizeof blank);

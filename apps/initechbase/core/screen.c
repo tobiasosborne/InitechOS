@@ -59,6 +59,9 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
          * append-a d1: Rec: EOF/3). */
         if(rec>count) { rt_memcpy(value,"EOF",3);n=3; } else n=number(value,rec);
         value[n++]='/';n+=number(value+n,count);value[n]=0;
+        /* An empty table reads None, at the dot prompt and in the editors
+         * (real III+ forms-append-b p6-p8). */
+        if(!count) rt_memcpy(value,"None",5);
         put(row,51,65,value);
     }
     if(del) put(row,69,72,"Del");
