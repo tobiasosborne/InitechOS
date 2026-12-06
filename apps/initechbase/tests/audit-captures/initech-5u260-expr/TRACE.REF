@@ -1,0 +1,35 @@
+
+Record#  FIRSTNAME+"X"         AGENT
+      1  Claire              X MM
+      2  Rick                X JT
+
+Record#  UPPER(FIRSTNAME)     AGENT
+      2  RICK                 JT
+      3  HANK                 RA
+
+Record#  TRIM(FIRSTNAME)      AGENT
+      3  Hank                 RA
+      4  Lena                 MM
+
+Record#  SUBSTR(FIRSTNAME,1,15) AGENT
+      4  Lena                   MM
+      5  Lisa                   LB
+
+Record#  SPACE(25)                 AGENT
+      5                            LB
+      6                            RA
+
+Record#  REPLICATE("A",25) AGENT
+      6  AAAAAAAAAAAAAAAAAAAAAAAAA RA
+      7  AAAAAAAAAAAAAAAAAAAAAAAAA JT
+
+Record#  STR(RECNO(),30)                AGENT
+      7                                 JT
+      8                                 MM
+
+CAP-ERROR         63 STR() : Out of range.
+Record#  X                          AGENT
+      8  ABCDEFGHIJKLMNOPQRSTUVWXYZ MM
+      9  ABCDEFGHIJKLMNOPQRSTUVWXYZ LB
+
+CAP-END

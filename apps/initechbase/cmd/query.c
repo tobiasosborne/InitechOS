@@ -598,6 +598,7 @@ typedef struct {
     uint32_t n, overflow, col[Q_MEMO_CELLS], len[Q_MEMO_CELLS], off[Q_MEMO_CELLS], w[Q_MEMO_CELLS];
     const char *t[Q_MEMO_CELLS];
     uint32_t pad_to;      /* the memo column's end, reached if a column follows */
+    uint32_t scol;        /* the next column's place in the heading's layout */
 } q_memocells;
 /* Before the next column's separator: a memo cell padded to its wrap width
  * still owns its whole column. */
@@ -629,7 +630,10 @@ static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
         if(mc) mc->pad_to=start+width;
         if(off<=len && mc && mc->n<Q_MEMO_CELLS) {
             uint32_t i=mc->n++;
-            mc->col[i]=start;mc->len[i]=len;mc->off[i]=off;mc->w[i]=wrap;mc->t[i]=t;
+            /* Real III+ base-caps/initech-1x6x2.14-wide3: continuation lines
+             * sit under the heading's column even when a value before the
+             * memo overflowed its own column on the record line. */
+            mc->col[i]=mc->scol;mc->len[i]=len;mc->off[i]=off;mc->w[i]=wrap;mc->t[i]=t;
         } else if(off<=len) mc->overflow=1u; /* fail loud at the row (CLAUDE.md, The constitution) */
         return;
     }
@@ -657,8 +661,60 @@ static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
     }
 }
 
-static uint32_t q_column_width(const dbf_field_t *f,const char *expr,const xb_val *v,const xb_ctx *ctx)
+/* Real III+ base-caps/initech-1x6x2.14-expr: LIST sizes an expression
+ * column from the expression's static width, not from its first value.
+ * TRIM, LTRIM and RTRIM keep their argument's width (TRIM(FIRSTNAME) is 20
+ * wide), REPLICATE has none (the heading alone sets the column and a longer
+ * value overflows it), STR(n,len) is len wide. -1: the first value's width,
+ * which agrees with every other expression captured there. */
+static int q_fn_is(const char *s,uint32_t n,const char *name)
 {
+    uint32_t i;
+    for(i=0;i<n;i++) { char c=s[i]; if(c>='a'&&c<='z')c=(char)(c-32); if(c!=name[i]) return 0; }
+    return name[n]=='\0';
+}
+static int q_static_width(xb_interp *ip,const char *expr)
+{
+    const char *s=q_skip_ws(expr),*arg,*end,*comma[2]={0,0};
+    char inner[Q_MAX_EXPR+1],quote=0;
+    uint32_t n=0,k; int depth=0,commas=0;
+    while((s[n]>='A'&&s[n]<='Z')||(s[n]>='a'&&s[n]<='z')||s[n]=='_'||(n&&s[n]>='0'&&s[n]<='9')) n++;
+    if(!n) return -1;
+    arg=q_skip_ws(s+n);
+    if(*arg!='(') return -1;
+    for(end=++arg;*end;end++) {
+        if(quote) { if(*end==quote) quote=0; continue; }
+        if(*end=='"'||*end=='\'') { quote=*end; continue; }
+        if(*end=='[') { quote=']'; continue; }
+        if(*end=='(') depth++;
+        else if(*end==')') { if(!depth) break; depth--; }
+        else if(*end==','&&!depth) { if(commas<2) comma[commas]=end; commas++; }
+    }
+    if(*end!=')'||*q_skip_ws(end+1)) return -1;   /* not one whole call */
+    if(q_fn_is(s,n,"REPLICATE")) return 0;
+    if(q_fn_is(s,n,"STR")&&commas>=1) {
+        const char *d=q_skip_ws(comma[0]+1),*stop=commas>1?comma[1]:end;
+        uint32_t len=0;
+        if(*d<'0'||*d>'9') return -1;
+        while(*d>='0'&&*d<='9'&&len<1000u) len=len*10u+(uint32_t)(*d++-'0');
+        return q_skip_ws(d)==stop ? (int)len : -1;
+    }
+    if((q_fn_is(s,n,"TRIM")||q_fn_is(s,n,"RTRIM")||q_fn_is(s,n,"LTRIM"))&&!commas) {
+        xb_val v; int ec=0,w;
+        k=(uint32_t)(end-arg);
+        if(k>Q_MAX_EXPR) return -1;
+        rt_memcpy(inner,arg,k); inner[k]='\0';
+        w=q_static_width(ip,inner);
+        if(w>=0) return w;
+        if(xb_interp_eval(ip,inner,&v,&ec)!=INTERP_OK||v.t!=XB_C) return -1;
+        return (int)v.u.c.len;
+    }
+    return -1;
+}
+
+static uint32_t q_column_width(xb_interp *ip,const dbf_field_t *f,const char *expr,const xb_val *v)
+{
+    const xb_ctx *ctx=xb_interp_ctx(ip);
     uint32_t width=f ? f->field_len : 0, name=rt_strlen(expr);
     if(f && f->type=='L') width=3; /* real PROG-query .T./.F. columns */
     if(f && f->type=='N' && ctx->set_fixed) { /* SET FIXED ON re-pictures a numeric field column */
@@ -666,7 +722,11 @@ static uint32_t q_column_width(const dbf_field_t *f,const char *expr,const xb_va
         xb_fixed_picture(ctx,&t);width=t.num_width;
     }
     if((f && f->type=='M') || (!f && v->t==XB_M)) return q_mcol(ctx); /* SET MEMOWIDTH */
-    if(!f) { char b[256]; uint32_t n=0; q_render_val(b,&n,sizeof(b),v,ctx,0); width=n; }
+    if(!f) {
+        int sw=q_static_width(ip,expr);
+        if(sw>=0) width=(uint32_t)sw;
+        else { char b[256]; uint32_t n=0; q_render_val(b,&n,sizeof(b),v,ctx,0); width=n; }
+    }
     /* Using III+ U5-235: heading length or field width, whichever is larger. */
     if(ctx->set_heading && name>width) width=name;
     return width;
@@ -688,7 +748,7 @@ static int q_render_heading(xb_interp *ip,int area,const query_clauses *qc,int *
         else f=q_field_descriptor(ip,expr);
         v=xb_u();
         if(!f) { rc=xb_interp_eval(ip,expr,&v,ec); if(rc) return rc; }
-        width=q_column_width(f,expr,&v,xb_interp_ctx(ip));
+        width=q_column_width(ip,f,expr,&v);
         if(!first) q_append_cstr(line,&pos,sizeof(line)," ");
         first=0;
         if(pos+width+1>=sizeof(line)) { q_putn(ip,line,pos);pos=0; }
@@ -764,6 +824,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
     mc.n = 0u;
     mc.overflow = 0u;
     mc.pad_to = 0u;
+    uint32_t spos;
 
     /* Phase 4 III+ LIST: the mark occupies the last column of the
      * record-number prefix. Live and deleted records align. */
@@ -776,6 +837,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
     }
     /* OFF keeps the one-column deletion field: real SF-listoff/SF-numlist. */
     q_append_cstr(line, &pos, sizeof(line), marker);
+    spos = pos;
 
     if (qc->has_exprlist) {
         const char *p = qc->exprlist;
@@ -786,6 +848,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             if (!first) {
                 q_memo_pad(line, &pos, sizeof(line), &mc);
                 q_append_cstr(line, &pos, sizeof(line), " ");
+                spos++;
             }
             first = 0;
             rc = xb_interp_eval(ip, expr, &v, ec);
@@ -793,8 +856,10 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
                 return rc;
             const dbf_field_t *f=q_field_descriptor(ip,expr);
             uint32_t width=(!*q_skip_ws(p) && f && f->type=='C')?f->field_len:
-                q_column_width(f,expr,&v,xb_interp_ctx(ip));
+                q_column_width(ip,f,expr,&v);
+            mc.scol = spos;
             q_render_field(ip,line, &pos, sizeof(line), &v,f,xb_interp_ctx(ip),width,&mc);
+            spos += width;
         }
         if (!ok) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
     } else {
@@ -809,6 +874,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             if (fi > 0) {
                 q_memo_pad(line, &pos, sizeof(line), &mc);
                 q_append_cstr(line, &pos, sizeof(line), " ");
+                spos++;
             }
             rc = xb_interp_eval(ip, f->name, &v, ec);
             if (rc != INTERP_OK)
@@ -816,8 +882,10 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             /* Genuine III+ C23: the last character cell retains its field
              * bytes but has no extra padding for a wider column heading. */
             uint32_t width=(fi==nf-1 && f->type=='C')?f->field_len:
-                q_column_width(f,f->name,&v,xb_interp_ctx(ip));
+                q_column_width(ip,f,f->name,&v);
+            mc.scol = spos;
             q_render_field(ip,line, &pos, sizeof(line), &v, f, xb_interp_ctx(ip),width,&mc);
+            spos += width;
         }
     }
 
