@@ -651,6 +651,25 @@ static int repl_suspend(xb_interp *ip)
     return rc;
 }
 
+/* Leaving InitechBase on the console (QUIT, also from a program, or EXIT)
+ * clears the page and leaves the cursor at the start of row 2, where DOS
+ * goes on writing: real III+ forms-f33-zap-ask quit.vga and base-caps
+ * initech-174dl/initech-51yc. Real III+ prints its END RUN banner on row 1;
+ * that line is deferred to Release 2 (initech-eaav), so the row stays
+ * blank. Without this the DOS prompt was written over the QUIT command
+ * line (initech-174dl). */
+static void repl_leave_page(ibase_pal_t *pal, xb_interp *ip)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    char blank[80];
+    if(!pal_console_attached(pal) || !pal->paint) return;
+    rt_memset(blank,' ',sizeof blank);
+    for(uint8_t row=0;row<25;row++) (void)pal->paint(pal,row,0,blank,sizeof blank);
+    (void)pal->paint(pal,2,0,"",0);
+    ctx->screen_row=2;ctx->screen_col=0;
+    ctx->screen_cleared=1;
+}
+
 int ibase_repl(ibase_pal_t *pal, xb_interp *ip)
 {
     int rc;
@@ -670,6 +689,7 @@ int ibase_repl(ibase_pal_t *pal, xb_interp *ip)
     rc=set_close_alternate(ip);
     if(rc)repl_render_error(pal,rc);
     ibase_status_refresh(ip);
+    if(!rc)repl_leave_page(pal,ip);
     wa_close_all(xb_interp_env(ip));
     return rc ? -INTERP_ERR_EVAL : INTERP_OK;
 }

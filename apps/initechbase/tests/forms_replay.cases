@@ -84,6 +84,7 @@ case forms-f30-history-branches
 case forms-stat
 case forms-f32-dot-history
 case forms-f33-zap-ask
+differs forms-f33-zap-ask quit rows:1 real III+ prints its END RUN banner there; deferred to Release 2 (initech-eaav)
 
 # Known disagreements, each with its cause.
 

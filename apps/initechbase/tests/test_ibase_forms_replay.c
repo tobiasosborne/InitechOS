@@ -547,6 +547,42 @@ static void compare_exports(const char *dir, const char *work)
 }
 
 
+/* A case may pin quit.vga: the mint's last shot, the 4000-byte text plane
+ * after its KEYS end with QUIT and the mint's AUTOEXEC has run on (real
+ * III+ forms-f33-zap-ask). From the row where that AUTOEXEC's ECHO
+ * CAPTURE-DONE begins, the rows belong to DOS; the product, returning from
+ * ibase_repl, must leave them blank with the cursor at that row's start,
+ * where DOS goes on writing. Every row above must equal the capture
+ * (initech-174dl: real III+ clears the page on leaving). */
+static void quit_check(const char *dir)
+{
+    char path[512], item[] = "quit", detail[160] = "";
+    static unsigned char want[4002];
+    FILE *f;
+    int dos = -1, inside;
+    snprintf(path, sizeof path, BASE "/%s/quit.vga", dir);
+    if (!(f = fopen(path, "rb"))) return;
+    CHECK(fread(want, 1, 4000, f) == 4000, "quit.vga holds a whole text plane");
+    fclose(f);
+    for (int r = 0; r < 25 && dos < 0; r++)
+        for (int c = 0; c < 12 && want[r*160 + 2*c] == (unsigned char)"CAPTURE-DONE"[c]; c++)
+            if (c == 11) dos = r;
+    CHECK(dos >= 0, "quit.vga shows where DOS took over");
+    if (dos < 0) return;
+    for (int i = dos*160; i < 4000; i += 2) { want[i] = ' '; want[i+1] = 7; }
+    want[4000] = (unsigned char)dos; want[4001] = 0;
+    page.bytes[4000] = model.row; page.bytes[4001] = model.col;
+    const char *spec = recorded(dir, item);
+    int agrees = page_agrees(page.bytes, want, spec, &inside);
+    if (!agrees) {
+        int i;
+        for (i = 0; i < 4000 && (page.bytes[i] == want[i] || (spec && spec_covers(spec, "rows", i/160))); i++) {}
+        snprintf(detail, sizeof detail, i < 4000 ? "first difference row %d col %d" : "cursor got %d,%d want %d,0",
+                 i < 4000 ? i/160 : page.bytes[4000], i < 4000 ? (i%160)/2 : page.bytes[4001], dos);
+    }
+    judge(item, agrees, inside, spec, detail);
+}
+
 static void replay(const char *dir)
 {
     char root[2048], temp[128], work[4200];
@@ -578,6 +614,7 @@ static void replay(const char *dir)
     if (!ip) return;
     replay_ip = ip;
     (void)ibase_repl(pal, ip);
+    quit_check(dir);
     char msg[160];
     snprintf(msg, sizeof msg, "%s: every DUMP reached (%d of %d)", dir, dumps_seen, planned);
     if (dumps_seen != planned) fprintf(stderr, "RED %s\n", msg);
