@@ -302,8 +302,23 @@ static int pointable(void)
         (g_action==A_NAME&&g_stage)||g_action==A_NAME_LABELS||g_action==A_NAME_TABLE||g_action==A_GOTO||
         (g_action==A_RANGE_WIDTH&&!g_stage)||g_action==A_RANGE_RESET||(g_action==A_FILL&&!g_stage);
 }
+/* R2.2 frames t_wcs, t_wgc, t_wgfc, t_rff, t_iter (fixtures/prompt-defaults):
+ * a numeric prompt opens on its default, which Enter accepts and typing
+ * replaces: 2 decimal places, the current or global width, the iteration
+ * count. The decimal and iteration prompts show EDIT, the widths POINT. */
+static int number_prompt(void)
+{
+    return (g_action==A_FORMAT&&!g_stage&&g_arg)||g_action==A_WIDTH||
+           g_action==A_GLOBAL_WIDTH||g_action==A_ITERATION;
+}
 static void point_text(char *s)
 {
+    if(number_prompt()) {
+        double d=g_action==A_FORMAT?2.0:g_action==A_ITERATION?(double)g_sheet.calccount:
+            g_action==A_WIDTH?(double)i123_colwidth(&g_sheet,i123_cursor_col(&g_sheet)):
+            (double)(g_sheet.win1[WK1_W1_WIDTH]|(g_sheet.win1[WK1_W1_WIDTH+1]<<8));
+        i123_number_text(d,s,32);return;
+    }
     if(g_action==A_FILL && g_stage>0 && g_stage<4) {
         i123_number_text(g_fill_defaults[g_stage-1],s,32);return;
     }
@@ -613,6 +628,7 @@ static void paint_panel(void)
     /* Prompted for an address, 1-2-3 shows POINT until a character is
      * typed, then EDIT (manual p. 1-6; mint keys 06/07, COPY01 04_copy_from). */
     const char *mode = MODE_TEXT[(g_mode == M_RANGE && (g_rlen||(g_action==A_FILL&&g_stage)||
+                                g_action==A_ITERATION||(g_action==A_FORMAT&&!g_stage&&g_arg)||
                                 (g_action==A_GOTO&&g_goto_edit))) ||
                                 (g_mode==M_BROWSE&&file_front_editing()) ? M_EDIT : g_mode];
     uint32_t mlen = slen(mode);
@@ -1081,7 +1097,7 @@ static void range_accept(void)
     } else if (g_action==A_WIDTH || g_action==A_GLOBAL_WIDTH || g_action==A_ITERATION ||
                (g_action==A_FORMAT && g_stage==0 && g_arg)) {
         double x;
-        if (!g_rlen || i123_parse_value(input,g_rlen,&x) || x<0 || x>240 || (int)x!=x ||
+        if (i123_parse_value(input,slen(input),&x) || x<0 || x>240 || (int)x!=x ||
             (g_action==A_FORMAT && x>15) || (g_action==A_ITERATION && (x<1||x>50)) ||
             ((g_action==A_WIDTH||g_action==A_GLOBAL_WIDTH)&&x<1)) { notice("Illegal number"); return; }
         if (g_action==A_FORMAT) { g_format=(uint8_t)(g_format+(uint8_t)x); if(g_top==I123_ROOT_WORKSHEET){rc=spare(&next);if(!rc){next.win1[WK1_W1_FMT]=g_format;changed(&next);}return;} g_stage=1; g_prompt="Enter range to format: "; point_begin(); return; }

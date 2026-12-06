@@ -103,6 +103,10 @@ case $name in
       printf '%s\n' "-${T}tests/oracles/edit_labels.py${T}$out/KEEPBEF.WK1${T}$out/KEEPAFT.WK1"
     } | readers 5
     ;;
+  test_i123_prompts)
+    (cd tests/fixtures/prompt-defaults && sha256sum -c SHA256SUMS) > "$out/capture-hashes.log"
+    "$bin" "$out" tests/fixtures/prompt-defaults/T1/input.steps
+    ;;
   test_i123_conformance)
     (cd tests/conformance/fixtures && sha256sum -c ../SHA256SUMS) > "$out/fixture-hashes.log"
     (cd tests/conformance && sha256sum -c CAPTURES.sha256) > "$out/capture-hashes.log"

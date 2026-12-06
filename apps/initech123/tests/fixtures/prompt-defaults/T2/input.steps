@@ -1,0 +1,13 @@
+sleep 6
+key Escape
+sleep 1
+type 5
+key Return
+type /fsT2
+key Return
+sleep 2
+type /wey
+shot t2_erased
+type /qy
+sleep 2
+shot t2_quit
