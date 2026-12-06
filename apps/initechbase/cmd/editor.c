@@ -46,6 +46,7 @@
 #include "ibase/eval.h"
 #include "ibase/rt.h"
 #include "ibase/pal.h"
+#include "ibase/textedit.h"
 
 #define ED_LIMIT 5000u        /* bytes of text held; cmd-m13b H7000 keeps 5000 */
 #define ED_WARN  4980u        /* longer text warns; cmd-m13b G4981 and G4982 */
@@ -64,6 +65,8 @@ typedef struct {
     uint32_t line, col;     /* cursor: line index and column */
     uint32_t top;           /* first line shown */
     int menu, insert, changed, exists;
+    int memo, saved;        /* ibase_text_edit: no file; left by a save key */
+    uint32_t cap;           /* the most text held */
     char path[ED_NAME];     /* name opened and saved */
     char shown[ED_NAME];    /* name on row 0 */
     char row0[81];          /* a message held on row 0, or empty */
@@ -111,7 +114,7 @@ static uint32_t ed_len(const ed_t *e, uint32_t n)
 static int ed_insert(ed_t *e, uint32_t at, const char *s, uint32_t n)
 {
     uint32_t i;
-    if (e->len + n > ED_LIMIT) return -1;
+    if (e->len + n > e->cap) return -1;
     for (i = e->len; i > at; i--) e->buf[i-1+n] = e->buf[i-1];
     for (i = 0; i < n; i++) e->buf[at+i] = s[i];
     e->len += n; e->changed = 1;
@@ -421,7 +424,7 @@ static int ed_save(ed_t *e)
     char bak[ED_NAME];
     uint32_t i, dot = 0;
     pal_fd fd;
-    if (!e->changed) return 0;
+    if (!e->changed || e->memo) return 0;
     if (e->exists) {
         for (i = 0; e->path[i]; i++) {
             bak[i] = e->path[i];
@@ -461,7 +464,7 @@ static void ed_read_in(ed_t *e)
     int32_t n;
     if (ed_ask(e, "Enter file name: ", name, sizeof name) || !name[0]) return;
     ed_upper(name);
-    n = ed_read(e->pal, name, e->buf + e->len, ED_LIMIT - e->len, &more);
+    n = ed_read(e->pal, name, e->buf + e->len, e->cap - e->len, &more);
     if (n < 0) { ed_notice(e, "File does not exist. (press SPACE)"); return; }
     {   /* move the bytes read at the end into place at the cursor */
         uint32_t at = ed_at(e), k, i;
@@ -541,9 +544,10 @@ static void ed_tab(ed_t *e)
     if (!e->insert) { e->col = to > n ? n : to; return; }
     if (to > e->col && !ed_insert(e, ed_at(e), "    ", to - e->col)) e->col = to;
 }
+static int ed_loop(ed_t *e);
 static int ed_session(ed_t *e)
 {
-    int k, more = 0;
+    int more = 0;
     int32_t n = ed_read(e->pal, e->path, e->buf, ED_LIMIT, &more);
     e->exists = n >= 0;
     e->len = n > 0 ? (uint32_t)n : 0;
@@ -560,6 +564,11 @@ static int ed_session(ed_t *e)
         for (; i + 1; i--) e->shown[i + 2] = e->shown[i];
         e->shown[0] = d; e->shown[1] = ':';
     }
+    return ed_loop(e);
+}
+static int ed_loop(ed_t *e)
+{
+    int k;
     ed_draw(e);
     for (;;) {
         int menu = e->menu, ins = e->insert;
@@ -587,6 +596,7 @@ static int ed_session(ed_t *e)
         } else if (k == 23 || k == K_CEND || k == K_CPGUP) {
             /* Ctrl-PgUp leaves as ^W does (cmd-m10: unchanged, nothing written). */
             if (ed_save(e)) continue;
+            e->saved = 1;
             return 0;
         } else if (k == 27) {
             char a;
@@ -670,7 +680,7 @@ static int ed_run(xb_interp *ip, const char *args, int command, int *ec)
     e = (ed_t *)p->acquire(p, sizeof *e + ED_LIMIT + 1);
     if (!e) { *ec = 43; return -INTERP_ERR_EVAL; }
     rt_memset(e, 0, sizeof *e);
-    e->ip = ip; e->pal = p; e->buf = (char *)(e + 1);
+    e->ip = ip; e->pal = p; e->buf = (char *)(e + 1); e->cap = ED_LIMIT;
     if (ed_name(e, args, command)) {
         /* No name: ask on the console, as genuine III+ does (m09). */
         uint32_t n = 0;
@@ -705,6 +715,35 @@ static int editor_hook(void *user, xb_interp *ip, const char *verb, const char *
     if (args[n] && args[n] != ' ') return CMD_UNKNOWN;
     *ec = 0;
     return ed_run(ip, args + n, which == 0, ec);
+}
+/* The same editor on a text in memory, for the memo field (genuine III+
+ * edit-memo k2/k3: "Edit: " and the field name, the MODIFY COMMAND panel).
+ * The caller repaints its own screen afterwards. */
+int ibase_text_edit(xb_interp *ip, const char *title, char *buf,
+                    uint32_t *len, uint32_t cap, int *ec)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    ed_t *e;
+    uint32_t i, n = *len < cap ? *len : cap;
+    int rc;
+    *ec = 0;
+    if (!p->paint || !p->conin_char || !p->acquire) return -INTERP_ERR_EVAL;
+    e = (ed_t *)p->acquire(p, sizeof *e + cap + 1);
+    if (!e) return -INTERP_ERR_NOMEM;
+    rt_memset(e, 0, sizeof *e);
+    e->ip = ip; e->pal = p; e->buf = (char *)(e + 1); e->cap = cap;
+    e->memo = 1; e->exists = 1; e->menu = 1;
+    for (i = 0; title[i] && i + 1 < ED_NAME; i++) e->shown[i] = title[i];
+    rt_memcpy(e->buf, buf, n);
+    e->len = n;
+    rc = ed_loop(e);
+    if (rc == 0 && e->saved && e->changed) {
+        rt_memcpy(buf, e->buf, e->len);
+        *len = e->len;
+        *ec = 1;
+    }
+    p->release(p, e);
+    return rc < 0 ? -INTERP_ERR_EVAL : INTERP_OK;
 }
 int editor_register(xb_interp *ip);
 int editor_register(xb_interp *ip)

@@ -183,7 +183,10 @@ columns: overtype moves, insert fills with spaces), the WordStar letters
 the line above.
 ^KB joins the soft-wrapped lines from the cursor's line to the paragraph's
 hard return and wraps them again by the typing rule; the cursor goes to
-column 0 of its line. Known
+column 0 of its line. The same editor runs on a text in memory through
+`ibase_text_edit` (`include/ibase/textedit.h`) for the memo field, as in
+genuine III+ (`edit-memo` k3 and its saved .DBT, `test-ibase-textedit`).
+Known
 differences are `differs` lines in `tests/forms_replay.cases`.
 
 ### Label designer

@@ -42,6 +42,7 @@ test_ibase_repl CORPUS
 test_ibase_report CORPUS
 test_ibase_rt
 test_ibase_say
+test_ibase_textedit
 test_ibase_forms
 test_ibase_gets
 test_ibase_forms_replay
