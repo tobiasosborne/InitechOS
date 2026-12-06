@@ -19,13 +19,17 @@ launch=$(keys 'cd apps
 initbase')
 case $mode in
  forms)
+  # The program genuine III+ ran for at-to-b/TE: it pauses in an INKEY()
+  # loop with the cursor still at (25,0). A WAIT "" pause starts its own
+  # line and scrolls rows 1-24 (genuine III+, screen-mint/at-to-wait).
   cat > "$out/PROBE.PRG" <<'PRG'
 SET TALK OFF
 SET SAFETY OFF
 SET STATUS OFF
 CLEAR
 @ 0,0 TO 24,79
-WAIT ""
+DO WHILE INKEY()=0
+ENDDO
 PRG
   oracle=$src/tests/xbase_prog_diff/screen-mint/at-to-b/TE.screen
   spec="$launch,w300,$(keys 'do probe'),w500,D$out/page.ppm" ;;
