@@ -15,14 +15,17 @@ from the draft ownership manifest alone. No trace/checker is moved or ported.
 | Tenant/application integration | 94 | INT 81h calls, menus, launch/return, saves, close/activation and per-app content |
 | Window, control, dialog, event and routing | 15 | exposure, clipping, drags, close termination, blocked modal clicks, scrolling/grow widgets |
 
-Primary trace inputs remain in attic/spec/flair_*_traces.mk and
-flair_toolbox_hardening_trace.mk. Retired make syntax is evidence only; the
-injected coordinate/key sequences must be translated into the new factory's
-external driver once the product image boots. Checkers remain in attic/tools/
-(ppm_flair_*_check.c and related per-app checkers). The index uses legacy paths
-so the recipe can be found verbatim in the frozen tree; prefix with attic/ for
-files now parked in the new tree. Generic serial greps, PPM equality/diff and
-saved-file readbacks are also explicitly part of the recipes.
+Primary trace inputs now sit beside their component: the Toolbox's in
+flair/tests/legacy-traces/ (flair_toolbox_hardening_trace.mk among them) and
+the desktop's in flair/desktop/tests/legacy-traces/. Retired make syntax is
+evidence only; the injected coordinate/key sequences must be translated into
+the new factory's external driver once the product image boots. Checkers sit
+in flair/tests/pixels/ and flair/desktop/tests/pixels/ (ppm_flair_*_check.c
+and related per-app checkers), with ppm_flair_file_copy_check.c in
+flair/tests/. All moved out of the attic in 63520f4b. The index keeps legacy
+paths so the recipe can be found verbatim in legacy-final. Generic serial
+greps, PPM equality/diff and saved-file readbacks are also explicitly part of
+the recipes.
 
 Important manager gates: test-flair-menu and its mutants; menu-crossdrag;
 scroll-look and grow-box; solid/repaint and window-ops; close-terminate and its
@@ -33,7 +36,7 @@ Host property suites supplement those gates; they do not replace them.
 The draft manifest also attributed kernel GC, kernel size r3/r4, executable
 overlay lazy/context/behavior/panic gates to the Toolbox. Those are retired
 SIZE/LAYOUT or kernel integration, not Toolbox smoke claims. Their recipes
-remain in attic/harness/proptest/{kernel_size*,overlay}.mk. No overlay-layout
+are in legacy-final:harness/proptest/{kernel_size*,overlay}.mk. No overlay-layout
 constraint is being imported. test-flair-toolbox-captures is a HOST diagnostic,
 not an emulator gate: it intentionally fails because disabled/pressed CDEF
 captures never existed. That fidelity debt remains open; it is not in make test.
