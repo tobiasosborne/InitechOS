@@ -11,6 +11,8 @@ printf 'Alpha source\r\n' > "$out/ALPHA.TXT"
 printf 'Beta source\r\n' > "$out/BETA.TXT"
 printf 'Previous Beta\r\n' > "$out/previous"
 printf 'Gamma source\r\n' > "$out/GAMMA.TXT"
+# Dated sources: a copy keeps its source's date (DOS 3.30 COPY; initech-byb7b).
+touch -d '1992-03-14 10:30' "$out/ALPHA.TXT" "$out/BETA.TXT"
 printf 'Delta source\r\n' > "$out/DELTA.TXT"
 markers=/dev/null
 
@@ -59,7 +61,7 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
   cp build/image/boot.img "$boot"
   truncate -s 1474560 "$data"
   mformat -i "$data" -f 1440 -v GROUP ::
-  for file in ALPHA.TXT BETA.TXT; do mcopy -i "$data" "$out/$file" ::; done
+  for file in ALPHA.TXT BETA.TXT; do mcopy -m -i "$data" "$out/$file" ::; done
   case $mode in
     folder|conflict) mmd -i "$data" ::TARGET ;;
   esac
@@ -120,6 +122,14 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
   if [ "$mode" = conflict ]; then
     absent "$data" TARGET/ALPHA.TXT
     read_back "$data" TARGET/BETA.TXT "$out/previous"
+  fi
+  if [ "$mode" = copy ]; then
+    for file in ALPHA BETA; do
+      case $(mdir -i "$boot@@32256" "::$file.TXT" | grep "^$file ") in
+        *' 1992-03-14 '*' 10:30'*) ;;
+        *) fail "$name $file.TXT copy is not dated 1992-03-14 10:30" ;;
+      esac
+    done
   fi
   if [ "$mode" = copy-folder ]; then
     read_back "$boot@@32256" DOCS/GAMMA.TXT "$out/GAMMA.TXT"

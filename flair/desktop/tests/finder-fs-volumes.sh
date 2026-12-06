@@ -18,8 +18,14 @@ for v in c a; do
  printf '%s only\r\n' "$P" > "$w/$v-only.txt"
  mcopy -i "$image" "$w/$v-file.txt" ::SUB/FILE.TXT
  mcopy -i "$image" "$w/$v-gone.txt" ::SUB/GONE.TXT
+ # Each copy source carries its own date; DOS 3.30 COPY keeps it
+ # (initech-byb7b).
+ if [ "$v" = c ]; then stamp='1991-07-04 15:42'; out=OUTC; else stamp='1990-11-20 08:15'; out=OUTA; fi
+ cp "$w/$v-file.txt" "$w/$v-dated.txt"
+ touch -d "$stamp" "$w/$v-dated.txt"
  mcopy -i "$image" "$w/$v-file.txt" ::SUB/OUTA.TXT
  mcopy -i "$image" "$w/$v-file.txt" ::SUB/OUTC.TXT
+ mcopy -o -m -i "$image" "$w/$v-dated.txt" "::SUB/$out.TXT"
  if [ "$v" = c ]; then
   truncate -s 1474560 "$w/big.dat"
   mcopy -i "$image" "$w/big.dat" ::SUB/BIG.DAT
@@ -121,6 +127,12 @@ for v in c a; do
   exit 1
  fi
  fsck.fat -n "$w/$v.img" >/dev/null
+done
+# A copy keeps its source's date and time (initech-byb7b).
+for e in "a OUTC 1991-07-04 15:42" "c OUTA 1990-11-20 8:15"; do
+ set -- $e
+ case $(mdir -i "$w/$1.img" ::SUB | grep "^$2 ") in *" $3 "*" $4"*) ;;
+ *) echo "FAIL $2.TXT on $1 is not dated $3 $4: $(mdir -i "$w/$1.img" ::SUB | grep "^$2 ")" >&2; exit 1;; esac
 done
 mtype -i "$w/a.img" ::SUB/BIG.DAT | cmp "$w/a-file.txt" -
 mtype -i "$w/c.img" ::SUB/BIG.DAT | cmp "$w/big.dat" -
