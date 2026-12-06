@@ -1,5 +1,5 @@
 A:\>CHKDSK
-Volume INITECH      Created MAR  1, 1992  8:00
+Volume INITECH     created Mar 1, 1992 8:00a
 
   1457664 bytes total disk space
         0 bytes in 1 hidden files
@@ -7,8 +7,8 @@ Volume INITECH      Created MAR  1, 1992  8:00
     45568 bytes in 17 user files
   1411072 bytes available on disk
 
-   119088 bytes total memory
-   119088 bytes free
+   119024 bytes total memory
+   119024 bytes free
 A:\>
 
 
