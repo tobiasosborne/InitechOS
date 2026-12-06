@@ -1,0 +1,13 @@
+Independent Packard Bell OEM MS-DOS 3.30, QEMU 486, 8 MiB, drive B: current.
+Media sha256 3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+Recipe ../../capture-copy-messages.sh and ../../copy-messages-input.txt.
+Each line of COMMANDS.TXT was typed at the B> prompt after CLS; sNN.txt is the
+screen after command NN. before-data.img.gz is the disk before the first
+command, data.img.gz after the last. RO.TXT is read-only.
+A missing COPY source prints the operand in upper case, each * widened to ?
+(????????.XYZ), with the current drive prefixed when it starts with \, then
+"File not found" and the count. A read-only target prints File creation error
+and the count; a missing target directory prints Invalid directory and no
+count. X1+A X1 appends (X1.TXT holds both lines and a Ctrl-Z). REN prints
+"Duplicate file name or File not found" for a missing source and for an
+existing target.

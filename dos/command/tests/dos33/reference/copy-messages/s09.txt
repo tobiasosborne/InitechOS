@@ -1,0 +1,25 @@
+                                                                                
+B>copy a.txt \nodir\x.txt                                                       
+Invalid directory                                                               
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

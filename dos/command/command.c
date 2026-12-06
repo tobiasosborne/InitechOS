@@ -3096,6 +3096,34 @@ static void copy_count(unsigned done)
     int n=0;put_u_field(g_out,&n,done,9);dos_write(g_out,(uint32_t)n);
     dos_puts_raw(MSG_DOS_0061);dos_print("\r\n$");
 }
+/* DOS 3.30 prints a COPY operand in upper case, whatever was typed
+ * (dos33/reference/copywild2-plus TRACE.TXT, copy-messages s11.txt). */
+static void copy_echo(const char *name)
+{
+    char up[CMD_LINE_MAX];unsigned n=0;
+    while(name[n] && n<sizeof up-1){up[n]=cmd_upcase_char(name[n]);n++;}
+    up[n]=0;dos_puts_raw(up);dos_print("\r\n$");
+}
+/* A source that names no file. DOS 3.30 prints the operand in upper case,
+ * each * widened to the ? it stands for, the current drive before a leading
+ * \, then File not found and the count (dos33/reference/copy-messages
+ * s01-s07: NOTHERE.TXT, SUB\????????.XYZ, B:\SUB\????????.XYZ). */
+static void copy_missing(const char *spec)
+{
+    char out[CMD_LINE_MAX+16];unsigned n=0,leaf=0,width=8,used=0;
+    for(unsigned i=0;spec[i];i++)if(spec[i]=='\\' || spec[i]==':')leaf=i+1;
+    if(spec[0]=='\\'){out[n++]=(char)('A'+int21_current_drive());out[n++]=':';}
+    for(unsigned i=0;spec[i] && n<CMD_LINE_MAX;i++) {
+        char c=spec[i];
+        if(i>=leaf && c=='.'){width=3;used=0;out[n++]=c;continue;}
+        if(i>=leaf && c=='*'){while(used<width){out[n++]='?';used++;}continue;}
+        out[n++]=cmd_upcase_char(c);
+        if(i>=leaf)used++;
+    }
+    out[n]=0;dos_puts_raw(out);
+    dos_print(" " MSG_DOS_0003 "\r\n$");
+    copy_count(0);
+}
 /* Real DOS 3.30 captures: dos33/reference and goldens/dataloss/dos.
  * Disk-full removes the output, even when it replaced an existing file or
  * was the first operand of an omitted-target concatenation. */
@@ -3149,6 +3177,15 @@ static int copy_transfer(const char *source,const char *dest,int ascii,int appen
         return 0;
     }
     dst=append ? dos_open_mode(dest,2):dos_creat(dest);
+    /* DOS 3.30 dos33/reference/copy-messages: a target that cannot be
+     * created (read-only, s08; a refused write answered F, audit r-r8)
+     * is a File creation error and is counted; a missing directory is
+     * Invalid directory with no count (s09). */
+    if(dst<0 && !append) {
+        dos_close(src);
+        if(dst==-(int)INT21_ERR_PATH_NOT_FOUND){dos_print(MSG_DOS_0018 "\r\n$");return 0;}
+        dos_print(MSG_DOS_0046 "\r\n$");return -1;
+    }
     if(dst<0)goto denied;
     if(append && dos_lseek_end(dst)<0)goto denied;
     for(;;) {
@@ -3264,6 +3301,14 @@ static void builtin_copy(const char *arg)
     int combined=plan.joined || (!per_file && cmd_has_wildcard(plan.names));
     unsigned done=0;
     int append=omitted && plan.joined;
+    /* DOS 3.30 dos33/reference/copy-messages s11: COPY X1+A X1 appends to
+     * X1 as if the destination were omitted. */
+    if(!omitted && plan.joined && !per_file && !cmd_has_wildcard(plan.names+plan.offset[0])) {
+        int f=dos_open(plan.names+plan.offset[0]),t=dos_open(dest);
+        append=f>=0 && t>=0 && int21_same_file((uint16_t)f,(uint16_t)t);
+        if(f>=0)dos_close(f);
+        if(t>=0)dos_close(t);
+    }
     /* Genuine DOS 3.30 copywild captures: in a combined copy the
      * destination may itself be an enumerated source (see below). */
     int dest_existed=0, any_copied=0;
@@ -3285,6 +3330,11 @@ static void builtin_copy(const char *arg)
                 missing[s] = 1;
                 continue;
             }
+            if(h == -(int)INT21_ERR_FILE_NOT_FOUND || h == -(int)INT21_ERR_PATH_NOT_FOUND) {
+                if(target>=0)dos_close(target);
+                copy_missing(name);
+                return;
+            }
             if(h<0 || (same && !(append && s==0))) {
                 if(target>=0)dos_close(target);
                 dos_print(same ? MSG_DOS_0020 "\r\n$":MSG_DOS_0003 "\r\n$");
@@ -3297,11 +3347,12 @@ static void builtin_copy(const char *arg)
         }
         if(target>=0)dos_close(target);
     }
+    int head=plan.joined && append;   /* the first source is the retained base */
     copy_verify_offset=0;
     /* Omitted-target concatenation retains the first source, then appends.
      * With /A, replace its first EOF by the following sources (p.52). */
     if(append) {
-        dos_puts_raw(plan.names+plan.offset[0]);dos_print("\r\n$");
+        copy_echo(plan.names+plan.offset[0]);
         int h=dos_open(dest);uint8_t c;
         if(h<0){dos_print(MSG_DOS_0003 "\r\n$");return;}
         uint32_t got;
@@ -3320,7 +3371,10 @@ static void builtin_copy(const char *arg)
     do {
         if(per_file) {
             const char *first=plan.names+plan.offset[0];
-            if(!copy_nth(first,outer++,base))break;
+            if(!copy_nth(first,outer++,base)) {
+                if(outer==1){copy_missing(first);return;}
+                break;
+            }
         }
         char target[CMD_LINE_MAX];
         if(per_file) {
@@ -3337,7 +3391,7 @@ static void builtin_copy(const char *arg)
             }
             append=0;copy_verify_offset=0;
         } else for(unsigned i=0;(target[i]=dest[i])!=0;i++){}
-        for(unsigned s=(omitted && plan.joined)?1u:0u;s<plan.count;s++) {
+        for(unsigned s=head?1u:0u;s<plan.count;s++) {
             if (missing[s]) continue;
             const char *spec=plan.names+plan.offset[s];
             unsigned ordinal=0;
@@ -3367,10 +3421,7 @@ static void builtin_copy(const char *arg)
                 } else for(unsigned i=0;(source[i]=spec[i])!=0;i++){}
                 int ascii=plan.mode[s]==1 || (!plan.mode[s] && combined);
                 /* DOS 3.30 reference/copywild-per-file displays each wildcard match. */
-                if(combined || cmd_has_wildcard(spec)) {
-                    dos_puts_raw(source);
-                    dos_print("\r\n$");
-                }
+                if(combined || cmd_has_wildcard(spec)) copy_echo(source);
                 if(combined && !per_file && cmd_has_wildcard(spec)) {
                     /* Captured DOS 3.30 (copywild-*): the destination in
                      * its own source set is neither refused nor recopied.
@@ -3405,7 +3456,7 @@ static void builtin_copy(const char *arg)
                 if(per_file || !cmd_has_wildcard(spec))break;
             } while(!g_shell_break.interrupted);
         }
-        if(!append) {dos_print(MSG_DOS_0003 "\r\n$");return;}
+        if(!append) {copy_missing(plan.names+plan.offset[0]);return;}
         /* Captured copywild2: only explicit + concatenation appends the
          * final Ctrl-Z; wildcard concatenation does not. */
         int textmode=plan.dest_mode==1 || (!plan.dest_mode && plan.joined);
@@ -3608,8 +3659,9 @@ static void builtin_del(const char *arg)
 
 /* REN / RENAME <old> <new> (beads initech-fyox, Tranche F). AH=56h same-dir
  * dir-entry rename. DOS prints NOTHING on success; a missing operand ->
- * "Required parameter missing" (MSG-DOS-0011); collision/missing source ->
- * "Duplicate file name" (MS-DOS 3.3 Reference p.325). The p.104 wildcard
+ * "Required parameter missing" (MSG-DOS-0011); otherwise
+ * "Duplicate file name or File not found" for a collision or a missing source
+ * (dos33/reference/copy-messages s12-s13). The p.104 wildcard
  * substitution retains matching character positions. REN stays in place. */
 static void builtin_ren(const char *arg)
 {
@@ -3644,7 +3696,7 @@ static void builtin_ren(const char *arg)
         if(to>=0)dos_close(to);
         if(same){ordinal++;continue;}
         if(dos_rename(old,newname)) {
-            dos_print(MSG_DOS_0062 "\r\n$");ordinal++;continue;
+            dos_print(MSG_DOS_0062 " or " MSG_DOS_0003 "\r\n$");ordinal++;continue;
         }
         /* Re-enumerate until the current leaf. If the new spelling remains
          * selected, it occupies this ordinal; otherwise the next moves here.
@@ -3652,7 +3704,7 @@ static void builtin_ren(const char *arg)
         char current[13];
         if(copy_nth(pair.first,ordinal,current) && cmd_same_file(current,mapped))ordinal++;
     }
-    if(!found)dos_print(MSG_DOS_0062 "\r\n$");
+    if(!found)dos_print(MSG_DOS_0062 " or " MSG_DOS_0003 "\r\n$");
 }
 
 #endif /* !COMMAND_BATCH_HOST */

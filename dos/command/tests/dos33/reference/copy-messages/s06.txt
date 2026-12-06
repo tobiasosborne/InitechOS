@@ -1,0 +1,25 @@
+                                                                                
+B>copy sub\nothere.txt x.txt                                                    
+SUB\NOTHERE.TXT File not found                                                  
+        0 File(s) copied                                                        
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

@@ -1,0 +1,25 @@
+                                                                                
+B>copy sub\*.xyz sub                                                            
+SUB\????????.XYZ File not found                                                 
+        0 File(s) copied                                                        
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

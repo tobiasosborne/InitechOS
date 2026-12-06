@@ -1,0 +1,25 @@
+                                                                                
+B>copy x1.txt+a.txt x1.txt                                                      
+X1.TXT                                                                          
+A.TXT                                                                           
+        1 File(s) copied                                                        
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

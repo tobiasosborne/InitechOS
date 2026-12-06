@@ -1,0 +1,13 @@
+copy nothere.txt sub
+copy sub\*.xyz sub
+copy \sub\*.xyz sub
+copy b:nothere.txt sub
+copy nothere.txt x.txt
+copy sub\nothere.txt x.txt
+copy *.xyz x.txt
+copy a.txt ro.txt
+copy a.txt \nodir\x.txt
+copy a.txt \nodir
+copy x1.txt+a.txt x1.txt
+ren nothere.txt y.txt
+ren a.txt x1.txt

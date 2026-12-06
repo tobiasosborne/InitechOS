@@ -2,15 +2,15 @@
 # test: test-command test-shell-files-host test-batch-break-host test-dos-batch2-host test-dos-stamp-host test-del-directory-host test-redir-parse
 --- a/command/command.c
 +++ b/command/command.c
-@@ -3213,6 +3213,7 @@
+@@ -3370,6 +3370,7 @@
      do {
          if(per_file) {
              const char *first=plan.names+plan.offset[0];
 +            if(cmd_has_wildcard(first))break;
-             if(!copy_nth(first,outer++,base))break;
-         }
-         char target[CMD_LINE_MAX];
-@@ -3243,6 +3244,7 @@
+             if(!copy_nth(first,outer++,base)) {
+                 if(outer==1){copy_missing(first);return;}
+                 break;
+@@ -3404,6 +3405,7 @@
                          if(!cmd_name_map(base,leaf,mapped) || !copy_path(source,spec,mapped))return;
                      } else for(unsigned i=0;(source[i]=spec[i])!=0;i++){}
                  } else if(cmd_has_wildcard(spec)) {

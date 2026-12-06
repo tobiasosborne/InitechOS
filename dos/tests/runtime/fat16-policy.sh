@@ -85,12 +85,13 @@ for cpu in ${DOS_POLICY_EMULATORS:-qemu bochs}; do
  # The separate test-fat16-utilities host case reaches the MBR write guard.
  grep -Fx 'Cannot use FDISK on the system disk' "$run/text" >/dev/null || fail "$cpu FDISK refusal"
  if grep -E 'FAT16-BAD-FDISK-STATUS|Disk Options' "$run/text"; then fail "$cpu FDISK running-disk guard"; fi
- for command in COPY ATTRIB DEL;do
+ for command in ATTRIB DEL;do
   awk -v mark="REFUSE-$command" '$0==mark{p=1;next} p&&/^REFUSE-|^FAT16-/{exit} p{print}' "$run/text" > "$run/$command.txt"
   grep -F 'Access denied' "$run/$command.txt" >/dev/null || fail "$cpu $command file refusal"
  done
- # Existing REN and MD command diagnostics use their captured utility rows.
- for spec in "REN|Duplicate file name" "MD|Unable to create directory";do
+ # Existing command diagnostics use their captured rows. COPY reports a
+ # refused CREAT as DOS 3.30 does (dos33/reference/copy-messages s08).
+ for spec in "COPY|File creation error" "REN|Duplicate file name" "MD|Unable to create directory";do
   command=${spec%%|*};message=${spec#*|}
   awk -v mark="REFUSE-$command" '$0==mark{p=1;next} p&&/^REFUSE-|^FAT16-/{exit} p{print}' "$run/text" > "$run/$command.txt"
   grep -F "$message" "$run/$command.txt" >/dev/null || fail "$cpu $command refusal"
