@@ -1,0 +1,85 @@
+
+W50 R1
+                                                  
+Paid on 7/15/85    Visa 9999-111-999-999          
+                                                  
+Name on the Card: Claire M. Buckman               
+                                                  
+Expiration Date: 5/86                             
+                                                  
+Approval: JK                                      
+                                                  
+                                                  
+W50 R2
+                                                  
+Payment arrangement made by Rick Trutna,          
+supervisor of national sales operations.          
+TWO                                                   
+    Payment arrangement made by Rick Trutna,          
+    supervisor of national sales operations.          
+W50 R3
+                                                  
+W20 R1
+                    
+Paid on 7/15/85     
+Visa                
+9999-111-999-999    
+                    
+Name on the Card:   
+Claire M. Buckman   
+                    
+Expiration Date:    
+5/86                
+                    
+Approval: JK        
+                    
+                    
+W20 R2
+                    
+Payment arrangement 
+made by Rick Trutna,
+supervisor of       
+national sales      
+operations.         
+CAP-ERROR         46 Illegal value.
+W4 R1
+                    
+Paid on 7/15/85     
+Visa                
+9999-111-999-999    
+                    
+Name on the Card:   
+Claire M. Buckman   
+                    
+Expiration Date:    
+5/86                
+                    
+Approval: JK        
+                    
+                    
+W4 R2
+                    
+Payment arrangement 
+made by Rick Trutna,
+supervisor of       
+national sales      
+operations.         
+W13 R2
+             
+Payment      
+arrangement  
+made by Rick 
+Trutna,      
+supervisor of
+national     
+sales        
+operations.               
+             Payment      
+             arrangement  
+             made by Rick 
+             Trutna,      
+             supervisor of
+             national     
+             sales        
+             operations.  
+CAP-END

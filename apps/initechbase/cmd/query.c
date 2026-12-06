@@ -310,6 +310,29 @@ static void q_listing_memo_line(char *buf, uint32_t *pos, uint32_t cap,
     *off = cursor;
 }
 
+/* ? and ?? print a memo as LIST does (hard CR/LF kept, the editor's soft
+ * 8D/LF rewrapped), each line padded to the width and each continuation
+ * indented to the column where the memo began. Genuine III+ 1.1,
+ * base-caps bcore-tgv2o: TRAVEL records 1 and 2 at widths 50, 20 and 13,
+ * ? "TWO",NOTES and ?? NOTES (initech-tgv2o). Returns the bytes needed. */
+static uint32_t q_question_memo(char *buf, uint32_t *pos, uint32_t cap,
+                                const char *t, uint32_t len, uint32_t w,
+                                uint32_t indent)
+{
+    uint32_t off = 0u, lines = 0u, i;
+    for (;;) {
+        if (buf) q_listing_memo_line(buf, pos, cap, t, len, &off, w);
+        else { char none[1]; uint32_t n = 0u; q_listing_memo_line(none, &n, 0u, t, len, &off, w); }
+        lines++;
+        if (off > len) break;
+        if (buf) {
+            q_append(buf, pos, cap, "\r\n", 2u);
+            for (i = 0u; i < indent && *pos < cap; i++) buf[(*pos)++] = ' ';
+        }
+    }
+    return lines * w + (lines - 1u) * (2u + indent);
+}
+
 /* Shared value printer. Using III+ U5-15 and real PROG-01..07/DML
  * transcripts: numeric widths/decimals are carried with values; fields use
  * their descriptors in q_render_field. Character bytes, date formats and
@@ -1080,6 +1103,7 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
     char expr[Q_MAX_EXPR + 1];
     const char *piece = p;   /* where the expression being evaluated starts */
     int ok = 1, first = 1, any = 0, rc;
+    uint32_t indent = 0u;    /* a memo's continuation column */
     ibase_pal_t *pal=xb_interp_pal(ip);
 
     if (leading_nl) {
@@ -1110,12 +1134,13 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
         {
             uint32_t need=v.t==XB_C?v.u.c.len:256u;
             if(v.t==XB_M){
-                uint32_t off=0,w=q_mw(xb_interp_ctx(ip));need=0;
-                do{
-                    q_memo_next(v.u.c.p?v.u.c.p:"",v.u.c.len,&off,w);need+=w;
-                    if(off>=v.u.c.len)break;
-                    need+=2u;
-                }while(1);
+                /* The memo's column: after this line's last CR/LF, or on
+                 * from the console column for ?? (COL(), ctx->screen_col). */
+                uint32_t k=pos;
+                while(k>0u && line[k-1u]!='\n')k--;
+                indent=k?pos-k:(uint32_t)xb_interp_ctx(ip)->screen_col+pos;
+                need=q_question_memo(0,0,0,v.u.c.p?v.u.c.p:"",v.u.c.len,
+                                     q_mw(xb_interp_ctx(ip)),indent);
             }
             if(need>UINT32_MAX-pos-1u){if(ec)*ec=43;rc=-INTERP_ERR_NOMEM;goto done;}
             need+=pos+1u; /* reserve the next expression separator too */
@@ -1126,7 +1151,10 @@ static int q_question(xb_interp *ip, const char *args, int leading_nl, int *ec)
                 line=next;capacity=need;
             }
         }
-        q_render_val(line,&pos,capacity,&v,xb_interp_ctx(ip),1);
+        if(v.t==XB_M)
+            (void)q_question_memo(line,&pos,capacity,v.u.c.p?v.u.c.p:"",v.u.c.len,
+                                  q_mw(xb_interp_ctx(ip)),indent);
+        else q_render_val(line,&pos,capacity,&v,xb_interp_ctx(ip),1);
         piece = q_skip_ws(p);
     }
     if (!ok) { if (ec) *ec = 0;rc=-INTERP_ERR_SYNTAX;goto done; }
