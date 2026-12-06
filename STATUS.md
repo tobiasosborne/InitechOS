@@ -1,57 +1,42 @@
 # Status
 
-Rewritten 2026-12-06 at about 09:45 CET, at the end of the phase 5
-second shift (the operator ended it early: land everything, clean up,
-then a strict certificate). On Spiral (WSL2, 64 cores, home
-/home/tobiasosborne; `-j16` is the normal figure). Setup:
+Rewritten 2026-12-06 at about 14:50 CET, at the end of the phase 5
+third shift (the operator ended the day at 14:15). On Spiral (WSL2, 64
+cores, home /home/tobiasosborne; `-j16` is the normal figure). Setup:
 `docs/SETUP.md`. Reports and handoffs live in the private repository
 cloned at `/home/tobiasosborne/Projects/InitechOS-reports/`; this
-shift's are in `phase5/` (PROGRESS.md, handoff-s2-*.md, audit-s2-*.md,
-review-13..16, proofread-*.md), and the next session's start is
-`phase5/BRIEFING.md`.
+shift's are in `phase5/` (PROGRESS.md, handoff-s3-*.md, audit-s3-base.md,
+s3-briefs/), and the next session's start is `phase5/BRIEFING.md`.
 
 ## Head
 
-e0d16132. 84 product commits landed this shift from 24fe8164, every
-one by its own agent under the landing lock; 65 tracker rows closed.
-Nothing parked, no shift worktree left.
+f5d41706. 53 product commits landed this shift from 40d8ef0a, in about
+32 pushes, every one under the landing lock: 16 make a command usable,
+10 fix, 1 mixed, 5 lay groundwork (captures, libraries, smoke legs)
+(the operator asked for features three pushes in four).
 
-Strict certificate on d6f5e50a (STATUS over product head e0d16132;
-09:37 to 10:19 CET, 2,518 s, on a quiet machine): **red on one stage**.
-clean-test (187 s), image-smoke (157 s, every leg on QEMU and Bochs),
-repro (identical across two clean builds; launch test green),
-selfhost-ddc (K2 == K3 and DDC on both emulators), status, bigkernel
-and tracked-files green.
-- mutants: no survivor anywhere. Two sweeps stopped because their
-  unmutated baseline failed, so their mutants were never judged:
-  - dos: four `dos/command` prompt patches (cmd-mutate-for-prompt,
-    no-cwd-prompt, prompt-date, prompt-dollar). The baseline session
-    (`dos/tests/runtime/session.sh`, "live date prompt") still greps
-    for `07-06-1987`; 207fbdce changed `PROMPT $D` to the DOS 3.30
-    form. Read from the source, not rerun: a stale expectation.
-  - apps/initechbase: the target sweep's `native-forms` baseline was
-    red three times ("first difference row=23 col=0 golden=0xB3
-    actual=0xC0"), so 21 of 315 patches ran. Not explained: a stale
-    forms golden, a capture taken early under the sweep's own load, or
-    a product fault. Treated as a product failure until shown
-    otherwise; first item of the next session.
-Evidence: ~/w/cert-evidence/2026-12-06T083652Z-d6f5e50a/ (the two
-failed baselines under baseline-failures/). The three red stages of the
-05:14 run on 1505432a (launch test, fo85t, two mutation errors) are all
-green in this one.
+Certificate: the strict certificate on d6f5e50a was red on its mutation
+stage only, because two sweeps' unmutated baselines failed. Both are
+fixed on main, and both were stale checks: the DOS session's `PROMPT $D`
+expectation (9426a0e0; the four `dos/command` prompt mutants killed
+twice) and InitechBase's `native-forms` probe, which paused differently
+from its golden (5b42accd; genuine III+ minted on the probe itself gives
+the certificate's red screen). No certificate has run on today's later
+head: that is the first thing of the next session, the advisor's.
+Evidence of the d6f5e50a run: ~/w/cert-evidence/2026-12-06T083652Z-d6f5e50a/.
 
 ## The golden master, item by item
 
-| Item | Acceptance | On the head (e0d16132) | Still open |
+| Item | Acceptance | On the head (f5d41706) | Still open |
 |---|---|---|---|
-| 1 It boots | `make cert` boot legs on both emulators; image hash equal across two clean builds | top `make test` and full `make smoke` green under the lock on every landing; launch test green alone; the strict certificate follows | nothing at A or B |
-| 2 InitechDOS | FAT differential vs mtools; kernel host suite; scripted DOS session on the booted image | green under the lock; hands-on audit on C: against real DOS 3.30 this shift: 2 A, 16 B. Fixed: Ctrl-C with BREAK OFF (d697c78c), Abort/Retry/Fail hanging FLAIR (4a3fd117), COPY/REN messages (9abc23bf), prompt spacing, ECHO., $T $D, FOR redirection (207fbdce), CHKDSK/ATTRIB/TREE/XCOPY/FORMAT layouts, divide-overflow exit type, FIND /C | A: rn1zs (cause found and fixed in 9b541dfe, a 31 s busy-drive wait; open until the frame scene saves twice cleanly). B: qypj7 (DIR layout; DOS 3.30's screen is on the row), mek8c, 47xgu, 9xz2j, 1b01b. q0kg7 (FDISK on the system disk) waits on the operator |
-| 3 The frame, alive | frame scene smoke; the operator looks at the live scene and the clip and says yes | unchanged this shift | the operator's eye: 12 rows in reports phase5/frame/DIFFERENCES.md; initech-14itf |
-| 4 Desktop and small apps | each app's host suite and smoke; dead-command sweep | green under the lock. Fixed: group drag with a folder to the other disk (b50e5a11), Standard File lists new files (63d2a450), Finder window shows a newly saved file (5c73fdf2), InitechText saves CR LF (8c02b2ce). ttywe and byb7b not reproducible on main; now covered by checks | B: 2c6mm (Shift stuck after InitechBase QUIT; kernel or FLAIR). yoj66 waits on the operator |
-| 5 InitechBase | differential corpus vs real dBASE III+; round trips; Y2K program | green under the lock; hands-on audit against GM5 this shift: 4 A, 9 B. All 4 A fixed and confirmed in a second round (memory for APPEND/PACK/SORT and 16 KB tables, e962fe66; & macros in IF/DO WHILE, 51d1b79c). Omission list frozen by a test (73a68dbc); disk DO workflow checked against genuine (61e493ae); TALK echo, WAIT, RELEASE ALL, DO WITH by reference, DISPLAY paging, numeric compare and INT, memo printing fixed | B: lx2zs (TRIM/LEFT/LEN accept a memo; genuine gives #34; a manual example relies on it), tvhoh, gfifm. P3 5bpat, zzobo |
-| 6 Initech 123, InitechWord | .WK1 and .WP5 differentials; suites and smokes; dead-command sweep | green under the lock; InitechWord retrieves plain DOS text (c86419b9) | 0c0t (fidelity); P3 710dc (accented and control bytes in retrieved text) |
-| 7 Turbo Initech | corpus vs Free Pascal; `make selfhost` and `make ddc`; finale run | K2 == K3 on QEMU and Bochs after the .PAS default (19f40610, 2ef9c37c) | utyg7, j3gr6 wait for TP 5.5 captures; f2ec0 (a program may redeclare GetDir) |
-| 8 Delivery | clean install-and-boot run; manuals' screen and transcript check against the release candidate | all 20 books replayed on the image this shift (initech-ipu5; one comment per book), proofread against the source, corrected; the replay is mechanical in `make -C manuals smoke` (85 console screens, FLAIR figures, 215 Turbo examples, 292 InitechBase transcripts, about 9 minutes). "Apple menu" is now the Blocks menu, under the Initech Building Blocks; `make -C manuals test` refuses the word | **manuals smoke red on the head**: the DOS console screens predate the prompt spacing (207fbdce) and the utility layouts; initech-gqg4r lists every screen. ipg18 (shipped files dated 1-01-80; held so the transcripts did not move), p4siz |
+| 1 It boots | `make cert` boot legs on both emulators; image hash equal across two clean builds | top `make test` and full `make smoke` green under the lock on every landing that needed it | the certificate on this head |
+| 2 InitechDOS | FAT differential vs mtools; kernel host suite; scripted DOS session on the booted image | green under the lock. This shift: FDISK on the system disk shows its menu and partition data and refuses only the changing options (2bcb6808, as ruled); DIR lays out the product's C: as DOS 3.30 (eef0f146); DIR of an unreadable folder as DOS 3.30 (2e4e5aec, mek8c's DIR half); rn1zs closed (the frame scene saves twice cleanly on both emulators) | B: 8h8py (MD asks Abort/Retry/Fail three times), a445w (FDISK menu wording), 47xgu, 9xz2j (C). The full `make -C dos smoke` was not run after 2e4e5aec (5 legs green, then the day ended) |
+| 3 The frame, alive | frame scene smoke; the operator looks at the live scene and the clip and says yes | the operator's rulings of this morning applied: O5 and O6 (7f400e35; the double rule is drawn under the total, where the still has it), O7 the Windows 3.1 hourglass, 15 by 27, from the real driver (8d385189), O10 MDDATA on Drive A with MICHAEL.CFG inside it (923b4b8a), O12 unchanged (Geneva 9's `m` advance equals the real font's; the gap is the authored ink, noted on 6grv). Screenshots in reports phase5/frame/after-s3-*.png | the operator's eye on the result; 14itf |
+| 4 Desktop and small apps | each app's host suite and smoke; dead-command sweep | green under the lock; 2c6mm fixed (bc47c417); 1b01b closed without change | B: ut5oi (mouse motion during a DOS program can fill FLAIR's event ring) |
+| 5 InitechBase | differential corpus vs real dBASE III+; round trips; Y2K program | green under the lock. Working on main this shift, each against genuine III+ 1.1 captures: DISPLAY/LIST STRUCTURE, COUNT, SUM, AVERAGE, COPY TO (FIELDS, scope, FOR/WHILE, SDF, DELIMITED), COPY STRUCTURE, JOIN, UPDATE, DIR and DISPLAY/LIST FILES; CREATE and MODIFY STRUCTURE (type conversion, .BAK/.TBK); APPEND, EDIT, CHANGE, INSERT (one record form, pages, memos by Ctrl-Home), BROWSE; MODIFY COMMAND and MODIFY FILE (find, WordStar keys, wrap, ^KB); CREATE/MODIFY LABEL; CREATE/MODIFY REPORT (REPORT FORM reads what they write). Hands-on audit at f89f308e: 3 A, 5 B, of which 2 A and 1 B were fixed by later landings | **A: h1887** (a full date field in the record form does not move on; the next key overwrites the year and it is saved). B: 5esqf, 5z6cd, 204m7, 8pntl, iisps, s08o0, nc320. Remaining scope: HELP (not started); a new record's memo (parked/s3-bedit); BROWSE panning and Set Options, EDIT scopes; the generators' F10 field menu, Ctrl-N/U/T, zoom (9sbvj); DISPLAY FILES paging (ov48r). ASSIST and the query, view and screen builders are decided once the editors are in |
+| 6 Initech 123, InitechWord | .WK1 and .WP5 differentials; suites and smokes; dead-command sweep | unchanged this shift | 0c0t (fidelity); P3 710dc |
+| 7 Turbo Initech | corpus vs Free Pascal; `make selfhost` and `make ddc`; finale run | unchanged this shift; the finale run (ry6ge) was not reached | utyg7, j3gr6 wait for TP 5.5 captures; f2ec0 |
+| 8 Delivery | clean install-and-boot run; manuals' screen and transcript check against the release candidate | gqg4r done (202b5f14, da58e07f: 83 DOS console screens on the DOS 3.30 layouts); FLAIR Drive A figures (785b0bd9) and InitechCalc figures (e6f2a84e) recaptured | `make -C manuals smoke` was not run on the head and is expected red: the C: screens print free space, which moves with every InitechBase landing (iub4r), and NOTES.PRG, chapter 19 and the LEN entry use TRIM on a memo, now error 34 (a750v). The InitechBase books do not yet describe today's commands. ipg18, p4siz |
 
 Open counts are not remaining work: most open rows are deferred,
 release 2, or check faults.
@@ -77,7 +62,17 @@ FLAIR headers still cite its old path.
 
 ## Parked branches (on origin)
 
-None from this shift. Older: `initech-uwpo7-park` (deferred nit),
+From the third shift (neither lands without top test and smoke):
+- `parked/s3-bedit` e63cf82e (one commit on f5d41706): APPEND and
+  INSERT, Ctrl-Home writes a new record's memo, with its genuine capture
+  forms-append-memo. Needs f5d41706 (on main). Rebased by the
+  orchestrator: one conflict, in tests/forms_replay.cases, resolved;
+  test and smoke not run.
+- `parked/s3-bcmd` 275855bd: MODIFY COMMAND, the word-wrap rule when
+  typing inside a long line and ^KB on such a line, with three genuine
+  captures. The screen replay test is green; test and smoke were not run.
+
+Older: `initech-uwpo7-park` (deferred nit),
 `textmode-spike-park` (Release 2, never to be merged), the day-3
 branches (check with `git cherry origin/main <branch>` before deleting).
 
@@ -114,11 +109,13 @@ branches (check with `git cherry origin/main <branch>` before deleting).
 
 ## Notes for this week
 
-- Hands-on audits on the booted image found the most this shift (8 A and
-  about 30 B across InitechBase, InitechDOS and a working day); reviews after
-  landing found one B, which turned out to be genuine III+ behaviour.
+- Spiral restarted at 12:04 CET (network outage); every child resumed
+  on its own, and `git fsck` was clean. A background job of a child
+  dies with its turn: run long jobs in the foreground.
+- `make test </dev/null` until initech-qoxeh is fixed (test_interp_set
+  hangs on an open stdin pipe).
 - A product change that moves a screen also moves the manuals: run
   `make -C manuals smoke` (or say which screens move) when changing
-  COMMAND.COM, a utility or a printed layout.
+  COMMAND.COM, a utility, a printed layout or the size of an app.
 - Emulator output paths must be short (QMP socket cap of 108
   characters); clean worktrees go under ~/w/. Watch `df -h /`.
