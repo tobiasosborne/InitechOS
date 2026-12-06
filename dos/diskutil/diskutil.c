@@ -21,6 +21,7 @@ static int eq(const void *a,const void *b,unsigned n){const uint8_t *x=a,*y=b;wh
 static char upper(char c){return c>='a'&&c<='z'?(char)(c-32):c;}
 static void put(const char *s){io->put(s);}
 static void num(uint32_t v){char b[11];unsigned n=0;do{b[n++]=(char)('0'+v%10);v/=10;}while(v);char out[12];for(unsigned i=0;i<n;i++)out[i]=b[n-1-i];out[n]=0;put(out);}
+static void num10(uint32_t v){/* FORMAT.COM "%l10d" */for(uint32_t p=1000000000u,w=10;w>1;w--,p/=10)if(v<p)put(" ");num(v);}
 static void line(const char *p){put(p);put("\r\n");}
 static void drive_text(const char *prefix,unsigned d,const char *suffix){char c[2]={(char)('A'+d),0};put(prefix);put(c);put(suffix);}
 static int error(const char *s,int rc){line(s);return rc;}
@@ -275,14 +276,14 @@ static int format_run(const options *o,const du_map *m){
    line("WARNING, ALL DATA ON NON-REMOVABLE DISK");drive_text("DRIVE ",letter,": WILL BE LOST!\r\nProceed with Format (Y/N)?");if(input(answer,11)<0)return 3;if(answer[0]!='Y')return 5;
   }
    if(fat16_target(m))return protected(letter);
-   line("Formatting...");
+   put("Formatting...\r"); /* overwritten as DOS 3.30's Head/Cylinder line is (format-report-dos33) */
   cp(dst.boot+43,"NO NAME    ",11); /* UG p75: ENTER means no label. */
   uint8_t b[512];zero(b,512);
   /* Clear FATs/root only. Data sectors carry no invented new file content. */
   for(unsigned s=1;s<dst.data;s++)if(sec(m,s,b,1))return error("Format failure",4);
   b[0]=dst.boot[21];b[1]=b[2]=255;if(dst.bits==16)b[3]=255;
   if(sec(m,1,b,1)||sec(m,1+dst.spf,b,1)||sec(m,0,dst.boot,1))return error("Format failure",4);
-  line("Format complete");unsigned used=0;
+  line("Format complete              ");unsigned used=0;
   if(o->s||o->b){
    if(transfer(&dst,&src,count,1,&used))return error("No room for system on destination disk",4);
    if(o->b) {
@@ -296,13 +297,14 @@ static int format_run(const options *o,const du_map *m){
      for(unsigned j=0;j<n*dst.spc;j++)if(sec(m,dst.data+(c-2)*dst.spc+j,empty,1))return error("Format failure",4);
     }
    }else line("System transferred");}
-  if(o->v){put("Volume label (11 characters, ENTER for none)?");int n=input(answer,11);if(n<0)return 3;
+  put("\r\n");
+  if(o->v){put("Volume label (11 characters, ENTER for none)? ");int n=input(answer,11);if(n<0)return 3;put("\r\n\r\n");
    if(n){uint8_t e[32];zero(e,32);for(unsigned i=0;i<11;i++)e[i]=i<(unsigned)n?(uint8_t)answer[i]:' ';e[11]=8;w16(e+24,0x21);if(entry(&dst,o->s?3:0,e,1))return error("Format failure",4);cp(dst.boot+43,e,11);if(sec(m,0,dst.boot,1))return error("Format failure",4);}
   }
   unsigned capacity=dst.clusters*dst.spc*512;
-  num(capacity);line(" bytes total disk space");if(o->s){num(used);line(" bytes used by system");}num(capacity-used);line(" bytes available on disk");
+  num10(capacity);line(" bytes total disk space");if(o->s){num10(used);line(" bytes used by system");}num10(capacity-used);line(" bytes available on disk");
   if(!(m->flags&DU_REMOVABLE))return 0;
-  put("Format another (Y/N)?");if(!yes())return 0;
+  put("\r\nFormat another (Y/N)?");if(!yes())return 0;
  }
 }
 static int sys_run(const du_map *m,unsigned letter){transfer_source src;volume dst;unsigned used;du_map sm;

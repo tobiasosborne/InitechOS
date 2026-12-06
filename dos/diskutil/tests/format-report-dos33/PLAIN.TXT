@@ -1,0 +1,6 @@
+Format complete
+
+   1457664 bytes total disk space
+   1457664 bytes available on disk
+
+Format another (Y/N)?n

@@ -1,0 +1,8 @@
+Format complete              
+System transferred
+
+   1213952 bytes total disk space
+     78336 bytes used by system
+   1135616 bytes available on disk
+
+Format another (Y/N)?n

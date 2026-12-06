@@ -5,7 +5,7 @@
 @@ -186,7 +186,6 @@
    }
     if(fat16_target(m))return protected(letter);
-    line("Formatting...");
+    put("Formatting...\r"); /* overwritten as DOS 3.30's Head/Cylinder line is (format-report-dos33) */
 -  cp(dst.boot+43,"NO NAME    ",11); /* UG p75: ENTER means no label. */
    uint8_t b[512];zero(b,512);
    /* Clear FATs/root only. Data sectors carry no invented new file content. */

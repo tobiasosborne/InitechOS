@@ -4,7 +4,7 @@
 +++ b/diskutil/diskutil.c
 @@ -276,7 +276,7 @@
    if(sec(m,1,b,1)||sec(m,1+dst.spf,b,1)||sec(m,0,dst.boot,1))return error("Format failure",4);
-   line("Format complete");unsigned used=0;
+   line("Format complete              ");unsigned used=0;
    if(o->s||o->b){
 -   if(transfer(&dst,&src,count,1,&used))return error("No room for system on destination disk",4);
 +   if(transfer(&dst,&src,2,1,&used))return error("No room for system on destination disk",4);

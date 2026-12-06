@@ -1,0 +1,9 @@
+Format complete              
+
+Volume label (11 characters, ENTER for none)? BUDGET
+
+
+   1213952 bytes total disk space
+   1213952 bytes available on disk
+
+Format another (Y/N)?n

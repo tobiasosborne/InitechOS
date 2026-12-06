@@ -230,6 +230,27 @@ fsck.fat -n "$w/a.img" > "$w/repeat-fsck" 2>&1 || red '/V repeat label fsck'
 mdir -i "$w/a.img" :: > "$w/repeat-mdir"
 grep -q 'has no label' "$w/repeat-mdir" || red '/V repeat label'
 echo 'GREEN test-formatsys: Format another Y repeats; an empty second /V clears the first label'
+# The report as genuine DOS 3.30 lays it out (format-report-dos33), read as
+# the screen shows it: CR returns to column 1, trailing blanks dropped.
+g=dos/diskutil/tests/format-report-dos33
+screen(){ sed 's/\r$//; s/.*\r//; s/ *$//' "$1" | sed -n '/^Format complete$/,/^Format another (Y\/N)?/p' | sed '$ s/?.$/?/'; }
+prep
+DISKUTIL_RAW_OUTPUT=1 DU_CURRENT_C=1 "$exe" "$w/master.img" "$w/a.img" 0 'A:' '
+N' 0 > "$w/report.console" 2> "$w/report.exit" || red 'FORMAT A: report run'
+screen "$w/report.console" > "$w/report.got"
+sed '$ s/?.$/?/' "$g/PLAIN.TXT" > "$w/report.want"
+cmp "$w/report.want" "$w/report.got" || red 'FORMAT report differs from the DOS 3.30 screen'
+prep
+DISKUTIL_RAW_OUTPUT=1 DU_CURRENT_C=1 "$exe" "$w/master.img" "$w/a.img" 0 'A: /S /V' '
+BUDGET
+N' 0 > "$w/sysrep.console" 2> "$w/sysrep.exit" || red 'FORMAT A: /S /V report run'
+total=$(sed -n 's/^ *\([0-9]*\) bytes total disk space$/\1/p' "$g/PLAIN.TXT")
+free=$(mdir -i "$w/a.img" :: | sed -n '/bytes free/s/[^0-9]//gp')
+printf 'Format complete\nSystem transferred\n\nVolume label (11 characters, ENTER for none)? BUDGET\n\n\n%10u bytes total disk space\n%10u bytes used by system\n%10u bytes available on disk\n\nFormat another (Y/N)?\n' \
+  "$total" $((total-free)) "$free" > "$w/sysrep.want"
+screen "$w/sysrep.console" > "$w/sysrep.got"
+cmp "$w/sysrep.want" "$w/sysrep.got" || red 'FORMAT /S /V report differs from the DOS 3.30 layout'
+echo 'GREEN test-formatsys: FORMAT report matches the DOS 3.30 screen and layout'
 # Audit L041; MS-DOS 3.3 UG p336 (PDF421), DEC-18 source C:. Each missing
 # /S file must prompt/retry/cancel before ANY destination writes.
 for f in COMMAND.COM IO.SYS INITDOS.SYS; do

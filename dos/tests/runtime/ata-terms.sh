@@ -54,7 +54,10 @@ for cpu in ${DOS_ATA_EMULATORS:-qemu bochs}; do
    alone) ;;
    format)
     grep -Fx 'Insert new volume for drive A:' "$d/text" >/dev/null || fail 'FORMAT A: prompt'
-    grep -Fx 'Format complete' "$d/text" >/dev/null || fail 'FORMAT A: verdict'
+    # FORMAT overwrites its status line with CR, as DOS 3.30 does: read the
+    # line as the screen shows it.
+    sed 's/\r$//; s/.*\r//; s/ *$//' "$d/run.serial" > "$d/screen"
+    grep -Fx 'Format complete' "$d/screen" >/dev/null || fail 'FORMAT A: verdict'
     mdir -a -b -i "$media_data" :: > "$d/a-list"
     if grep -Fxi '::/KNOWN.TXT' "$d/a-list"; then fail 'stale A: file after FORMAT'; fi
     printf 'Newly formatted ATA data\r\n' > "$d/fresh"
