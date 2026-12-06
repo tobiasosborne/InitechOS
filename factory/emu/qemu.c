@@ -1065,7 +1065,8 @@ static int qmp_key_transition(int fd, const char *qcode, int down)
  *
  * Format: {"execute":"send-key","arguments":{"keys":[{"type":"qcode",
  * "data":"<qcode>"}, ...]}}. Returns 0 on a successful write, -1 on a bad
- * member token or an oversized command.
+ * member token or an oversized command. EXPLICIT_RELEASE: 0 send-key,
+ * 1 one transition per command, 2 the whole chord in one input-send-event.
  */
 #define QMP_CHORD_MAX 4
 
@@ -1111,7 +1112,7 @@ static int qmp_send_key_chord(int fd, const char *tok, int explicit_release)
 
     if (fd < 0) return 0; /* Validation only: resolve every chord member. */
 
-    if (explicit_release) {
+    if (explicit_release == 1) {
         /* initech-ptzy; spec/flair_i123_menu_traces.mk's explicit make/break
          * contract; PRD Sec 8. Guest backpressure replaces both send-key's
          * implicit 100 ms hold and the fixed inter-stroke drain. Release the
@@ -1123,7 +1124,7 @@ static int qmp_send_key_chord(int fd, const char *tok, int explicit_release)
         return 0;
     }
 
-    if (g_atomic_keys) {
+    if (g_atomic_keys || explicit_release == 2) {
         /* RECORD-SYNC (bead initech-x8gsi.1): the whole chord -- makes in
          * order, breaks in reverse -- in ONE input-send-event, so every
          * scancode is queued in the 8042 before the frame request is sent
@@ -1559,8 +1560,15 @@ static int qmp_inject_mouse_trace(int fd, char *buf, RecordCtx *rec,
                 }
             }
         } else if (tok[0] == 'k' && tok[1] != '\0') {
-            /* "k<chord>" -- one keystroke/chord, in stream order. */
-            if (qmp_send_key_chord(fd, tok + 1, key_ack_enabled(ack)) == 0) {
+            /* "k<chord>" -- one keystroke/chord, in stream order. Explicit
+             * make/break transitions, not send-key: send-key holds each key
+             * 100 ms on QEMU's own timer queue, so a following key waited
+             * behind it while a mouse event went straight in, and under load
+             * Scrapbook's menu mouse-down overtook a queued Ctrl-X
+             * (initech-37qja, second direction). An acked stroke keeps
+             * its separate transitions; otherwise one atomic event. */
+            if (qmp_send_key_chord(fd, tok + 1,
+                                   key_ack_enabled(ack) ? 1 : 2) == 0) {
                 ok = 1;
             }
         } else if (tok[0] == 'K' && tok[1] != '\0') {
