@@ -480,11 +480,19 @@ static int p_wait(xb_interp *ip, const char *args, int *ec)
         pbuf[i] = '\0';
         nm[0] = '\0';
     }
-    rc = p_emit_prompt(ip, pbuf, 0, ec);
-    if (rc != INTERP_OK) return rc;
+    /* Real III+ forms-f34-wait: WAIT starts its own line, says "Press any
+     * key to continue..." when it has no prompt, and echoes a printable key
+     * after the prompt; the next output starts the next line. */
+    if (*p_skip_ws(pbuf) == '\0') {
+        static const char dflt[] = "\r\nPress any key to continue...";
+        xb_interp_output(ip, dflt, (uint32_t)(sizeof dflt - 1u));
+    } else {
+        rc = p_emit_prompt(ip, pbuf, "\r\n", ec);
+        if (rc != INTERP_OK) return rc;
+    }
 
-    /* read a single key (no echo). */
     key = (pal && pal->conin_char) ? pal->conin_char(pal) : -1;
+    if (key >= 0x20 && key <= 0x7E) { ch[0] = (char)key; xb_interp_output(ip, ch, 1u); }
 
     if (has_to) {
         /* store the key: a printable key -> 1-char C; a non-printing key / EOF
