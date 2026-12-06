@@ -2,9 +2,9 @@
 # test: test_cursor
 --- a/cursor.c
 +++ b/cursor.c
-@@ -34,8 +34,9 @@
- #define cursor_data (g_cursor_shape->data)
+@@ -38,8 +38,9 @@
  #define cursor_mask (g_cursor_shape->mask)
+ #define cursor_rows ((int)g_cursor_shape->rows)
  
 -#define CURSOR_HOT_X ((int)g_cursor_shape->hot_col)
 -#define CURSOR_HOT_Y ((int)g_cursor_shape->hot_row)

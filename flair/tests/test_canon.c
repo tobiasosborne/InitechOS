@@ -16,15 +16,17 @@
  *   C-1 HOURGLASS CURSOR (FLAIR-LOCKED, asserted here):
  *         The FLAIR_CURSOR_BUSY defined in spec/assets/cursors.h is the
  *         HOURGLASS, NOT the System-7 wristwatch. The wristwatch is the
- *         deliberate frame anachronism -- the WRONG cursor. clipped Toolbox drawing/AM-4
- *         freezes the hourglass bytes as locked spec-data. This gate asserts:
- *           data[0]  == 0xFFFF (solid top bar, both rows 0 and 1)
- *           data[7]  == data[8] == 0x0180 (2-pixel waist -- neck of the glass)
- *           data[15] == 0xFFFF (solid bottom bar)
- *           mask[]   == data[] (solid silhouette; the busy cursor has no
- *                               transparency)
- *         HotSpot == (8, 8) (center / waist, the click-tracking point).
- *         Ref: cursors.h (frozen 2026-06-19, ); clipped Toolbox drawing
+ *         deliberate frame anachronism -- the WRONG cursor. Since 2026-12-06
+ *         it is the Windows 3.1 hourglass (operator, goldens/frame README
+ *         O7; test_cursor compares it with the real driver). This gate
+ *         asserts its hourglass shape:
+ *           27 rows; rows 0, 1, 25, 26 solid 15-wide end caps (0xFFFE)
+ *           rows 12..14 the neck: 5 opaque (0x07C0), its outline black
+ *             and its middle white (0x06C0)
+ *           the opaque rows narrow to the neck and widen after it
+ *           every ink cell opaque (data within mask)
+ *         HotSpot == (13, 7) (the middle of the neck, the click point).
+ *         Ref: cursors.h (v2, 2026-12-06); clipped Toolbox drawing
  *         D-7 ("the hourglass is canon... NOT the wristwatch"); CLAUDE.md
  *         film canon ("the hourglass cursor (not a wristwatch)... enforced, not
  *         fixed"); docs/research/gui-ground-truth.md Sec 3.6.
@@ -119,7 +121,7 @@
  *   watch patch (defined at compile time with -watch patch):
  *     Simulates an agent that "corrects" the busy cursor to the System-7
  *     wristwatch shape: corrupts the expected comparison values for the
- *     hourglass waist rows (data[7] and data[8]) to a wristwatch-like value
+ *     hourglass neck rows (masks of rows 12..14) to a wristwatch-like value
  *     (0x1C38 -- a clock-face oval, not a glass neck). With this mutant, the
  *     hourglass waist assertions MUST go RED. This proves the hourglass canon
  *     is enforced, not decoration. film canon: the wristwatch is THE BUG; the
@@ -280,77 +282,73 @@ TEST_HARNESS();
 /*
  * test_hourglass_cursor -- C-1.
  *
- * Asserts the FLAIR_CURSOR_BUSY defined in spec/assets/cursors.h is the
- * hourglass shape:
- *   - data[0] and data[1]: solid top bar == 0xFFFF
- *   - data[7] and data[8]: 2-pixel waist (neck of the glass) == 0x0180
- *   - data[14] and data[15]: solid bottom bar == 0xFFFF
- *   - mask[r] == data[r] for ALL rows (solid silhouette, no transparency)
- *   - hotspot at (8, 8) (center / waist)
+ * Asserts the FLAIR_CURSOR_BUSY defined in cursors.h is the hourglass, the
+ * Windows 3.1 one since 2026-12-06 (cursors.h v2):
+ *   - 27 rows, hotspot (13, 7), the middle of the neck
+ *   - rows 0, 1, 25 and 26: solid 15-wide end caps, 0xFFFE ink and mask
+ *   - rows 12..14: the neck, 5 opaque (mask 0x07C0) with a black outline
+ *     and a white middle (data 0x06C0)
+ *   - the opaque rows narrow to the neck and widen after it (a watch's face
+ *     is widest in the middle)
+ *   - every ink cell is opaque (data within mask)
  *
- * regression patches watch patch: simulates replacing the hourglass with a
- * wristwatch-like cursor (oval clock face; 0x1C38 at the waist rows). The
- * waist checks fire RED, proving the hourglass canon is enforced, not
- * decoration. The wristwatch is THE BUG (film canon, clipped Toolbox drawing).
+ * watch patch: simulates replacing the hourglass with a wristwatch-like
+ * cursor (oval clock face; 0x1C38 at the neck rows). The neck checks fire
+ * RED, proving the hourglass canon is enforced, not decoration. The
+ * wristwatch is THE BUG (film canon, clipped Toolbox drawing).
  */
 static void test_hourglass_cursor(void)
 {
     int r;
 
-    /* Under the WATCH mutant we compare against a wristwatch-like waist value
-     * (0x1C38: an oval blob, not the 2-pixel glass neck) so the checks fail.
-     * Under the normal build we compare against the canonical 0x0180 value. */
 #ifdef CANON_MUTATE_WATCH
-    /* A wristwatch clock-face oval at the center rows: NOT the correct canon.
-     * This mutant MUST drive the waist checks RED. The wristwatch is the bug
-     * (clipped Toolbox drawing; film canon). If you see RED here, the ORACLE is
-     * working correctly -- it caught a bad cursor. */
-    const uint16_t expected_waist = 0x1C38u; /* wristwatch oval, NOT canon */
+    /* A wristwatch clock-face oval at the middle rows: NOT the correct canon.
+     * This mutant MUST drive the neck checks RED. */
+    const uint16_t expected_neck = 0x1C38u; /* wristwatch oval, NOT canon */
 #else
-    const uint16_t expected_waist = 0x0180u; /* hourglass 2-px neck == CANON */
+    const uint16_t expected_neck = 0x07C0u; /* the hourglass's 5-px neck == CANON */
 #endif
 
-    /* Top bar: rows 0 and 1 are solid (16 bits set). */
-    CHECK(FLAIR_CURSOR_BUSY.data[0]  == 0xFFFFu,
-          "C-1 hourglass: row 0 top bar == 0xFFFF");
-    CHECK(FLAIR_CURSOR_BUSY.data[1]  == 0xFFFFu,
-          "C-1 hourglass: row 1 top bar == 0xFFFF");
+    CHECK(FLAIR_CURSOR_BUSY.rows == 27u, "C-1 hourglass: 27 rows tall");
+    /* End caps: rows 0, 1, 25 and 26, 15 columns of ink. */
+    CHECK(FLAIR_CURSOR_BUSY.data[0] == 0xFFFEu && FLAIR_CURSOR_BUSY.mask[0] == 0xFFFEu,
+          "C-1 hourglass: row 0 top cap == 0xFFFE");
+    CHECK(FLAIR_CURSOR_BUSY.data[1] == 0xFFFEu && FLAIR_CURSOR_BUSY.mask[1] == 0xFFFEu,
+          "C-1 hourglass: row 1 top cap == 0xFFFE");
+    CHECK(FLAIR_CURSOR_BUSY.data[25] == 0xFFFEu && FLAIR_CURSOR_BUSY.mask[25] == 0xFFFEu,
+          "C-1 hourglass: row 25 bottom cap == 0xFFFE");
+    CHECK(FLAIR_CURSOR_BUSY.data[26] == 0xFFFEu && FLAIR_CURSOR_BUSY.mask[26] == 0xFFFEu,
+          "C-1 hourglass: row 26 bottom cap == 0xFFFE");
 
-    /* 2-pixel waist (neck of the glass): rows 7 and 8. */
-    CHECK(FLAIR_CURSOR_BUSY.data[7]  == expected_waist,
-          "C-1 hourglass: row 7 waist == 0x0180 (2-px neck; NOT wristwatch)");
-    CHECK(FLAIR_CURSOR_BUSY.data[8]  == expected_waist,
-          "C-1 hourglass: row 8 waist == 0x0180 (2-px neck; NOT wristwatch)");
-
-    /* Bottom bar: rows 14 and 15 are solid (16 bits set). */
-    CHECK(FLAIR_CURSOR_BUSY.data[14] == 0xFFFFu,
-          "C-1 hourglass: row 14 bottom bar == 0xFFFF");
-    CHECK(FLAIR_CURSOR_BUSY.data[15] == 0xFFFFu,
-          "C-1 hourglass: row 15 bottom bar == 0xFFFF");
-
-    /* Taper invariant: upper half narrows monotonically row 0..7. */
-    for (r = 1; r < 8; r++) {
-        CHECK(FLAIR_CURSOR_BUSY.data[r] <= FLAIR_CURSOR_BUSY.data[r - 1],
-              "C-1 hourglass: upper taper is non-increasing (rows 0..7)");
+    /* The neck: rows 12..14. */
+    for (r = 12; r <= 14; r++) {
+        CHECK(FLAIR_CURSOR_BUSY.mask[r] == expected_neck,
+              "C-1 hourglass: neck rows 12..14 are 5 opaque cells (NOT wristwatch)");
+        CHECK(FLAIR_CURSOR_BUSY.data[r] == 0x06C0u,
+              "C-1 hourglass: neck rows 12..14 black outline, white middle");
     }
 
-    /* Expand invariant: lower half widens monotonically row 8..15. */
-    for (r = 9; r < 16; r++) {
-        CHECK(FLAIR_CURSOR_BUSY.data[r] >= FLAIR_CURSOR_BUSY.data[r - 1],
-              "C-1 hourglass: lower expand is non-decreasing (rows 8..15)");
+    /* Taper: the opaque rows narrow to the neck and widen after it. */
+    for (r = 1; r <= 12; r++) {
+        CHECK((FLAIR_CURSOR_BUSY.mask[r] & ~FLAIR_CURSOR_BUSY.mask[r - 1]) == 0u,
+              "C-1 hourglass: upper bulb narrows to the neck (rows 0..12)");
+    }
+    for (r = 15; r < 27; r++) {
+        CHECK((FLAIR_CURSOR_BUSY.mask[r - 1] & ~FLAIR_CURSOR_BUSY.mask[r]) == 0u,
+              "C-1 hourglass: lower bulb widens from the neck (rows 14..26)");
     }
 
-    /* Mask equals data (solid silhouette; no dilation, no transparency). */
-    for (r = 0; r < 16; r++) {
-        CHECK(FLAIR_CURSOR_BUSY.mask[r] == FLAIR_CURSOR_BUSY.data[r],
-              "C-1 hourglass: mask[r] == data[r] (solid silhouette)");
+    /* Every ink cell is opaque. */
+    for (r = 0; r < 27; r++) {
+        CHECK((FLAIR_CURSOR_BUSY.data[r] & ~FLAIR_CURSOR_BUSY.mask[r]) == 0u,
+              "C-1 hourglass: data within mask (no ink on a clear cell)");
     }
 
-    /* Hotspot at center/waist (row 8, col 8). */
-    CHECK(FLAIR_CURSOR_BUSY.hot_row == 8u,
-          "C-1 hourglass: hotspot row == 8 (waist center)");
-    CHECK(FLAIR_CURSOR_BUSY.hot_col == 8u,
-          "C-1 hourglass: hotspot col == 8 (waist center)");
+    /* Hotspot in the middle of the neck (row 13, col 7). */
+    CHECK(FLAIR_CURSOR_BUSY.hot_row == 13u,
+          "C-1 hourglass: hotspot row == 13 (middle of the neck)");
+    CHECK(FLAIR_CURSOR_BUSY.hot_col == 7u,
+          "C-1 hourglass: hotspot col == 7 (middle of the neck)");
 }
 
 

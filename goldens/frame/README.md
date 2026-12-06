@@ -125,7 +125,15 @@ the save to C:. To be fixed:
 - **O7, the busy cursor "should be the windows hourglass".** The still's
   hourglass is about 13 by 21 pixels at 640 x 480 (COPYHOURGLASS), with end
   caps, a light upper bulb and dark sand below: the Windows 3.1 hourglass.
-  The canon "the busy cursor is an hourglass" stands.
+  The canon "the busy cursor is an hourglass" stands. A capture was had:
+  the real cursor, OCR_WAIT in the Windows 3.1 VGA display driver
+  (WIN31_DECOMP goldens/work/c/WINDOWS/SYSTEM/VGA.DRV, pinned by hash in
+  goldens/CORPORA.lock, not vendored). FLAIR's busy cursor is its
+  transcription, cell for cell, 15 by 27 with its hotspot in the neck, and
+  test_cursor reads the driver with its own reader and compares every cell
+  drawn at zero tolerance, as it does the Mac arrow against its capture.
+  The still's 13 by 21 is the same cursor at the still's scale (O1). The 16
+  by 16 cursor record became one of up to 32 rows; nothing else changed.
 - **O10, a folder MDDATA on Drive A.** DRA.ICON1 reads "MD Data", which an
   8.3 name cannot spell; the folder is MDDATA. The second icon stays a
   document: its name (DRA.ICON2) is under FILE COPY and cannot be read.

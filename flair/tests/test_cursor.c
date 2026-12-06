@@ -11,6 +11,17 @@
  * M009: expected cells are recovered at runtime from the
  * independent Mac OS 8 captures (cursor_capture.h), never artifact constants.
  * A trivial reference blitter also checks clipping, placement and restoration.
+ *
+ * The busy cursor (operator, 2026-12-06, goldens/frame README O7: "the
+ * windows hourglass") is graded against the real Windows 3.1 VGA display
+ * driver, read here with a reader of its own: the NE resource table
+ * (Microsoft, "Executable-File Header Format", resource table: alignment
+ * shift, TYPEINFO / NAMEINFO records), the cursor group OCR_WAIT (32514)
+ * of RT_GROUP_CURSOR, and its RT_CURSOR: hotspot words, a 1-bit DIB of
+ * twice the cursor's height, XOR rows then AND rows, bottom-up. Every cell
+ * of the 32 x 32 cursor, placed by the driver's hotspot, must be drawn as
+ * the driver draws it (AND 0: XOR 0 black, XOR 1 white; AND 1 XOR 0 left
+ * alone), at zero tolerance.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -204,6 +215,97 @@ static void shield_nesting(void)
     free(fb);
 }
 
+/* The Windows 3.1 hourglass, from VGA.DRV: 32 x 32 cells ('#' black, 'o'
+ * white, '.' clear, '^' inverted) and the hotspot. 0 on success. */
+static unsigned rd16(const uint8_t *p) { return (unsigned)p[0] | (unsigned)p[1] << 8; }
+static uint32_t rd32(const uint8_t *p) { return rd16(p) | (uint32_t)rd16(p + 2) << 16; }
+static int win31_wait_cursor(const char *path, char cells[32][32], int *hx, int *hy)
+{
+    static uint8_t b[1 << 17];
+    FILE *f = fopen(path, "rb");
+    size_t n;
+    if (!f) { perror(path); return 1; }
+    n = fread(b, 1, sizeof b, f);
+    fclose(f);
+    if (n < 0x40) return 1;
+    size_t ne = rd16(b + 0x3C);
+    if (ne + 0x26 > n || b[ne] != 'N' || b[ne + 1] != 'E') return 1;
+    size_t rt = ne + rd16(b + ne + 0x24), p = rt + 2;
+    unsigned shift = rd16(b + rt);
+    size_t group = 0, group_len = 0;
+    /* Twice: find the group, then the cursor it names. */
+    unsigned want_type = 0x800Cu, want_id = 0x8000u | 32514u;
+    for (int pass = 0; pass < 2; pass++) {
+        size_t found = 0, len = 0;
+        p = rt + 2;
+        while (p + 8 <= n && rd16(b + p)) {
+            unsigned type = rd16(b + p), count = rd16(b + p + 2);
+            p += 8;
+            for (unsigned i = 0; i < count && p + 12 <= n; i++, p += 12)
+                if (type == want_type && rd16(b + p + 6) == want_id) {
+                    found = (size_t)rd16(b + p) << shift;
+                    len = (size_t)rd16(b + p + 2) << shift;
+                }
+        }
+        if (!found || found + len > n) return 1;
+        if (pass == 0) {
+            group = found; group_len = len;
+            /* CURSORDIR: reserved, type 2, count; first entry's id at +12 */
+            if (group_len < 20 || rd16(b + group + 2) != 2 || rd16(b + group + 4) < 1) return 1;
+            want_type = 0x8001u; want_id = 0x8000u | rd16(b + group + 6 + 12);
+        } else {
+            const uint8_t *c = b + found;
+            uint32_t hs = rd32(c + 4);
+            if (rd32(c + 8) != 32 || rd32(c + 12) != 64 || rd16(c + 18) != 1) return 1;
+            *hx = (int)rd16(c); *hy = (int)rd16(c + 2);
+            const uint8_t *xr = c + 4 + hs + 8, *an = xr + 128;
+            if ((size_t)(an + 128 - b) > n) return 1;
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int r = 31 - y, bit = 7 - x % 8;
+                int a = an[r * 4 + x / 8] >> bit & 1, o = xr[r * 4 + x / 8] >> bit & 1;
+                cells[y][x] = a ? (o ? '^' : '.') : (o ? 'o' : '#');
+            }
+        }
+    }
+    return 0;
+}
+
+static void busy_is_the_windows_hourglass(const char *driver)
+{
+    char cells[32][32];
+    int hx = 0, hy = 0;
+    enum { W = 64, H = 64, X = 32, Y = 32 };
+    memset(cells, '.', sizeof cells);
+    static uint32_t fb[W * H];
+    CHECK(win31_wait_cursor(driver, cells, &hx, &hy) == 0,
+          "VGA.DRV yields its OCR_WAIT cursor");
+    for (int i = 0; i < W * H; i++) fb[i] = 0x123456u;
+    flair_cursor_init(fb, W * 4u, W, H, 32);
+    flair_cursor_show(X, Y);
+    flair_cursor_set_busy(1);
+    int differences = 0, opaque = 0, outside = 0;
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        int cx = x - X + hx, cy = y - Y + hy;
+        char want = (cx >= 0 && cx < 32 && cy >= 0 && cy < 32) ? cells[cy][cx] : '.';
+        uint32_t got = fb[y * W + x];
+        int ok = want == '#' ? got == 0u : want == 'o' ? got == 0xFFFFFFu :
+                 want == '.' ? got == 0x123456u : 0;
+        differences += !ok;
+        opaque += want == '#' || want == 'o';
+        outside += !(cx >= 0 && cx < 32 && cy >= 0 && cy < 32) && got != 0x123456u;
+    }
+    printf("busy cursor vs Windows 3.1 OCR_WAIT: %d differing cells of %d (%d opaque), zero tolerance\n",
+           differences, W * H, opaque);
+    CHECK(opaque > 0 && differences == 0,
+          "the busy cursor is the Windows 3.1 hourglass, every black/white/clear cell at its hotspot");
+    CHECK(outside == 0, "nothing is drawn outside the Windows cursor's 32 x 32 cell");
+    flair_cursor_set_busy(0);
+    flair_cursor_hide();
+    int bad = 0;
+    for (int i = 0; i < W * H; i++) bad |= fb[i] != 0x123456u;
+    CHECK(!bad, "the taller busy cursor erases without trails");
+}
+
 static void move_restores_old_site(void)
 {
     const uint32_t bpp = 32u;
@@ -236,8 +338,8 @@ static void move_restores_old_site(void)
 int main(int argc, char **argv)
 {
     char cells[256];
-    if (argc != 3) {
-        fprintf(stderr, "usage: %s s8_alert_modal.png s8_desktop_menubar.png\n", argv[0]);
+    if (argc != 4) {
+        fprintf(stderr, "usage: %s s8_alert_modal.png s8_desktop_menubar.png VGA.DRV\n", argv[0]);
         return 2;
     }
     if (cursor_capture_cells(argv[1], argv[2], cells)) return 2;
@@ -252,21 +354,24 @@ int main(int argc, char **argv)
     canonical_golden_and_hotspot();
     shield_nesting();
     move_restores_old_site();
+    busy_is_the_windows_hourglass(argv[3]);
     /* PRD Appendix A hourglass pixels; retained from the legacy film host
-     * gate's BUSY_HOURGLASS and BUSY_RESTORE legs. */
+     * gate's BUSY_HOURGLASS and BUSY_RESTORE legs: the end caps' corners
+     * and the neck's outline, 13 rows above and 7 left of the hotspot. */
     {
         uint32_t fb[40 * 40];
         for (int i = 0; i < 40 * 40; i++) fb[i] = 0x123456;
         flair_cursor_init(fb, 160, 40, 40, 32);
         flair_cursor_show(20, 20);
         flair_cursor_set_busy(1);
-        CHECK(fb[12 * 40 + 12] == 0 && fb[12 * 40 + 27] == 0 &&
-              fb[19 * 40 + 19] == 0,
-              "Saving selects hourglass at hotspot 8,8");
+        CHECK(fb[7 * 40 + 13] == 0 && fb[7 * 40 + 27] == 0 &&
+              fb[33 * 40 + 13] == 0 && fb[20 * 40 + 18] == 0 &&
+              fb[20 * 40 + 20] == 0xFFFFFFu,
+              "Saving selects the hourglass at hotspot 13,7");
         flair_cursor_shield();
         flair_cursor_set_busy(0);
         flair_cursor_unshield();
-        CHECK(fb[12 * 40 + 12] == 0x123456,
+        CHECK(fb[7 * 40 + 13] == 0x123456 && fb[33 * 40 + 13] == 0x123456,
               "changing shape restores the previous save-under");
         flair_cursor_hide();
         int bad = 0;

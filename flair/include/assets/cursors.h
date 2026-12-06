@@ -1,5 +1,5 @@
 /*
- * cursors.h -- InitechOS FLAIR cursor assets (LOCKED: busy v1, arrow v3).
+ * cursors.h -- InitechOS FLAIR cursor assets (LOCKED: busy v2, arrow v3).
  *
  *  (canon assets: hourglass CURS bytes + Photoshop menu
  *        string, clipped Toolbox drawing AM-4 / FO-E).
@@ -33,34 +33,32 @@
  * wristwatch -- doing so would "fix" a deliberate canon element and violate
  * film canon + clipped Toolbox drawing / AM-4. This is a Stop Condition.
  *
- * These bytes are HAND-AUTHORED canon, NOT extracted from the frame still
- * (which is a dim, compressed CRT photo -- pixel recovery is impossible and
- * would be an IP violation; CLAUDE.md hallucination-risk callout). They are
- * also NOT lifted from any ROM dump or real Mac CURS resource. They are a
- * fresh, clean-room authored 16x16 hourglass / sandglass shape authored to
- * be recognizable and byte-stable.
+ * The hourglass is the Windows 3.1 one, transcribed from the real display
+ * driver (v2, below), not extracted from the frame still (a dim, compressed
+ * CRT photo: pixel recovery is impossible; CLAUDE.md, "Hazards that are
+ * still true"). The still's hourglass is about 13 x 21 at 640 x 480, the
+ * same cursor at the still's scale (its chrome is scaled the same way,
+ * operator ruling O1).
  *
- * The canon oracle (clipped Toolbox drawing "canon" gate, ) asserts
- * these exact bytes; a test that includes this header checks
- * FLAIR_CURSOR_BUSY.data[] and.mask[] against expected values to ensure
- * they have not drifted.
+ * The canon check (flair/tests/test_canon.c) asserts its hourglass shape
+ * and test_cursor compares it with the driver, so the bytes cannot drift.
  *
  * Changing these bytes is a DELIBERATE, issue-tracked pinned inputs act. Never
  * silently edit to "improve" the appearance.
  *
  * =========================================================================
  *
- * FORMAT: CURS-style 16x16 monochrome cursor (Mac Inside Macintosh Toolbox
- * Essentials reference -- the 'CURS' resource format).
- *   data[16]  -- uint16_t per row; 1 = black (ink), 0 = white (paper).
+ * FORMAT: CURS-style monochrome cursor (Mac Inside Macintosh Toolbox
+ * Essentials reference -- the 'CURS' resource format), 16 columns, its
+ * rows counted in `rows` (16 for a CURS, 27 for the hourglass).
+ *   data[]    -- uint16_t per row; 1 = black (ink), 0 = white (paper).
  *                MSB (bit 15) = leftmost column (col 0).
- *   mask[16]  -- uint16_t per row; 1 = cursor pixel is opaque (drawn);
+ *   mask[]    -- uint16_t per row; 1 = cursor pixel is opaque (drawn);
  *                0 = transparent (screen shows through). Every ink pixel
- *                is opaque. The hourglass mask equals its data (solid
- *                silhouette); the captured arrow mask also paints white.
+ *                is opaque; mask&~data paints white.
  *   hotSpot   -- (row, col) of the active pixel, 0-indexed. For the busy
- *                (hourglass) cursor, hotspot = center = (8, 8) so that the
- *                waist of the glass tracks the click point.
+ *                (hourglass) cursor, hotspot = the middle of the neck,
+ *                (13, 7), as in the Windows driver.
  *                For the arrow cursor, hotspot = tip = (1, 1).
  *
  * Encoding: uint16_t in native byte order of the host rendering code.
@@ -75,100 +73,112 @@
 
 #include <stdint.h>
 
-/* A CURS-style 16x16 monochrome cursor descriptor.
+/* A CURS-style monochrome cursor descriptor, 16 columns wide and up to
+ * FLAIR_CURSOR_MAX_ROWS rows tall: a CURS is 16 rows; the busy cursor, the
+ * Windows 3.1 hourglass, is 27 (operator, 2026-12-06, goldens/frame
+ * README "Rulings of 2026-12-06", O7). Rows past `rows` are unused.
  *
  * data[r]: ink row r, MSB = col 0.
  * mask[r]: opaque region row r, MSB = col 0.
- * hot_row / hot_col: hotspot (0-indexed). */
+ * hot_row / hot_col: hotspot (0-indexed).
+ * rows: the rows the cursor has. */
+#define FLAIR_CURSOR_MAX_ROWS 32
 typedef struct {
-    uint16_t data[16];
-    uint16_t mask[16];
+    uint16_t data[FLAIR_CURSOR_MAX_ROWS];
+    uint16_t mask[FLAIR_CURSOR_MAX_ROWS];
     uint16_t hot_row;
     uint16_t hot_col;
+    uint16_t rows;
 } FLAIRCursor;
 
 
 /* =========================================================================
- * FLAIR_CURSOR_BUSY -- the HOURGLASS busy cursor (CANON, FROZEN)
+ * FLAIR_CURSOR_BUSY -- the HOURGLASS busy cursor (CANON, FROZEN), v2
  * =========================================================================
  *
- * PROVENANCE: HAND-AUTHORED clean-room. NOT the System-7 wristwatch (which
- * is the deliberate frame bug; see file header above). NOT extracted from
- * any frame still or ROM. Authored 2026-06-19,.
+ * v2: the operator's ruling of 2026-12-06 on the frame (goldens/frame
+ * README "Rulings of 2026-12-06", O7): the busy cursor "should be the
+ * windows hourglass". PROVENANCE: a cell-for-cell transcription of the
+ * Windows 3.1 hourglass (OCR_WAIT, 32514) in the real Windows 3.1 VGA
+ * display driver, WIN31_DECOMP goldens/work/c/WINDOWS/SYSTEM/VGA.DRV,
+ * pinned in goldens/CORPORA.lock: its 32 x 32 cursor cut to the 15 x 27
+ * box its opaque cells occupy (cell rows 3..29, columns 9..23), hotspot
+ * (16,16) becoming (13,7), the middle of the neck. Its AND/XOR pairs map to
+ * CURS cells as black (0,0) -> data 1 mask 1, white (0,1) -> data 0 mask 1,
+ * transparent (1,0) -> mask 0; it has no inverting cells. test_cursor reads
+ * the driver at run time with its own reader and compares every cell drawn
+ * at zero tolerance, as it does the arrow. Still the hourglass, never the
+ * Mac wristwatch: the canon (CLAUDE.md, The constitution, point 2). v1 was
+ * a hand-authored 16 x 16 solid bow-tie.
  *
- * Shape (16x16 pixel map; '#' = ink, '.' = paper):
- *
- *   col:  0123456789012345
- *   row 0: ################   top bar (solid)
- *   row 1: ################   top bar (solid)
- *   row 2:.##############.   taper in by 1 each side
- *   row 3:..############..   taper in by 2 each side
- *   row 4:...##########...   taper in by 3 each side
- *   row 5:....########....   taper in by 4 each side
- *   row 6:.....######.....   taper in by 5 each side
- *   row 7:.......##.......   2-pixel waist (neck of the glass)
- *   row 8:.......##.......   2-pixel waist (neck of the glass)
- *   row 9:.....######.....   expand by 5 each side (sand builds)
- *   row10:....########....   expand by 4 each side
- *   row11:...##########...   expand by 3 each side
- *   row12:..############..   expand by 2 each side
- *   row13:.##############.   expand by 1 each side
- *   row14: ################   bottom bar (solid)
- *   row15: ################   bottom bar (solid)
- *
- * The mask equals the image data (solid silhouette, no dilation needed).
- * HotSpot = (8, 8) -- center / waist of the glass.
- *
- * Bit arithmetic (MSB=col0, 16 bits):
- *   Full 16 cols: 0xFFFF
- *   14 wide (col1-14): 0x7FFE
- *   12 wide (col2-13): 0x3FFC
- *   10 wide (col3-12): 0x1FF8
- *    8 wide (col4-11): 0x0FF0
- *    6 wide (col5-10): 0x07E0
- *    2 wide (col7-8): 0x0180
+ * Shape (15 x 27, '#' = ink, 'o' = white paper, '.' = transparent):
+ * end caps, a 2-pixel outline, sand draining from the upper bulb through a
+ * one-grain neck onto a heap in the lower bulb.
  */
 static const FLAIRCursor FLAIR_CURSOR_BUSY = {
-    /* data[16] -- ink */
+    /* data[27] -- ink */
     {
-        /* row  0 */ 0xFFFF, /* ################ */
-        /* row  1 */ 0xFFFF, /* ################ */
-        /* row  2 */ 0x7FFE, /*.##############. */
-        /* row  3 */ 0x3FFC, /*..############.. */
-        /* row  4 */ 0x1FF8, /*...##########... */
-        /* row  5 */ 0x0FF0, /*....########.... */
-        /* row  6 */ 0x07E0, /*.....######..... */
-        /* row  7 */ 0x0180, /*.......##....... */
-        /* row  8 */ 0x0180, /*.......##....... */
-        /* row  9 */ 0x07E0, /*.....######..... */
-        /* row 10 */ 0x0FF0, /*....########.... */
-        /* row 11 */ 0x1FF8, /*...##########... */
-        /* row 12 */ 0x3FFC, /*..############.. */
-        /* row 13 */ 0x7FFE, /*.##############. */
-        /* row 14 */ 0xFFFF, /* ################ */
-        /* row 15 */ 0xFFFF  /* ################ */
+        /* row  0 */ 0xFFFE, /* ###############. */
+        /* row  1 */ 0xFFFE, /* ###############. */
+        /* row  2 */ 0xC006, /* ##ooooooooooo##. */
+        /* row  3 */ 0x7FFC, /* .#############.. */
+        /* row  4 */ 0x600C, /* .##ooooooooo##.. */
+        /* row  5 */ 0x600C, /* .##ooooooooo##.. */
+        /* row  6 */ 0x604C, /* .##oooooo#oo##.. */
+        /* row  7 */ 0x6AAC, /* .##o#o#o#o#o##.. */
+        /* row  8 */ 0x654C, /* .##oo#o#o#oo##.. */
+        /* row  9 */ 0x3298, /* ..##oo#o#oo##... */
+        /* row 10 */ 0x1930, /* ...##oo#oo##.... */
+        /* row 11 */ 0x0C60, /* ....##ooo##..... */
+        /* row 12 */ 0x06C0, /* .....##o##...... */
+        /* row 13 */ 0x06C0, /* .....##o##...... */
+        /* row 14 */ 0x06C0, /* .....##o##...... */
+        /* row 15 */ 0x0C60, /* ....##ooo##..... */
+        /* row 16 */ 0x1830, /* ...##ooooo##.... */
+        /* row 17 */ 0x3118, /* ..##ooo#ooo##... */
+        /* row 18 */ 0x600C, /* .##ooooooooo##.. */
+        /* row 19 */ 0x610C, /* .##oooo#oooo##.. */
+        /* row 20 */ 0x628C, /* .##ooo#o#ooo##.. */
+        /* row 21 */ 0x654C, /* .##oo#o#o#oo##.. */
+        /* row 22 */ 0x6AAC, /* .##o#o#o#o#o##.. */
+        /* row 23 */ 0x7FFC, /* .#############.. */
+        /* row 24 */ 0xC006, /* ##ooooooooooo##. */
+        /* row 25 */ 0xFFFE, /* ###############. */
+        /* row 26 */ 0xFFFE  /* ###############. */
     },
-    /* mask[16] -- opaque region (identical to data; solid silhouette) */
+    /* mask[27] -- opaque cells; mask&~data = white paper */
     {
-        /* row  0 */ 0xFFFF,
-        /* row  1 */ 0xFFFF,
-        /* row  2 */ 0x7FFE,
-        /* row  3 */ 0x3FFC,
-        /* row  4 */ 0x1FF8,
-        /* row  5 */ 0x0FF0,
-        /* row  6 */ 0x07E0,
-        /* row  7 */ 0x0180,
-        /* row  8 */ 0x0180,
-        /* row  9 */ 0x07E0,
-        /* row 10 */ 0x0FF0,
-        /* row 11 */ 0x1FF8,
-        /* row 12 */ 0x3FFC,
-        /* row 13 */ 0x7FFE,
-        /* row 14 */ 0xFFFF,
-        /* row 15 */ 0xFFFF
+        /* row  0 */ 0xFFFE,
+        /* row  1 */ 0xFFFE,
+        /* row  2 */ 0xFFFE,
+        /* row  3 */ 0x7FFC,
+        /* row  4 */ 0x7FFC,
+        /* row  5 */ 0x7FFC,
+        /* row  6 */ 0x7FFC,
+        /* row  7 */ 0x7FFC,
+        /* row  8 */ 0x7FFC,
+        /* row  9 */ 0x3FF8,
+        /* row 10 */ 0x1FF0,
+        /* row 11 */ 0x0FE0,
+        /* row 12 */ 0x07C0,
+        /* row 13 */ 0x07C0,
+        /* row 14 */ 0x07C0,
+        /* row 15 */ 0x0FE0,
+        /* row 16 */ 0x1FF0,
+        /* row 17 */ 0x3FF8,
+        /* row 18 */ 0x7FFC,
+        /* row 19 */ 0x7FFC,
+        /* row 20 */ 0x7FFC,
+        /* row 21 */ 0x7FFC,
+        /* row 22 */ 0x7FFC,
+        /* row 23 */ 0x7FFC,
+        /* row 24 */ 0xFFFE,
+        /* row 25 */ 0xFFFE,
+        /* row 26 */ 0xFFFE 
     },
-    /* hot_row */ 8,
-    /* hot_col */ 8
+    /* hot_row */ 13,
+    /* hot_col */ 7,
+    /* rows */    27
 };
 
 
@@ -248,44 +258,12 @@ static const FLAIRCursor FLAIR_CURSOR_ARROW = {
         /* row 15 */ 0x0380
     },
     /* hot_row */ 1,
-    /* hot_col */ 1
+    /* hot_col */ 1,
+    /* rows */    16
 };
 
-/* =========================================================================
- * Canon-assertion helpers (for use by the canon oracle, )
- * =========================================================================
- *
- * The oracle includes this header and calls:
- *   FLAIR_CURSOR_BUSY_ASSERT_CANON  -- verifies exact hourglass bytes.
- *
- * The macro expands to a series of compile-time and run-time assertions.
- * It is NOT meant to be called in shipping OS code (it uses comparison
- * loops); it lives in the harness.
- *
- * The hourglass data bytes (frozen, clipped Toolbox drawing AM-4):
- *   {0xFFFF,0xFFFF,0x7FFE,0x3FFC,0x1FF8,0x0FF0,0x07E0,0x0180,
- *    0x0180,0x07E0,0x0FF0,0x1FF8,0x3FFC,0x7FFE,0xFFFF,0xFFFF}
- * The mask equals the data array above (solid silhouette).
- * HotSpot: row=8, col=8.
- */
-#define FLAIR_CURSOR_BUSY_DATA_R0  0xFFFF
-#define FLAIR_CURSOR_BUSY_DATA_R1  0xFFFF
-#define FLAIR_CURSOR_BUSY_DATA_R2  0x7FFE
-#define FLAIR_CURSOR_BUSY_DATA_R3  0x3FFC
-#define FLAIR_CURSOR_BUSY_DATA_R4  0x1FF8
-#define FLAIR_CURSOR_BUSY_DATA_R5  0x0FF0
-#define FLAIR_CURSOR_BUSY_DATA_R6  0x07E0
-#define FLAIR_CURSOR_BUSY_DATA_R7  0x0180
-#define FLAIR_CURSOR_BUSY_DATA_R8  0x0180
-#define FLAIR_CURSOR_BUSY_DATA_R9  0x07E0
-#define FLAIR_CURSOR_BUSY_DATA_R10 0x0FF0
-#define FLAIR_CURSOR_BUSY_DATA_R11 0x1FF8
-#define FLAIR_CURSOR_BUSY_DATA_R12 0x3FFC
-#define FLAIR_CURSOR_BUSY_DATA_R13 0x7FFE
-#define FLAIR_CURSOR_BUSY_DATA_R14 0xFFFF
-#define FLAIR_CURSOR_BUSY_DATA_R15 0xFFFF
-
-#define FLAIR_CURSOR_BUSY_HOT_ROW  8
-#define FLAIR_CURSOR_BUSY_HOT_COL  8
+/* The busy cursor's hotspot, for checks that place it by hand. */
+#define FLAIR_CURSOR_BUSY_HOT_ROW  13
+#define FLAIR_CURSOR_BUSY_HOT_COL  7
 
 #endif /* INITECH_CURSORS_H */

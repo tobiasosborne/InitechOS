@@ -33,10 +33,13 @@ int main(void)
     escape.message='a'; CHECK(!flair_film_dismiss(&escape),"scene ignores ordinary key");
     escape.what=mouseDown; escape.message=27; CHECK(!flair_film_dismiss(&escape),"scene mouse does not dismiss");
     flair_film_cursor(1);
-    CHECK(fb[12*40+12]==0&&fb[12*40+27]==0&&fb[19*40+19]==0,
-          "BUSY_HOURGLASS Saving selects hourglass at hotspot 8,8");
+    /* The Windows 3.1 hourglass (operator 2026-12-06): end caps 13 rows
+     * above and below the hotspot, 7 to either side; the neck outlined in
+     * black with a white middle at the hotspot. */
+    CHECK(fb[7*40+13]==0&&fb[7*40+27]==0&&fb[33*40+27]==0&&fb[20*40+18]==0&&fb[20*40+20]==0xFFFFFF,
+          "BUSY_HOURGLASS Saving selects hourglass at hotspot 13,7");
     flair_cursor_shield(); flair_film_cursor(0); flair_cursor_unshield();
-    CHECK(fb[12*40+12]==0x123456,"BUSY_RESTORE save-under restored on cursor selection");
+    CHECK(fb[7*40+13]==0x123456,"BUSY_RESTORE save-under restored on cursor selection");
     flair_cursor_hide();
     for(int i=0;i<40*40;i++) CHECK(fb[i]==0x123456,"cursor erases without trails");
     flair_film_arrange(0,&windows[0],&windows[1]);

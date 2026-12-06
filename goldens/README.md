@@ -37,7 +37,7 @@ preflight prerequisite) so standalone component tests also verify this lock.
 Top-level test/status already do so. Vendored region needs no sibling corpus.
 
 The lock now covers all successful external regular-file reads of the complete
-tier-0 selection: 19 System 7/Mac OS 8 inputs, one Windows 3.1 input, 66 Lotus
+tier-0 selection: 19 System 7/Mac OS 8 inputs, two Windows 3.1 inputs, 66 Lotus
 inputs, 64 WordPerfect inputs and 769 dBASE inputs, plus four vendored Wine
 files. The trace was cross-checked against FLAIR REFERENCE-INPUTS.sha256 and
 the existing Lotus/WordPerfect lock derivation. dBASE includes its enumerated

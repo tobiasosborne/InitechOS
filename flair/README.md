@@ -111,8 +111,9 @@ button/close box are authored GM3 policy required by the phase-2 operator;
 the Finder tableau shares the live copy's geometry and controls.
 The live copy selects the canon hourglass before opening the dialog and
 restores the prior cursor selection on success, cancel and early/late error.
-The booted smoke reads P6 pixels independently against transcribed frozen
-hourglass rows and compares the restored cursor area to its idle capture.
+The booted smoke reads P6 pixels independently against transcribed
+hourglass rows (black, white and clear) and compares the restored cursor
+area to its idle capture.
 Each sample is taken by tests/copy_capture.c through the harness's capture
 hook: it stops the guest and dumps the screen only when the CPU is in the
 idle yield with the cursor drawn and unshielded, so a repaint in progress
@@ -161,7 +162,11 @@ all seven held/released images plus File-to-empty restoration.
 - Scrap: typed desktop scrap storage.
 - Resource: resource-map reader.
 - Heap: caller-backed, classed arena allocation and reclamation.
-- Cursor: save-under, masking and shielded cursor drawing.
+- Cursor: save-under, masking and shielded cursor drawing. The arrow is the
+  16 x 16 Mac one; the busy cursor is the Windows 3.1 hourglass, 15 x 27
+  (operator, 2026-12-06, goldens/frame README O7), in a cursor record taller
+  than a CURS. test_cursor reads the real Windows 3.1 VGA display driver
+  (WIN31_DECOMP, pinned in goldens/CORPORA.lock) and compares every cell.
 - Look: part/skin/palette resolution, including authored canon colors.
 - Process: cooperative app lifecycle, activation, dispatch and teardown.
 - Standard File: directory list and get/put file selection model.

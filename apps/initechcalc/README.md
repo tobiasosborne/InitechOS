@@ -298,7 +298,8 @@ the pointer to the centre of geometry.tsv COPYHOURGLASS, as a user would
 leave it beside the caption, so the canon hourglass is graded where the still
 has it: in `calc-copy.ppm` or one of six more frames 60 ms apart
 (`calc-glass-N.ppm`), black pixels bounded within 4 px of COPYHOURGLASS, both
-ends at least 3/4 of its width and the waist at most 1/4 (never a watch).
+ends at least 3/4 of its width and the waist at most 1/3 (never a watch; the
+Windows 3.1 hourglass's neck is 5 of 15 wide, its outline 4 black).
 FLAIR shields the cursor while it repaints the bar (flair/tests/
 smoke-filecopy.sh), so a single frame can show none; one frame of seven must.
 Seen red with the pointer left at the trace's anchor (no hourglass in the

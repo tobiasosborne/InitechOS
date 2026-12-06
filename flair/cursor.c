@@ -1,5 +1,6 @@
 /*
- * os/flair/cursor.c -- 16x16 classic Mac arrow with save-under + ShieldCursor.
+ * os/flair/cursor.c -- 16x16 classic Mac arrow and the 15x27 Windows 3.1
+ * hourglass, with save-under + ShieldCursor.
  *
  *  (GUI remediation R0.1).
  * Ref: Inside Macintosh: Imaging With QuickDraw, cursor ('CURS') resource:
@@ -22,7 +23,9 @@
 #include "cursors.h"   /* LOCKED FLAIR_CURSOR_ARROW v3,  (pinned inputs).
                         * Host + QEMU grade the independent capture. */
 
-enum { CURSOR_DIM = 16, CURSOR_SAVE_PIXELS = 16 * 16 };
+/* 16 columns; up to FLAIR_CURSOR_MAX_ROWS rows, the shape's own `rows`
+ * (the busy hourglass is 27 tall, operator 2026-12-06, cursors.h). */
+enum { CURSOR_DIM = 16, CURSOR_SAVE_PIXELS = 16 * FLAIR_CURSOR_MAX_ROWS };
 
 #define CURSOR_BLACK_RGB  0x00000000u
 #define CURSOR_WHITE_RGB  0x00FFFFFFu
@@ -33,6 +36,7 @@ enum { CURSOR_DIM = 16, CURSOR_SAVE_PIXELS = 16 * 16 };
  * while Saving -- canon). The mutation checks squared-stem twin above pins the arrow. */
 #define cursor_data (g_cursor_shape->data)
 #define cursor_mask (g_cursor_shape->mask)
+#define cursor_rows ((int)g_cursor_shape->rows)
 
 #define CURSOR_HOT_X ((int)g_cursor_shape->hot_col)
 #define CURSOR_HOT_Y ((int)g_cursor_shape->hot_row)
@@ -45,6 +49,7 @@ typedef struct flair_cursor_state {
     int y;
     int origin_x;
     int origin_y;
+    int drawn_rows; /* rows of the saved rectangle */
     int bound;
     int visible; /* logical visibility request */
     int drawn;   /* save-under currently owns pixels on the bound surface */
@@ -68,7 +73,7 @@ static void cursor_erase(void)
     int col;
 
     if (!g_cursor.bound || !g_cursor.drawn) return;
-    for (row = 0; row < CURSOR_DIM; row++) {
+    for (row = 0; row < g_cursor.drawn_rows; row++) {
         int py = g_cursor.origin_y + row;
         if (py < 0 || py >= (int)g_cursor.surface.height) continue;
         for (col = 0; col < CURSOR_DIM; col++) {
@@ -84,7 +89,7 @@ static void cursor_erase(void)
     g_cursor.drawn = 0;
 }
 
-/* Save the whole clipped 16x16 rectangle, then apply the CURS mask. Saving
+/* Save the whole clipped 16-wide rectangle, then apply the CURS mask. Saving
  * transparent cells too makes erase a simple exact rectangle restoration. */
 static void cursor_draw(void)
 {
@@ -100,7 +105,7 @@ static void cursor_draw(void)
 
     ox = g_cursor.x - CURSOR_HOT_X;
     oy = g_cursor.y - CURSOR_HOT_Y;
-    for (row = 0; row < CURSOR_DIM; row++) {
+    for (row = 0; row < cursor_rows; row++) {
         int py = oy + row;
         uint16_t data_row = cursor_data[row];
         uint16_t mask_row = cursor_mask[row];
@@ -123,6 +128,7 @@ static void cursor_draw(void)
     }
     g_cursor.origin_x = ox;
     g_cursor.origin_y = oy;
+    g_cursor.drawn_rows = cursor_rows;
     g_cursor.drawn = 1;
 }
 
@@ -143,6 +149,7 @@ void flair_cursor_init(void *fb, uint32_t pitch,
     g_cursor.y = 0;
     g_cursor.origin_x = 0;
     g_cursor.origin_y = 0;
+    g_cursor.drawn_rows = 0;
     g_cursor.visible = 0;
     g_cursor.drawn = 0;
     g_cursor.bound = (fb != (void *)0 && w != 0u && h != 0u &&
@@ -196,7 +203,8 @@ void flair_cursor_unshield(void)
     if (g_cursor.shield_depth == 0u) cursor_draw();
 }
 
-/* PRD Appendix A: hourglass, never the Mac wristwatch. Same CURS compositor. */
+/* PRD Appendix A: hourglass, never the Mac wristwatch; the Windows 3.1 one
+ * (cursors.h v2). Same CURS compositor. */
 int flair_cursor_is_busy(void)
 {
     return g_cursor_shape == &FLAIR_CURSOR_BUSY;

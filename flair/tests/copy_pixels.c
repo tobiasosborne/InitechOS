@@ -1,6 +1,8 @@
 /* Independent P6 screen reader for GM3 live cursor transitions.
- * Hourglass rows are the frozen clean-room canon described in cursors.h and
- * PRD Appendix A, transcribed here rather than included from product data. */
+ * The hourglass is the Windows 3.1 one (cursors.h v2; operator 2026-12-06,
+ * goldens/frame README O7), its rows transcribed here rather than included
+ * from product data: '#' black, 'o' white, '.' the desktop showing through.
+ * Its hotspot, the middle of the neck (row 13, column 7), is at (520,350). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,8 +24,34 @@ static uint32_t pixel(unsigned image,unsigned x,unsigned y)
 }
 int main(int argc,char **argv)
 {
- static const uint16_t glass[16]={0xffff,0xffff,0x7ffe,0x3ffc,0x1ff8,0x0ff0,0x07e0,0x0180,
-                                 0x0180,0x07e0,0x0ff0,0x1ff8,0x3ffc,0x7ffe,0xffff,0xffff};
+ static const char glass[27][16]={
+  "###############",
+  "###############",
+  "##ooooooooooo##",
+  ".#############.",
+  ".##ooooooooo##.",
+  ".##ooooooooo##.",
+  ".##oooooo#oo##.",
+  ".##o#o#o#o#o##.",
+  ".##oo#o#o#oo##.",
+  "..##oo#o#oo##..",
+  "...##oo#oo##...",
+  "....##ooo##....",
+  ".....##o##.....",
+  ".....##o##.....",
+  ".....##o##.....",
+  "....##ooo##....",
+  "...##ooooo##...",
+  "..##ooo#ooo##..",
+  ".##ooooooooo##.",
+  ".##oooo#oooo##.",
+  ".##ooo#o#ooo##.",
+  ".##oo#o#o#oo##.",
+  ".##o#o#o#o#o##.",
+  ".#############.",
+  "##ooooooooooo##",
+  "###############",
+  "###############"};
  if(argc!=4 || load(argv[1],images[0]) || load(argv[3],images[2]) ||
     (strcmp(argv[2],"-") && load(argv[2],images[1]))) return 2;
  unsigned restored_bad=0,busy_bad=0,arrow_ink=0;
@@ -32,7 +60,10 @@ int main(int argc,char **argv)
   arrow_ink+=pixel(0,x,y)==0;
   if(strcmp(argv[2],"-")) {
    uint32_t want=0x8ddcdc;
-   if(x>=512 && x<528 && y>=342 && y<358 && (glass[y-342]&(0x8000u>>(x-512)))) want=0;
+   if(x>=513 && x<528 && y>=337 && y<364) {
+    char c=glass[y-337][x-513];
+    if(c=='#') want=0; else if(c=='o') want=0xffffff;
+   }
    busy_bad+=pixel(1,x,y)!=want;
   }
  }

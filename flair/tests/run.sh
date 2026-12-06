@@ -34,7 +34,7 @@ case "$name" in
    echo 'INITECH_CHECKS 1 failures=1'
    exit 1
   fi ;;
- test_cursor) "$bin" "$SYSTEM7_DECOMP/goldens/captures/s8_alert_modal.png" "$SYSTEM7_DECOMP/goldens/captures/s8_desktop_menubar.png" ;;
+ test_cursor) "$bin" "$SYSTEM7_DECOMP/goldens/captures/s8_alert_modal.png" "$SYSTEM7_DECOMP/goldens/captures/s8_desktop_menubar.png" "$WIN31_DECOMP/goldens/work/c/WINDOWS/SYSTEM/VGA.DRV" ;;
  test_menu_look) "$bin" "$SYSTEM7_DECOMP/goldens/captures/s8_menu_dropped.png" "$SYSTEM7_DECOMP/goldens/resources/NFNT_5478.bin" ;;
  test_scrollbar_look) "$bin" "$SYSTEM7_DECOMP/goldens/captures/s8_doc_window_inactive.png" ;;
  *) "$bin" ;;

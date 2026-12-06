@@ -58,26 +58,27 @@ int main(void)
     checks++; if ((int)notPatBic != 15)  { fails++; printf("FAIL notPatBic!=15\n"); }
     checks++; if (sizeof(Pattern) != 8u) { fails++; printf("FAIL sizeof(Pattern)!=8\n"); }
 
-    /* --- CANON: the HOURGLASS busy cursor (hand-authored canon, NOT the real
-     * System-7 wristwatch -- the wristwatch is THE BUG, film canon). Solid top/bottom
-     * bars (0xFFFF), a 2-pixel waist (0x0180) at rows 7,8. --- */
+    /* --- CANON: the HOURGLASS busy cursor (the Windows 3.1 hourglass since
+     * 2026-12-06, NOT the real System-7 wristwatch -- the wristwatch is THE
+     * BUG, film canon). Solid 15-wide end caps (0xFFFE) at rows 0 and 26, a
+     * 5-cell neck outlined in black (0x06C0) at rows 12..14. --- */
     {
         uint16_t r0  = FLAIR_CURSOR_BUSY.data[0];
-        uint16_t r7  = FLAIR_CURSOR_BUSY.data[7];
-        uint16_t r8  = FLAIR_CURSOR_BUSY.data[8];
-        uint16_t r15 = FLAIR_CURSOR_BUSY.data[15];
+        uint16_t r12 = FLAIR_CURSOR_BUSY.data[12];
+        uint16_t r13 = FLAIR_CURSOR_BUSY.data[13];
+        uint16_t r26 = FLAIR_CURSOR_BUSY.data[26];
 #ifdef FLAIR_HEADERS_MUTANT
         /* Perturb the compared value so the canon assert below MUST fire (RED).
          * We mutate the LOCAL copy, never the locked header data. */
-        r7 ^= 0x0001u;
+        r13 ^= 0x0001u;
 #endif
-        checks++; if (r0  != 0xFFFFu) { fails++; printf("FAIL hourglass row0 (top bar)\n"); }
-        checks++; if (r7  != 0x0180u) { fails++; printf("FAIL hourglass row7 (waist)\n"); }
-        checks++; if (r8  != 0x0180u) { fails++; printf("FAIL hourglass row8 (waist)\n"); }
-        checks++; if (r15 != 0xFFFFu) { fails++; printf("FAIL hourglass row15 (bottom bar)\n"); }
-        /* mask is the solid silhouette (mask == data for the busy cursor). */
+        checks++; if (r0  != 0xFFFEu) { fails++; printf("FAIL hourglass row0 (top cap)\n"); }
+        checks++; if (r12 != 0x06C0u) { fails++; printf("FAIL hourglass row12 (neck)\n"); }
+        checks++; if (r13 != 0x06C0u) { fails++; printf("FAIL hourglass row13 (neck)\n"); }
+        checks++; if (r26 != 0xFFFEu) { fails++; printf("FAIL hourglass row26 (bottom cap)\n"); }
+        /* the caps are solid: ink and mask alike. */
         checks++; if (FLAIR_CURSOR_BUSY.mask[0] != FLAIR_CURSOR_BUSY.data[0]) {
-            fails++; printf("FAIL hourglass mask!=data\n");
+            fails++; printf("FAIL hourglass cap mask!=data\n");
         }
     }
 

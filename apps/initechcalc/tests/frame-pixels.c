@@ -46,7 +46,7 @@
  * HOURGLASS the still's busy cursor: its black pixels (searched 5 px to
  *           either side, 3 above, 4 below) bounded within 4 px of the box,
  *           and an hourglass (both ends at least 3/4 of its width, its
- *           waist at most 1/4), never a watch
+ *           waist at most 1/3), never a watch
  * Colours: black (0,0,0) within 3/255 per channel, the DAC's quantisation;
  * a slice face or side within 5/255 of its role's colour, as COLOUR. */
 #include <math.h>
@@ -264,7 +264,9 @@ int main(int argc,char **argv)
          * transcription CANON.HOURGLASS): an hourglass, never a wristwatch.
          * Its black pixels must sit at the still's place, and its rows must
          * be wide at both ends and narrow at the waist: a watch's face is
-         * widest in the middle. */
+         * widest in the middle. The waist allows a third: the Windows 3.1
+         * hourglass (operator, 2026-12-06, goldens/frame README O7) has a
+         * neck 5 cells wide, its outline 4 black, of 15. */
         int o[4], off=0, seen; checks++;
         /* Searched 5 px to either side, enough to see a sprite past the
          * 4 px, and 3 rows above: the still's own header-strip rule lies 4
@@ -283,7 +285,7 @@ int main(int argc,char **argv)
                 if(y>=o[1]+h/3&&y<o[3]-h/3&&n<waist) waist=n;
             }
             checks++;
-            if(4*top<3*w||4*bottom<3*w||4*waist>w) { failures++; printf("FAIL frame pixels: the busy cursor is not an hourglass: ends %d and %d wide, waist %d, of %d\n",top,bottom,waist,w); }
+            if(4*top<3*w||4*bottom<3*w||3*waist>w) { failures++; printf("FAIL frame pixels: the busy cursor is not an hourglass: ends %d and %d wide, waist %d, of %d\n",top,bottom,waist,w); }
         }
     }
     printf("frame-pixels: %d checks, %d failures\n",checks,failures);
