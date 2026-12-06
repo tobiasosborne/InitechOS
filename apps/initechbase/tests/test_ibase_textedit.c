@@ -1,5 +1,5 @@
 /* ibase_text_edit, the program editor lent to the memo field: driven with
- * the keys of the genuine III+ capture edit-memo (Ctrl-Home on FM, HELLO,
+ * the keys of the genuine III+ capture forms-edit-memo (Ctrl-Home on FM, HELLO,
  * Ctrl-End), its screen must equal k3.screen and the saved text must equal
  * the memo III+ wrote to exports/FORM.DBT. */
 #include <stdio.h>
@@ -17,7 +17,7 @@ struct pal_host_cfg { uint8_t yy,mm,dd;uint32_t heap; };
 extern ibase_pal_t *pal_host_make(struct pal_host_cfg);
 extern void pal_host_free(ibase_pal_t *);
 
-#define CASE "tests/xbase_prog_diff/screen-mint/edit-memo/"
+#define CASE "tests/xbase_prog_diff/screen-mint/forms-edit-memo/"
 static screen_file shown;
 static const int *keys;
 static int paint(ibase_pal_t *p,uint8_t r,uint8_t c,const char *s,uint32_t n)

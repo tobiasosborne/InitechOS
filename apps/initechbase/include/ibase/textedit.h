@@ -1,5 +1,5 @@
 /* The program editor (cmd/editor.c) on a text in memory: the memo field's
- * editor, as in genuine III+ (screen-mint edit-memo k2, k3). */
+ * editor, as in genuine III+ (screen-mint forms-edit-memo k2, k3). */
 #ifndef IBASE_TEXTEDIT_H
 #define IBASE_TEXTEDIT_H
 #include <stdint.h>

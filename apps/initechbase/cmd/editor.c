@@ -717,7 +717,7 @@ static int editor_hook(void *user, xb_interp *ip, const char *verb, const char *
     return ed_run(ip, args + n, which == 0, ec);
 }
 /* The same editor on a text in memory, for the memo field (genuine III+
- * edit-memo k2/k3: "Edit: " and the field name, the MODIFY COMMAND panel).
+ * forms-edit-memo k2/k3: "Edit: " and the field name, the MODIFY COMMAND panel).
  * The caller repaints its own screen afterwards. */
 int ibase_text_edit(xb_interp *ip, const char *title, char *buf,
                     uint32_t *len, uint32_t cap, int *ec)

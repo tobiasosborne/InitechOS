@@ -105,7 +105,7 @@ void ibase_get_empty(xb_interp *ip, xb_get *g);
 int ibase_gets_write(xb_interp *ip, int *ec);
 /* A record form's memo cell at (row,col) for descriptor `field` of the
  * selected work area: the word memo in the field colour, a pending GET the
- * cursor stops on that takes no typing (real III+ forms-edit-types f1, edit-memo
+ * cursor stops on that takes no typing (real III+ forms-edit-types f1, forms-edit-memo
  * k1). */
 int ibase_get_memo(xb_interp *ip, int row, int col, int field, int *ec);
 

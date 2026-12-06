@@ -1922,7 +1922,7 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
     char before[256],paintref[256];
     if(!g||!g->buf)return IBASE_GET_OTHER;
     if(g->kind==4) {
-        /* A memo cell takes no typing (real III+ edit-memo k1: X leaves
+        /* A memo cell takes no typing (real III+ forms-edit-memo k1: X leaves
          * memo as it was); Home and End belong to the form's chains. */
         if(k==QK_HOME||k==1||k==QK_END||k==6)return IBASE_GET_OTHER;
         st->pos=0;q_get_cursor(ip,g->row,g->col);return IBASE_GET_DONE;

@@ -32,6 +32,7 @@
 #include "ibase/screen.h"
 #include "ibase/forms.h"
 #include "ibase/edit.h"
+#include "ibase/textedit.h"
 
 int edit_register(xb_interp *ip);
 
@@ -161,7 +162,7 @@ static void ed_page(xb_interp *ip, const edit_form *f)
  * added: every field's cell is a pending GET, so what is typed on one page
  * stays pending on the others and Esc abandons it all (forms-edit-wide2
  * y1); the page from f->top is shown. A memo field's cell reads memo, with
- * text or without (forms-edit-types f1, edit-memo k1). */
+ * text or without (forms-edit-types f1, forms-edit-memo k1). */
 static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
 {
     dbf_table *t = wa_table(xb_interp_env(ip), f->area);
@@ -227,9 +228,50 @@ static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *e
 
 static int ed_step(int code);
 
+/* Ctrl-Home on a memo cell edits the record's memo with the program
+ * editor under "Edit: <field>" (forms-edit-memo k2, k3; include/ibase/textedit.h).
+ * Ctrl-End or Ctrl-W stores the text as a new block of the .DBT, the record
+ * pointing to it, as genuine III+ writes it (forms-edit-memo exports: block 3,
+ * HELLOsentinel); Esc keeps the memo. The form comes back with what was
+ * typed in it and the cursor on the memo cell (k4). Ctrl-Home elsewhere, or
+ * on a record not yet added, does nothing here: not yet captured. */
+static int ed_memo(xb_interp *ip, const edit_form *f, int blank, const ibase_read_form *rf, int *ec)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    wa_env *env = xb_interp_env(ip);
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    const xb_get *g = rf->cur < ctx->ngets ? &ctx->gets[rf->cur] : (const xb_get *)0;
+    const char *name;
+    char *buf;
+    uint32_t len = 0;
+    int rc, changed = 0;
+    xb_val v;
+
+    if (!g || g->kind != 4 || blank || !pal->acquire) return INTERP_OK;
+    name = dbf_field(wa_table(env, f->area), g->field)->name;
+    rc = xb_interp_eval(ip, name, &v, ec);
+    if (rc) return rc;
+    buf = (char *)pal->acquire(pal, 5001u);
+    if (!buf) { if (ec) *ec = 43; return -INTERP_ERR_EVAL; }
+    if (v.t == XB_M || v.t == XB_C) {
+        len = v.u.c.len > 5000u ? 5000u : v.u.c.len;
+        rt_memcpy(buf, v.u.c.p, len);
+    }
+    rc = ibase_text_edit(ip, name, buf, &len, 5000u, &changed);
+    if (rc == INTERP_OK && changed) {
+        v.t = XB_C; v.u.c.p = buf; v.u.c.len = (uint16_t)len;
+        rc = ibase_write_field(ip, f->area, wa_recno(env, f->area), g->field, &v, ec);
+    }
+    pal->release(pal, buf);
+    if (rc) return rc;
+    ed_page(ip, f);
+    if (ec) *ec = 0;
+    return INTERP_OK;
+}
+
 /* Read the form until a key leaves the record. F1, Ctrl-U and the pages
- * act inside it; Ctrl-Home opens the memo editor: a later stack. */
-static int ed_read(xb_interp *ip, edit_form *f, ibase_read_form *rf, int *ec)
+ * act inside it, and Ctrl-Home opens the memo editor. */
+static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, int *ec)
 {
     for (;;) {
         int rc, step, rows = ed_rows(f);
@@ -248,6 +290,10 @@ static int ed_read(xb_interp *ip, edit_form *f, ibase_read_form *rf, int *ec)
                 ed_page(ip, f);
                 rf->cur = (uint32_t)f->top; rf->pos = 0;
             } else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
+            else if (rf->key == IBASE_KEY_CTRLHOME) {
+                rc = ed_memo(ip, f, blank, rf, ec);
+                if (rc) return rc;
+            }
             continue;
         }
         /* Past a page that is not the last, the next one, which starts
@@ -305,7 +351,7 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
             return INTERP_OK;
         rc = ed_show(ip, f, blank, ec);
         rf.enter_ends = blank;
-        if (rc == INTERP_OK) rc = ed_read(ip, f, &rf, ec);
+        if (rc == INTERP_OK) rc = ed_read(ip, f, blank, &rf, ec);
         if (rc == INTERP_OK && rf.code != 12)
             rc = blank ? ed_add(ip, f, &rf, ec) : ed_save(ip, f, ec);
         ibase_gets_clear(ip);
@@ -555,7 +601,7 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
     rc = ed_show(ip, &f, 1, ec);
-    if (rc == INTERP_OK) rc = ed_read(ip, &f, &rf, ec);
+    if (rc == INTERP_OK) rc = ed_read(ip, &f, 1, &rf, ec);
     if (rc == INTERP_OK && rf.code != 12) {
         rc = ed_place(ip, &f, ec);
         if (rc == INTERP_OK) rc = ed_save(ip, &f, ec);

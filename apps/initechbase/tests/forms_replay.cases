@@ -190,6 +190,8 @@ case forms-edit-move
 case forms-edit-del
 case forms-edit-wide
 case forms-edit-wide2
+case forms-edit-memo
+differs forms-edit-memo export:FORM.DBT tail:1551 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 differs forms-edit-ends dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-edit-ends dump:b4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-edit-move dump:m3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)

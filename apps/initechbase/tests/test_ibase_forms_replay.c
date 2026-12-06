@@ -22,7 +22,8 @@
  * A known disagreement is a `differs` line naming exactly what may differ:
  * for a dump `rows:A-B` (text and attribute cells of those rows) and
  * `cursor`, for an export `bytes:N` or `bytes:A-B` (lengths must agree),
- * `lines:N` (CR/LF lines, same count) or `absent` (the product writes no
+ * `lines:N` (CR/LF lines, same count), `tail:N` (the first N bytes agree,
+ * the rest and the length may differ) or `absent` (the product writes no
  * such file); parts join with `+`. Everything outside the spec is still
  * compared exactly, the exempt part must still differ (a fix that makes it
  * agree fails until the record is removed), and every run proves the
@@ -193,6 +194,12 @@ static int file_agrees(const unsigned char *got, long gn, const unsigned char *w
             gi = ge + 2; wi = we + 2; line++;
         }
         return ok;
+    }
+    if (spec && strstr(spec, "tail:")) {
+        long from = strtol(strstr(spec, "tail:") + 5, NULL, 10);
+        if (from < 0 || gn < from || wn < from || memcmp(got, want, (size_t)from)) return 0;
+        *inside = gn != wn || memcmp(got + from, want + from, (size_t)(gn - from)) != 0;
+        return 1;
     }
     if (gn != wn) return 0;
     int ok = 1;
@@ -674,6 +681,12 @@ static void comparator_controls(void)
     b[40] ^= 1;
     CHECK(!file_agrees(a, 64, b, 64, "bytes:18", &in), "control: a byte outside the spec fails");
     CHECK(!file_agrees(a, 63, b, 64, "bytes:0-63", &in), "control: a length change fails a bytes spec");
+    b[18] ^= 1; b[40] ^= 1;
+    CHECK(file_agrees(a, 64, b, 48, "tail:48", &in) && in, "control: tail accepts a length change after it");
+    CHECK(!file_agrees(a, 64, b, 48, "tail:49", &in), "control: tail needs both files that long");
+    b[47] ^= 1;
+    CHECK(!file_agrees(a, 64, b, 48, "tail:48", &in), "control: a byte before the tail fails");
+    b[47] ^= 1;
     memcpy(a, "AB\r\nCD\r\nEF", 10); memcpy(b, "AB\r\nCX\r\nEF", 10);
     CHECK(file_agrees(a, 10, b, 10, "lines:2", &in) && in, "control: the recorded line may differ");
     CHECK(!file_agrees(a, 10, b, 10, "lines:3", &in), "control: a line outside the spec fails");
@@ -703,7 +716,7 @@ int main(void)
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&
-                strncmp(sp, "lines:", 6) && strncmp(sp, "absent", 6)) screen_die("differs line without a spec");
+                strncmp(sp, "lines:", 6) && strncmp(sp, "absent", 6) && strncmp(sp, "tail:", 5)) screen_die("differs line without a spec");
             snprintf(differs[ndiffers].dir, sizeof differs[0].dir, "%s", b);
             snprintf(differs[ndiffers].item, sizeof differs[0].item, "%s", c);
             snprintf(differs[ndiffers].spec, sizeof differs[0].spec, "%s", sp);

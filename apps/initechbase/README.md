@@ -107,8 +107,10 @@ of a table with a memo field answers #16 (initech-qj7sz). A record with
 more fields than fit shows them in pages of 15 (11 with the bar), each
 starting with the last field of the one before; the arrows, Enter, PgUp
 and PgDn turn the pages before they leave the record, and Esc abandons
-what was typed on every page (forms-edit-wide, forms-edit-wide2). Not
-yet: the memo editor (Ctrl-Home) and the other scopes, FOR and WHILE (#36).
+what was typed on every page (forms-edit-wide, forms-edit-wide2).
+Ctrl-Home on a memo cell edits the memo in the program editor and stores
+it as a new .DBT block (forms-edit-memo). Not yet: Ctrl-Home on a record
+not yet added, and the other scopes, FOR and WHILE (#36).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
@@ -189,7 +191,7 @@ the line above.
 hard return and wraps them again by the typing rule; the cursor goes to
 column 0 of its line. The same editor runs on a text in memory through
 `ibase_text_edit` (`include/ibase/textedit.h`) for the memo field, as in
-genuine III+ (`edit-memo` k3 and its saved .DBT, `test-ibase-textedit`).
+genuine III+ (`forms-edit-memo` k3 and its saved .DBT, `test-ibase-textedit`).
 Known
 differences are `differs` lines in `tests/forms_replay.cases`.
 
