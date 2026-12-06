@@ -787,10 +787,11 @@ static void fixed(void)
  *                   before it as its first pair (MINT21 @0x259, MINT23
  *                   @0x19B), every [Just:] (D0/06) the justification before
  *                   it (MINT24: rewritten after a deletion);
- *   F3 WRAP         a line holds (10200 - R - L) / 120 + 1 characters once a
- *                   margin code is in effect (MINT21: 56; MINT22: 66), the
- *                   free width before: every soft-returned line fits and the
- *                   next word would not have;
+ *   F3 WRAP         a Full line holds (10200 - R - L) / 120 + 1 characters
+ *                   once a margin code is in effect (MINT21: 56; MINT22: 66),
+ *                   the free width before; a Left, Center or Right line one
+ *                   fewer (phase 5 audit wp-WRAPL, wp-WRAP): every
+ *                   soft-returned line fits and the next word would not have;
  *   F4 D4/05        one at the start of each line whose justification is
  *                   Center / Right, one after each [Just:] whose old or new
  *                   value is, no other (MINT22, MINT24A); x = Center L +
@@ -873,7 +874,7 @@ static int r_check(const uint8_t *b, uint32_t n, uint32_t cur, uint32_t width0, 
     p = 0;
     for (;;) {
         uint32_t s = p, c = m, lw, lL, lR, need, run = J, cols, q, after_m = m, mm = m;
-        uint32_t L0 = L, R0 = R, set0 = set;
+        uint32_t L0 = L, R0 = R, set0 = set, lJ = J;
         int layout_break = 0, placed = 0, prev_jst = 0;
         /* the line's leading format codes format it */
         lL = L; lR = R;
@@ -882,9 +883,13 @@ static int r_check(const uint8_t *b, uint32_t n, uint32_t cur, uint32_t width0, 
             uint32_t u = r_len(b, n, q);
             if (R_TEXT(b[q]) || r_tab(b, q)) break;
             if (r_mar(b, q)) { lL = rd16(b, q + 8); lR = rd16(b, q + 10); set0 = 1; }
+            if (r_jst(b, q)) lJ = b[q + 5];
             q += u;
         }
         lw = set0 ? (10200u - lR - lL) / 120u + 1u : width0;
+        /* Left, Center and Right lines end at the right margin position
+         * (phase 5 word audit, real WP5.1 wp-WRAPL 65 and wp-WRAP 50) */
+        if (lJ != 1u && lw > 1u) lw--;
         (void)L0; (void)R0;
         /* walk the line */
         need = r_cr(J);

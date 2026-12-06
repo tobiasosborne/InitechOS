@@ -666,6 +666,42 @@ static void t_margin_retry(void)
           row_is(23, "Selection: 0"), "margin-retry", "7 reopens a fresh pair of inputs");
 }
 
+/* initech-czeim. Real WP5.1 03-09-92, phase 5 word audit wp-WRAPL and
+ * wp-WRAP (wrapped.txt): only Full justification lets a character start
+ * on the right margin position; Left, Center and Right lines end at it.
+ * 1"/1" holds 65 characters under Left; 2"/1.5" holds 51 under Full and
+ * 50 under Left, Center and Right. The odd-width centered line's column
+ * is initech-avzot, filed separately; only its wrap is checked. */
+static void t_wrap_just(void)
+{
+    static const char *const s =
+        "Centered double spaced text with wider margins that should wrap onto a second line here.";
+    shift_f8(); tks("131"); fkey(F7, 0);
+    tks("Saving tables to disk. The quick brown fox jumps over a lazy dog. End\r");
+    tks("Saving tables to disk. The quick brown fox jumps over a lazy dogs. End\r");
+    tks("Saving tables to disk. The quick brown fox jumps over a lazy doggo. End");
+    CHECK(row_is(0, "Saving tables to disk. The quick brown fox jumps over a lazy dog.") &&
+          row_is(1, "End") &&
+          row_is(2, "Saving tables to disk. The quick brown fox jumps over a lazy") &&
+          row_is(3, "dogs. End") &&
+          row_is(4, "Saving tables to disk. The quick brown fox jumps over a lazy") &&
+          row_is(5, "doggo. End"), "wrap", "Left wraps a 66-character line at 1\"/1\" (wp-WRAPL)");
+    doc_reset(); paint_all();
+    shift_f8(); tks("1317"); tks("2\r1.5\r"); fkey(F7, 0); tks(s); tk('\r');
+    shift_f8(); tks("134"); fkey(F7, 0); tks(s); tk('\r');
+    shift_f8(); tks("132"); fkey(F7, 0); tks(s); tk('\r');
+    shift_f8(); tks("133"); fkey(F7, 0); tks(s);
+    CHECK(row_is(0, "          Centered double spaced text with wider margins") &&
+          row_is(1, "          that should wrap onto a second line here.") &&
+          row_is(2, "          Centered double spaced text with wider margins that") &&
+          row_is(3, "          should wrap onto a second line here.") &&
+          row_is(4, "            Centered double spaced text with wider margins") &&
+          strstr(m_scr[5], "that should wrap onto a second line here.") &&
+          row_is(6, "              Centered double spaced text with wider margins") &&
+          row_is(7, "                   that should wrap onto a second line here."),
+          "wrap", "only Full holds 51 characters at 2\"/1.5\" (wp-WRAP)");
+}
+
 /* F12 LINE SPACING ON THE SCREEN (MINT25 03_typed / 04_reveal, MINT26
  * 02_typed, MINT30 03_typed). */
 static void t_spacing(void)
@@ -1222,6 +1258,7 @@ int main(int argc, char **argv)
     launch("format", t_format);
     launch("zero_margins", t_zero_margins);
     launch("margin_retry", t_margin_retry);
+    launch("wrap_just", t_wrap_just);
     launch("spacing", t_spacing);
     launch("spacing_rows", t_spacing_rows);
     launch("home", t_home);

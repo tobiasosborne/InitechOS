@@ -190,13 +190,19 @@ static void fmt_at(const iw_doc_t *d, uint32_t pos, fmt_t *f)
     }
 }
 
-/* Characters a line holds: a character fits when it STARTS at or before the
- * right margin position (MINT22: 66 at 1"/1"; MINT21: 56 at 1.3"/1.7"). */
+/* Characters a line holds: under Full justification a character fits when
+ * it STARTS at or before the right margin position (MINT22: 66 at 1"/1";
+ * MINT21: 56 at 1.3"/1.7"). Left, Center and Right lines must END at it,
+ * one character fewer (phase 5 word audit wp-WRAPL: 65 at 1"/1"; wp-WRAP:
+ * 51 Full, 50 otherwise at 2"/1.5"). */
 static uint32_t fmt_width(const fmt_t *f, uint32_t width)
 {
-    if (!f->set) return width;
-    if (f->rm <= f->lm) return 1u;
-    return (f->rm - f->lm) / IW_WP5_WPU_PER_COL + 1u;
+    uint32_t w;
+    if (!f->set) w = width;
+    else if (f->rm <= f->lm) return 1u;
+    else w = (f->rm - f->lm) / IW_WP5_WPU_PER_COL + 1u;
+    if (f->just != IW_WP5_JUST_FULL && w > 1u) w--;
+    return w;
 }
 
 /* ---- paragraphs ------------------------------------------------------------ */
@@ -1437,9 +1443,9 @@ int iw_ed_just(iw_ed_t *e, uint32_t just)
     if (rc != IW_OK) return rc;
     e->cur += sizeof g;
     e->dirty = 1;
-    rc = iw_reflow_para(d, from, e->width);
-    if (rc == IW_OK) rc = iw_reflow_para(d, e->cur, e->width);
-    return rc;
+    /* every paragraph after it takes the new width (until the next code):
+     * Full lines hold one character more than the others (fmt_width) */
+    return iw_reflow_from(d, from, e->width);
 }
 
 /* ---- line spacing (bead initech-jojk, P2 slice 3) ---------------------------------- *
