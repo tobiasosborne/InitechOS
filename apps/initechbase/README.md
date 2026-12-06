@@ -399,8 +399,11 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   by DTOC, L to C and C to L byte for byte; N to D, D to N and any change
   to or from a memo leave it blank (s10).
 
-Recorded disagreements: LIST prints a memo's text where III+ prints
-`Memo` (initech-wgfht).
+Y to "Input data records now?" opens the APPEND form. In the booted
+image `tests/struct-smoke.sh` types s01 on QEMU and Bochs, grades its
+pages, table and memo file, and genuine III+ reopens the table
+(`tests/write-safety/reopen.sh`). Recorded disagreement: LIST prints a
+memo's text where III+ prints `Memo` (initech-wgfht).
 
 ## Write preservation
 

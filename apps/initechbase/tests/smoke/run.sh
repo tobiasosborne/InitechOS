@@ -17,6 +17,7 @@ sh factory/smoke-selection.sh InitechBase-emulators "$cpus" 'qemu bochs'
 . factory/smoke-emulators.sh
 . factory/image/test-media.sh
 . "$src/tests/forms-smoke.sh"
+. "$src/tests/struct-smoke.sh"
 run_emulator() {
  emulator=$1
  dir=$out/$emulator
@@ -53,6 +54,8 @@ run_emulator() {
  done
  forms_prepare
  forms_keys=$(forms_trace) || fail "invalid forms key script"
+ struct_keys=$(struct_trace) || fail "invalid structure editor key script"
+ forms_keys=$forms_keys,$struct_keys
  session=$src/tests/smoke/session.txt
  if [ "$emulator" = qemu ]; then
   # PROMPT $p$g$_ ends the visible DOS prompt with CRLF for QEMU's
@@ -87,9 +90,11 @@ run_emulator() {
   # FORMS-READY line (the journey frontend's W wait), and each T dump waits
   # until READ has taken its keys and the page holds (emu/bochs.c settle).
   printf '%s,WFORMS-READY,%s,kq,ku,ki,kt,kret,w%s,%s\n' "$(cat "$dir/pre-forms")" "$forms_keys" "$exit_pause" "$(cat "$dir/return-keys")" > "$dir/keys"
-  export DESKTOP_SERIAL="$dir/run.serial" DESKTOP_WAIT_MS=${IBASE_SMOKE_TIMEOUT_MS:-90000}
+  export DESKTOP_SERIAL="$dir/run.serial" DESKTOP_WAIT_MS=${IBASE_SMOKE_TIMEOUT_MS:-150000}
   export INITECH_TEXT_SCREEN_SETTLE_MS=10000
  fi
+ # The structure editor leg (tests/struct-smoke.sh) settles eight more
+ # pages on Bochs; 90 s no longer held the whole journey.
  driver=build/factory/${emulator}_harness
  [ "$emulator" = qemu ] || driver=build/factory/desktop-bochs
  marker=initechbasesmokecomplete
@@ -97,7 +102,7 @@ run_emulator() {
  if ! media_run "$emulator" "$driver" \
     "$@" --keys-after SHELL-READY --keys "$(cat "$dir/keys")" \
     --expect "$marker" --quit-after "$marker" \
-    --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-90000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
+    --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-150000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
   cat "$dir/report"; fail "$emulator session incomplete";
  fi
  tr -d "\r" < "$dir/run.serial" | sed "s/\[DML-BEGIN\]//g; s/\[DML-END\].*//; s/\. [a-z?].*//" > "$dir/serial.txt"
@@ -160,6 +165,7 @@ run_emulator() {
  checks=$((checks+1))
  echo "ok $emulator: every record's memo matches real III+"
  forms_readback
+ struct_readback
  echo "$emulator: InitechBase smoke GREEN (8 MiB)"
 }
 smoke_emulators $cpus
