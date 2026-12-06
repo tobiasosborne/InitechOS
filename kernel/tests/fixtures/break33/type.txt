@@ -1,0 +1,25 @@
+ax, Got);                                                                       
+           CompilerIoError := IOResult();                                       
+                                           {$I+}                                
+                                                  CompilerIO(CompilerIoError);  
+                                                                                
+Text[0] := Chr(Got);                                                            
+                      if SourceLen + Got > SourceMax then                       
+                                                           begin                
+                                                                    FailLex(ErrS
+ourceFull, SourceMax + 1, 0, 0, SourceMax);                                     
+                                               Got := 0;                        
+                                                            Text := ''          
+                                                                        end     
+                                                                             els
+e                                                                               
+     SourceLen := SourceLen + Got                                               
+                                 end;                                           
+                                                                                
+                                     procedure AdvanceSourceWindow();           
+                                                                     var        
+                                                                          Got: i
+nteger;                                                                         
+       b^C                                                                      
+                                                                                
+C:\>                                                                            

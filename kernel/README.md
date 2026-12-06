@@ -94,6 +94,11 @@ Follow-up work:
 - The parked desktop quarry belongs to the FLAIR desktop owner and is not built.
   Diagnostic-image and remaining program/session work is mapped in tests/SMOKES.md.
 
+Ctrl-C checking follows DOS 3.30. With BREAK OFF, the default, the console
+calls and AH=40h writes to the console device take a pending Ctrl-C, so
+TYPE stops at once (initech-p6gzx, `tests/fixtures/break33`,
+`make smoke-break-off`). BREAK ON adds a check on entry to every other call.
+
 The optional environment hook is kernel_graphical_environment (public
 include/environment.h). Its weak DOS-only default reports FLAIR is not
 installed and returns. The desktop supplies the strong implementation only

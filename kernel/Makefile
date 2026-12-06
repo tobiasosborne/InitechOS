@@ -22,6 +22,7 @@ $(OUT)/INITDOS$(if $(BIG_KERNEL),-big).SYS: $(OUT)/kernel$(if $(BIG_KERNEL),-big
 KERNEL_SMOKE_LEGS := smoke-startup smoke-shell-config smoke-redirected-input \
                      smoke-ctrl-break smoke-conpair smoke-oem smoke-alias smoke-console-grid \
                      smoke-divide smoke-critical-desktop smoke-slow-disk
+KERNEL_SMOKE_LEGS += smoke-break-off
 .PHONY: smoke smoke-on-image smoke-image $(KERNEL_SMOKE_LEGS)
 smoke:
 	+$(MAKE) -C $(TOP) smoke
@@ -97,6 +98,8 @@ smoke-slow-disk:
 	sh tests/smoke/slow-disk.sh "$(TOP)" "$(OUT)/smoke/slow-disk"
 smoke-critical-desktop:
 	sh tests/smoke/critical-desktop.sh "$(TOP)" "$(OUT)/smoke/critical-desktop"
+smoke-break-off:
+	sh tests/smoke/break-off.sh "$(TOP)" "$(OUT)/smoke/break-off"
 smoke-divide: $(OUT)/smoke/divide/DIVZ.COM $(OUT)/smoke/divide/HOOK.COM \
               $(OUT)/smoke/divide/DIVP.COM $(OUT)/smoke/divide/XPROBE.COM
 	sh tests/smoke/divide.sh "$(TOP)" "$(OUT)/smoke/divide"

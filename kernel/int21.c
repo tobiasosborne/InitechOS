@@ -1844,6 +1844,24 @@ static void do_write(int_frame_t *f)
         return;
     }
 
+    /* Output to the console device checks Ctrl-C even with BREAK OFF:
+     * genuine DOS 3.30 stops TYPE at once (tests/fixtures/break33/type.txt;
+     * MS-DOS 3.3 Reference p.38, BREAK OFF still checks standard output).
+     * BREAK ON already checked at entry. A resident command unwinding
+     * INT 23h finishes its writes first, as at entry (initech-p6gzx). */
+    if (!int21_get_break_flag() && e->kind == SFT_KIND_DEVICE &&
+        (e->device ? (((device_header_t *)e->device)->attribute & DEV_ATTR_STDOUT) != 0u
+                   : e->dev_id == SFT_DEV_CON) &&
+        !(g_break_recovery && g_break_recovery->owner == (struct psp *)g_cur_psp
+          && g_break_recovery->interrupted)) {
+        int c = conin_poll_pb();
+        if (c == 3 && !g_conin_last_scan) {
+            int23_dispatch(f);
+            return; /* a returning recovery hook must not run the service */
+        }
+        conin_unget(c);
+    }
+
     /* The CON / OPEN-by-name-device / FILE / access-denied fan-out lives in
      * sft_write (shared with the redirectable AH=02h/09h/06h stdout path; beads
      * initech-k36g). The behavior is BYTE-IDENTICAL to the inline version this

@@ -196,6 +196,23 @@ int main(void)
     bad+=check((f.eax&255)=='x',"ordinary typeahead must survive non-console check");
     pending=3; f.eax=0x0700; int21_dispatch(&f);
     bad+=check((f.eax&255)==3 && !exits,"direct AH=07h remains raw");
+    /* initech-p6gzx: with BREAK OFF, output to the console still checks
+     * Ctrl-C; genuine DOS 3.30 stops TYPE at once (fixtures/break33). */
+    {
+        psp_params_t params={0}; params.alloc_end_linear=0x80000;
+        psp_build(&resident,&params); sft_init(); int21_set_psp(&resident);
+        devices_init(); int21_set_devices(devices_head(),NULL);
+        int21_set_break_flag(0);
+        pending=3; exits=0;
+        f=call(0x4000,1,1,chunk);
+        bad+=check(exits==1 && pending==-1,"BREAK OFF: a write to CON takes Ctrl-C");
+        int h=(int)call(0x3d02,0,0,nul_name).eax;
+        pending=3; exits=0;
+        f=call(0x4000,(unsigned)h,1,chunk);
+        bad+=check(!exits && pending==3,"BREAK OFF: a write to NUL leaves Ctrl-C queued");
+        pending=-1; call(0x3e00,(unsigned)h,0,NULL);
+        int21_set_psp(NULL);
+    }
     bad+=resident_boundaries();
     bad+=child_status();
     bad+=exec_break_scope();

@@ -1,0 +1,23 @@
+wait READY
+type break
+key ret
+sleep 1
+type type \turbo\turbo.pas
+key ret
+sleep 1
+key ctrl-c
+sleep 2
+shot s1
+type echo after-break
+key ret
+sleep 1
+shot s2
+type cls
+key ret
+type find "e" \turbo\turbo.pas
+key ret
+sleep 1
+key ctrl-c
+sleep 2
+shot s3
+end
