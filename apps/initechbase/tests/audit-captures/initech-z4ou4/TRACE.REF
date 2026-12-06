@@ -1,0 +1,30 @@
+
+   00% indexed  100% indexed          49 Records indexed
+   00% Sorted  100% Sorted          49 Records sorted
+   00% indexed  100% indexed          49 Records indexed
+     49 Record(s) totalled
+     20 Records generated
+        20 RESERVDATE 
+Record#  TRAVELCODE PAID       COST
+      1  AO26       .F.     6590.00
+      2  AV10       .T.     1378.00
+      3  CI10       .T.     5995.00
+      4  CN7        .T.      998.00
+      5  FR9        .T.     2884.00
+      6  GE23       .F.     3938.00
+      7  HI14       .T.     5928.00
+      8  HK11       .F.     5196.00
+      9  JA6        .F.     1158.00
+     10  JH10       .T.     8895.00
+     11  KS19       .T.    15975.00
+     12  MU7        .T.      859.00
+     13  NA6        .T.     1298.00
+     14  NZ12       .T.     2495.00
+     15  OK15       .F.     3625.00
+     16  PC14       .F.     3190.00
+     17  PV4        .T.      479.00
+     18  RI8        .F.     2758.00
+     19  SM7        .T.      759.00
+     20  WA8        .F.     1628.00
+
+END

@@ -1318,6 +1318,32 @@ restore:
 /* DML-04/05, Using III+ U5-131/132/172. Command adapters retain
  * NDX's independent codec and evaluate keys through the same resolver as SEEK. */
 static IBASE_OVL_TEXT(file) int d_fail(int *ec,int code) { if(ec)*ec=code;return -INTERP_ERR_EVAL; }
+/* SET TALK lines of INDEX, SORT and TOTAL: DBASE.OVL "   00% indexed",
+ * "  100% indexed     ", " Records indexed" (and Sorted), " Record(s)
+ * totalled", " Records generated". Genuine III+ 1.1 writes each after a
+ * CR LF, the 100% line over the 00% one (audit-captures/initech-z4ou4). */
+static IBASE_OVL_TEXT(file) void d_talk_count(xb_interp *ip,uint32_t count,const char *text)
+{
+    char number[12];
+    xb_interp_output(ip,"\r\n",2);
+    dec_format((double)count,7,0,number);
+    xb_interp_output(ip,number,7);
+    xb_interp_output(ip,text,rt_strlen(text));
+}
+static IBASE_OVL_TEXT(file) void d_talk_progress(xb_interp *ip,uint32_t count,const char *verb,const char *done)
+{
+    char number[12];
+    if(!set_get_talk(ip))return;
+    xb_interp_output(ip,"\r\n   00% ",9);
+    xb_interp_output(ip,verb,rt_strlen(verb));
+    xb_interp_output(ip,"\r  100% ",8);
+    xb_interp_output(ip,verb,rt_strlen(verb));
+    xb_interp_output(ip,"     ",5);
+    dec_format((double)count,7,0,number);
+    xb_interp_output(ip,number,7);
+    xb_interp_output(ip," Records ",9);
+    xb_interp_output(ip,done,rt_strlen(done));
+}
 static IBASE_OVL_TEXT(file) const char *d_kw(const char *s,const char *kw)
 {
     char quote=0;
@@ -1542,6 +1568,7 @@ rebuild_failed:
         wa_nav_reset(area);rc=wa_nav_index_top(env,area);
         if(rc)goto index_failed;
         ibase_file_accept(&tx);
+        d_talk_progress(ip,count,"indexed","indexed");
         return INTERP_OK;
 index_failed:
         if(attached)wa_detach_index(env,area,ix,previous_master);
@@ -1556,16 +1583,23 @@ index_failed:
 
 /* SORT/TOTAL: Using III+ U5-269/270/276; real DML-06 tie order and
  * DML-07 consecutive groups (non-numeric fields come from the first row). */
-static IBASE_OVL_TEXT(file) int d_schema(dbf_table *t,dbf_field_spec *s,int *ec)
+/* `from`, when given, names each output field's source field and leaves
+ * memo fields out: genuine III+ TOTAL of TRAVEL writes PLANS.DBF with every
+ * field but NOTES (audit-captures/initech-z4ou4; initech-mpf1f). Without
+ * it, as for SORT, a memo field is refused. */
+static IBASE_OVL_TEXT(file) int d_schema(dbf_table *t,dbf_field_spec *s,int *from,int *ec)
 {
-    int n=dbf_nfields(t);
+    int n=dbf_nfields(t),k=0;
     if(n>128)return d_fail(ec,43);
     for(int i=0;i<n;i++) {
         const dbf_field_t *f=dbf_field(t,i);
-        if(f->type=='M')return d_fail(ec,34);
-        s[i].name=f->name;s[i].type=f->type;s[i].field_len=f->field_len;s[i].dec=f->dec_count;
+        if(f->type=='M') { if(from)continue;return d_fail(ec,34); }
+        s[k].name=f->name;s[k].type=f->type;s[k].field_len=f->field_len;s[k].dec=f->dec_count;
+        if(from)from[k]=i;
+        k++;
     }
-    return n;
+    if(!k)return d_fail(ec,34);
+    return k;
 }
 static IBASE_OVL_TEXT(file) int d_field(dbf_table *t,const char *name)
 { for(int i=0;i<dbf_nfields(t);i++)if(m_ci_eq(name,dbf_field(t,i)->name))return i;return -1; }
@@ -1650,7 +1684,7 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON") || !d_name(name,sizeof name,".DBF"))
         return d_fail(ec,10);
     if(d_sort_keys(src,p+2,keys,&nkeys,&stride,ec))return -INTERP_ERR_EVAL;
-    nf=d_schema(src,schema,ec);if(nf<0)return nf;
+    nf=d_schema(src,schema,0,ec);if(nf<0)return nf;
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
     count=dbf_nrec(src);
     if(count>0x1000000u/stride)return d_fail(ec,43);
@@ -1694,13 +1728,15 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     if(!rc && dbf_flush(out))rc=56;
     if(out)dbf_close(out);
     pal->release(pal,rows);
+    if(!rc)d_talk_progress(ip,n,"Sorted","sorted");
     return rc?d_fail(ec,rc):INTERP_OK;
 }
 static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
 {
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),nf,fi,del,rc=0,have=0;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),nf,ns,fi,del,rc=0,have=0;
     ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
-    dbf_field_spec schema[128];xb_val row[128],group[128],last=xb_u();
+    dbf_field_spec schema[128];xb_val row[128],group[128],last=xb_u(),put[128];
+    int from[128];uint32_t totalled=0,generated=0;
     char name[128],field[32],strings[4000],key[254];const char *p=m_skip_ws(args);
     if(!src)return d_fail(ec,52);
     if(!m_match_kw(p,"ON"))return d_fail(ec,10);
@@ -1709,7 +1745,8 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
     p=m_skip_ws(p+2);
     if(!d_word(&p,name,sizeof name) || *p || !d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
     fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
-    nf=d_schema(src,schema,ec);if(nf<0)return nf;
+    ns=dbf_nfields(src);
+    nf=d_schema(src,schema,from,ec);if(nf<0)return nf;
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
     if(dbf_create(pal,name,schema,nf,&out))return d_fail(ec,29);
     wa_nav_index_top(env,area);
@@ -1717,8 +1754,12 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
         if(dbf_read_rec(src,wa_recno(env,area),row,&del)) {rc=29;break;}
         if(!have || !xb_eq(&last,&row[fi])) {
             unsigned used=0;
-            if(have && (rc=dbf_append_rec(out,group,0))!=0) {rc=rc==-DBF_ERR_NOMEM?43:29;break;}
-            for(int i=0;i<nf;i++) {
+            if(have) {
+                for(int i=0;i<nf;i++)put[i]=group[from[i]];
+                if((rc=dbf_append_rec(out,put,0))!=0) {rc=rc==-DBF_ERR_NOMEM?43:29;break;}
+                generated++;
+            }
+            for(int i=0;i<ns;i++) {
                 group[i]=row[i];
                 if(row[i].t==XB_C) {
                     if(used+row[i].u.c.len>sizeof strings) {rc=43;break;}
@@ -1729,14 +1770,23 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
             last=row[fi];
             if(last.t==XB_C) {rt_memcpy(key,last.u.c.p,last.u.c.len);last.u.c.p=key;}
             have=1;
-        } else for(int i=0;i<nf;i++)if(row[i].t==XB_N) {
+        } else for(int i=0;i<ns;i++)if(row[i].t==XB_N) {
             group[i].u.n+=row[i].u.n;
         }
+        totalled++;
         if(rc || wa_nav_skip(env,area,1)!=NAV_OK){if(!rc)rc=29;break;}
     }
-    if(!rc && have && (rc=dbf_append_rec(out,group,0))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
+    if(!rc && have) {
+        for(int i=0;i<nf;i++)put[i]=group[from[i]];
+        if((rc=dbf_append_rec(out,put,0))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
+        else generated++;
+    }
     if(!rc && dbf_flush(out))rc=56;
     dbf_close(out);
+    if(!rc && set_get_talk(ip)) {
+        d_talk_count(ip,totalled," Record(s) totalled");
+        d_talk_count(ip,generated," Records generated");
+    }
     return rc?d_fail(ec,rc):INTERP_OK;
 }
 
