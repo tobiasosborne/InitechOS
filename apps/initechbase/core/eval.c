@@ -311,6 +311,36 @@ static int c_byte_order(const xb_val *a, const xb_val *b)
  * cmp_order_num: ternary compare two doubles (used for N and D ordering).
  * D ordering with a blank date is handled by the caller (R_blankdate_high).
  */
+/*
+ * Genuine III+ 1.1 zeroes a sum or difference that cancels to 44 binary
+ * orders below its larger operand, and compares two numbers by the sign of
+ * that difference: 0.1+0.2=0.3 and (X-1)*1E16 = 0 for X = 1+1E-15, while
+ * 1E-20=0 is .F. and 1+6E-14=1 is .F. (base-caps bcore-9jw0q, both
+ * captures: 1+5E-14, 0.5+2E-14, 8+4E-13 equal; 1+6E-14, 0.5+3E-14,
+ * 3+1.2E-13, 7+3E-13 not). Products and quotients are plain binary64.
+ */
+static unsigned dbl_exp(double v)
+{
+    union { double d; uint64_t u; } x;
+    x.d = v;
+    return (unsigned)((x.u >> 52) & 0x7ffu);
+}
+
+static double cancel_sum(double r, double a, double b)
+{
+    unsigned e = dbl_exp(a) > dbl_exp(b) ? dbl_exp(a) : dbl_exp(b);
+    if (e == 0x7ffu || e < 44u) return r;       /* overflow, or tiny operands */
+    return dbl_exp(r) < e - 44u ? 0.0 : r;
+}
+
+static int cmp_num(double a, double b)
+{
+    double d = cancel_sum(a - b, a, b);
+    if (d < 0.0) return -1;
+    if (d > 0.0) return 1;
+    return 0;
+}
+
 static int cmp_double(double a, double b)
 {
     if (a < b) return -1;
@@ -381,7 +411,7 @@ static int apply_relational(xb_ctx *ctx, xb_token_type op,
         return 0;
     }
     case XB_N: {
-        int c = cmp_double(a->u.n, b->u.n);
+        int c = cmp_num(a->u.n, b->u.n);
         /* An overflowed operand makes every relational .F. (data-d10). */
         if (xb_is_overflow(a->u.n) || xb_is_overflow(b->u.n)) {
             *res = 0u; *err = XBEE_OK; return 0;
@@ -459,7 +489,7 @@ static int eval_binop(xb_ctx *ctx, xb_token_type op,
     /* ---- + (arithmetic / concat / date-shift) ---------------------------- */
     case XBT_PLUS:
         if (ta == XB_N && tb == XB_N) {                 /* N+N -> N           */
-            *out = xb_n(a->u.n + b->u.n);
+            *out = xb_n(cancel_sum(a->u.n + b->u.n, a->u.n, b->u.n));
             *err = XBEE_OK; return 0;
         }
         if ((ta == XB_C || ta == XB_M) &&
@@ -483,7 +513,7 @@ static int eval_binop(xb_ctx *ctx, xb_token_type op,
     /* ---- - (arithmetic / date-diff / date-shift / reloc) ----------------- */
     case XBT_MINUS:
         if (ta == XB_N && tb == XB_N) {                 /* N-N -> N           */
-            *out = xb_n(a->u.n - b->u.n);
+            *out = xb_n(cancel_sum(a->u.n - b->u.n, a->u.n, b->u.n));
             *err = XBEE_OK; return 0;
         }
         if (ta == XB_D && tb == XB_N) {                 /* D-N -> D           */

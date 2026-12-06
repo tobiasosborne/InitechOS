@@ -335,6 +335,10 @@ int xb_lex(const char *src, uint32_t len,
                 t.num_width = (uint16_t)(i - start);
                 t.num_dec = 0;
                 for(uint32_t j=start;j<i;j++) if(src[j]=='.') t.num_dec=(uint16_t)(i-j-1);
+                /* The nearest binary64 to the decimal, as genuine III+ reads
+                 * it: INT(0.29*100) is 28 there (base-caps bcore-9jw0q), and
+                 * summing digit/10^k made 0.29 read high and give 29. */
+                t.u.n = scientific_value(src + start, i - start, -(int)t.num_dec);
                 parse_exponent(src, len, &i, &t);
                 t.len = (uint16_t)(i - start);
                 EMIT(t);

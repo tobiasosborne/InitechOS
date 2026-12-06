@@ -1,0 +1,22 @@
+
+E1 .T. .T. .T. .T. .T.
+E2       28      114       267       56
+E3 .T. .F. .F. .T.
+A1 .F. .F. .T. .T. .T.
+A2 .T. .T. .T. .T.
+A3 .F. .F. .F. .F. .F.
+A4 .T. .F. .F. .F.
+A5 .F. .T. .T. .T.
+D1 .T. .T. .F. .F. .F. .F.
+D2 .F. .F. .F. .T. .F.
+D3 .T. .F. .F. .F.
+D4 .T. .T. .F. .F. .F.
+B2 .T. .F. .T. .T.
+B4 .T.
+B5 .F. .T. .T.
+B6 .F. .T.
+B3 .T. .T.
+C1       28 .T. .F. .T.
+C3     1     1                  0                   0
+E8 .T. .T. .T.
+CAP-END
