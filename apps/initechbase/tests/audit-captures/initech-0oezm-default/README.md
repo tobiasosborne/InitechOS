@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review 7 probe p4 (talk): with SET TALK ON, a second DELETE or RECALL of the current record prints No records deleted or recalled. The probe's opening GO BOTTOM, SKIP, EOF print and DELETE at EOF are left out of program and transcript (GO 2 repositions; SKIP's Record No. line is initech-uu853).

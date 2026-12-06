@@ -918,6 +918,18 @@ static int m_append(xb_interp *ip, const char *args, int *ec)
  * delete flag (dbf_delete); 0 clears it (dbf_recall). Default scope = the current
  * record only; FOR (no explicit scope) -> ALL.
  */
+/* Review 7 probes p4/p7 (genuine III+): SET TALK counts records whose mark
+ * changes. DELETE of a deleted record and RECALL of a live one print
+ * "No records ...", and DELETE ALL over one deleted of four prints 3.
+ * Returns 1 when the current record needs the change, 0 when it already has
+ * it, or -1 with *ec set. */
+static int m_mark_changes(wa_env *env, int area, int want_delete, int *ec)
+{
+    int deleted = wa_record_deleted(env, area);
+    if (deleted < 0) { if (ec) *ec = 29; return -1; }
+    return (deleted != 0) != (want_delete != 0);
+}
+
 static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -944,6 +956,9 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
             m_talk_count(ip, 0, action);
             return INTERP_OK;
         }
+        rc = m_mark_changes(env, area, want_delete, ec);
+        if (rc < 0) return -INTERP_ERR_EVAL;
+        if (!rc) { if (ec) *ec = 0; m_talk_count(ip, 0, action); return INTERP_OK; }
         rc = want_delete ? dbf_delete(tbl, recno) : dbf_recall(tbl, recno);
         if (rc != DBF_OK) {
             if (rc == -DBF_ERR_IO) { if (ec) *ec = M_MSG_READONLY; }
@@ -964,6 +979,10 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
         rc = m_record_matches(ip, &mc, &match, ec);
         if (rc != INTERP_OK) return rc;
+        if (match) {
+            match = m_mark_changes(env, area, want_delete, ec);
+            if (match < 0) return -INTERP_ERR_EVAL;
+        }
         if (!match) { if (ec) *ec = 0; m_talk_count(ip, 0, action); return INTERP_OK; }
         rc = want_delete ? dbf_delete(tbl, mc.scope_n) : dbf_recall(tbl, mc.scope_n);
         if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
@@ -1010,6 +1029,10 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
                     rc = xb_interp_cond(ip, mc.forcond, &t, ec);
                     if (rc != INTERP_OK) return rc;
                     do_it = t;
+                }
+                if (do_it) {
+                    do_it = m_mark_changes(env, area, want_delete, ec);
+                    if (do_it < 0) return -INTERP_ERR_EVAL;
                 }
                 if (do_it) {
                     rc = want_delete ? dbf_delete(tbl, recno)

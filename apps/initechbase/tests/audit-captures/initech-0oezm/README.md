@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review 7 probe p7 (talk2): with SET TALK ON, DELETE ALL over one deleted record of four counts 3, and a second RECALL RECORD 2 prints No records recalled. Only records whose mark changes are counted.
