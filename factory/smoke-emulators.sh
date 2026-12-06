@@ -34,5 +34,7 @@ smoke_emulators() {
             checks=$((${checks:-0} + smoke_count))
         fi
     done
-    return "$smoke_rc"
+    # A caller that grades the finished emulators first sets
+    # SMOKE_EMULATORS_DEFER=1 and exits with $smoke_rc itself.
+    [ "${SMOKE_EMULATORS_DEFER:-0}" = 1 ] || return "$smoke_rc"
 }

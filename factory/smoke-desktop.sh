@@ -104,12 +104,18 @@ verify_emulator() {
  echo "ok $emulator: video and CPU fault checks"
  checks=$((checks+1))
 }
+SMOKE_EMULATORS_DEFER=1
 smoke_emulators qemu bochs
 # The app verifiers can build the same host reader. Run them in order after
 # both disks have been released. Mutation probes still stop at the first red.
+# A finished emulator's disks are graded even when the other one failed, so
+# its own verdict is not lost (review of 522a6186, initech-yz8y7 row 4).
 if [ "${INITECH_FULL_SMOKE:-0}" = 1 ]; then
- for emulator in qemu bochs; do verify_emulator "$emulator"; done
+ for emulator in qemu bochs; do
+  [ ! -f "$out/$emulator.checks" ] || verify_emulator "$emulator"
+ done
 fi
+[ "${smoke_rc:-0}" -eq 0 ] || exit "$smoke_rc"
 sh factory/pixels-check.sh "$out" > "$out/pixels.txt" || { cat "$out/pixels.txt"; fail 'independent desktop pixels'; }
 cat "$out/pixels.txt"
 checks=$((checks+1))
