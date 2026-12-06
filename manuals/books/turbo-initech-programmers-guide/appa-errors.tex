@@ -18,7 +18,7 @@ Turbo Initech stops at the first error it finds.  It writes one line that
 names the pass that found the error and the place in the source, and
 skips the passes that remain.  This appendix lists every message:
 lexical errors, syntax errors, semantic errors and code-generation errors,
-then the run-time error of the file routines.
+then the run-time errors.
 
 \section{The form of a compiler message}
 \ix{error messages, form}
@@ -299,8 +299,8 @@ compiler's internal number for what a syntax error expected.
 
 \section{Run-time errors}
 \ix{run-time errors}
-A Turbo Initech program reports one run-time error, from the file
-routines, on COM1 (Chapter 12), and then ends with exit code 1.
+A Turbo Initech program reports two run-time errors.  Each is written to
+the standard output, and the program then ends.
 
 \ErrorEntry{RUN-FILEIO}{}{FILEIO-ERROR AX=}{\textit{code}}
 A file operation failed.  \textit{code} is one of these:
@@ -316,3 +316,13 @@ A file operation failed.  \textit{code} is one of these:
 5 & access is denied\\
 6 & the file is not open\\
 \end{BorTable}
+The program ends with exit code 1.
+
+\ErrorEntry{RUN-200}{200}{Runtime error 200 at }{\textit{ssss}\code{:}\textit{oooo}\code{.}}
+Division by zero.  The divisor of a \rw{div} or \rw{mod} was 0.
+\textit{ssss}\code{:}\textit{oooo} is the address of the division in the
+program, in hexadecimal, counted from the start of the program.  The
+program ends with exit code 200.
+\begin{itemize}
+\item Test the divisor before dividing.
+\end{itemize}

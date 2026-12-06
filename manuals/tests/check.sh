@@ -137,5 +137,20 @@ for alias in 'Ctrl-Left=Left' 'Ctrl-Right=Right' 'Ctrl-Delete=Delete'; do
     fi
 done
 
+# Turbo Initech run-time errors: every message the shipped run-time
+# library prints when it stops a program (turbo/seed/rt/fileio.asm, from
+# which the runtime table in turbo.pas is regenerated) is an error entry
+# of the Programmer's Guide and the Quick Reference.
+sed -n "s/^[[:space:]]*db '\(FILEIO-ERROR AX=\|Runtime error [0-9]* at \)', 0$/\1/p" \
+    ../turbo/seed/rt/fileio.asm > "$work/rtl.msgs"
+test "$(wc -l < "$work/rtl.msgs")" -ge 2 || fail "no run-time messages read from fileio.asm"
+for book in turbo-initech-programmers-guide turbo-initech-quick-reference; do
+    sed -n 's/^RUN-[A-Z0-9]*|//p' "$out/$book/main.msgs" > "$work/rtl.printed"
+    while IFS= read -r msg; do
+        grep -qxF "$msg" "$work/rtl.printed" ||
+            fail "$book does not list the run-time error: $msg"
+    done < "$work/rtl.msgs"
+done
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"
