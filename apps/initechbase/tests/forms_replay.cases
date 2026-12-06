@@ -83,6 +83,7 @@ case forms-f29-history
 case forms-f30-history-branches
 case forms-stat
 case forms-f32-dot-history
+case forms-f33-zap-ask
 
 # Known disagreements, each with its cause.
 

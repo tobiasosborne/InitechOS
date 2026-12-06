@@ -1195,19 +1195,30 @@ restore:
 }
 
 /* Ref: Ashton-Tate Using dBase III Plus.pdf U5-284 (ZAP prompt) and
- * U5-257 (SAFETY defaults ON). Opened-path filename spelling is authored,
- * no local reference for an exact transcript. Line-framed Y/y acceptance and treating Escape,
- * empty/error/EOF as No are authored, no local reference for those edge rules.
- * Use the same cooked PAL as the REPL so a redirected answer consumes one line.
- * This helper can guard further destructive file commands when implemented. */
+ * U5-257 (SAFETY defaults ON). Real III+ 1.1 forms-f33-zap-ask: the question
+ * takes its own line below the command, names the table as DBF() does
+ * ("Zap C:parts.dbf? (Y/N) "), and one key answers it: Y or y prints Yes,
+ * any other key (x, Enter, Esc) prints No; the next dot prompt follows on
+ * its own line. A redirected (not console) answer is read as one line of
+ * the same cooked input as the REPL; empty/error/EOF there is No. */
 static IBASE_OVL_TEXT(file) int m_confirm_file(xb_interp *ip,const char *verb,const dbf_table *tbl)
 {
     ibase_pal_t *pal=xb_interp_pal(ip);
-    char answer[256];const char *s;uint32_t len;
+    xb_ctx *x=xb_interp_ctx(ip);
+    char answer[272];const char *s;uint32_t len;int n=-1;int32_t key;
     if (!set_get_safety(ip)) return 1;
+    pal->conout(pal,"\r\n",2u);
     pal->conout(pal,verb,rt_strlen(verb));pal->conout(pal," ",1u);
-    pal->conout(pal,dbf_name(tbl),rt_strlen(dbf_name(tbl)));
-    pal->conout(pal,"? (Y/N)",7u);
+    if (x->dbcur && x->dbcur->dbf_name) n=x->dbcur->dbf_name(x->dbcur_user,answer,sizeof answer);
+    if (n>0 && (uint32_t)n<sizeof answer) pal->conout(pal,answer,(uint32_t)n);
+    else pal->conout(pal,dbf_name(tbl),rt_strlen(dbf_name(tbl)));
+    pal->conout(pal,"? (Y/N) ",8u);
+    if (pal_console_attached(pal) && pal->conin_char) {
+        key=pal->conin_char(pal);
+        if (key==0) (void)pal->conin_char(pal);
+        if (key=='Y' || key=='y') { pal->conout(pal,"Yes",3u);return 1; }
+        pal->conout(pal,"No",2u);return 0;
+    }
     if (!pal->conin_line || pal->conin_line(pal,answer,sizeof answer)<0) {
         pal->conout(pal,"\n",1u);return 0;
     }
@@ -1229,7 +1240,7 @@ static IBASE_OVL_TEXT(file) int m_zap(xb_interp *ip, int *ec)
     ndx_rebuild_tx pending[NDX_PER_AREA];
 
     if (!tbl) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
-    if (!m_confirm_file(ip,"ZAP",tbl)) { if(ec)*ec=0;return INTERP_OK; }
+    if (!m_confirm_file(ip,"Zap",tbl)) { if(ec)*ec=0;return INTERP_OK; }
     rc = dbf_zap(tbl);
     if (rc != DBF_OK) {
         if (rc == -DBF_ERR_IO) { if (ec) *ec = M_MSG_READONLY; }

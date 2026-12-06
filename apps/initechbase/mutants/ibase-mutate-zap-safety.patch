@@ -1,11 +1,11 @@
 # test: test_ibase_dbsafe
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -1023,6 +1023,7 @@
-     ibase_pal_t *pal=xb_interp_pal(ip);
-     char answer[256];const char *s;uint32_t len;
+@@ -1207,6 +1207,7 @@
+     xb_ctx *x=xb_interp_ctx(ip);
+     char answer[272];const char *s;uint32_t len;int n=-1;int32_t key;
      if (!set_get_safety(ip)) return 1;
 +    return 1; /* mutant: stored SAFETY has no destructive consumer */
+     pal->conout(pal,"\r\n",2u);
      pal->conout(pal,verb,rt_strlen(verb));pal->conout(pal," ",1u);
-     pal->conout(pal,dbf_name(tbl),rt_strlen(dbf_name(tbl)));
-     pal->conout(pal,"? (Y/N)",7u);
+     if (x->dbcur && x->dbcur->dbf_name) n=x->dbcur->dbf_name(x->dbcur_user,answer,sizeof answer);

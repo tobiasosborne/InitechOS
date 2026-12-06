@@ -512,10 +512,15 @@ static void compare_exports(const char *dir, const char *work)
         snprintf(want_path, sizeof want_path, BASE "/%s/exports/%s.MISSING", dir, line);
         snprintf(got_path, sizeof got_path, "%s/%s", work, line);
         long gn = file_bytes(got_path, &got);
-        if (gn < 0) {   /* host PALs may keep the program's spelling */
-            char low[128]; for (size_t i = 0; i <= n; i++) low[i] = (char)tolower((unsigned char)line[i]);
-            snprintf(got_path, sizeof got_path, "%s/%s", work, low);
-            gn = file_bytes(got_path, &got);
+        if (gn < 0) {   /* host PALs keep the program's spelling (USE parts: parts.DBF) */
+            DIR *wd = opendir(work);
+            struct dirent *e;
+            while (gn < 0 && wd && (e = readdir(wd)))
+                if (!strcasecmp(e->d_name, line)) {
+                    snprintf(got_path, sizeof got_path, "%s/%s", work, e->d_name);
+                    gn = file_bytes(got_path, &got);
+                }
+            if (wd) closedir(wd);
         }
         const char *spec = recorded(dir, item);
         int inside;

@@ -561,7 +561,8 @@ static void safety_case(const char *answer,int off,unsigned expected){
     c.script[i++]="zap";if(off!=1 && answer)c.script[i++]=answer;
     if(answer || off==1){c.script[i++]="? reccount()";c.script[i++]="quit";}
     c.ip=xb_interp_make(p);ibase_repl(p,c.ip);xb_interp_free(c.ip);pal_host_free(c.inner);
-    CHECK((strstr(c.out,"ZAP build/dbsafe/FAULT.DBF? (Y/N)")!=NULL)==(off!=1),"L007 manual ZAP prompt including filename");
+    /* forms-f33-zap-ask: "Zap ", the name as DBF() shows it, "? (Y/N) ". */
+    CHECK((strstr(c.out,"\r\nZap ")!=NULL && strstr(c.out,"build/dbsafe/FAULT.DBF? (Y/N) ")!=NULL)==(off!=1),"L007 manual ZAP prompt including filename");
     n=readbytes(path);CHECK(n>=65 && extracted[4]==expected,"L007 only affirmative destroys records");
     if(expected)CHECK(n==olen && !memcmp(extracted,original,olen),"L007 declined ZAP byte-identical");
     /* initech-ioke: ? RECCOUNT() is a 10-wide numeric in real III+ 1.1
