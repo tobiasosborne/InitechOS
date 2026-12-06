@@ -505,38 +505,15 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
 }
 
 /* Make record k a new blank one as INSERT does (forms-insert-a e3, e6;
- * forms-insert-b b5): the records from k move down one with their marks,
- * and record k is blank and unmarked, its cells spaces (dbf.md sec 6). A
- * refused write leaves the table as it was. */
+ * forms-insert-b b5; forms-insert-memo b8): the records from k move down
+ * one with their marks and memo pointers (dbf_insert_blank), and record k
+ * is blank and unmarked. A refused write leaves the table as it was. */
 static int ed_gap(xb_interp *ip, int area, uint32_t k, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     dbf_table *t = wa_table(env, area);
-    uint32_t r = dbf_nrec(t);
-    int nf = (int)dbf_nfields(t), i, rc, del;
-    char cell[256];
-    xb_val v;
+    int rc = dbf_insert_blank(t, k);
 
-    v.t = XB_C;
-    v.u.c.p = cell;
-    rc = dbf_append_blank(t);
-    for (; rc == DBF_OK && r >= k; r--) {
-        if (wa_goto(env, area, r) != WA_OK) { rc = -DBF_ERR_IO; break; }
-        del = wa_record_deleted(env, area) > 0;
-        for (i = 0; rc == DBF_OK && i < nf; i++) {
-            const uint8_t *raw;
-            uint16_t len;
-            rc = dbf_field_bytes(t, r, dbf_field(t, i), &raw, &len);
-            if (rc != DBF_OK) break;
-            rt_memcpy(cell, raw, len);
-            v.u.c.len = len;
-            rc = dbf_replace_bytes(t, r + 1u, i, &v);
-        }
-        if (rc == DBF_OK) rc = del ? dbf_delete(t, r + 1u) : dbf_recall(t, r + 1u);
-    }
-    v.u.c.len = 0;
-    for (i = 0; rc == DBF_OK && i < nf; i++) rc = dbf_replace_bytes(t, k, i, &v);
-    if (rc == DBF_OK) rc = dbf_recall(t, k);
     if (rc == DBF_OK) rc = dbf_flush(t);
     if (rc != DBF_OK) (void)dbf_reload_records(t);
     (void)wa_refresh(env, area, k);
@@ -567,9 +544,8 @@ static int ed_place(xb_interp *ip, const edit_form *f, int *ec)
  * k/count for the number it will take. Every key that saves inserts the
  * record, typed in or not (b1), and leaves, PgDn too (b4); Esc inserts
  * nothing and leaves on record k (b2, b3). BLANK inserts a blank record
- * with no form (e4). Temporary, until fs/dbf.c moves a memo pointer raw
- * (initech-qj7sz; screen-mint insert-memo b8): records that would move in
- * a table with a memo field answer as an unbuilt command. */
+ * with no form (e4). In a table with a memo field the records move with
+ * their memo pointers (forms-insert-memo b8). */
 static int ed_insert(xb_interp *ip, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -590,9 +566,6 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     if (*p) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
     f.at = wa_eof(env, f.area) ? wa_nrec(env, f.area) + 1u
                                : wa_recno(env, f.area) + (f.at ? 0u : 1u);
-    if (!wa_index_count(env, f.area) && f.at <= wa_nrec(env, f.area))
-        for (i = 0; i < (int)dbf_nfields(t); i++)
-            if (dbf_field(t, i)->type == 'M') return CMD_UNKNOWN;
     if (blank) {
         rc = ed_place(ip, &f, ec);
         if (rc == INTERP_OK && ec) *ec = 0;

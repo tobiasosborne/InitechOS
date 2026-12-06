@@ -205,6 +205,7 @@ case forms-append-a
 case forms-append-b
 case forms-insert-a
 case forms-insert-b
+case forms-insert-memo
 differs forms-append-a dump:d5 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 differs forms-append-b dump:p5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
 differs forms-insert-a dump:e3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
@@ -213,6 +214,11 @@ differs forms-insert-b dump:b1 rows:22 the dot-prompt bar reads Rec: EOF/4 at EO
 differs forms-insert-b dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 differs forms-insert-b dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
 differs forms-insert-b dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
+differs forms-insert-memo dump:b1 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
+differs forms-insert-memo dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
+differs forms-insert-memo dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
+differs forms-insert-memo dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
+differs forms-insert-memo dump:b8 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-browse-b dump:s4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-browse-b dump:s7 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 case forms-p01-menus

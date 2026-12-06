@@ -102,9 +102,8 @@ PgUp goes back to the last record (forms-append-a, forms-append-b).
 INSERT [BLANK] [BEFORE] shows the blank form for the record after the
 current one (or before it), with its number on the bar; any save key
 inserts it, typed or not, and Esc inserts nothing. With an index open, or
-at EOF, the record goes at the end (forms-insert-a, forms-insert-b).
-Until fs/dbf.c moves a memo pointer raw, INSERT that would move records
-of a table with a memo field answers #16 (initech-qj7sz). A record with
+at EOF, the record goes at the end (forms-insert-a, forms-insert-b); the
+records that move keep their memos (forms-insert-memo). A record with
 more fields than fit shows them in pages of 15 (11 with the bar), each
 starting with the last field of the one before; the arrows, Enter, PgUp
 and PgDn turn the pages before they leave the record, and Esc abandons
