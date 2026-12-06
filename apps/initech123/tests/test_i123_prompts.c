@@ -1,13 +1,14 @@
-/* Numeric prompt defaults and address-like range names, replayed from the
- * real R2.2 key files in fixtures/prompt-defaults.
+/* Prompt defaults, address-like range names and Quit after Worksheet Erase,
+ * replayed from the real R2.2 key files in fixtures/prompt-defaults.
  *
  * WHERE THE EXPECTED VALUES COME FROM (CLAUDE.md, The constitution -- never
  * from face_a.c): the R2.2 frames named by each `shot` line, transcribed in
- * fixtures/prompt-defaults/README.md (prompt text, default and mode), and
- * the T1.WK1 that real R2.2 saved, which tests/run.sh compares with ours
- * through the independent oracles/worksheet_records.py --window reader.
+ * fixtures/prompt-defaults/README.md (prompt text, default and mode); T2's
+ * driver.log, where DOSBox-X exited on /qy; and the T1.WK1 that real R2.2
+ * saved, which tests/run.sh compares with ours through the independent
+ * oracles/worksheet_records.py --window reader.
  *
- * usage: test_i123_prompts <empty-scratch-dir> <T1 input.steps>
+ * usage: test_i123_prompts <empty-scratch-dir> <T1 input.steps> <T2 input.steps>
  */
 #define main i123_quit_oracle_main
 #include "test_i123_quit.c"
@@ -62,14 +63,23 @@ static void t1(void)
     CHECK(m_exit_calls == 1 && m_alerts == 0, "T1", "/qy after the save ends at once");
 }
 
+/* T2: Save, Worksheet Erase Yes, /qy. R2.2 exits on /qy (driver.log). */
+static void t2(void)
+{
+    replay();
+    CHECK(m_exit_calls == 1, "T2", "/qy after Save then Worksheet Erase ends the session");
+    CHECK(m_alerts == 0, "T2", "an erased worksheet has no unsaved changes to ask about");
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 3) return 2;
+    if (argc != 4) return 2;
     m_dir = argv[1];
     g_ctr = mmap(0, 2 * sizeof(int), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (g_ctr == MAP_FAILED) return 2;
     g_ctr[0] = g_ctr[1] = 0;
     m_steps = argv[2]; launch("T1 prompt defaults and the name Q1", t1);
+    m_steps = argv[3]; launch("T2 quit after Worksheet Erase", t2);
     printf("Initech 123 prompts: %d checks, %d failures\n", g_ctr[0], g_ctr[1]);
     return g_ctr[1] ? 1 : 0;
 }

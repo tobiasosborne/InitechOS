@@ -235,10 +235,11 @@ static const char *g_error;
 
 /* THE EXIT GUARD's state (bead initech-fvnj). g_dirty: a committed edit not
  * yet in a file -- set by every successful commit, cleared ONLY by a
- * successful Save or Retrieve. g_asking: the alert is up (one question at a
- * time). g_quit_after_save: the alert's Save started the /File Save flow, so
- * its success ends the session; any other way out of the flow (Esc, Replace
- * > Cancel, an error notice) drops it and the sheet stays open and dirty. */
+ * successful Save or Retrieve, or by Worksheet Erase (a fresh sheet).
+ * g_asking: the alert is up (one question at a time). g_quit_after_save: the
+ * alert's Save started the /File Save flow, so its success ends the session;
+ * any other way out of the flow (Esc, Replace > Cancel, an error notice)
+ * drops it and the sheet stays open and dirty. */
 static uint8_t  g_dirty, g_asking, g_quit_after_save;
 /* initech-li7r: a quit request answered PENDING (sdk toolbox_gate.h
  * QUIT_REPLY) that is still waiting for the alert or the Save flow. */
@@ -1256,7 +1257,11 @@ static void menu_select(void)
                 reset_fill_defaults();
                 g_zero_len=0;g_zero[0]=0;
                 g_current[0] = 0;
+                uint32_t bank = g_bank;
                 changed(&next);
+                /* R2.2 T2 driver.log (fixtures/prompt-defaults): /Quit Yes
+                 * after Erase ends at once; a fresh sheet holds no changes. */
+                if (g_bank != bank) g_dirty = 0;
             }
             return;
         }

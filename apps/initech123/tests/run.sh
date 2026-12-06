@@ -105,7 +105,7 @@ case $name in
     ;;
   test_i123_prompts)
     (cd tests/fixtures/prompt-defaults && sha256sum -c SHA256SUMS) > "$out/capture-hashes.log"
-    "$bin" "$out" tests/fixtures/prompt-defaults/T1/input.steps
+    "$bin" "$out" tests/fixtures/prompt-defaults/T1/input.steps tests/fixtures/prompt-defaults/T2/input.steps
     python3 tests/oracles/worksheet_records.py tests/fixtures/prompt-defaults/T1/T1.WK1 "$out/T1.WK1" --window
     ;;
   test_i123_conformance)
