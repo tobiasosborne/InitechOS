@@ -147,8 +147,10 @@ case cmd-m10-big
 differs cmd-m02-status dump:closed rows:22 real III+ keeps the editor's insert mode for the dot prompt and shows Ins in the status bar; InitechBase's dot prompt has no shared insert state
 differs cmd-m07-scoreboard dump:closed rows:22 real III+ keeps the editor's insert mode for the dot prompt and shows Ins in the status bar; InitechBase's dot prompt has no shared insert state
 differs cmd-m10-big dump:saved rows:20-24+cursor real III+ takes Ctrl-W at the dot prompt as Enter (the keys after Ctrl-PgUp left the editor); the dot prompt line editor ignores it
+case cmd-m11-kfind
 case cmd-m12-kfile
 case cmd-m13-limit
+case cmd-m13b-limit
 case cmd-m14-edges
 case forms-l01-create
 case forms-l02-options

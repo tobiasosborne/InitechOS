@@ -153,15 +153,16 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 `cmd/editor.c` is dBASE III PLUS 1.1's full-screen text editor, from its own
 command hook (MODIFY COMMAND and MODIFY FILE only; other MODIFY forms fall
 through). Every screen, key and saved byte is pinned by twice-minted real
-III+ captures `tests/xbase_prog_diff/screen-mint/cmd-m01-*` ... `cmd-m14-*`,
+III+ captures `tests/xbase_prog_diff/screen-mint/cmd-m*`,
 replayed whole-screen by `test-ibase-forms-replay`: the key panel and F1,
 cursor and word keys, PgUp/PgDn, overtype and Ins, Del, Backspace, ^T, ^Y,
 ^N, Enter, word wrap with a soft return (8Dh 0Ah), ^W/^End/Ctrl-PgUp save,
 Esc and "Abort editing? (Y/N)", ^KR and ^KW, the .BAK, the final 1Ah, the
-"Enter file name:" prompt and "File too large, some data may be lost.".
-Not yet written: ^KF find, ^KL refind and ^KB reformat (the keys are
-accepted and do nothing). Known differences are `differs` lines in
-`tests/forms_replay.cases`.
+"Enter file name:" prompt, ^KF find and ^KL refind, and the 5000-byte
+buffer with "File too large, some data may be lost." above 4980 bytes.
+^KB reformat is captured only on lines ended by hard returns, where it
+moves to column 0; reflowing soft-wrapped paragraphs is not written. Known
+differences are `differs` lines in `tests/forms_replay.cases`.
 
 ### Label designer
 

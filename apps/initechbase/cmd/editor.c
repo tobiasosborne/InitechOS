@@ -2,7 +2,7 @@
  * editor (GOLDEN-MASTER item 5).
  *
  * Every screen, key and byte below is read off genuine DBASE.EXE 1.1 on
- * DOS 3.30, minted with tests/screen-mint (cases cmd-m01 .. cmd-m14 under
+ * DOS 3.30, minted with tests/screen-mint (cases cmd-m01 .. cmd-m14 and cmd-m13b under
  * tests/xbase_prog_diff/screen-mint):
  *   screen  : row 0 "Edit: " and the name ("C:" before it once the file
  *             exists; MODIFY COMMAND adds ".prg" in lower case when no
@@ -32,8 +32,14 @@
  *   ^K      : ^KW writes the whole text to a file, ^KR reads one in at the
  *             cursor; both ask "Enter file name: " on row 0, and a missing
  *             file reports "File does not exist. (press SPACE)" (m12).
- *   size    : a longer file opens with "File too large, some data may be
- *             lost." on row 0 (m10, m13).
+ *             ^KF asks "Find? " and puts the cursor on the first match from
+ *             the cursor, ^KL on the next; a miss reports "** Not Found **
+ *             (press SPACE)"; ^KB on lines ended by hard returns only moves
+ *             to column 0 (m11).
+ *   size    : 5000 bytes of text are held; more than 4980 opens with "File
+ *             too large, some data may be lost." on row 0, which stays
+ *             while editing, and a save keeps the first 5000 (m10, m13,
+ *             m13b).
  */
 #include <stdint.h>
 #include "ibase/interp.h"
@@ -41,7 +47,8 @@
 #include "ibase/rt.h"
 #include "ibase/pal.h"
 
-#define ED_LIMIT 4949u        /* bytes of text held; cmd-m13-limit, narrowing */
+#define ED_LIMIT 5000u        /* bytes of text held; cmd-m13b H7000 keeps 5000 */
+#define ED_WARN  4980u        /* longer text warns; cmd-m13b G4981 and G4982 */
 #define ED_NAME  80u
 
 enum { K_UP = 0x148, K_DOWN = 0x150, K_LEFT = 0x14B, K_RIGHT = 0x14D,
@@ -60,6 +67,7 @@ typedef struct {
     char path[ED_NAME];     /* name opened and saved */
     char shown[ED_NAME];    /* name on row 0 */
     char row0[81];          /* a message held on row 0, or empty */
+    char find[ED_NAME];     /* the last ^KF string, for ^KL */
 } ed_t;
 
 /* ---- the text: lines end in CR LF (hard), 8Dh LF (soft) or LF ---- */
@@ -452,6 +460,21 @@ static void ed_leave(xb_interp *ip)
     p->paint(p, 0, 0, "", 0);
     ibase_status_repaint(ip);
 }
+/* Find from byte `from`: the cursor moves to the start of the match
+ * (cmd-m11 found, refound); a miss waits for the space bar. */
+static void ed_find(ed_t *e, uint32_t from)
+{
+    uint32_t n = rt_strlen(e->find), i, j, line = 0, start = 0;
+    if (!n) return;
+    for (i = from; i + n <= e->len; i++) {
+        for (j = 0; j < n && e->buf[i+j] == e->find[j]; j++) {}
+        if (j == n) break;
+    }
+    if (i + n > e->len) { ed_notice(e, "** Not Found ** (press SPACE)"); return; }
+    for (j = 0; j < i; j++) if (e->buf[j] == '\n') { line++; start = j + 1; }
+    e->line = line;
+    e->col = i - start > 79 ? 79 : i - start;
+}
 static int ed_session(ed_t *e)
 {
     int k, more = 0;
@@ -459,7 +482,7 @@ static int ed_session(ed_t *e)
     e->exists = n >= 0;
     e->len = n > 0 ? (uint32_t)n : 0;
     e->menu = 1;
-    if (more) {
+    if (more || e->len > ED_WARN) {
         const char *m = "File too large, some data may be lost.";
         uint32_t i;
         for (i = 0; m[i]; i++) e->row0[i] = m[i];
@@ -483,7 +506,17 @@ static int ed_session(ed_t *e)
             if (c >= 1 && c <= 26) c += 64;
             if (c == 'R') ed_read_in(e);
             else if (c == 'W') ed_write_out(e);
+            else if (c == 'F') {
+                char what[ED_NAME];
+                if (!ed_ask(e, "Find? ", what, sizeof what) && what[0]) {
+                    rt_memcpy(e->find, what, rt_strlen(what) + 1);
+                    ed_find(e, ed_at(e));
+                }
+            } else if (c == 'L') ed_find(e, ed_at(e) + 1);
+            else if (c == 'B') e->col = 0;   /* hard-return lines: cmd-m11 reformat */
             ed_title(e);
+            ed_show(e);
+            ed_text(e);
         } else if (k == 23 || k == K_CEND || k == K_CPGUP) {
             /* Ctrl-PgUp leaves as ^W does (cmd-m10: unchanged, nothing written). */
             if (ed_save(e)) continue;
@@ -527,7 +560,7 @@ static int ed_session(ed_t *e)
             if (k >= 32 && k < 256 && k != 127) ed_type(e, (char)k);
             else continue;
         }
-        if (e->row0[0]) { e->row0[0] = 0; ins = !e->insert; }
+        /* "File too large" stays on row 0 while editing (cmd-m10, cmd-m13b typed). */
         ed_show(e);
         if (menu != e->menu) ed_draw(e);
         else {
