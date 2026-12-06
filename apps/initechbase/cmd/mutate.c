@@ -1802,16 +1802,21 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
  * of values, each column as wide as the larger of the expression's width
  * and its typed text, plus three for SUM, columns one blank apart. */
 #define D_TALLY_MAX 32
-typedef struct { const char *at[8], *end[8]; const char *head, *head_end; int stray; } d_clause;
+/* Clause words: FOR, WHILE and the scope first, then the command's own. */
+enum { D_CL_FOR, D_CL_WHILE, D_CL_ALL, D_CL_REST, D_CL_NEXT, D_CL_RECORD,
+       D_CL_TO = 6, D_CL_FIELDS = 6, D_CL_SDF, D_CL_DELIMITED, D_CL_STRUCTURE };
+#define D_TALLY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0"
+#define D_COPY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0FIELDS\0SDF\0DELIMITED\0STRUCTURE\0"
+typedef struct { const char *at[12], *end[12]; const char *head, *head_end; int stray; } d_clause;
 /* Split args at top-level clause keywords (outside literals and parentheses,
  * each preceded by a blank). The first of each keyword counts; its text runs
- * to the next keyword. A scope keyword (index >= scope) owns only its count
+ * to the next keyword. A scope keyword (ALL..RECORD) owns only its count
  * (NEXT 5, RECORD 3); text after it is the head when the head is still empty
  * (SUM ALL N3), else stray. */
-static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,int scope,d_clause *c)
+static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,d_clause *c)
 {
     const char *s=m_skip_ws(args),*p=s,*orphan=0;char quote=0,prev=' ';int depth=0,last=-1;
-    for(int i=0;i<8;i++)c->at[i]=c->end[i]=0;
+    for(int i=0;i<12;i++)c->at[i]=c->end[i]=0;
     c->head=s;c->head_end=0;c->stray=0;
     for(;;prev=*p,p++) {
         int len=0,k=-1;
@@ -1829,9 +1834,9 @@ static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,int 
         else c->head_end=p;
         if(!*p)break;
         c->at[k]=m_skip_ws(p+len);last=k;
-        if(k>=scope) {
+        if(k>=D_CL_ALL && k<=D_CL_RECORD) {
             const char *e=c->at[k];
-            if(k>=scope+2)while(*e && !m_isspace(*e))e++;
+            if(k>=D_CL_NEXT)while(*e && !m_isspace(*e))e++;
             c->end[k]=e;orphan=e;last=-1;
         }
         p+=len-1;
@@ -1850,8 +1855,7 @@ static IBASE_OVL_TEXT(file) int d_ident(const char *s,unsigned n)
     return 1;
 }
 /* Walk the scope; call visit on each matching record. */
-enum { D_CL_FOR, D_CL_WHILE, D_CL_TO, D_CL_ALL, D_CL_REST, D_CL_NEXT, D_CL_RECORD };
-#define D_TALLY_KWS "FOR\0WHILE\0TO\0ALL\0REST\0NEXT\0RECORD\0"
+
 typedef int (*d_visit_fn)(xb_interp *ip,void *user,int match,int *ec);
 static IBASE_OVL_TEXT(file) int d_walk(xb_interp *ip,const d_clause *c,d_visit_fn visit,void *user,int *ec)
 {
@@ -1941,7 +1945,7 @@ static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *a
     d_clause c;char names[D_TALLY_MAX][12];int nnames=0,rc;
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env);
     xb_ctx *ctx=xb_interp_ctx(ip);
-    d_clauses(args,D_TALLY_KWS,D_CL_ALL,&c);
+    d_clauses(args,D_TALLY_KWS,&c);
     if(c.stray)return d_fail(ec,36);
     t.n=0;t.count=0;t.kind=kind;t.probed=0;
     for(int i=0;i<D_TALLY_MAX;i++)t.sum[i]=0.0;
@@ -2015,6 +2019,176 @@ static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *a
         if(xb_interp_store(ip,names[i],&v)!=INTERP_OK)return d_fail(ec,21);
     }
     return INTERP_OK;
+}
+
+/* COPY TO and COPY STRUCTURE, genuine dBASE III PLUS 1.1 (audit-captures/
+ * initech-gm5-copy): COPY TO <file> [FIELDS <list>] [<scope>] [FOR] [WHILE]
+ * [SDF | DELIMITED [WITH <c> | WITH BLANK]]; COPY STRUCTURE TO <file>
+ * [FIELDS <list>], also spelled COPY TO <file> STRUCTURE. A table copy keeps
+ * deleted rows marked (SET DELETED ON leaves them out) and writes the memos
+ * to a new .DBT. SDF writes each field's bytes, DELIMITED trims them and
+ * quotes character fields; both leave memos out, end each row with CR LF
+ * and the file with 1A, and default the extension to .TXT. TALK prints
+ * "<n> records copied" for a copy, nothing for a structure. */
+typedef struct {
+    dbf_table *src,*out;dbt_file *memo,*dbt;
+    int nf,from[128],mode;char delim;uint32_t count;
+    ibase_file_write tx;int open;
+    xb_val row[128],put[128];
+} d_copy;
+static IBASE_OVL_TEXT(file) int d_copy_put(d_copy *c,const void *b,uint32_t n,int *ec)
+{
+    ibase_pal_t *pal=c->tx.pal;
+    if(pal->write(pal,c->tx.fd,b,n)!=(int32_t)n)return d_fail(ec,56);
+    return INTERP_OK;
+}
+/* One field as SDF or DELIMITED text; returns its length in out. */
+static IBASE_OVL_TEXT(file) uint32_t d_copy_text(const dbf_field_t *f,const xb_val *v,char *out)
+{
+    uint32_t n=f->field_len;
+    if(f->type=='C') {
+        uint32_t len=v->u.c.len<n?v->u.c.len:n;
+        rt_memset(out,' ',n);rt_memcpy(out,v->u.c.p,len);
+    } else if(f->type=='N') dec_format(v->u.n,(int)n,f->dec_count,out);
+    else if(f->type=='L') out[0]=v->u.l?'T':'F';
+    else if(f->type=='D') {
+        if(v->t!=XB_D || xb_date_blank(v->u.d))rt_memset(out,' ',8);
+        else {
+            int32_t y,m,d;ymd_from_jdn((int32_t)v->u.d,&y,&m,&d);
+            dec_format((double)y,4,0,out);dec_format((double)m,2,0,out+4);dec_format((double)d,2,0,out+6);
+            for(int i=4;i<8;i++)if(out[i]==' ')out[i]='0';
+        }
+    }
+    return n;
+}
+static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,int *ec)
+{
+    d_copy *c=user;wa_env *env=xb_interp_env(ip);int area=wa_selected(env),del,rc;
+    uint32_t r=wa_recno(env,area);
+    if(!match)return INTERP_OK;
+    if(dbf_read_rec(c->src,r,c->row,&del))return d_fail(ec,29);
+    if(c->mode) {
+        char text[256];
+        for(int i=0,first=1;i<c->nf;i++) {
+            const dbf_field_t *f=dbf_field(c->src,c->from[i]);
+            uint32_t n,b=0;
+            if(f->type=='M')continue;
+            n=d_copy_text(f,&c->row[c->from[i]],text);
+            if(c->mode==2) {
+                if(!first && (rc=d_copy_put(c,c->delim?",":" ",1,ec)))return rc;
+                if(f->type!='C')while(b<n && text[b]==' ')b++;
+                while(n>b && text[n-1]==' ')n--;
+                if(f->type=='C' && c->delim && (rc=d_copy_put(c,&c->delim,1,ec)))return rc;
+            }
+            if((rc=d_copy_put(c,text+b,n-b,ec)))return rc;
+            if(c->mode==2 && f->type=='C' && c->delim && (rc=d_copy_put(c,&c->delim,1,ec)))return rc;
+            first=0;
+        }
+        if((rc=d_copy_put(c,"\r\n",2,ec)))return rc;
+    } else {
+        for(int i=0;i<c->nf;i++) {
+            const dbf_field_t *f=dbf_field(c->src,c->from[i]);
+            c->put[i]=c->row[c->from[i]];
+            if(f->type=='M') {
+                const xb_val *raw=&c->row[c->from[i]];
+                uint32_t block=raw->t==XB_M?(uint32_t)dec_parse(raw->u.c.p,(int)raw->u.c.len):0u,len=0,at=0;
+                uint8_t *text=0;void *owner=0;ibase_pal_t *pal=xb_interp_pal(ip);
+                /* Genuine T1: a row without a memo copies as block 0. */
+                c->put[i]=xb_m("         0",10);
+                if(!block || !c->memo || !c->dbt)continue;
+                if(dbt_read_into(c->memo,block,&owner,&text,&len)) { pal_owned_free(pal,&owner);return d_fail(ec,29); }
+                rc=dbt_append(c->dbt,text,len,&at);
+                pal_owned_free(pal,&owner);
+                if(rc)return d_fail(ec,56);
+                c->put[i]=xb_n((double)at);
+            }
+        }
+        rc=dbf_append_rec(c->out,c->put,del);
+        if(rc)return d_fail(ec,rc==-DBF_ERR_NOMEM?43:29);
+    }
+    c->count++;
+    return INTERP_OK;
+}
+/* structure: 1 COPY STRUCTURE TO, 0 COPY TO (STRUCTURE may still follow). */
+static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const char *args,int *ec)
+{
+    static d_copy c;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,memo=0;
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    dbf_field_spec schema[128];char name[128],dbt[132];
+    d_clause cl;const char *p;
+    c.src=wa_table(env,area);c.out=0;c.dbt=0;c.memo=wa_memo(env,area);
+    c.count=0;c.mode=0;c.delim='"';c.open=0;c.nf=0;
+    if(!c.src)return d_fail(ec,52);
+    p=m_skip_ws(args);
+    if(!m_match_kw(p,"TO"))return d_fail(ec,36);
+    d_clauses(p+m_match_kw(p,"TO"),D_COPY_KWS,&cl);
+    if(cl.stray)return d_fail(ec,36);
+    p=cl.head;
+    if(p==cl.head_end || !d_word(&p,name,sizeof name))return d_fail(ec,10);
+    if(p<cl.head_end)return d_fail(ec,36);
+    if(cl.at[D_CL_STRUCTURE]) { if(cl.at[D_CL_STRUCTURE]!=cl.end[D_CL_STRUCTURE])return d_fail(ec,36);structure=1; }
+    if(cl.at[D_CL_SDF]) { if(cl.at[D_CL_SDF]!=cl.end[D_CL_SDF])return d_fail(ec,36);c.mode=1; }
+    if(cl.at[D_CL_DELIMITED]) {
+        const char *w=cl.at[D_CL_DELIMITED];
+        c.mode=2;
+        if(w!=cl.end[D_CL_DELIMITED]) {
+            if(!m_match_kw(w,"WITH"))return d_fail(ec,36);
+            w=m_skip_ws(w+m_match_kw(w,"WITH"));
+            if(w>=cl.end[D_CL_DELIMITED])return d_fail(ec,10);
+            if(rt_kw_word(w,"BLANK\0",(int *)0)==0)c.delim=0;else c.delim=*w;
+        }
+    }
+    if(structure && (c.mode || cl.at[D_CL_FOR] || cl.at[D_CL_WHILE] || cl.at[D_CL_ALL] ||
+                     cl.at[D_CL_REST] || cl.at[D_CL_NEXT] || cl.at[D_CL_RECORD]))return d_fail(ec,36);
+    if(cl.at[D_CL_FIELDS]) {
+        const char *q=cl.at[D_CL_FIELDS];
+        for(;;) {
+            char field[16];unsigned len=0;int fi;
+            q=m_skip_ws(q);
+            while(q<cl.end[D_CL_FIELDS] && *q!=',' && !m_isspace(*q)) { if(len+1>=sizeof field)return d_fail(ec,12);field[len++]=*q++; }
+            field[len]=0;q=m_skip_ws(q);
+            if(!len)return d_fail(ec,10);
+            /* alias->field names the selected table's field too. */
+            fi=d_field(c.src,field);
+            if(fi<0)return d_fail(ec,12);
+            if(c.nf>=128)return d_fail(ec,43);
+            c.from[c.nf++]=fi;
+            if(q>=cl.end[D_CL_FIELDS])break;
+            if(*q!=',')return d_fail(ec,36);
+            q++;
+        }
+    } else for(int i=0;i<dbf_nfields(c.src) && i<128;i++)c.from[c.nf++]=i;
+    if(!d_name(name,sizeof name,c.mode?".TXT":".DBF"))return d_fail(ec,10);
+    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
+    if(c.mode) {
+        if(ibase_file_begin(&c.tx,pal,name))return d_fail(ec,29);
+        c.open=1;
+    } else {
+        for(int i=0;i<c.nf;i++) {
+            const dbf_field_t *f=dbf_field(c.src,c.from[i]);
+            schema[i].name=f->name;schema[i].type=f->type;schema[i].field_len=f->field_len;schema[i].dec=f->dec_count;
+            if(f->type=='M')memo=1;
+        }
+        if(dbf_create(pal,name,schema,c.nf,&c.out))return d_fail(ec,29);
+        if(memo) {
+            unsigned n=rt_strlen(name),dot=n;
+            for(unsigned i=0;i<n;i++) { if(name[i]=='.')dot=i;else if(name[i]=='\\'||name[i]==':')dot=n; }
+            rt_memcpy(dbt,name,dot);rt_memcpy(dbt+dot,".DBT",5);
+            if(dbt_create(pal,dbt,&c.dbt)) { dbf_close(c.out);return d_fail(ec,29); }
+        }
+    }
+    if(!structure)rc=d_walk(ip,&cl,d_copy_visit,&c,ec);
+    if(c.mode) {
+        if(rc==INTERP_OK && (rc=d_copy_put(&c,"\x1a",1,ec))==INTERP_OK && ibase_file_commit(&c.tx,0))rc=d_fail(ec,29);
+        else if(rc!=INTERP_OK)ibase_file_abort(&c.tx);
+    } else {
+        if(rc==INTERP_OK && dbf_flush(c.out))rc=d_fail(ec,56);
+        dbf_close(c.out);
+        if(c.dbt) { if(rc==INTERP_OK && dbt_flush(c.dbt))rc=d_fail(ec,56);dbt_close(c.dbt); }
+    }
+    if(rc==INTERP_OK && !structure)m_talk_count(ip,c.count,"copied");
+    return rc;
 }
 
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
@@ -2141,7 +2315,8 @@ enum { MUT_OP_TYPE = 0, MUT_OP_RENAME = 1, MUT_OP_ERASE = 2, MUT_OP_COPY = 3,
        MUT_OP_RUN = 4, MUT_OP_BANG = 5, MUT_OP_SORT = 6, MUT_OP_TOTAL = 7,
        MUT_OP_INDEX = 8, MUT_OP_REINDEX = 9, MUT_OP_APPEND_FROM = 11,
        MUT_OP_PACK = 14, MUT_OP_ZAP = 15,
-       MUT_OP_COUNT = 16, MUT_OP_SUM = 17, MUT_OP_AVERAGE = 18 };
+       MUT_OP_COUNT = 16, MUT_OP_SUM = 17, MUT_OP_AVERAGE = 18,
+       MUT_OP_COPY_TO = 19, MUT_OP_COPY_STRUCTURE = 20 };
 static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     int rc;
@@ -2159,6 +2334,8 @@ static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const cha
     case MUT_OP_ZAP: rc = m_zap(ip, ec); break;
     case MUT_OP_COUNT: case MUT_OP_SUM: case MUT_OP_AVERAGE:
         rc = d_tally_run(ip, k - MUT_OP_COUNT, args, ec); break;
+    case MUT_OP_COPY_TO: case MUT_OP_COPY_STRUCTURE:
+        rc = d_copy_run(ip, k == MUT_OP_COPY_STRUCTURE, args, ec); break;
     default: return CMD_UNKNOWN;
     }
     return (rc == INTERP_OK) ? CMD_OK : rc;
@@ -2234,11 +2411,21 @@ static int mv_average(xb_interp *ip, const char *args, int *ec) { return mv_tall
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {
-    /* COPY: only COPY FILE is ours. Any other phrase (COPY TO, COPY
-     * STRUCTURE) is genuine III+'s #36 (audit-captures/initech-y29t4-paths). */
+    /* COPY FILE, COPY TO and COPY STRUCTURE TO. Any other phrase (COPY
+     * STRUCTURE EXTENDED among them) is genuine III+'s #36
+     * (audit-captures/initech-y29t4-paths). */
     const char *s = m_skip_ws(args);
-    if (!m_match_kw(s, "FILE")) { if (ec) *ec = *s ? 36 : 0; return -INTERP_ERR_SYNTAX; }
-    return mutate_cold(ip, args, ec, MUT_OP_COPY);
+    int rc;
+    if (m_match_kw(s, "FILE")) return mutate_cold(ip, args, ec, MUT_OP_COPY);
+    if (m_match_kw(s, "TO") || (m_match_kw(s, "STRUCTURE") &&
+        m_match_kw(m_skip_ws(s + m_match_kw(s, "STRUCTURE")), "TO"))) {
+        rc = xb_interp_ensure_table(ip, ec);
+        if (rc <= 0) return rc;
+        if (m_match_kw(s, "TO")) return mutate_cold(ip, args, ec, MUT_OP_COPY_TO);
+        return mutate_cold(ip, m_skip_ws(s + m_match_kw(s, "STRUCTURE")), ec, MUT_OP_COPY_STRUCTURE);
+    }
+    if (ec) *ec = *s ? 36 : 0;
+    return -INTERP_ERR_SYNTAX;
 }
 static inline __attribute__((always_inline)) int mv_replace(xb_interp *ip, const char *args, int *ec)
 {

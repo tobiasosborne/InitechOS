@@ -35,10 +35,6 @@ IMPORT FROM X
         83 is not a dBASE command.
 EXPORT TO X
         83 is not a dBASE command.
-COPY TO BACKUP
-        36 Unrecognized phrase/keyword in command.
-COPY STRUCTURE TO S2
-        36 Unrecognized phrase/keyword in command.
 COPY STRUCTURE EXTENDED TO E
         36 Unrecognized phrase/keyword in command.
 DISPLAY FILES

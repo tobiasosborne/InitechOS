@@ -1,0 +1,152 @@
+
+A1
+      3 records copied
+         4 .T.
+A2
+      3 records copied
+A3
+      2 records copied
+A4
+      2 records copied
+         3
+A5
+      3 records copied
+A6
+      3 records copied
+A7
+      3 records copied
+A8
+      3 records copied
+A9
+      3 records copied
+B1
+      2 records copied
+B2
+B3
+B4
+B5
+ERR         12 Variable not found.
+B6
+ERR         12 Variable not found.
+B8
+ERR         36 Unrecognized phrase/keyword in command.
+B9
+ERR         10 Syntax error.
+C1
+      3 records copied
+C2
+      2 records copied
+C3
+      2 records copied
+C4
+C5
+      2 records copied
+C6
+ERR          3 File is already open.
+C7
+D1
+Record#  NAME      N3       N8          N12   N52            N154                N191 D        L
+      1  ONE        7    12345           99  1.25          3.1416                10.5 03/02/92 .T.
+      2 *TWO       -5        1      1000000 99.99          2.0000                 0.3 12/31/91 .F.
+      3  THREE    999        7            5 -3.50          0.0001                 7.0   /  /   .T.
+
+Record#  NAME      N3       N8          N12   N52            N154                N191 D        L
+      1 *TWO       -5        1      1000000 99.99          2.0000                 0.3 12/31/91 .F.
+      2  THREE    999        7            5 -3.50          0.0001                 7.0   /  /   .T.
+
+D2
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+      3  Bicksby                                                                
+
+D3
+Structure for database: C:E2.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  N52         Numeric        5      2
+    2  NAME        Character      8
+** Total **                      14
+
+D4
+Structure for database: C:T4.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  FIRSTNAME   Character     20
+    2  LASTNAME    Character     20
+    3  PHONE       Character     13
+    4  TRAVELCODE  Character      4
+    5  TRAVELPLAN  Character     40
+    6  DEPARTURE   Date           8
+    7  COST        Numeric       10      2
+    8  PAID        Logical        1
+    9  AGENT       Character      2
+   10  RESERVDATE  Date           8
+   11  NOTES       Memo          10
+** Total **                     137
+
+D5
+Structure for database: C:T6.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  FIRSTNAME   Character     20
+    2  LASTNAME    Character     20
+    3  PHONE       Character     13
+    4  TRAVELCODE  Character      4
+    5  TRAVELPLAN  Character     40
+    6  DEPARTURE   Date           8
+    7  COST        Numeric       10      2
+    8  PAID        Logical        1
+    9  AGENT       Character      2
+   10  RESERVDATE  Date           8
+   11  NOTES       Memo          10
+** Total **                     137
+
+E1
+ONE       7   12345          99 1.25         3.1416               10.519920302T
+TWO      -5       1     100000099.99         2.0000                0.319911231F
+THREE   999       7           5-3.50         0.0001                7.0        T
+
+E2
+"ONE",7,12345,99,1.25,3.1416,10.5,19920302,T
+"TWO",-5,1,1000000,99.99,2.0000,0.3,19911231,F
+"THREE",999,7,5,-3.50,0.0001,7.0,,T
+
+E3
+|ONE|,7,12345,99,1.25,3.1416,10.5,19920302,T
+|TWO|,-5,1,1000000,99.99,2.0000,0.3,19911231,F
+|THREE|,999,7,5,-3.50,0.0001,7.0,,T
+
+E4
+ONE      1.25
+TWO     99.99
+THREE   -3.50
+
+E5
+ONE 7 12345 99 1.25 3.1416 10.5 19920302 T
+TWO -5 1 1000000 99.99 2.0000 0.3 19911231 F
+THREE 999 7 5 -3.50 0.0001 7.0  T
+
+E6
+Hank                Bicksby             (555)966-1278KS1919-day Kenya Safari                     19851115   3195.00TRA19850715
+Lena                Garnett             (555)766-9121GE2323-day Grand Europe Tour                19850928   1969.00FMM19850715
+
+E7
+"Lena","Garnett","(555)766-9121","GE23","23-day Grand Europe Tour",19850928,1969.00,F,"MM",19850715
+"Lisa","Kafmanan","(555)860-0300","HI14","14-night Hawaiian Island Tour",19851027,988.00,T,"LB",19850715
+
+END
