@@ -64,12 +64,13 @@ while read -r source destination attributes; do
  actual=$(mattrib -i "$a" "::/$destination" | awk '{$NF="";gsub(/ /,"");print}')
  case "$attributes:$actual" in H:AH|A:A) ;; *) fail "c-disk: A:$destination attributes [$actual]";; esac
 done < system/data-volume.list; ok
-# IDB1 root-window record and little-endian origin from frame/geometry.tsv
-# DRIVEA and flair/desktop/tests/test_frame_desktop.c.
+# IDB1 root-window record, its little-endian origin and its size record
+# (kind 7, 332 x 124) from frame/geometry.tsv DRIVEA and
+# flair/desktop/tests/test_frame_desktop.c.
 mcopy -i "$a" ::DESKTOP.DB "$work/db"
 seed=$(od -An -v -tx1 "$work/db" | tr -d ' \n')
-[ "$seed" = '494442310100010004000000000000000000000000000000002e007300000000' ] ||
- fail "c-disk: DATA desktop seed, expected root window at 46,115"; ok
+[ "$seed" = '494442310100020004000000000000000000000000000000002e00730000000007000000000000000000000000000000004c017c00000000' ] ||
+ fail "c-disk: DATA desktop seed, expected root window at 46,115, 332 x 124"; ok
 dd if="$c" of="$work/cvol" bs=512 skip=63 count=16384 status=none
 fsck.fat -n "$work/cvol" > "$work/fsck.c" 2>&1 || { cat "$work/fsck.c"; fail "c-disk: fsck.fat C:"; }; ok
 fsck.fat -n "$a" > "$work/fsck.a" 2>&1 || { cat "$work/fsck.a"; fail "c-disk: fsck.fat A:"; }; ok

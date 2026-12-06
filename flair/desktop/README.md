@@ -468,8 +468,9 @@ inert File Find leaf and the two inert Help leaves respectively. The literal
 The omissions were already shipped in 8fab6e40; Put Away remains a real command
 for Trash entries with remembered origins, and is disabled in other contexts.
 
-The authored `data/DESKTOP.DB` is a 32-byte IDB1 root-view preference for the
-frame arrangement. Source: `goldens/frame/geometry.tsv`, DRIVEA, (46,115), and
+The authored `data/DESKTOP.DB` is a 56-byte IDB1 root-view preference for the
+frame arrangement. Source: `goldens/frame/geometry.tsv`, DRIVEA, (46,115) to
+(378,239), and
 the approved phase-2 frame judgement (ordinary persisted state). It is an image
 seed for the delivery/factory owner to install on the frame's data volume,
 not a startup command. `test_frame_desktop` compares every byte to an independent
@@ -478,10 +479,12 @@ and reloads it to prove the user's position supersedes the seed. After loading,
 it checks every allocated Finder window slot is still closed. The patch
 `frame-seed-opens-scene` opens the root from the loader; it survived the former
 pre-load assertion and must now fail. `frame-root-position-ignored` separately
-guards the saved origin. Version one's 24-byte
-view record retains the documented default window size; the seed claims only
-the transcribed origin. It neither opens windows nor changes the Finder's
-unseeded defaults. FILE COPY chrome belongs to the Toolbox owner.
+guards the saved origin. Version one's 24-byte view record has no size field,
+so the size, 332 x 124, is an adjacent kind-7 record (finder_desktop.h Sec 9,
+initech-jzwqq): the Finder writes one for any window whose size is not the
+default 360 x 220 and opens a window at its saved size, within the grow
+limits. A window of the default size writes the view record alone, as before.
+The seed neither opens windows nor changes the Finder's unseeded defaults. FILE COPY chrome belongs to the Toolbox owner.
 
 Install the seed hidden (H), with System and Read-only clear, retaining write
 access for ordinary preference changes. The delivery owner installs it as `A:\DESKTOP.DB`

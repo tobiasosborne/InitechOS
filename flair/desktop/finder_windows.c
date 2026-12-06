@@ -1072,8 +1072,8 @@ static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
     w = &sh->windows[slot];
 
     /* The frame: the saved kind=4 origin when there is one, else the cascaded
-     * default. The SIZE is always the default -- the locked 24-byte record has
-     * no field for it (finder_desktop.h Sec 9, the stated deviation). */
+     * default; the saved kind=7 size when there is one within the grow limits,
+     * else the default size (finder_desktop.h Sec 9). */
     frame = finder_win_default_frame(slot);
     vr = finder_shell_find_view(sh, dir_start);
     if (vr != (const finder_view_rec_t *)0) {
@@ -1083,6 +1083,11 @@ static finder_win_status_t fw_open(finder_shell_t *sh, finder_dir_id_t parent,
         frame.right  = (int16_t)(frame.right + dx);
         frame.top    = (int16_t)(frame.top + dy);
         frame.bottom = (int16_t)(frame.bottom + dy);
+        if (vr->w >= FLAIR_CHROME_WINDOW_MIN_W && vr->w <= FLAIR_CHROME_WINDOW_MAX_W &&
+            vr->h >= FLAIR_CHROME_WINDOW_MIN_H && vr->h <= FLAIR_CHROME_WINDOW_MAX_H) {
+            frame.right  = (int16_t)(frame.left + (int16_t)vr->w);
+            frame.bottom = (int16_t)(frame.top + (int16_t)vr->h);
+        }
         w->view_bits = vr->view_bits;
     } else {
         w->view_bits = 0u;
@@ -1416,6 +1421,7 @@ int finder_shell_note_view(finder_shell_t *sh, finder_dir_id_t dir_start,
         if (volume_views>=FINDER_DB_MAX_VIEWS || sh->n_views>=FINDER_ALL_VIEWS) return 0;
         rec = &sh->views[sh->n_views];
         sh->n_views = (uint16_t)(sh->n_views + 1u);
+        rec->w = 0u; rec->h = 0u;          /* the default size until noted   */
         is_new = 1;
     } else if (rec->x == x && rec->y == y && rec->view_bits == view_bits &&
                fw_ieq(rec->name83, nm)) {
@@ -1478,11 +1484,28 @@ int finder_shell_save_view(finder_shell_t *sh, int slot)
     w = &sh->windows[slot];
     if (w->dir_start == FINDER_DIR_TRASH) return 0;
     frame = WindowFrameRect(&w->rec);
-    if (frame.left < 0) frame.left = 0;
-    if (frame.top < 0) frame.top = 0;
-    return finder_shell_note_view(sh, w->dir_start, w->name83,
-                                  (uint16_t)frame.left, (uint16_t)frame.top,
-                                  w->view_bits);
+    {
+        /* The size, kept only when it is not the default (kind 7). */
+        int fw = frame.right - frame.left, fh = frame.bottom - frame.top;
+        uint16_t sw = 0u, shh = 0u;
+        int noted;
+        finder_view_rec_t *rec = (finder_view_rec_t *)0;
+        if (fw != FINDER_WIN_DEFAULT_W || fh != FINDER_WIN_DEFAULT_H) {
+            sw = (uint16_t)fw; shh = (uint16_t)fh;
+        }
+        if (frame.left < 0) frame.left = 0;
+        if (frame.top < 0) frame.top = 0;
+        noted = finder_shell_note_view(sh, w->dir_start, w->name83,
+                                       (uint16_t)frame.left, (uint16_t)frame.top,
+                                       w->view_bits);
+        for (uint16_t i = 0u; i < sh->n_views; i++)
+            if (sh->views[i].dir_start == w->dir_start) { rec = &sh->views[i]; break; }
+        if (rec != (finder_view_rec_t *)0 && (rec->w != sw || rec->h != shh)) {
+            rec->w = sw; rec->h = shh;
+            noted = 1;
+        }
+        return noted;
+    }
 }
 
 /* ===========================================================================

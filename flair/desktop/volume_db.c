@@ -93,6 +93,8 @@ unsigned finder_volume_db_load(finder_shell_t *sh,unsigned drive,
         finder_dir_id_t id=finder_dir_make(drive,cluster);
         if(finder_shell_find_view(sh,id))continue; /* first record wins */
         took+=(unsigned)finder_shell_note_view(sh,id,v.name83,v.x,v.y,v.view_bits);
+        for(unsigned k=0;k<sh->n_views;k++)   /* and its kind 7 size */
+            if(sh->views[k].dir_start==id){sh->views[k].w=v.w;sh->views[k].h=v.h;break;}
     }
     n=finder_desk_db_get_origins(data,len,origins,FINDER_DB_MAX_ORIGINS);
     for(unsigned i=0;i<n && sh->n_origins<FINDER_ALL_ORIGINS;i++){

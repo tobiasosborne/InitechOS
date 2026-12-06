@@ -450,6 +450,7 @@ void finder_desk_clamp(const finder_desk_t *fd, int16_t *x, int16_t *y);
 #define FINDER_DB_KIND_VIEW     4u   /* folder-view  (per-folder window state) */
 #define FINDER_DB_KIND_ORIGIN   5u   /* trash-origin (written by R3.4a, F1.5)  */
 #define FINDER_DB_KIND_ORIGINAL 6u   /* tdnl.57: adjacent original-name record */
+#define FINDER_DB_KIND_VIEWSIZE 7u   /* initech-jzwqq: adjacent folder-view size */
 
 #define FINDER_DB_MAX_VIEWS     8u
 /* R3.4a (bead initech-34dh): the kind=5 trash-origin records (design F1.5).
@@ -463,7 +464,7 @@ void finder_desk_clamp(const finder_desk_t *fd, int16_t *x, int16_t *y);
 #define FINDER_ALL_VIEWS (FINDER_DB_MAX_VIEWS * FINDER_VOLUME_SLOTS)
 #define FINDER_ALL_ORIGINS (FINDER_DB_MAX_ORIGINS * FINDER_VOLUME_SLOTS)
 #define FINDER_DB_MAX_RECORDS   ((uint32_t)FINDER_DESK_MAX_ICONS + \
-                                 FINDER_DB_MAX_VIEWS + 2u * FINDER_DB_MAX_ORIGINS)
+                                 2u * FINDER_DB_MAX_VIEWS + 2u * FINDER_DB_MAX_ORIGINS)
 #define FINDER_DB_MAX_BYTES     (FINDER_DB_HEADER_SIZE + \
                                  FINDER_DB_MAX_RECORDS * \
                                  FINDER_DB_RECORD_SIZE)
@@ -506,11 +507,20 @@ finder_db_status_t finder_desk_db_apply(finder_desk_t *fd, const uint8_t *buf,
  *      grid_x, grid_y  <- the window FRAME's top-left corner, in pixels
  *      view_bits       <- bit0 = list view (always 0 this slice; the List/
  *                         scrollbar wiring is deferred), bits 1..15 reserved 0
- * and the window SIZE stays the deterministic default the open path derives.
  * Widening the record is a deliberate contract act with its own issue -- silently
  * bumping the format to make one feature fit is exactly what contract forbids.
  * The reserved view_bits are written and read back verbatim, so the field is
  * already load-bearing for the slice that does add list view.
+ *
+ * The SIZE (initech-jzwqq: the frame's Drive A Files is 332 x 124, not the
+ * default 360 x 220) is a second, adjacent record, as kind 6 follows kind 5:
+ * kind 7 directly after its view record, the same dir_start and name83, the
+ * frame's WIDTH in grid_x and HEIGHT in grid_y, view_bits 0. It is written
+ * only for a window whose size is not the default, so an image of default
+ * windows is byte-identical to version one's; a reader that does not know
+ * kind 7 skips it and opens the default size. A size outside the grow limits
+ * (FLAIR_CHROME_WINDOW_MIN/MAX) is ignored. Same magic, version and record
+ * shape; the record-count cap grows by one per view.
  * ---------------------------------------------------------------------------*/
 typedef struct finder_view_rec {
     finder_dir_id_t dir_start;                  /* the folder's first cluster (0=root) */
@@ -518,6 +528,7 @@ typedef struct finder_view_rec {
     uint16_t x;                          /* window FRAME left                   */
     uint16_t y;                          /* window FRAME top                    */
     uint16_t view_bits;                  /* bit0 = list view; others reserved 0 */
+    uint16_t w, h;                       /* frame size (kind 7); 0 = default    */
 } finder_view_rec_t;
 
 /* Serialise the desktop icons (kind 1/2, exactly as finder_desk_db_encode) and

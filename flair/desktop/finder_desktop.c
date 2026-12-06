@@ -652,6 +652,8 @@ uint32_t finder_desk_db_encode_full(const finder_desk_t *fd,
         return 0u;
 
     total = (uint32_t)fd->n + (uint32_t)n_views + (uint32_t)n_origins;
+    for(uint16_t v=0;v<n_views;v++)
+        if(views[v].w && views[v].h) total++;
     for(uint16_t o=0;o<n_origins;o++)
         if((origins[o].flags & FINDER_ORIGIN_FLAG_RENAMED) && origins[o].original83[0]) total++;
     if (total > FINDER_DB_MAX_RECORDS) return 0u;   /* caller fails loud       */
@@ -687,6 +689,11 @@ uint32_t finder_desk_db_encode_full(const finder_desk_t *fd,
                       views[v].dir_start, views[v].name83,
                       views[v].x, views[v].y, views[v].view_bits);
         off += FINDER_DB_RECORD_SIZE;
+        if(views[v].w && views[v].h) {    /* kind 7: the size, adjacent  */
+            fd_put_record(buf+off,(uint8_t)FINDER_DB_KIND_VIEWSIZE,views[v].dir_start,
+                          views[v].name83,views[v].w,views[v].h,0u);
+            off+=FINDER_DB_RECORD_SIZE;
+        }
     }
     /* R3.4a (bead initech-34dh): the kind=5 trash-origin records LAST (the
      * header's field mapping: origin dir in dir_start, the staged name in
@@ -785,6 +792,12 @@ int finder_desk_db_find_view(const uint8_t *buf, uint32_t len,
             out->x         = fd_get_le16(r + 17);
             out->y         = fd_get_le16(r + 19);
             out->view_bits = fd_get_le16(r + 21);
+            out->w = 0u; out->h = 0u;
+            if (i + 1u < n && r[FINDER_DB_RECORD_SIZE] == (uint8_t)FINDER_DB_KIND_VIEWSIZE &&
+                fd_get_le16(r + FINDER_DB_RECORD_SIZE + 2) == dir_start) {
+                out->w = fd_get_le16(r + FINDER_DB_RECORD_SIZE + 17);
+                out->h = fd_get_le16(r + FINDER_DB_RECORD_SIZE + 19);
+            }
             return 1;
         }
         off += FINDER_DB_RECORD_SIZE;
