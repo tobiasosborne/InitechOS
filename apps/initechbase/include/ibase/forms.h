@@ -93,8 +93,13 @@ typedef struct {
     uint32_t lo, hi;  /* in: with hi set, a page of the form: the keys move
                          among GETs lo..hi-1 and leave at its ends as at
                          the list's (codes 2-7, 15) */
+    int browse;       /* in: BROWSE's keys: Up and Down leave from any GET
+                         (codes 4, 5), Home and End go to the GET before
+                         or after */
 } ibase_read_form;
 int ibase_read_form_run(xb_interp *ip, ibase_read_form *rf, int *ec);
+/* Release the pending GETs from n on, keeping the first n. */
+void ibase_gets_trim(xb_interp *ip, uint32_t n);
 /* A record form's cell for field `name` of a record not yet added
  * (APPEND, INSERT): the field's GET with its cells empty. ibase_gets_write
  * stores it into the record current then. */

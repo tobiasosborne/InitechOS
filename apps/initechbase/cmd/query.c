@@ -2177,10 +2177,22 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
         /* Enter at the start of an untouched blank record ends APPEND
          * (real III+ forms-append-a d4). */
         if(form&&rf->enter_ends&&k==QK_ENTER&&cur==0&&pos==0&&!any_change) { code=15;done=1;break; }
+        /* BROWSE: Home and End move to the previous and next field, at its
+         * first cell (real III+ forms-browse-a r5). */
+        if(form&&rf->browse&&(k==QK_HOME||k==1||k==QK_END||k==6)) {
+            int w=q_get_write(ip,g,ec);
+            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
+            if(w==-2)return -INTERP_ERR_EVAL;
+            if((k==QK_HOME||k==1)&&cur>lo)cur--;
+            else if((k==QK_END||k==6)&&cur+1<hi)cur++;
+            g=&ctx->gets[cur];pos=0;q_get_edit_cursor(ip,g,0u);continue;
+        }
         if(k==QK_ENTER||k==QK_DOWN||k==24) {
             int w=q_get_write(ip,g,ec);
             if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;} /* invalid date stays, cursor home (F08b) */
             if(w==-2)return -INTERP_ERR_EVAL;
+            /* BROWSE: Down leaves the record from any field (forms-browse-a r2). */
+            if(form&&rf->browse&&k!=QK_ENTER) { code=5;done=1;break; }
             if(cur+1>=hi) { code=(k==QK_ENTER)?15:5;done=1;break; }
             /* Enter starts the next field at its first cell; Down and Ctrl-X
              * keep the cursor's offset (real III+ forms-f21b: cell 2 of C to
@@ -2197,7 +2209,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             int w=q_get_write(ip,g,ec);
             if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
             if(w==-2)return -INTERP_ERR_EVAL;
-            if(cur==lo) { code=4;done=1;break; }
+            if(cur==lo||(form&&rf->browse)) { code=4;done=1;break; }
             cur--;g=&ctx->gets[cur];if(pos>g->width-1)pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
@@ -2270,6 +2282,17 @@ int ibase_read_form_run(xb_interp *ip,ibase_read_form *rf,int *ec)
         int rc=q_read_loop(ip,rf,1,ec);
         q_defer=0;
         return rc;
+    }
+}
+/* Release the GETs from n on and keep the first n pending (BROWSE paints
+ * the other records' cells through GETs of their own). */
+void ibase_gets_trim(xb_interp *ip,uint32_t n)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
+    if(!n) { ibase_gets_clear(ip);return; }
+    while(ctx->ngets>n) {
+        xb_get *g=&ctx->gets[--ctx->ngets];
+        if(g->buf) { pal->release(pal,g->buf);g->buf=(char *)0; }
     }
 }
 int ibase_gets_write(xb_interp *ip,int *ec)

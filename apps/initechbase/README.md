@@ -66,7 +66,7 @@ This is the present subset, not a promise of complete III+ compatibility.
 Sources: cmd/*_verbs.def, cmd/set_options.def, core/fn_builtins.c:fn_names,
 the accepted host capture lists, and attic/triage/triage.md's Base findings.
 
-63 dispatch spellings (including aliases and punctuation):
+64 dispatch spellings (including aliases and punctuation):
 
 - Query: LIST, DISPLAY, ?, ??, LOCATE, CONTINUE, SEEK, FIND, GO, GOTO, SKIP,
   @ (SAY/GET), EJECT, CLEAR, READ.
@@ -77,7 +77,8 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
-- Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form), INSERT.
+- Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form), INSERT,
+  BROWSE.
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
 COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
@@ -111,6 +112,17 @@ what was typed on every page (forms-edit-wide, forms-edit-wide2).
 Ctrl-Home on a memo cell edits the memo in the program editor and stores
 it as a new .DBT block (forms-edit-memo). Not yet: Ctrl-Home on a record
 not yet added, and the other scopes, FOR and WHILE (#36).
+
+BROWSE [FIELDS <list>] shows the records as rows under its help box and
+edits the current one's cells (forms-browse-a, -b, -c): eleven rows of
+records, Down and Up between records keeping the field, Home and End
+between fields, PgDn and PgUp ten records, Ctrl-U, F1, Ctrl-End and
+Ctrl-W to store and leave, Esc to leave without the record; Down past the
+last record asks to add records and Y opens a new row. The bar shows
+under STATUS OFF too. Not yet: panning across fields wider than the
+screen, the Set Options menu (Ctrl-Home), the other phrases (#36), and the
+rows without the help box beyond the three-record capture. On an
+empty table it reports #4, as EDIT does: not captured.
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
@@ -153,7 +165,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, BROWSE, CREATE (every form but CREATE <file>, LABEL and
+- ASSIST, CREATE (every form but CREATE <file>, LABEL and
   REPORT), DIR, HELP, MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
