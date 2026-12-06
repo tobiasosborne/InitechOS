@@ -110,8 +110,12 @@ $(patsubst books/%,$(GEN)/flair/%,$(subst /screens/,/,$(1:.grey=.png))): $(1) $(
 endef
 $(foreach screen,$(SCREENS),$(eval $(call screen_png,$(screen))))
 
+# The FLAIR books whose Finder menus are checked against the product.
+FINDER_MENU_BOOKS := flair-quick-reference
+
 test: all
 	sh tests/check.sh "$(BUILD)" $(patsubst books/%.tex,%,$(DOCS))
+	sh tests/finder-menus.sh "$(BUILD)" $(FINDER_MENU_BOOKS)
 
 repro: all
 	@set -eu; \
