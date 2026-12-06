@@ -473,6 +473,20 @@ static long normalise(const char *name, unsigned char *b, long n)
             long end = (b[8] | (long)b[9] << 8) + recs * (b[10] | (long)b[11] << 8) + 1;
             if (end < n && b[end - 1] == 0x1a) n = end;
         }
+    } else if (!strcasecmp(ext, ".DBT") || !strcasecmp(ext, ".TBK")) {
+        /* A memo file's block 0 after its next-block word, and each memo
+         * block after its 1A 1A terminator, are real III+ buffer residue
+         * (struct-s01 NEWT.DBT: the two mints differ there). */
+        if (n >= 512) memset(b + 4, 0, 508);
+        for (long o = 512; o < n; ) {
+            long e = o;
+            while (e + 1 < n && !(b[e] == 0x1a && b[e+1] == 0x1a)) e++;
+            e += 2;
+            long end = ((e + 511) / 512) * 512;
+            if (end > n) end = n;
+            if (e < end) memset(b + e, 0, (size_t)(end - e));
+            o = end;
+        }
     } else if (!strcasecmp(ext, ".MEM")) {
         for (long o = 0; o + 32 <= n && b[o] != 0x1a; ) {
             long len = b[o+16] | (long)b[o+17] << 8;
