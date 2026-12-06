@@ -118,8 +118,11 @@ starting with the last field of the one before; the arrows, Enter, PgUp
 and PgDn turn the pages before they leave the record, and Esc abandons
 what was typed on every page (forms-edit-wide, forms-edit-wide2).
 Ctrl-Home on a memo cell edits the memo in the program editor and stores
-it as a new .DBT block (forms-edit-memo). Not yet: Ctrl-Home on a record
-not yet added, and the other scopes, FOR and WHILE (#36).
+it as a new .DBT block (forms-edit-memo). On a record not yet added
+(APPEND, INSERT) the block is written when the editor saves, and the
+record points to it when the form is saved; Esc leaves the block unused,
+as genuine III+ does (forms-append-memo). Not yet: the other scopes, FOR
+and WHILE (#36).
 
 BROWSE [FIELDS <list>] shows the records as rows under its help box and
 edits the current one's cells (forms-browse-a, -b, -c): eleven rows of

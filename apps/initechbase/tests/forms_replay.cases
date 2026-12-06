@@ -206,6 +206,7 @@ case forms-append-b
 case forms-insert-a
 case forms-insert-b
 case forms-insert-memo
+case forms-append-memo
 differs forms-append-a dump:d5 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 differs forms-append-b dump:p5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
 differs forms-insert-a dump:e3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
@@ -219,6 +220,8 @@ differs forms-insert-memo dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at
 differs forms-insert-memo dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
 differs forms-insert-memo dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
 differs forms-insert-memo dump:b8 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
+differs forms-append-memo dump:a4 rows:22 the dot-prompt bar reads Rec: EOF/2 at EOF in real III+ (initech-s08o0)
+differs forms-append-memo export:FORM.DBT tail:2055 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 differs forms-browse-b dump:s4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-browse-b dump:s7 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 case forms-p01-menus

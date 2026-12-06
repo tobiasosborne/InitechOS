@@ -46,6 +46,8 @@ typedef struct {
     int top;                  /* the first field of the page shown */
     uint32_t at;              /* INSERT: the number the new record takes */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
+    uint32_t memo[ED_MAXF];   /* by descriptor: a new record's memo block,
+                                 written, the record not yet pointing to it */
 } edit_form;
 
 /* The record number the form shows: INSERT's new record (forms-insert-a e1, e5;
@@ -215,6 +217,36 @@ static int ed_store(xb_interp *ip, int area, int *del, int *ec)
 }
 static int ed_save(xb_interp *ip, edit_form *f, int *ec) { return ed_store(ip, f->area, &f->del, ec); }
 
+/* A refused table write as the editors report it. */
+static int ed_fail(int rc, int *ec)
+{
+    if (ec) *ec = rc == -DBF_ERR_NOMEM ? 43 : rc == -DBF_ERR_NOSPC ? 56 :
+                  rc == -DBF_ERR_WRITE ? 1001 : 111;
+    return -INTERP_ERR_EVAL;
+}
+
+/* Point the record just added at the memos written for it while it was a
+ * blank form (forms-append-memo a5, a6: MEMO2 in block 4, record 2 points
+ * to it). */
+static int ed_point(xb_interp *ip, const edit_form *f, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    dbf_table *t = wa_table(env, f->area);
+    uint32_t r = wa_recno(env, f->area);
+    int i, any = 0, rc = DBF_OK;
+
+    for (i = 0; rc == DBF_OK && i < f->nf; i++)
+        if (f->memo[f->field[i]]) {
+            rc = dbf_memo_point(t, r, f->field[i], f->memo[f->field[i]]);
+            any = 1;
+        }
+    if (!any) return INTERP_OK;
+    if (rc == DBF_OK) rc = dbf_flush(t);
+    if (rc != DBF_OK) (void)dbf_reload_records(t);
+    (void)wa_refresh(env, f->area, r);
+    return rc == DBF_OK ? INTERP_OK : ed_fail(rc, ec);
+}
+
 /* Add the record typed on a blank form, as APPEND BLANK adds one, then
  * store its cells (forms-append-a d3, forms-append-b p3 and p5). An
  * untouched form adds nothing (forms-append-a d4). */
@@ -224,7 +256,8 @@ static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *e
     if (!rf->any_change) return INTERP_OK;
     rc = ibase_do(ip, "APPEND BLANK");
     if (rc) { if (ec) *ec = ibase_last_error(ip); return rc; }
-    return ed_save(ip, f, ec);
+    rc = ed_point(ip, f, ec);
+    return rc ? rc : ed_save(ip, f, ec);
 }
 
 static int ed_step(int code);
@@ -234,9 +267,15 @@ static int ed_step(int code);
  * Ctrl-End or Ctrl-W stores the text as a new block of the .DBT, the record
  * pointing to it, as genuine III+ writes it (forms-edit-memo exports: block 3,
  * HELLOsentinel); Esc keeps the memo. The form comes back with what was
- * typed in it and the cursor on the memo cell (k4). Ctrl-Home elsewhere, or
- * on a record not yet added, does nothing here: not yet captured. */
-static int ed_memo(xb_interp *ip, const edit_form *f, int blank, const ibase_read_form *rf, int *ec)
+ * typed in it and the cursor on the memo cell (k4). On a record not yet
+ * added (APPEND, INSERT) the editor starts empty and Ctrl-End writes the
+ * text to the .DBT there and then, though the record is not added until
+ * the form is saved: Esc leaves the block unused (forms-append-memo a2-a4,
+ * block 3 HELLO), and the record saved points to it (a5, a6). A memo
+ * typed counts as a change to the new record (not captured on its own).
+ * Ctrl-Home elsewhere, or again on a new record's memo already written,
+ * does nothing here: not yet captured. */
+static int ed_memo(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, int *ec)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
     wa_env *env = xb_interp_env(ip);
@@ -248,18 +287,27 @@ static int ed_memo(xb_interp *ip, const edit_form *f, int blank, const ibase_rea
     int rc, changed = 0;
     xb_val v;
 
-    if (!g || g->kind != 4 || blank || !pal->acquire) return INTERP_OK;
+    if (!g || g->kind != 4 || !pal->acquire) return INTERP_OK;
+    if (blank && f->memo[g->field]) return INTERP_OK;
     name = dbf_field(wa_table(env, f->area), g->field)->name;
-    rc = xb_interp_eval(ip, name, &v, ec);
-    if (rc) return rc;
+    v.t = XB_C;
+    if (!blank) {
+        rc = xb_interp_eval(ip, name, &v, ec);
+        if (rc) return rc;
+    }
     buf = (char *)pal->acquire(pal, 5001u);
     if (!buf) { if (ec) *ec = 43; return -INTERP_ERR_EVAL; }
-    if (v.t == XB_M || v.t == XB_C) {
+    if (!blank && (v.t == XB_M || v.t == XB_C)) {
         len = v.u.c.len > 5000u ? 5000u : v.u.c.len;
         rt_memcpy(buf, v.u.c.p, len);
     }
     rc = ibase_text_edit(ip, name, buf, &len, 5000u, &changed);
-    if (rc == INTERP_OK && changed) {
+    if (rc == INTERP_OK && changed && blank) {
+        uint32_t block = 0;
+        int drc = dbf_memo_append(wa_table(env, f->area), (const uint8_t *)buf, len, &block);
+        if (drc == DBF_OK) { f->memo[g->field] = block; rf->any_change = 1; }
+        else rc = ed_fail(drc, ec);
+    } else if (rc == INTERP_OK && changed) {
         v.t = XB_C; v.u.c.p = buf; v.u.c.len = (uint16_t)len;
         rc = ibase_write_field(ip, f->area, wa_recno(env, f->area), g->field, &v, ec);
     }
@@ -347,6 +395,7 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
     rf.defer = 1;
     for (;;) {
         f->del = 0; f->top = 0;
+        rt_memset(f->memo, 0, sizeof f->memo);
         if (blank && wa_nrec(env, f->area) &&
             (wa_nav_go_bottom(env, f->area) != NAV_OK || wa_nav_skip(env, f->area, 1) != NAV_OK))
             return INTERP_OK;
@@ -519,10 +568,7 @@ static int ed_gap(xb_interp *ip, int area, uint32_t k, int *ec)
     (void)wa_refresh(env, area, k);
     wa_nav_reset(area);
     if (rc == DBF_OK && wa_nav_goto(env, area, k) != NAV_OK) rc = -DBF_ERR_IO;
-    if (rc == DBF_OK) return INTERP_OK;
-    if (ec) *ec = rc == -DBF_ERR_NOMEM ? 43 : rc == -DBF_ERR_NOSPC ? 56 :
-                  rc == -DBF_ERR_WRITE ? 1001 : 111;
-    return -INTERP_ERR_EVAL;
+    return rc == DBF_OK ? INTERP_OK : ed_fail(rc, ec);
 }
 
 /* Place INSERT's record: at k, or with an index open at the end, as APPEND
@@ -578,6 +624,7 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     if (rc == INTERP_OK) rc = ed_read(ip, &f, 1, &rf, ec);
     if (rc == INTERP_OK && rf.code != 12) {
         rc = ed_place(ip, &f, ec);
+        if (rc == INTERP_OK) rc = ed_point(ip, &f, ec);
         if (rc == INTERP_OK) rc = ed_save(ip, &f, ec);
     } else if (rc == INTERP_OK && f.at <= wa_nrec(env, f.area))
         (void)wa_nav_goto(env, f.area, f.at);

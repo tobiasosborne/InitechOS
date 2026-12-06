@@ -1291,7 +1291,9 @@ static void q_get_paint_span(xb_interp *ip,const xb_get *g,unsigned first,unsign
     uint8_t std=ss?(uint8_t)ss->color_standard:0x07;
     uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:0x70);
     if(!pal||!pal->paint)return;
-    int logical_blank=g->type==XB_L&&g->buf[0]==' ';
+    /* A new record's blank logical cell stays blank (real III+
+     * forms-append-memo a1, a5). */
+    int logical_blank=g->type==XB_L&&g->buf[0]==' '&&g->kind!=5;
     if(logical_blank)end=first+1;
     if(pal->set_attr)pal->set_attr(pal,enh);
     while(first<end) {
