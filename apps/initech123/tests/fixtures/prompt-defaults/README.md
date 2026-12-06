@@ -31,3 +31,10 @@ Enter; then Worksheet Global Column-Width, Right once (`t3_wgc_right`: `Enter
 global column width (1..240): 10`, C onward drawn 10 wide, A and B keep 12 and
 7) and Enter. It saves `T3.WK1` and quits. `T3.WK1.txt` is its decode: global
 width 10, COLW1 A=12, B=7.
+
+R11Q (initech-mt3s9; review 11's probe, same rig) types 7 in A1, 100 in Q1,
+names Q1 = A1..A2 with Range Name Create, puts `@SUM(Q1)` then `+Q1` in C1,
+goes to Q1 with F5 (`r11_goto`) and erases `Q1` with Range Erase
+(`r11_erase_prompt`, `r11_after_erase`). It saves `R11Q.WK1` and quits. The
+file shows a typed Q1 is the cell, not the name: A1 keeps 7, Q1 is empty, C1
+is `+Q1` with 0 cached, and the name Q1 = A1..A2 ends in trailer byte 01.

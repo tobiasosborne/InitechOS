@@ -68,6 +68,10 @@ int i123_name_set(i123_sheet_t *s,const char *nm,i123_rect_t r)
         for(uint32_t i=0;nm[i];i++)s->carry[p+4+i]=(uint8_t)up(nm[i]);
     }
     wr(s->carry+p+20,r.c0);wr(s->carry+p+22,r.r0);wr(s->carry+p+24,r.c1);wr(s->carry+p+26,r.r1);
+    /* The trailer byte is 1 when the range has more than one cell: so in
+     * every NNAME of the R2.2 sheets on the audit drive (69 multi-cell, 160
+     * single) and R11Q.WK1's Q1 = A1..A2 (fixtures/prompt-defaults). */
+    s->carry[p+28]=(uint8_t)(r.c0!=r.c1||r.r0!=r.r1);
     return I123_OK;
 }
 int i123_name_delete(i123_sheet_t *s,const char *nm)
@@ -92,16 +96,25 @@ static int address(const char **text,uint16_t *c,uint16_t *r)
     if(!col||!row||!nd)return 0;
     *c=(uint16_t)(col-1);*r=(uint16_t)(row-1);*text=p;return 1;
 }
-int i123_range_parse(const i123_sheet_t *sh,const char *text,i123_rect_t *r)
+/* A typed address is the cell even when a name has the same spelling: real
+ * R2.2 with Q1 named A1..A2 goes to cell Q1 on F5 Q1 and erases cell Q1 on
+ * /re Q1 (review 11, R11Q; fixtures/prompt-defaults/R11Q, initech-mt3s9),
+ * as the formula parser already reads +Q1 as the cell. */
+static int address_range(const char *text,i123_rect_t *r)
 {
-    if(i123_name_find(sh,text,length(text),r)==0)return 0;
-    if(!address(&text,&r->c0,&r->r0))return I123_E_ARG;
+    if(!address(&text,&r->c0,&r->r0))return 0;
     r->c1=r->c0;r->r1=r->r0;
-    if(*text=='.') {text++;if(*text=='.')text++;if(!address(&text,&r->c1,&r->r1))return I123_E_ARG;}
-    if(*text)return I123_E_ARG;
+    if(*text=='.') {text++;if(*text=='.')text++;if(!address(&text,&r->c1,&r->r1))return 0;}
+    if(*text)return 0;
     if(r->c0>r->c1){uint16_t t=r->c0;r->c0=r->c1;r->c1=t;}
     if(r->r0>r->r1){uint16_t t=r->r0;r->r0=r->r1;r->r1=t;}
-    return I123_OK;
+    return 1;
+}
+int i123_range_parse(const i123_sheet_t *sh,const char *text,i123_rect_t *r)
+{
+    if(address_range(text,r))return I123_OK;
+    if(i123_name_find(sh,text,length(text),r)==0)return I123_OK;
+    return I123_E_ARG;
 }
 int i123_sheet_clone(const i123_sheet_t *s,i123_sheet_t *d)
 {
