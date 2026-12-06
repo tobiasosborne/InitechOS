@@ -58,6 +58,8 @@
  * xb_vals into it. cache_recno tracks which record is currently cached (0 =
  * none). memo_buf is per-resolve scratch for a memo field's text.
  */
+typedef struct { uint32_t block; const char *p; uint16_t len; } wa_memo_text;
+
 struct work_area {
     ibase_pal_t *owner_pal;
     void *owned;
@@ -98,6 +100,11 @@ struct work_area {
 
     char        *memo_buf;             /* per-area memo text scratch */
     uint32_t     memo_buf_cap;         /* capacity of memo_buf */
+    /* Memo text of the cached record, owned by memo_owned and released when
+     * the record cache reloads, as rec_bytes is overwritten then
+     * (initech-3r928). memo_text[fi] holds field fi's text once read. */
+    void        *memo_owned;
+    wa_memo_text *memo_text;           /* [nfields] */
 };
 
 /* The whole interpreter environment: 10 areas + the selected area. */
@@ -269,6 +276,16 @@ static int wa_relation_follow(wa_env *env, int parent, int *ec);
  * blank values in that case (handled in wa_resolve). Returns WA_OK or a negative
  * codec/wa error.
  */
+static void wa_memo_release(work_area *wa)
+{
+    int fi;
+    if (wa->owner_pal && wa->memo_owned)
+        pal_owned_free(wa->owner_pal, &wa->memo_owned);
+    wa->memo_owned = (void *)0;
+    if (wa->memo_text)
+        for (fi = 0; fi < wa->nfields; fi++) wa->memo_text[fi].block = 0u;
+}
+
 static int wa_touch_record(work_area *wa)
 {
     int rc, fi;
@@ -280,6 +297,7 @@ static int wa_touch_record(work_area *wa)
         return WA_OK;                  /* nothing to cache; blank-at-EOF */
     if (wa->cache_recno == wa->recno)
         return WA_OK;                  /* already cached */
+    wa_memo_release(wa);               /* the old record's memo text goes */
 
     rc = wa->physical_empty?dbf_read_first_physical(wa->tbl,wa->rec_cache,&deleted):
         dbf_read_rec(wa->tbl, wa->recno, wa->rec_cache, &deleted);
@@ -431,6 +449,8 @@ int wa_output_is_open(const wa_env *env,const char *name)
 
 static void close_handles(work_area *wa)
 {
+    wa_memo_release(wa);
+    wa->memo_text = (wa_memo_text *)0;
     if(wa->owner_pal) pal_owned_free(wa->owner_pal,&wa->owned);
     int k;
     for (k = wa->nidx - 1; k >= 0; k--) {
@@ -614,8 +634,12 @@ static int wa_alloc_caches(wa_env *env, work_area *wa, uint16_t reclen)
         (uint32_t)sizeof(xb_val) * (uint32_t)(wa->nfields > 0 ? wa->nfields : 1));
     wa->rec_bytes = (char *)pal_owned_alloc(pal,&wa->owned, reclen > 0 ? (uint32_t)reclen : 1u);
     wa->memo_buf  = (char *)pal_owned_alloc(pal,&wa->owned, WA_MEMO_BUF_CAP);
-    if (!wa->rec_cache || !wa->rec_bytes || !wa->memo_buf)
+    wa->memo_text = (wa_memo_text *)pal_owned_alloc(pal,&wa->owned,
+        (uint32_t)sizeof(wa_memo_text) * (uint32_t)(wa->nfields > 0 ? wa->nfields : 1));
+    if (!wa->rec_cache || !wa->rec_bytes || !wa->memo_buf || !wa->memo_text)
         return -WA_ERR_NOMEM;
+    wa->memo_owned = (void *)0;
+    rt_memset(wa->memo_text, 0, (uint32_t)sizeof(wa_memo_text) * (uint32_t)(wa->nfields > 0 ? wa->nfields : 1));
     wa->rec_bytes_len = (uint32_t)reclen;
     wa->memo_buf_cap  = WA_MEMO_BUF_CAP;
     wa->cache_recno   = 0u;
@@ -651,6 +675,7 @@ int wa_adopt_table(wa_env *env, int area, dbf_table *tbl, dbt_file *memo,
     if (rc != WA_OK) {
         /* On failure the caller still owns the handles -- detach + fail loud. */
         pal_owned_free(env->pal,&wa->owned);
+        wa->memo_text = (wa_memo_text *)0;
         wa->tbl  = (dbf_table *)0;
         wa->memo = (dbt_file *)0;
         wa->nrec = 0u;
@@ -946,14 +971,25 @@ int wa_resolve(void *user, const char *name, uint16_t len, xb_val *out)
                 *out = xb_m(wa->memo_buf, 0u);     /* block 0 = no memo */
                 return 0;
             }
-            rc = dbt_read(wa->memo, block, &mbuf, &mlen);
+            /* Read each memo once per record; the text lives, like the
+             * record's C bytes, until the record cache reloads. */
+            if (wa->memo_text && wa->memo_text[found].block == block) {
+                *out = xb_m(wa->memo_text[found].p, wa->memo_text[found].len);
+                return 0;
+            }
+            rc = dbt_read_into(wa->memo, block, &wa->memo_owned, &mbuf, &mlen);
             if (rc != DBT_OK) {
                 *out = xb_m(wa->memo_buf, 0u);     /* unreadable memo -> empty */
                 return 0;
             }
-            /* C17: the DBT reader already owns stable bytes until close.
+            /* C17: the text is whole on the record's owner chain.
              * Copying through a 2048-byte area buffer silently lost text. */
             if(mlen>UINT16_MAX)return 1; /* cannot represent this value */
+            if (wa->memo_text) {
+                wa->memo_text[found].block = block;
+                wa->memo_text[found].p = (const char *)mbuf;
+                wa->memo_text[found].len = (uint16_t)mlen;
+            }
             *out = xb_m((const char *)mbuf, (uint16_t)mlen);
             return 0;
         }

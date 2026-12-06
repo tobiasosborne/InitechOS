@@ -533,49 +533,24 @@ int dbt_flush(dbt_file *f)
  *      (a lone 0x1A at end-of-file is accepted as a complete terminator);
  *      otherwise return -DBT_ERR_NO_TERM.
  *
- * Memory: we accumulate into a per-call arena-allocated work buffer.  The
- * buffer grows by DBT_BLOCK_SIZE chunks.  A single alloc of `next_free *
- * DBT_BLOCK_SIZE` bytes up-front would be safer but wasteful on the fixed
- * InitechDOS arena; instead we allocate the maximum plausible size (next_free
- * blocks worth of data = an upper bound on memo size) once, then trim by
- * returning the actual byte count.  The arena is bump-only so "trimming" is
- * just a convention; callers use the length, not the buffer size.
+ * Memory (initech-3r928): two passes over the same blocks. The first counts
+ * the memo's bytes, the second copies them into one exact-size buffer on the
+ * caller's owner chain. No work buffer is sized from next_free: a buffer as
+ * large as the rest of the file per read exhausted InitechDOS's 20 KiB codec
+ * heap after a few memos, and every later memo read as empty.
  * ----------------------------------------------------------------------- */
-int dbt_read(dbt_file *f, uint32_t blockno,
-             uint8_t **buf_out, uint32_t *len_out)
+static int dbt_scan(dbt_file *f, uint32_t blockno, uint32_t work_cap,
+                    uint8_t *work, uint32_t cap, uint32_t *len_out)
 {
-    ibase_pal_t *pal;
-    uint8_t     *work;           /* arena work buffer */
-    uint32_t     work_cap;       /* allocated capacity */
+    ibase_pal_t *pal = f->pal;
     uint32_t     work_len;       /* bytes accumulated so far */
     uint32_t     scanned;
     uint8_t      blk[DBT_BLOCK_SIZE]; /* one-block I/O scratch */
     int32_t      nr;             /* bytes read from PAL */
     int          done;           /* set when terminator found */
     int          prev_was_1a;    /* one-byte lookahead for single-0x1A EOF */
-    uint8_t     *final_buf;
 
-    *buf_out = (uint8_t *)0;
-    *len_out = 0u;
-
-    /* A DBF replacement can append through another handle. Refresh the
-     * append-only high-water mark (dbt.md ss2.1/3) before validating it. */
-    if(dbt_refresh(f))return -DBT_ERR_IO;
-    /* --- Validate blockno (fail loud; CLAUDE.md, The constitution) ---
-     * blockno 0 is the header block (never a memo).
-     * blockno >= next_free is out of range (no live data there).
-     * Ref: dbt.md sec 2 "Block 0 is the header; no record ever points into it";
-     *      sec 4 "block 0 or blank = no memo". */
-    if (blockno == 0u || blockno >= f->next_free) {
-        return -DBT_ERR_BAD_BLOCK;
-    }
-    /* PAL seek offsets are signed 32-bit (pal.h). Reject before n*512
-     * wraps into a different memo. Using III+ U1-1: 2 billion file bytes. */
-    if (blockno > (uint32_t)INT32_MAX / DBT_BLOCK_ACTUAL)
-        return -DBT_ERR_BAD_BLOCK;
-
-    pal = f->pal;
-
+    (void)work_cap;  /* the span check below may be patched out (mutants/) */
     /* --- Seek to the start of the requested block ---
      * Block n is at file offset n * DBT_BLOCK_ACTUAL.
      * (DBT_BLOCK_ACTUAL = 512 normally; 511 under mutants/dbt-mutate-blocksize.patch.)
@@ -583,22 +558,6 @@ int dbt_read(dbt_file *f, uint32_t blockno,
     if (pal->seek(pal, f->fd, (int32_t)(blockno * DBT_BLOCK_ACTUAL),
                   PAL_SEEK_SET) < 0) {
         return -DBT_ERR_IO;
-    }
-
-    /* --- Allocate a work buffer big enough for the maximum possible memo.
-     * Upper bound: (next_free - blockno) * DBT_BLOCK_SIZE bytes.
-     * We cap at a reasonable size to avoid exhausting the arena on a
-     * pathologically large next_free; in practice III+ memos are short.
-     * Use DBT_BLOCK_SIZE per block regardless of the mutant so the buffer
-     * is always correctly sized for the actual file content.               */
-    /* dbt.md ss2/3: next_free is the first block outside live data.
-     * Reject wrapped capacities before allocating (initech-jy6y). */
-    if (f->next_free - blockno > (UINT32_MAX - 1u) / DBT_BLOCK_SIZE)
-        return -DBT_ERR_NO_TERM;
-    work_cap = (f->next_free - blockno) * DBT_BLOCK_SIZE;
-    work = (uint8_t *)pal_owned_alloc(pal,&f->owned,work_cap + 1u); /* +1 for safety */
-    if (!work) {
-        return -DBT_ERR_NOMEM;
     }
 
     /* --- Scan: read block by block; search for 0x1A 0x1A within each block --- */
@@ -645,7 +604,7 @@ int dbt_read(dbt_file *f, uint32_t blockno,
         /* If the previous block ended with 0x1A but blk[0] != 0x1A, the
          * previous 0x1A is part of memo content -- emit it now. */
         if (prev_was_1a) {
-            if (work_len < work_cap) {
+            if (work && work_len < cap) {
                 work[work_len] = DBT_TERM1;
             }
             work_len++;
@@ -663,7 +622,7 @@ int dbt_read(dbt_file *f, uint32_t blockno,
                         break;
                     } else {
                         /* Not a terminator; emit the 0x1A as content. */
-                        if (work_len < work_cap) {
+                        if (work && work_len < cap) {
                             work[work_len] = blk[i];
                         }
                         work_len++;
@@ -674,7 +633,7 @@ int dbt_read(dbt_file *f, uint32_t blockno,
                     break;
                 }
             } else {
-                if (work_len < work_cap) {
+                if (work && work_len < cap) {
                     work[work_len] = blk[i];
                 }
                 work_len++;
@@ -682,23 +641,60 @@ int dbt_read(dbt_file *f, uint32_t blockno,
         }
     }
 
-    /* --- Return result --- */
-    /* Allocate the final output buffer (exact size).  The work buffer is
-     * already in the arena; we copy into a fresh, exact-size alloc so the
-     * caller gets a clean length-bounded region.  In practice on the fixed
-     * arena this wastes work_cap bytes, but correctness trumps compactness
-     * for S2.1 scope (CLAUDE.md, The constitution -- fix the root, don't optimize early). */
-    if (work_len == 0u) {
-        /* Empty memo: return a valid (non-NULL) zero-length buffer. */
-        final_buf = (uint8_t *)pal_owned_alloc(pal,&f->owned,1u);
-        if (!final_buf) return -DBT_ERR_NOMEM;
-    } else {
-        final_buf = (uint8_t *)pal_owned_alloc(pal,&f->owned,work_len);
-        if (!final_buf) return -DBT_ERR_NOMEM;
-        rt_memcpy(final_buf, work, work_len);
+    *len_out = work_len;
+    return DBT_OK;
+}
+
+/* dbt_read_into: dbt_read, with the text owned by `owner` (dbt.h). */
+int dbt_read_into(dbt_file *f, uint32_t blockno, void **owner,
+                  uint8_t **buf_out, uint32_t *len_out)
+{
+    uint32_t     work_cap;       /* the logical block span */
+    uint32_t     work_len, again;
+    uint8_t     *final_buf;
+    int          rc;
+
+    *buf_out = (uint8_t *)0;
+    *len_out = 0u;
+
+    /* A DBF replacement can append through another handle. Refresh the
+     * append-only high-water mark (dbt.md ss2.1/3) before validating it. */
+    if(dbt_refresh(f))return -DBT_ERR_IO;
+    /* --- Validate blockno (fail loud; CLAUDE.md, The constitution) ---
+     * blockno 0 is the header block (never a memo).
+     * blockno >= next_free is out of range (no live data there).
+     * Ref: dbt.md sec 2 "Block 0 is the header; no record ever points into it";
+     *      sec 4 "block 0 or blank = no memo". */
+    if (blockno == 0u || blockno >= f->next_free) {
+        return -DBT_ERR_BAD_BLOCK;
     }
+    /* PAL seek offsets are signed 32-bit (pal.h). Reject before n*512
+     * wraps into a different memo. Using III+ U1-1: 2 billion file bytes. */
+    if (blockno > (uint32_t)INT32_MAX / DBT_BLOCK_ACTUAL)
+        return -DBT_ERR_BAD_BLOCK;
+
+    /* dbt.md ss2/3: next_free is the first block outside live data.
+     * Reject wrapped spans before scanning (initech-jy6y). */
+    if (f->next_free - blockno > (UINT32_MAX - 1u) / DBT_BLOCK_SIZE)
+        return -DBT_ERR_NO_TERM;
+    work_cap = (f->next_free - blockno) * DBT_BLOCK_SIZE;
+
+    rc = dbt_scan(f, blockno, work_cap, (uint8_t *)0, 0u, &work_len);
+    if (rc) return rc;
+    /* Empty memo: a valid (non-NULL) zero-length buffer. */
+    final_buf = (uint8_t *)pal_owned_alloc(f->pal, owner, work_len ? work_len : 1u);
+    if (!final_buf) return -DBT_ERR_NOMEM;
+    rc = dbt_scan(f, blockno, work_cap, final_buf, work_len, &again);
+    if (rc) return rc;
+    if (again != work_len) return -DBT_ERR_IO;
 
     *buf_out = final_buf;
     *len_out = work_len;
     return DBT_OK;
+}
+
+int dbt_read(dbt_file *f, uint32_t blockno,
+             uint8_t **buf_out, uint32_t *len_out)
+{
+    return dbt_read_into(f, blockno, &f->owned, buf_out, len_out);
 }

@@ -16,6 +16,7 @@ use base
 do idxtest
 use invoice
 do y2kacct
+do memoloop
 do c21test
 quit
 baseret

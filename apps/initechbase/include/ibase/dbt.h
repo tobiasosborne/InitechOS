@@ -338,4 +338,11 @@ int dbt_flush(dbt_file *f);
 int dbt_read(dbt_file *f, uint32_t blockno,
              uint8_t **buf_out, uint32_t *len_out);
 
+/* dbt_read_into: dbt_read with the text allocated on the caller's owner
+ * chain (pal_owned_alloc), valid until the caller's pal_owned_free(owner).
+ * A reader that frees per record keeps memo memory bounded (initech-3r928);
+ * dbt_read's buffers live until dbt_close. */
+int dbt_read_into(dbt_file *f, uint32_t blockno, void **owner,
+                  uint8_t **buf_out, uint32_t *len_out);
+
 #endif /* INITECH_IBASE_DBT_H */

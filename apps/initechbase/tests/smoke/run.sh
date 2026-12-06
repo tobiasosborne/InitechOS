@@ -30,6 +30,9 @@ run_emulator() {
  cp "$src/tests/canon/y2kacct_driver.prg" "$dir/Y2KACCT.PRG"
  cp "$src/tests/smoke/values.prg" "$dir/VALUES.PRG"
  cp "$src/tests/smoke/runcheck.prg" "$dir/RUNCHECK.PRG"
+ # initech-3r928: every record's memo, against genuine III+ (memo/README.md).
+ cp "$src/tests/smoke/memo/STAFF.DBF" "$src/tests/smoke/memo/STAFF.DBT" \
+    "$src/tests/smoke/memo/MEMOLOOP.PRG" "$dir/"
  printf '%s\r\n' 'do c:\apps\runcheck' 'quit' > "$dir/RUNCHECK.IN"
  # After the first QUIT, launch the installed pair with A: still selected.
  # The second ECHO has an entire DOS output line after the redirected session.
@@ -44,7 +47,8 @@ run_emulator() {
  # Close the serial line after C21 has closed its captured output.
  printf '%s\r\n' '?? CHR(13)+CHR(10)+"FORMS-READY"+CHR(13)+CHR(10)' >> "$dir/C21TEST.PRG"
  for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG \
-             SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT RUNCHECK.PRG RUNCHECK.IN; do
+             SHORT.DBF STALE.NDX C21TEST.PRG BASERET.BAT RUNCHECK.PRG RUNCHECK.IN \
+             STAFF.DBF STAFF.DBT MEMOLOOP.PRG; do
   mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
  forms_prepare
@@ -70,6 +74,9 @@ run_emulator() {
   # driver correctly rejects any trace step after its quit marker is seen.
   pause=${IBASE_SMOKE_WAIT_MS:-1000}
   sed -i "s/ret/ret,w$pause/g" "$dir/pre-forms"
+  # MEMOLOOP outlasts the pause on Bochs; type on once it has finished.
+  sed -i "s/m,e,m,o,l,o,o,p,ret,w$pause/m,e,m,o,l,o,o,p,ret,WCAP-END/" "$dir/pre-forms"
+  grep -q 'WCAP-END' "$dir/pre-forms" || fail 'no MEMOLOOP wait in the Bochs keys'
   # Child teardown can outlast the ordinary command gap on Bochs.
   exit_pause=5000
   if [ "$pause" -gt "$exit_pause" ]; then exit_pause=$pause; fi
@@ -148,6 +155,10 @@ run_emulator() {
  cmp "$dir/stale.want" "$dir/stale.txt" || fail 'C21 stale index entries after REINDEX'
  checks=$((checks+3))
  echo "ok $emulator: C21 transcript, repaired DBF and rebuilt NDX match real III+"
+ mcopy -o -i "$media_volume" ::APPS/MEMO.TXT "$dir/MEMO.TXT" || fail 'no MEMO.TXT'
+ cmp "$src/tests/smoke/memo/MEMO.REF" "$dir/MEMO.TXT" || fail 'memo text per record (initech-3r928)'
+ checks=$((checks+1))
+ echo "ok $emulator: every record's memo matches real III+"
  forms_readback
  echo "$emulator: InitechBase smoke GREEN (8 MiB)"
 }
