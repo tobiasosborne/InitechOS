@@ -157,6 +157,7 @@ static int root_file(const fat12_volume_t *vol, const char *name)
 }
 
 static fat12_volume_t data_vol;
+static crit_blockdev_t data_crit;
 static int data_mounted;
 
 /* DOS 3.30 offers Ignore for a failed read of file data, not of the boot
@@ -178,11 +179,28 @@ static int startup_data_area(const blockdev_t *dev, uint32_t lba, uint32_t count
     return 0;
 }
 
+static int in_volume(const fat12_volume_t *vol, const blockdev_t *dev,
+                     uint32_t lba, uint32_t count)
+{
+    uint32_t end = vol->base_lba + vol->total_sectors;
+    return vol->dev == dev && lba >= vol->base_lba && lba < end && count <= end - lba;
+}
+
+/* The drive letter a failed transfer belongs to: A: is the DATA disk,
+ * C: and D: the fixed volumes (initech-ypgcj). */
+static int startup_failing_drive(const blockdev_t *dev, uint32_t lba, uint32_t count)
+{
+    if (dev == &data_crit.dev) return 0;
+    for (unsigned index = 0; index < 2; index++)
+        if (fixed_mounted[index] && in_volume(&fixed_volumes[index], dev, lba, count))
+            return (int)index + 2;
+    return -1;
+}
+
 const fat12_volume_t *startup_disks_init(void)
 {
     static ata_ctx_t slave;
     static blockdev_t data_dev;
-    static crit_blockdev_t data_crit;
 
     crit_blockdev_set_hook(0); /* Discovering optional media does not prompt. */
     ata_ctx_init_primary_slave(&slave);
@@ -262,5 +280,7 @@ const fat12_volume_t *startup_disks_init(void)
 void startup_disks_enable_prompts(void)
 {
     crit_blockdev_set_data_area(startup_data_area);
+    crit_blockdev_set_drive_map(startup_failing_drive);
+    int21_set_critical_drive(crit_blockdev_failing_drive);
     crit_blockdev_set_hook(int21_run_critical_error);
 }

@@ -1,6 +1,43 @@
 /* Extracted production start; reference: legacy-final kmain.c. */
 #include "desktop_internal.h"
 
+static const boot_info_t *g_critical_bi;
+static flair_live_ctx_t *g_critical_ctx;
+static int g_critical_lent, g_critical_cursor;
+
+/* INT 24h under the desktop (initech-ypgcj). DOS 3.30 writes Abort, Retry,
+ * Fail? over a program's graphics and reads the console, so lend DOS the
+ * keyboard as a text launch does, without its typeahead: a key pressed
+ * before the failure must not answer. Afterwards cook what arrived without
+ * delivering it, take the keyboard back and present the desktop again. */
+static void flair_critical_surface(int prompting)
+{
+    unsigned long flags;
+    if (prompting) {
+        g_critical_lent = kbd_input_owner() == KBD_OWNER_GUI;
+        if (!g_critical_lent) return; /* a text program already has it */
+        g_critical_cursor = g_flair_cursor_visible;
+        if (g_critical_cursor) flair_cursor_hide();
+        __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
+        kbd_set_input_owner(KBD_OWNER_DOS);
+        int21_conin_handoff();
+        __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
+        return;
+    }
+    if (!g_critical_lent) return;
+    g_critical_lent = 0;
+    __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
+    EventRecord ignored;
+    while (g_flair_kbd_ring.tail != g_flair_kbd_ring.head)
+        (void)GetNextEvent(&g_flair_kbd_ring, 0u, &ignored);
+    kbd_set_input_owner(KBD_OWNER_GUI);
+    int21_conin_handoff();
+    __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
+    flair_desktop_present(g_critical_bi, &g_critical_ctx->off);
+    if (g_critical_cursor) flair_cursor_show(g_flair_cursor_x, g_flair_cursor_y);
+    serial_puts("FLAIR-CRITICAL-RESUME\n");
+}
+
 void kernel_graphical_environment(void)
 {
     boot_info_t b=*boot_info();
@@ -124,6 +161,9 @@ void kernel_graphical_environment(void)
     __asm__ volatile("sti");
     kbd_set_input_owner(KBD_OWNER_GUI);
     int21_conin_handoff();
+    g_critical_bi = &b;
+    g_critical_ctx = &ctx;
+    int21_set_critical_surface(flair_critical_surface);
     pic_unmask_irq12();
     flair_event_set_yield(flair_live_yield);
     serial_puts("FLAIR-LIVE-READY\n");
@@ -303,6 +343,7 @@ void kernel_graphical_environment(void)
     kbd_set_scancode_hook(0);
     mouse_set_event_hook(0);
     panic_set_fault_hook(0);
+    int21_set_critical_surface(0);
     kbd_set_input_owner(KBD_OWNER_DOS);
     int21_conin_handoff();
     flair_event_set_yield(0);

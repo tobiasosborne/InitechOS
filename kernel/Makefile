@@ -21,7 +21,7 @@ $(OUT)/INITDOS$(if $(BIG_KERNEL),-big).SYS: $(OUT)/kernel$(if $(BIG_KERNEL),-big
 	@echo "InitechDOS loaded bytes: $$(wc -c < $@)"
 KERNEL_SMOKE_LEGS := smoke-startup smoke-shell-config smoke-redirected-input \
                      smoke-ctrl-break smoke-conpair smoke-oem smoke-alias smoke-console-grid \
-                     smoke-divide
+                     smoke-divide smoke-critical-desktop
 .PHONY: smoke smoke-on-image smoke-image $(KERNEL_SMOKE_LEGS)
 smoke:
 	+$(MAKE) -C $(TOP) smoke
@@ -93,6 +93,8 @@ $(OUT)/smoke/console-grid/check: tests/console-grid-ppm.c
 	@mkdir -p $(@D)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
 
+smoke-critical-desktop:
+	sh tests/smoke/critical-desktop.sh "$(TOP)" "$(OUT)/smoke/critical-desktop"
 smoke-divide: $(OUT)/smoke/divide/DIVZ.COM $(OUT)/smoke/divide/HOOK.COM
 	sh tests/smoke/divide.sh "$(TOP)" "$(OUT)/smoke/divide"
 $(OUT)/smoke/divide/DIVZ.COM: tests/programs/divide_program.asm

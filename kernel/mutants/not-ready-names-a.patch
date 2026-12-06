@@ -1,11 +1,11 @@
 # test: test-startup-disks
 --- a/int21.c
 +++ b/int21.c
-@@ -5693,7 +5693,7 @@
+@@ -5894,7 +5894,7 @@
          const char *s = MSG_DOS_0006;
          while (*s) {
              if (s[0] == '%' && s[1] == 'c') {
--                con_putc((char)('A' + g_io_drive));
+-                con_putc((char)('A' + drive));
 +                con_putc('A');
                  s += 2;
              } else con_putc(*s++);

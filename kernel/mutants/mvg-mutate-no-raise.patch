@@ -2,7 +2,7 @@
 # test: test-int24-wired
 --- a/int21.c
 +++ b/int21.c
-@@ -5880,8 +5880,10 @@
+@@ -5921,8 +5921,10 @@
      f.eax = (uint32_t)((op_is_write ? 0x01u : 0u) | 0x18u |
                         (ignore_allowed ? 0x20u : 0u)) << 8;
  
@@ -12,6 +12,6 @@
 +     * raising INT 24h. NEVER in a real build. */
 +    (void)f; (void)action;
 +    return INT21_CRIT_FAIL;
+     if (g_crit_surface) g_crit_surface(0);
  
      switch (action) {
-         case 0u:                       /* Retry */

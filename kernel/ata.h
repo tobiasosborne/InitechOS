@@ -167,4 +167,13 @@ typedef int (*crit_blockdev_area_t)(const blockdev_t *dev, uint32_t lba,
                                     uint32_t count);
 void crit_blockdev_set_data_area(crit_blockdev_area_t area);
 
+/* Bind the map that names the drive (0 = A:) holding sectors [lba, lba+count)
+ * of `dev`, or -1. While the hook runs, crit_blockdev_failing_drive() reports
+ * it, so the prompt names the failing drive as DOS 3.30's INT 24h AL does,
+ * whichever drive the caller last selected (initech-ypgcj). */
+typedef int (*crit_blockdev_drive_t)(const blockdev_t *dev, uint32_t lba,
+                                     uint32_t count);
+void crit_blockdev_set_drive_map(crit_blockdev_drive_t map);
+int crit_blockdev_failing_drive(void);
+
 #endif /* INITECH_INITECHDOS_ATA_H */

@@ -951,6 +951,16 @@ int crit_error_action(int ch);
 #define INT21_CRIT_IGNORE 2   /* report the read as done (Ignore)              */
 /* ignore_allowed: a data-area read, where DOS 3.30 offers Ignore. */
 int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed);
+/* A graphical environment that owns the screen and keyboard binds this while
+ * it runs (NULL unbinds). The prompt calls it with 1 before its message and
+ * with 0 once the answer is read, before an Abort ends the program: lend the
+ * keyboard to the console, then take it back and restore the screen. Genuine
+ * DOS 3.30 writes the prompt over whatever the screen shows and reads the
+ * answer from the keyboard (initech-ypgcj). */
+void int21_set_critical_surface(void (*surface)(int prompting));
+/* The drive (0 = A:) of the transfer that failed, or -1 to name the selected
+ * I/O drive; the kernel binds the disk wrapper's (initech-ypgcj). */
+void int21_set_critical_drive(int (*failing_drive)(void));
 
 /* Record the most recent DOS error code so AH=59h GET EXTENDED ERROR can report
  * it (beads initech-yv9). The error-returning functions (OPEN/UNLINK/etc.) call

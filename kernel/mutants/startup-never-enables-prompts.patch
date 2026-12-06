@@ -1,9 +1,11 @@
 # test: test-startup-disks
 --- a/startup_disks.c
 +++ b/startup_disks.c
-@@ -262,5 +262,4 @@
+@@ -280,7 +280,6 @@
  void startup_disks_enable_prompts(void)
  {
      crit_blockdev_set_data_area(startup_data_area);
+     crit_blockdev_set_drive_map(startup_failing_drive);
+     int21_set_critical_drive(crit_blockdev_failing_drive);
 -    crit_blockdev_set_hook(int21_run_critical_error);
  }

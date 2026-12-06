@@ -346,6 +346,11 @@ void kbd_set_input_owner(kbd_owner_t owner)
     __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
 }
 
+kbd_owner_t kbd_input_owner(void)
+{
+    return g_input.owner;
+}
+
 void kbd_init(void)
 {
     kbd_input_init(&g_input);

@@ -108,6 +108,15 @@ with code 0 through the ordinary terminate path. A fault in resident code,
 or any other exception, still halts. `make smoke-divide` checks both cases
 on QEMU and Bochs against `tests/fixtures/divide33` (initech-ui9gw).
 
+A disk error under FLAIR raises the same `Abort, Retry, Fail?` as at the
+prompt: written over the desktop, answered from the keyboard, as DOS 3.30's
+handler does for a program that owns the screen. FLAIR binds
+`int21_set_critical_surface` while it runs; it lends DOS the keyboard for
+the answer, then swallows the keys typed meanwhile and repaints. The prompt
+names the drive the failed sectors belong to (`int21_set_critical_drive`),
+not the last selected drive. `make smoke-critical-desktop` checks this on
+QEMU with a DATA disk that refuses writes (initech-ypgcj).
+
 `make smoke-conpair` builds the product image and runs a focused extended-key
 regression on QEMU and Bochs at 8 MiB; `make smoke` runs this before the
 aggregate smoke. A normal disk program reads 00h, outputs a line, then reads
@@ -493,9 +502,9 @@ Interface export-binding: kernel/include/fileio_fat.h fileio_fat_absdisk_written
 Interface export-binding: kernel/include/find_data.h
 Interface export-binding: kernel/include/idt.h idt_get_gate idt_init idt_install_irq idt_install_trap idt_set_gate isr_dispatch_c panic_set_fault_hook
 Interface export-records: kernel/include/initechmz_extended.h
-Interface export-binding: kernel/include/int21.h crit_error_action dos_in_dos int20_dispatch int21_batch_checkpoint int21_conin_discard_through int21_conin_handoff int21_current_drive int21_cwd_reset int21_cwd_restore int21_cwd_save int21_directory_exists int21_directory_path int21_dispatch int21_file_replace int21_file_stamp int21_get_break_flag int21_get_exit int21_get_psp int21_high_init int21_high_swap int21_indos_ptr int21_io_drive int21_mcb_bind_above_residents int21_mcb_bind_program int21_mcb_exec_alloc int21_mcb_exec_free int21_mcb_exec_trim int21_mcb_reset int21_mcb_stats int21_mcb_usage int21_note_error int21_overlay_dest_ok int21_path_is_device int21_run_critical_error int21_same_file int21_select_path int21_set_absdisk_drive int21_set_ansi_console int21_set_ansi_gate int21_set_blockdev int21_set_break_flag int21_set_break_recovery int21_set_break_trace int21_set_clock int21_set_conin int21_set_devices int21_set_dpb_source int21_set_drive_selector int21_set_exec_backend int21_set_exit int21_set_file_backend int21_set_file_replace_backend int21_set_lastdrive int21_set_mcb_arena int21_set_media int21_set_overlay_backend int21_set_psp int21_set_sink int21_set_vectortable int21_swap_dta int21_tsr_count int21_tsr_top int21_vector_gate int21_write_fault int22_dispatch int23_dispatch int24_dispatch int25_dispatch int25_entry int26_dispatch int26_entry int27_dispatch
+Interface export-binding: kernel/include/int21.h crit_error_action dos_in_dos int20_dispatch int21_batch_checkpoint int21_conin_discard_through int21_conin_handoff int21_current_drive int21_cwd_reset int21_cwd_restore int21_cwd_save int21_directory_exists int21_directory_path int21_dispatch int21_file_replace int21_file_stamp int21_get_break_flag int21_get_exit int21_get_psp int21_high_init int21_high_swap int21_indos_ptr int21_io_drive int21_mcb_bind_above_residents int21_mcb_bind_program int21_mcb_exec_alloc int21_mcb_exec_free int21_mcb_exec_trim int21_mcb_reset int21_mcb_stats int21_mcb_usage int21_note_error int21_overlay_dest_ok int21_path_is_device int21_run_critical_error int21_same_file int21_select_path int21_set_absdisk_drive int21_set_ansi_console int21_set_ansi_gate int21_set_blockdev int21_set_break_flag int21_set_break_recovery int21_set_break_trace int21_set_clock int21_set_conin int21_set_critical_drive int21_set_critical_surface int21_set_devices int21_set_dpb_source int21_set_drive_selector int21_set_exec_backend int21_set_exit int21_set_file_backend int21_set_file_replace_backend int21_set_lastdrive int21_set_mcb_arena int21_set_media int21_set_overlay_backend int21_set_psp int21_set_sink int21_set_vectortable int21_swap_dta int21_tsr_count int21_tsr_top int21_vector_gate int21_write_fault int22_dispatch int23_dispatch int24_dispatch int25_dispatch int25_entry int26_dispatch int26_entry int27_dispatch
 Interface export-binding: kernel/include/io.h
-Interface export-binding: kernel/include/kbd.h kbd_bios_flags kbd_console_replay kbd_getchar kbd_haschar kbd_init kbd_input_claim kbd_input_init kbd_input_put kbd_irq_handler kbd_ring_empty kbd_ring_get kbd_ring_init kbd_ring_put kbd_scancode_put kbd_set_input_owner kbd_set_scancode_hook kbd_state_init kbd_translate
+Interface export-binding: kernel/include/kbd.h kbd_bios_flags kbd_console_replay kbd_getchar kbd_haschar kbd_init kbd_input_claim kbd_input_init kbd_input_owner kbd_input_put kbd_irq_handler kbd_ring_empty kbd_ring_get kbd_ring_init kbd_ring_put kbd_scancode_put kbd_set_input_owner kbd_set_scancode_hook kbd_state_init kbd_translate
 Interface export-binding: kernel/include/loader.h load_program load_program_from_fat load_program_in_place loader_bind_fat_volume loader_decide_env loader_image_is_transient loader_load_overlay loader_load_tenant loader_nest_enter loader_nest_leave loader_overlay_core loader_prepare loader_prepare_in_place loader_prepare_mz loader_prepare_mz_at loader_prepare_tenant
 Interface export-records: kernel/include/memory_map.h
 Interface export-records: kernel/include/dos_oem.h

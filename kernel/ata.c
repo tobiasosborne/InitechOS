@@ -495,6 +495,18 @@ void crit_blockdev_set_hook(crit_blockdev_hook_t hook)
 }
 
 static crit_blockdev_area_t g_crit_area = NULL;
+static crit_blockdev_drive_t g_crit_drive_map = NULL;
+static int g_crit_failing_drive = -1;
+
+void crit_blockdev_set_drive_map(crit_blockdev_drive_t map)
+{
+	g_crit_drive_map = map;
+}
+
+int crit_blockdev_failing_drive(void)
+{
+	return g_crit_failing_drive;
+}
 
 void crit_blockdev_set_data_area(crit_blockdev_area_t area)
 {
@@ -516,7 +528,10 @@ static int crit_decide(const crit_blockdev_t *cb, int op_is_write,
 	/* DOS 3.30 offers Ignore for a failed data-area write as for a read
 	 * (tests/fixtures/critical33/write-fail.txt, write-ignore.txt). */
 	int ignore = g_crit_area && g_crit_area(&cb->dev, lba, count);
+	g_crit_failing_drive = g_crit_drive_map ?
+	    g_crit_drive_map(&cb->dev, lba, count) : -1;
 	int decision = g_crit_hook(op_is_write, device_error, ignore);
+	g_crit_failing_drive = -1;
 	if (decision == CRIT_BLOCKDEV_IGNORE && !ignore) decision = CRIT_BLOCKDEV_FAIL;
 	return decision;
 }

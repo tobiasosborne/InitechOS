@@ -5861,11 +5861,29 @@ void KERNEL_ASM_ABI int24_dispatch(int_frame_t *frame)
  * INT 24h (RBIL INT 24h: AL return 0=Ignore/1=Retry/2=Abort/3=Fail historically
  * varies; we use the crit_error_action A/R/F mapping pinned in int21.h); ADR-0003
  * DEC-10. */
+static void (*g_crit_surface)(int prompting);
+static int (*g_crit_drive)(void);
+void int21_set_critical_surface(void (*surface)(int prompting))
+{
+    g_crit_surface = surface;
+}
+void int21_set_critical_drive(int (*failing_drive)(void))
+{
+    g_crit_drive = failing_drive;
+}
+
 int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed)
 {
     int_frame_t f;
     uint8_t     action;
     uint32_t    i;
+    const int   failing = g_crit_drive ? g_crit_drive() : -1;
+    const unsigned drive = failing >= 0 ? (unsigned)failing : g_io_drive;
+
+    /* A program that owns the screen and keyboard (FLAIR) lends them to
+     * the prompt, as DOS 3.30's handler writes over a graphics screen and
+     * reads the console (initech-ypgcj). Taken back before any Abort. */
+    if (g_crit_surface) g_crit_surface(1);
 
     /* vlhp; DOS 3.3 Appendix F p.350/PDF435: the device cannot transmit
      * data. Use only the driver's explicit NO_DRIVE condition, never an
@@ -5876,7 +5894,7 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
         const char *s = MSG_DOS_0006;
         while (*s) {
             if (s[0] == '%' && s[1] == 'c') {
-                con_putc((char)('A' + g_io_drive));
+                con_putc((char)('A' + drive));
                 s += 2;
             } else con_putc(*s++);
         }
@@ -5886,7 +5904,7 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
          * Failure (critical33/ignore.txt, critical33/write-fail.txt). */
         for (const char *s = op_is_write ? MSG_DOS_0071 : MSG_DOS_0070; *s; s++) {
             if (s[0] == '%' && s[1] == 'c') {
-                con_putc((char)('A' + g_io_drive));
+                con_putc((char)('A' + drive));
                 s++;
             } else con_putc(*s);
         }
@@ -5905,6 +5923,7 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
 
     int24_dispatch(&f);                /* present MSG-DOS-0001, read A/R/F -> AL */
     action = (uint8_t)(f.eax & 0xFFu);
+    if (g_crit_surface) g_crit_surface(0);
 
     switch (action) {
         case 0u:                       /* Retry */

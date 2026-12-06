@@ -126,6 +126,7 @@ void kbd_input_put(kbd_input_t *input, uint8_t scancode);
  * A change drops the old owner's cooked bytes; an idempotent claim keeps
  * DOS typeahead, including an unread extended-key second byte. */
 void kbd_set_input_owner(kbd_owner_t owner);
+kbd_owner_t kbd_input_owner(void);
 
 /* With IRQs masked, transfer queued post-launch scancodes to DOS. State
  * is the snapshot at the cooked launch event; IRQ1 is already at head. */
