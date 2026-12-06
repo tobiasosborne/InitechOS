@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, review 7 probe p5 (alt): Enter at the database prompt, then hello at ACCEPT 'NAME? ' and 42 at INPUT 'NUM? '. The ALTERNATE transcript records each prompt on a new line with the typed answer and the Enter's CR.

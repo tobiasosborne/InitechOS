@@ -297,14 +297,19 @@ static uint32_t p_take_name(const char *s, char *nm)
  * p_emit_prompt: evaluate the prompt expression `pexpr` (an expC, may be empty)
  * and conout it (no trailing newline). An empty prompt emits nothing. A non-C
  * prompt is fail-loud (#9) -- the prompt MUST be a character expression
- * (programming-and-io.md ACCEPT/INPUT/WAIT). Returns 0 or negative.
+ * (programming-and-io.md ACCEPT/INPUT/WAIT). `lead`, when given, is written
+ * first, prompt or not, once the prompt has evaluated. Returns 0 or negative.
  */
-static int p_emit_prompt(xb_interp *ip, const char *pexpr, int *ec)
+static int p_emit_prompt(xb_interp *ip, const char *pexpr, const char *lead, int *ec)
 {
     xb_val v;
     int rc;
     const char *p = p_skip_ws(pexpr);
-    if (*p == '\0') { if (ec) *ec = 0; return INTERP_OK; }   /* no prompt */
+    if (*p == '\0') {                       /* no prompt */
+        if (lead) xb_interp_output(ip, lead, rt_strlen(lead));
+        if (ec) *ec = 0;
+        return INTERP_OK;
+    }
     rc = xb_interp_eval(ip, p, &v, ec);
     if (rc != INTERP_OK)
         return rc;
@@ -312,6 +317,7 @@ static int p_emit_prompt(xb_interp *ip, const char *pexpr, int *ec)
         if (ec) *ec = XBEE_MISMATCH;        /* prompt must be Character (#9) */
         return -INTERP_ERR_EVAL;
     }
+    if (lead) xb_interp_output(ip, lead, rt_strlen(lead));
     if(v.u.c.p) xb_interp_output(ip,v.u.c.p,(uint32_t)v.u.c.len);
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -338,6 +344,19 @@ static int p_split_prompt_to(const char *args, char *pbuf, uint32_t pcap,
     if (p_take_name(tgt, nm) == 0u)
         return 0;
     return 1;
+}
+
+/* ACCEPT and INPUT start on a new line, with or without a prompt and even
+ * at column 0, and the ALTERNATE transcript records the typed answer and
+ * the Enter's CR (review 7 probe p5; genuine ~/w/base-caps/fdphv-accept:
+ * "\r\nX? xyz\r\r\nY? q\r"). The console has already echoed the answer. */
+static void p_record_answer(xb_interp *ip, const char *line, int32_t len)
+{
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    if (len < 0) return;                     /* EOF: nothing was typed */
+    if (len > 0 && ctx->mirror_output)
+        ctx->mirror_output(ctx->mirror_user, line, (uint32_t)len);
+    xb_interp_output(ip, "\r", 1u);
 }
 
 /* read one cooked line into buf (cap), stripping a trailing newline. Returns the
@@ -368,10 +387,11 @@ static int p_accept(xb_interp *ip, const char *args, int *ec)
         if (ec) *ec = 0;                     /* ACCEPT without TO <m> */
         return -INTERP_ERR_SYNTAX;
     }
-    rc = p_emit_prompt(ip, pbuf, ec);
+    rc = p_emit_prompt(ip, pbuf, "\r\n", ec);
     if (rc != INTERP_OK) return rc;
 
     len = p_readline(ip, line, sizeof(line));
+    p_record_answer(ip, line, len);
     if (len < 0) len = 0;                    /* EOF -> "" (null string) */
     /* ACCEPT is ALWAYS Character (programming-and-io.md sec 8). xb_interp_store
      * copies the C bytes into the memvar arena, so `line` may be on the stack. */
@@ -396,10 +416,11 @@ static int p_input(xb_interp *ip, const char *args, int *ec)
         if (ec) *ec = 0;
         return -INTERP_ERR_SYNTAX;
     }
-    rc = p_emit_prompt(ip, pbuf, ec);
+    rc = p_emit_prompt(ip, pbuf, "\r\n", ec);
     if (rc != INTERP_OK) return rc;
 
     len = p_readline(ip, line, sizeof(line));
+    p_record_answer(ip, line, len);
     if (len <= 0) {
         /* Empty input: III+ exact behavior is GATED (programming-and-io.md sec 9
          * Open-q). We store a null Character string so the memvar exists. */
@@ -440,7 +461,7 @@ static int p_wait(xb_interp *ip, const char *args, int *ec)
         pbuf[i] = '\0';
         nm[0] = '\0';
     }
-    rc = p_emit_prompt(ip, pbuf, ec);
+    rc = p_emit_prompt(ip, pbuf, 0, ec);
     if (rc != INTERP_OK) return rc;
 
     /* read a single key (no echo). */

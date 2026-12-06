@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on DOS 3.30, ~/w/base-caps/fdphv-accept: ACCEPT and INPUT without a prompt, two ACCEPTs in a row, and INPUT followed by ??. Each starts a new line even at column 0; the answer and a CR follow, with no line feed.
