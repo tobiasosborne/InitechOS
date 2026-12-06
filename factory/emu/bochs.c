@@ -805,6 +805,23 @@ static bool bochs_key_step(RfbShadow *rfb, const BochsTraceStep *step,
     if(step->ctrl && !*down && !rfb_key_event(rfb,0xffe3,false))return false;
     return true;
 }
+/* True when the unsent rest of a trace holds anything but plain "w<ms>"
+ * pauses. A journey that ends "kctrl-q,w150" quits on the key, so its
+ * completion marker can arrive while only the pause is left
+ * (2026-12-06, six concurrent desktop smokes: InitechWord session). */
+static bool trace_rest_has_input(const char *rest)
+{
+    while (*rest) {
+        size_t n = strcspn(rest, ",");
+        bool pause = n >= 2 && rest[0] == 'w';
+        for (size_t i = 1; pause && i < n; i++)
+            if (rest[i] < '0' || rest[i] > '9') pause = false;
+        if (!pause) return true;
+        rest += n;
+        if (*rest == ',') rest++;
+    }
+    return false;
+}
 static bool bochs_verdict(const BochsConfig *cfg, const BochsResult *out,
                           bool input_complete)
 {
@@ -1260,8 +1277,11 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
              * guest while the driver still said OK=1 (initech-kxrk). */
             if (complete && key_next && keys_started && !key_down &&
                 !quit_before_keys) {
-                out->trace_late = true;
-                break;
+                if (trace_rest_has_input(key_next)) {
+                    out->trace_late = true;
+                    break;
+                }
+                key_next = NULL;    /* only pauses were left */
             }
             if (complete && !cfg->screendump_after && !key_next) {
                 completed_shutdown = true;

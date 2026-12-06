@@ -56,6 +56,7 @@ test: $(OUT)/trace-input-test
 smoke-programs:
 	$(MAKE) -C $(TOP)/dos smoke-programs
 	sh smoke-programs.sh
+	sh tests/bochs-trace-late.sh
 .PHONY: smoke-write-readback
 smoke-write-readback:
 	$(MAKE) -C $(TOP)/dos smoke-programs
