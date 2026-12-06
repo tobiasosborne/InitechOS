@@ -158,3 +158,23 @@ case forms-l05-contents
 case forms-l06-exit
 case forms-l08-modify
 case forms-l09-sizemargin
+case struct-s01-create
+case struct-s02-abort
+case struct-s03-valid
+case struct-s04-rows
+case struct-s05-modify
+case struct-s06-numbers
+case struct-s07-rename
+case struct-s08-width
+case struct-s09-copyall
+case struct-s10-retype
+case struct-s11-resume
+case struct-s12-many
+case struct-s13-misc
+case struct-s14-safety
+case struct-s15-memo
+differs struct-s10-retype dump:listed rows:20-22 LIST prints a memo's text where real III+ prints Memo (initech-wgfht)
+differs struct-s15-memo dump:listed rows:17-22 LIST prints a memo's text where real III+ prints Memo (initech-wgfht)
+differs struct-s14-safety dump:append rows:1-24+cursor Y to Input data records now? waits for the APPEND form (initech-4a5fl)
+differs struct-s14-safety dump:escaped rows:21-23 Y to Input data records now? waits for the APPEND form (initech-4a5fl)
+differs struct-s14-safety dump:after rows:19-21 Y to Input data records now? waits for the APPEND form (initech-4a5fl)

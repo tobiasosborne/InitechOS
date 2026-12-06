@@ -1149,7 +1149,10 @@ static void fmt_field(uint8_t *dst, uint8_t flen, char ftype, uint8_t dec,
     }
 }
 
-IBASE_OVL_TEXT(file) int dbf_create(ibase_pal_t *pal, const char *name,
+/* Resident, with dbf_new_slot and dbf_append_rec: the structure editor
+ * (cmd/struct.c, resident) creates and fills tables itself; COPY, SORT and
+ * TOTAL call them from the file overlay. */
+int dbf_create(ibase_pal_t *pal, const char *name,
                const dbf_field_spec *fields, int nfields, dbf_table **out)
 {
     ibase_ovl_validate_pal(pal);
@@ -1284,7 +1287,7 @@ IBASE_OVL_TEXT(file) int dbf_create(ibase_pal_t *pal, const char *name,
 }
 
 /* The next record slot of a table built by dbf_create, or 0 with *rc set. */
-static IBASE_OVL_TEXT(file) uint8_t *dbf_new_slot(dbf_table *tbl, int *rc)
+static uint8_t *dbf_new_slot(dbf_table *tbl, int *rc)
 {
     if (!tbl->writable) {
         *rc = -DBF_ERR_IO;    /* read-only (dbf_open) table */
@@ -1302,7 +1305,7 @@ static IBASE_OVL_TEXT(file) uint8_t *dbf_new_slot(dbf_table *tbl, int *rc)
     return tbl->rec_region + tbl->nrec * (uint32_t)tbl->record_length;
 }
 
-IBASE_OVL_TEXT(file) int dbf_append_rec(dbf_table *tbl, const xb_val *in, int deleted)
+int dbf_append_rec(dbf_table *tbl, const xb_val *in, int deleted)
 {
     uint8_t  *rec;
     uint32_t  field_off;

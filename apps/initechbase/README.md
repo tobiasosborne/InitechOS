@@ -131,15 +131,16 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, BROWSE, CHANGE, CREATE (every form but LABEL), DIR, EDIT,
-  HELP, INSERT, MODIFY (all but COMMAND, FILE and LABEL), SUSPEND, TEXT: #16,
+- ASSIST, BROWSE, CHANGE, CREATE (every form but CREATE <file> and LABEL),
+  DIR, EDIT, HELP, INSERT, MODIFY (all but COMMAND, FILE, LABEL and
+  STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
   STRUCTURE TO) and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in
   command.`, as genuine III+ answers any phrase of a known verb it does not
   accept.
-- APPEND without BLANK or FROM: #10, `Syntax error.` Interactive table and
-  schema editors do not exist.
+- APPEND without BLANK or FROM: #10, `Syntax error.` Interactive table
+  editors do not exist.
 - SET DEFAULT, PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
   CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
@@ -333,6 +334,46 @@ The smoke's LIST and INDEX/
 SEEK lines match real III+; its Y2K report uses the authored canon golden:
 CTOD('01/31/00') is 1900, A1001 ages -36477 days, and overdue total is 0.00.
 The period rollover bug is enforced.
+
+### Structure editor (CREATE, MODIFY STRUCTURE)
+
+`cmd/struct.c` is the full-screen structure editor of III+ 1.1, resident,
+with each cell edited by READ's field editor (`include/ibase/forms.h`).
+Every screen, key, message and file is pinned by a twice-minted real III+
+capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
+`struct-s15-*/` and replayed by `test-ibase-forms-replay`:
+
+- The page (s01): Bytes remaining, the menu box (F1 hides and shows it,
+  s13), two columns of field rows (8 rows each under the box, 15 without),
+  the status bar on row 22 under STATUS OFF as well, the cell's two help
+  lines on rows 23 and 24. More fields than fit scroll the window by whole
+  columns; PgUp and PgDn move by 16 rows, or 8 (s12).
+- Keys (s03, s04, s08, s11): names are upper-cased letters, digits and
+  underscores, a letter first; Space cycles the type C N D L M and a letter
+  picks it; D, L and M take their fixed widths; Ctrl-N inserts a row,
+  Ctrl-U deletes one; Up from a blank last row drops it; Enter on a blank
+  name in the last row saves; Right and Left run on across cells and rows.
+  "Bytes remaining" is recounted only when the cursor changes row (s06).
+- Errors, each with "Press any key to continue..." (s03, s06, s08, s13):
+  `Illegal data length`, `Illegal Numeric data length`, `Illegal Decimal
+  length`, `Field name is already in use.`, `Field type must be C, N, D, L
+  or M.`, `Illegal field name`, `Empty structure will not be saved.`
+- Leaving: Ctrl-End asks "Press ENTER to confirm.", Esc asks "Are you sure
+  you want to abandon operation?" (s02, s11). CREATE without a name asks
+  for one; under SAFETY ON an existing file asks before it is overwritten
+  (s14). CREATE leaves the new table open and asks "Input data records
+  now?" (s01).
+- MODIFY STRUCTURE (s05, s07, s09, s10, s15): the table becomes `.BAK` and
+  its memo file `.TBK`, both byte for byte; the new table takes the records
+  from the backup by field name (a shorter C field is cut), or by position
+  when a field was renamed and the answer to "Should data be COPIED from
+  backup for all fields?" is Y. Memos are copied into the new `.DBT`. A
+  field whose type changed is left blank (s10, N to M); the conversions
+  between other types are not captured and are left blank as well.
+
+Recorded disagreements: Y to "Input data records now?" waits for the
+APPEND form (initech-4a5fl); LIST prints a memo's text where III+ prints
+`Memo` (initech-wgfht).
 
 ## Write preservation
 

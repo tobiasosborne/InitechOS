@@ -707,7 +707,8 @@ int main(void)
     DIR *d = opendir(BASE);
     struct dirent *e; int pinned = 0;
     while (d && (e = readdir(d))) {
-        if (strncmp(e->d_name, "forms-", 6) && strncmp(e->d_name, "data-", 5) && strncmp(e->d_name, "cmd-", 4)) continue;
+        if (strncmp(e->d_name, "forms-", 6) && strncmp(e->d_name, "data-", 5) && strncmp(e->d_name, "cmd-", 4) &&
+            strncmp(e->d_name, "struct-", 7)) continue;
         int listed = 0;
         for (int i = 0; i < ncases; i++) listed |= !strcmp(cases[i], e->d_name);
         for (int i = 0; i < nelse; i++) listed |= !strcmp(elsewhere[i], e->d_name);

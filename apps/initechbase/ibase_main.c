@@ -101,6 +101,7 @@ extern int set_close_alternate(xb_interp *ip);
 extern int proc_register(xb_interp *ip);
 extern int report_register(xb_interp *ip);   /* cmd/report.c (initech-airx) */
 extern int editor_register(xb_interp *ip);   /* cmd/editor.c: MODIFY COMMAND/FILE */
+extern int struct_register(xb_interp *ip);   /* cmd/struct.c: CREATE, MODIFY STRUCTURE */
 
 /*
  * proc_run(ip, line) is the proc module's program driver: it registers `line`
@@ -471,6 +472,9 @@ static int repl_register_modules(xb_interp *ip)
     if (rc != INTERP_OK) return rc;
 
     rc = editor_register(ip);
+    if (rc != INTERP_OK) return rc;
+
+    rc = struct_register(ip);
     if (rc != INTERP_OK) return rc;
 
     return INTERP_OK;

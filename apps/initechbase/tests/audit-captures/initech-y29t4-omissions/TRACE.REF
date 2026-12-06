@@ -5,8 +5,6 @@ BROWSE
         16 *** Unrecognized command verb.
 CHANGE
         16 *** Unrecognized command verb.
-CREATE AUDIT
-        16 *** Unrecognized command verb.
 CREATE REPORT R
         16 *** Unrecognized command verb.
 DIR
@@ -16,8 +14,6 @@ EDIT
 HELP
         16 *** Unrecognized command verb.
 INSERT
-        16 *** Unrecognized command verb.
-MODIFY STRUCTURE
         16 *** Unrecognized command verb.
 SUSPEND
         16 *** Unrecognized command verb.
