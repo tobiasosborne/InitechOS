@@ -5862,9 +5862,10 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
             } else con_putc(*s++);
         }
         con_puts("\r\n");
-    } else if (!op_is_write) {
-        /* Genuine DOS 3.30 names any other failed read General Failure. */
-        for (const char *s = MSG_DOS_0070; *s; s++) {
+    } else {
+        /* Genuine DOS 3.30 names any other failed read or write General
+         * Failure (critical33/ignore.txt, critical33/write-fail.txt). */
+        for (const char *s = op_is_write ? MSG_DOS_0071 : MSG_DOS_0070; *s; s++) {
             if (s[0] == '%' && s[1] == 'c') {
                 con_putc((char)('A' + g_io_drive));
                 s++;

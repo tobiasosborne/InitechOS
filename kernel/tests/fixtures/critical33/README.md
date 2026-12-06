@@ -27,3 +27,12 @@ files byte for byte. Printable lines; blank screen rows are dropped.
 - copy-ignore.txt: COPY to C:, I. One question; 1 File(s) copied.
 - copy-fail.txt: COPY to C:, F. One question; 0 File(s) copied, and no
   OUT.TXT is left on C:.
+- write-fail.txt: a second C: that adds a 600-byte GOOD.TXT, where LBA 112
+  fails every write instead. COPY GOOD.TXT over AUDIT.TXT, F. "General
+  Failure error writing drive C", the full question with Ignore, then
+  0 File(s) copied; DIR shows AUDIT.TXT deleted.
+- write-ignore.txt: the same COPY, I. 1 File(s) copied; AUDIT.TXT is 600
+  bytes.
+- concat-fail.txt: the second C: with reads failing again. COPY
+  GOOD.TXT+AUDIT.TXT OUT.TXT, F on AUDIT.TXT. 1 File(s) copied; OUT.TXT is
+  601 bytes, GOOD.TXT and a Ctrl-Z (read back with mtools).

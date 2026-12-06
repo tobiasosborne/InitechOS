@@ -513,7 +513,9 @@ static int crit_decide(const crit_blockdev_t *cb, int op_is_write,
 	if (g_crit_hook == NULL) {
 		return CRIT_BLOCKDEV_FAIL; /* transparent: propagate the inner error */
 	}
-	int ignore = !op_is_write && g_crit_area && g_crit_area(&cb->dev, lba, count);
+	/* DOS 3.30 offers Ignore for a failed data-area write as for a read
+	 * (tests/fixtures/critical33/write-fail.txt, write-ignore.txt). */
+	int ignore = g_crit_area && g_crit_area(&cb->dev, lba, count);
 	int decision = g_crit_hook(op_is_write, device_error, ignore);
 	if (decision == CRIT_BLOCKDEV_IGNORE && !ignore) decision = CRIT_BLOCKDEV_FAIL;
 	return decision;
@@ -576,8 +578,12 @@ static int crit_blockdev_write(void *ctx, uint32_t lba, uint32_t count,
 		if (rc == 0) {
 			return 0;
 		}
-		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES ||
-		    crit_decide(cb, 1 /* write */, rc, lba, count) != CRIT_BLOCKDEV_RETRY) {
+		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES) return rc;
+		int decision = crit_decide(cb, 1 /* write */, rc, lba, count);
+		if (decision == CRIT_BLOCKDEV_IGNORE) {
+			return 0;              /* DOS 3.30 Ignore: the write counts as done */
+		}
+		if (decision != CRIT_BLOCKDEV_RETRY) {
 			return rc;
 		}
 	}

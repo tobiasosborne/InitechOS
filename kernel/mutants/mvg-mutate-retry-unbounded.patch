@@ -2,7 +2,7 @@
 # test: test-int24-wired
 --- a/ata.c
 +++ b/ata.c
-@@ -540,7 +540,9 @@
+@@ -542,7 +542,9 @@
  		}
  		/* Hard error: raise INT 24h. Stop re-issuing once the bound budget is
  		 * spent even if the operator keeps choosing Retry on a dead drive. */
@@ -13,14 +13,12 @@
  		int decision = crit_decide(cb, 0 /* read */, rc, lba, count);
  		if (decision == CRIT_BLOCKDEV_IGNORE) {
  			return 0;              /* DOS 3.30 Ignore: the read counts as done */
-@@ -576,8 +578,8 @@
+@@ -578,7 +580,7 @@
  		if (rc == 0) {
  			return 0;
  		}
--		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES ||
--		    crit_decide(cb, 1 /* write */, rc, lba, count) != CRIT_BLOCKDEV_RETRY) {
+-		if (attempt >= CRIT_BLOCKDEV_MAX_RETRIES) return rc;
 +		/* MUTANT: DROP the write retry bound (see the read twin above). */
-+		if (crit_decide(cb, 1 /* write */, rc, lba, count) != CRIT_BLOCKDEV_RETRY) {
- 			return rc;
- 		}
- 	}
+ 		int decision = crit_decide(cb, 1 /* write */, rc, lba, count);
+ 		if (decision == CRIT_BLOCKDEV_IGNORE) {
+ 			return 0;              /* DOS 3.30 Ignore: the write counts as done */

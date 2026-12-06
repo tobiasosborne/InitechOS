@@ -76,5 +76,6 @@
 #define MSG_DOS_0063 "Terminate batch job (Y/N)?"
 #define MSG_DOS_0069 "Abort, Retry, Ignore, Fail?"
 #define MSG_DOS_0070 "General Failure error reading drive %c"
+#define MSG_DOS_0071 "General Failure error writing drive %c"
 
 #endif /* INITECH_DOS_MESSAGES_H */

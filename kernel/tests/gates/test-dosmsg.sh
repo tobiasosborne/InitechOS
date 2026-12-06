@@ -42,4 +42,9 @@ grep -Fx "#define MSG_DOS_0070 \"$reading\"" "${SOURCE_ROOT}/build/kernel/dos_me
 grep -Fx "#define MSG_DOS_0069 \"$prompt\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null \
  || fail "test-dosmsg: captured DOS 3.30 INT 24h wording is absent or changed"
 ok
+# The failed-write cause line, from the write capture (initech-q61nl).
+writing=$(sed -n '2{s/\r$//;s/C$/%c/;p;}' kernel/tests/fixtures/critical33/write-fail.txt)
+grep -Fx "#define MSG_DOS_0071 \"$writing\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null \
+ || fail "test-dosmsg: captured DOS 3.30 write cause wording is absent or changed"
+ok
 summary

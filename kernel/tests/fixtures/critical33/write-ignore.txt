@@ -1,0 +1,11 @@
+A:\>copy c:\good.txt c:\audit.txt
+General Failure error writing drive C
+Abort, Retry, Ignore, Fail? i
+        1 File(s) copied
+A:\>dir c:
+ Volume in drive C has no label
+ Directory of  C:\
+AUDIT    TXT      600   3-02-92   9:30a
+GOOD     TXT      600   3-02-92   9:30a
+        2 File(s)  10256384 bytes free
+A:\>
