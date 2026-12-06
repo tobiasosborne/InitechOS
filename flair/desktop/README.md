@@ -29,7 +29,7 @@ The obsolete shell-owned About/Quit menu resource has been removed.
 The tableau uses the same cancelable FILE COPY constructor as live copying:
 goldens/frame/geometry.tsv COPY at exactly (150,171)-(480,274), in the
 still's document chrome. The pinned still has no Cancel button; the live
-one sits on the caption row at (379,211)-(451,231) (initech-agzye). The
+one sits on the caption row at (383,211)-(451,231) (initech-agzye). The
 structure region adds the one-pixel shadow, so the shell draws the box at
 its portRect, not at the structure bbox. No second placement remains here.
 The legacy confirmation and application's opportunity to cancel are preserved.

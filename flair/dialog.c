@@ -1190,7 +1190,7 @@ DialogPtr FileCopyDialog(DialogRecord  *storage,
 #define LIVECOPY_TOP         171
 #define LIVECOPY_RIGHT       480
 #define LIVECOPY_BOTTOM      274
-#define LIVECOPY_CANCEL_W     72
+#define LIVECOPY_CANCEL_W     68
 #define LIVECOPY_CANCEL_H     20
 #define LIVECOPY_TEXT_LEFT   158
 #define LIVECOPY_TEXT_TOP    213

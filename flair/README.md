@@ -33,10 +33,10 @@ COPYCAPTION, COPYBAR; frame-owner request L1): exactly (150,171)-(480,274).
 It wears the still's document chrome (initech-agzye): close, zoom and
 collapse boxes, a 13-row face header strip ruled in black, disabled scroll
 bars and the grow box. Zoom and collapse are inert; the box stays modal.
-Cancel, which the still lacks, sits on the caption row at (379,211)-(451,231),
+Cancel, which the still lacks, sits on the caption row at (383,211)-(451,231),
 left of the vertical scroll bar. The bar keeps the measured 14-row CDEF
 height, centred on the still's 16 fill rows. A live caption is at most
-FLAIR_LIVECOPY_TEXT_W (217) pixels, so it never runs under Cancel; the SDK's
+FLAIR_LIVECOPY_TEXT_W (221) pixels, so it never runs under Cancel; the SDK's
 TBX_FILECOPY_TEXT_W (314) still bounds the gate, which takes the smaller.
 test_dialog_tracking reads the expected boxes from geometry.tsv at run time.
 The live FILE COPY's body is the still's white and its bar's fill the still's

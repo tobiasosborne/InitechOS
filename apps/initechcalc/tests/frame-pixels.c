@@ -43,8 +43,8 @@
  *           (the sheet's own statistic) within 5/255 of R G B, which is the
  *           sample's colour relative to the photographed white scaled to
  *           full white: 3 for the DAC, 2 for the sheet's two decimal places
- * HOURGLASS the still's busy cursor: its black pixels (searched 16 px to
- *           either side, 4 above and below) bounded within 4 px of the box,
+ * HOURGLASS the still's busy cursor: its black pixels (searched 5 px to
+ *           either side, 3 above, 4 below) bounded within 4 px of the box,
  *           and an hourglass (both ends at least 3/4 of its width, its
  *           waist at most 1/4), never a watch
  * Colours: black (0,0,0) within 3/255 per channel, the DAC's quantisation;
@@ -111,10 +111,10 @@ static void edge(int k,int x,int y,int ix,int iy,const char *side)
 }
 /* Bounds of the black pixels in box b grown by mx across and 4 down;
  * 0 when there are none. */
-static int dark_bounds_by(const int *b,int mx,int *o)
+static int dark_bounds_by(const int *b,int mx,int above,int *o)
 {
     int l=W,t=H,r=-1,d=-1;
-    for(int y=b[1]-4;y<b[3]+4;y++) for(int x=b[0]-mx;x<b[2]+mx;x++) if(black(x,y)) {
+    for(int y=b[1]-above;y<b[3]+4;y++) for(int x=b[0]-mx;x<b[2]+mx;x++) if(black(x,y)) {
         if(x<l) l=x;
         if(x>r) r=x;
         if(y<t) t=y;
@@ -123,7 +123,7 @@ static int dark_bounds_by(const int *b,int mx,int *o)
     o[0]=l; o[1]=t; o[2]=r+1; o[3]=d+1;
     return r>=0;
 }
-static int dark_bounds(const int *b,int *o) { return dark_bounds_by(b,4,o); }
+static int dark_bounds(const int *b,int *o) { return dark_bounds_by(b,4,4,o); }
 static int cmp_byte(const void *a,const void *b) { return *(const unsigned char *)a-*(const unsigned char *)b; }
 /* Per-channel median of box b, as colours.tsv takes it from the still. */
 static void median(const int *b,int *out)
@@ -266,7 +266,12 @@ int main(int argc,char **argv)
          * be wide at both ends and narrow at the waist: a watch's face is
          * widest in the middle. */
         int o[4], off=0, seen; checks++;
-        seen=dark_bounds_by(glass,16,o);   /* wide enough to see a sprite past the 4 px */
+        /* Searched 5 px to either side, enough to see a sprite past the
+         * 4 px, and 3 rows above: the still's own header-strip rule lies 4
+         * rows above its hourglass (preview.ppm rows 352-353, 640 row 206),
+         * and FILE COPY's Cancel begins 6 px right of it. A sprite shifted
+         * up still shows at its foot. */
+        seen=dark_bounds_by(glass,5,3,o);
         if(seen) for(int k=0;k<4;k++) if(o[k]-glass[k]<-4||o[k]-glass[k]>4) off=1;
         if(!seen||off) { failures++; printf("FAIL frame pixels: the busy cursor spans (%d,%d)-(%d,%d); the still has the hourglass at (%d,%d)-(%d,%d)\n",o[0],o[1],o[2],o[3],glass[0],glass[1],glass[2],glass[3]); }
         else {

@@ -60,9 +60,9 @@ for mode in $case_list; do
   case $mode in
    escape|empty) inject kesc;;
    control) inject kctrl-dot;;
-   # Cancel (379,211)-(451,231) and the close box, 10 px inside the live
+   # Cancel (383,211)-(451,231) and the close box, 10 px inside the live
    # box's top-left (150,171): flair/dialog.c FileCopyCancelableDialog.
-   button) point 415 221; inject 'l1,l0';;
+   button) point 417 221; inject 'l1,l0';;
    close) point 160 181; inject 'l1,l0';;
   esac
   await_marker 'TENANT-EVT what=145'
