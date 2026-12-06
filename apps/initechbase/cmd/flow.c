@@ -1426,18 +1426,27 @@ static void fl_guard_value(xb_interp *ip, int rc, int *truth)
  * the IF line. Answered there (fp->recovered), the guard keeps its seed:
  * the caller decides (real III+ base-caps/initech-fj0fi: Ignore skips the
  * whole IF, ELSE included, and enters a DO WHILE body once). */
+/* A guard's & macros are expanded when `expand` is set (real III+ audit
+ * s28 P28.TXT and base-caps/initech-hz20e: IF &C1, IF &C3, CASE &C3 and
+ * DO WHILE &C3 with C3 = "N > 2" run, and the loop ends once its body sets
+ * N = 0). DO WHILE expands its guard once, on entry, and passes 0. */
 static int fl_guard(flow_prog *fp, const char *expr, const char *line,
-                    int *truth, int *ec)
+                    int *truth, int *ec, int expand)
 {
     int rc, retry = 0;
+    char text[FLOW_MAX_LINELEN + 1];
     do {
+        uint32_t n = 0;
         if (retry) {
             rc = fl_escape(fp, ec);
             if (rc != INTERP_OK) return rc;
         }
         xb_interp_ctx(fp->ip)->deferred_error = 0;
         *truth = 1;
-        rc = eval_guard(fp->ip, expr, truth, ec);
+        while (expr[n] && n < FLOW_MAX_LINELEN) { text[n] = expr[n]; n++; }
+        text[n] = 0;
+        rc = expand ? flow_expand(fp->ip, text, ec) : INTERP_OK;
+        if (rc == INTERP_OK) rc = eval_guard(fp->ip, text, truth, ec);
         fl_guard_value(fp->ip, rc, truth);
         fp->recovered = 0;
         rc = fl_handle_statement(fp, rc, ec, &retry, line);
@@ -1462,7 +1471,7 @@ static int run_if(flow_prog *fp, int start, int endif, int *next,
     {
         const char *rest;
         (void)line_classify(buf, &rest);     /* re-derive the guard text */
-        rc = fl_guard(fp, rest, buf, &truth, ec);
+        rc = fl_guard(fp, rest, buf, &truth, ec, 1);
         if (rc != INTERP_OK)
             return rc;
         if (fp->recovered) { *next = endif + 1; return INTERP_OK; }
@@ -1521,7 +1530,14 @@ static int run_docase(flow_prog *fp, int start, int endcase, int *next,
             if (copy_line(&fp->lines[i], buf, sizeof(buf)) != 0)
                 return -INTERP_ERR_DEPTH;
             (void)line_classify(buf, &rest);
-            rc = eval_guard(fp->ip, rest, &truth, ec);
+            {   /* CASE &macro, as IF and DO WHILE (Using III+ U6-7). */
+                char text[FLOW_MAX_LINELEN + 1];
+                uint32_t n = 0;
+                while (rest[n] && n < FLOW_MAX_LINELEN) { text[n] = rest[n]; n++; }
+                text[n] = 0;
+                rc = flow_expand(fp->ip, text, ec);
+                if (rc == INTERP_OK) rc = eval_guard(fp->ip, text, &truth, ec);
+            }
             fl_guard_value(fp->ip, rc, &truth);
             /* False CASE guards form one selection: coalesce deferred codes
              * until a branch is selected (or OTHERWISE/ENDCASE is reached).
@@ -1583,9 +1599,26 @@ static int run_dowhile(flow_prog *fp, int start, int enddo, int *next, int *ec)
     const char *rest;
     int rc;
 
+    char guard[FLOW_MAX_LINELEN + 1];
+    uint32_t n = 0;
+    int expand = 0, ignored = 0;
+
     if (copy_line(&fp->lines[start], buf, sizeof(buf)) != 0)
         return -INTERP_ERR_DEPTH;
     (void)line_classify(buf, &rest);
+    /* Real III+ base-caps/initech-hz20e: DO WHILE &CW expands CW once, on
+     * entry; changing CW in the body does not change the guard, while the
+     * expanded text is evaluated on every pass. A macro that cannot be
+     * expanded is left to each pass, which reports it. */
+    while (rest[n] && n < FLOW_MAX_LINELEN) { guard[n] = rest[n]; n++; }
+    guard[n] = 0;
+    if (flow_expand(fp->ip, guard, &ignored) != INTERP_OK) {
+        n = 0;
+        while (rest[n] && n < FLOW_MAX_LINELEN) { guard[n] = rest[n]; n++; }
+        guard[n] = 0;
+        expand = 1;
+    }
+    rest = guard;
 
     for (;;) {
         int truth = 0;
@@ -1593,7 +1626,7 @@ static int run_dowhile(flow_prog *fp, int start, int enddo, int *next, int *ec)
         rc = fl_escape(fp, ec);         /* U5-220: an empty loop is stoppable */
         if (rc != INTERP_OK)
             return rc;
-        rc = fl_guard(fp, rest, buf, &truth, ec);
+        rc = fl_guard(fp, rest, buf, &truth, ec, expand);
         if (rc != INTERP_OK)
             return rc;
         if (!truth)
