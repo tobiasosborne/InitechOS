@@ -38,8 +38,8 @@ return to the prompt and correct the name.
 
 \Topic{Where Documents Are Kept}
 Documents are saved in the top level of the data volume, which InitechWord
-shows as drive \Scr{A:}: a document named \Scr{MEMO} is shown on the
-status line as \Scr{A:\wbs MEMO}.  You type only the name, never a drive or
+shows as drive \Scr{C:}: a document named \Scr{MEMO} is shown on the
+status line as \Scr{C:\wbs MEMO}.  You type only the name, never a drive or
 a folder.
 
 \SeeAlso{Retrieve; Save}
@@ -52,7 +52,7 @@ normal text.  Its menu appears on the status line.
 To use the Font menu,
 \begin{WPSteps}
 \item Press \FK{Font}{Ctrl-F8}.  The status line shows
-\StatusLine{1 Size; 2 Appearance; 3 Normal; 4 Base Font; 5 Print Color: 0}
+\StatusLine{1 Size; 2 Appearance; 3 Normal: 0}
 \item Select \Ch{Size}{1} to choose a size (see \InRef{Size})
 \Or
 Select \Ch{Appearance}{2} to choose an appearance (see \InRef{Appearance})
@@ -61,13 +61,9 @@ Select \Ch{Normal}{3} to end every size and appearance at the cursor.
 \end{WPSteps}
 \Documents{wpkey}{Ctrl-F8}
 \Documents{wpmenu}{Ctrl-F8,3=Normal}
-\FlairShot{font}{640}{440}{The Font menu on the status line}
+\FlairShot{font}{640}{460}{The Font menu on the status line}
 
 \Notes
-\Topic{Base Font and Print Color}
-Selecting Base Font (4) or Print Color (5) returns you to the document
-without a change, as does any key that is not on the menu.
-
 \Topic{Block}
 With Block on, the Font key shows \Scr{Attribute: 1 Size; 2 Appearance: 0}
 and gives the size or appearance to the block (see \InRef{Block,
@@ -86,6 +82,10 @@ and type \TypeRun{ plain}.  In Reveal Codes (\Keys{Alt-F3}\K{Alt-F3}) the
 codes are:
 \WordScreen[rows=13]{ref-normal}{Normal: the text after it is plain}
 \EndReplay
+
+\Topic{Other Keys}
+A number that is not on the menu leaves the menu as it is.  Cancel
+returns you to the document without a change.
 
 \SeeAlso{Appearance; Block, Attributes; Size}
 \end{Feature}
@@ -107,8 +107,8 @@ settings in effect at the cursor.
 \end{WPSteps}
 \Documents{wpkey}{Shift-F8}
 \Documents{wpmenu}{Shift-F8,1=Line}
-\FlairShot{format}{640}{440}{The Format screen}
-\FlairShot{formatline}{640}{440}{The Format: Line screen, with the settings InitechWord starts with}
+\FlairShot{format}{640}{460}{The Format screen}
+\FlairShot{formatline}{640}{460}{The Format: Line screen, with the settings InitechWord starts with}
 
 \Notes
 \Topic{Leaving the Format Screens}
@@ -117,14 +117,11 @@ From Format: Line, \K{F7} returns to the document; \K{Enter}, \Typed{0},
 \K{F7}, \K{Enter}, \Typed{0}, \K{F1} or \K{Esc} return to the document.
 
 \Topic{Other Selections}
-The Format screen lists four groups -- Line, Page, Document and Other --
-and Format: Line nine settings, as the screens of WordPerfect 5.1 do.
-InitechWord acts on Line (1) and, on the Format: Line screen, on
-Justification (3), Line Spacing (6) and Margins (7).  Pressing the number of
-any other selection leaves the screen as it is.  The values shown beside
-those selections -- Hyphenation \Scr{No}, Line Height \Scr{Auto}, Tab Set
-\Scr{Rel; -1", every 0.5"} and the others -- are those of a new document,
-and InitechWord does not change them.
+The Format screen lists Line (1) and the three settings it holds, and
+Format: Line lists Justification (3), Line Spacing (6) and Margins (7),
+numbered as on the screens of WordPerfect 5.1.  Pressing any other number
+leaves the screen as it is.  Tabs are set every half inch and cannot be
+changed.
 
 \Topic{Settings in Effect}
 Each setting you make goes into the document as a code at the cursor (see

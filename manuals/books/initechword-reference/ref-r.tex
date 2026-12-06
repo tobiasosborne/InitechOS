@@ -11,8 +11,8 @@
 % mint MINT06..32.
 % Replace (Alt-F2) is P3 (bead initech-qvgd part 2, WL-0146): face_a.c
 % IW_FK_replace, replace_key (w/Confirm? No (Yes): y confirms, n or Enter
-% does not, other keys ignored, F1 cancels; Replace? Yes (No): y or Enter
-% replaces, n skips, F1 stops), search_key in M_RSEARCH (the Srch: keys; F2
+% does not, other keys ignored, F1 cancels; Confirm? No (Yes): y replaces,
+% any other key skips, F1 stops), search_key in M_RSEARCH (the Srch: keys; F2
 % / Esc go on to Replace with:, an empty string returns to the document) and
 % M_RTEXT (no F6 / F8, no Up / Down; Ctrl-M is [SRt] in both fields),
 % replace_next (every match from the cursor in the direction shown; a
@@ -72,7 +72,7 @@ letter only (see \textit{Capital Letters} below).
 \Topic{Canceling}
 Press \FK{Cancel}{F1} at \Scr{w/Confirm? No (Yes)}, at the search string or
 at \Scr{Replace with:} to leave Replace without replacing anything.  At
-\Scr{Replace? Yes (No)}, Cancel stops the replacing; what was replaced
+\Scr{Confirm? No (Yes)}, Cancel stops the replacing; what was replaced
 before it stays replaced.
 \Documents{wpkey}{Rplc:F1}
 
@@ -110,9 +110,9 @@ as well (see \InRef{Search}).
 \Topic{Confirming Each Replacement}
 If you answered \Typed{y} to \Scr{w/Confirm? No (Yes)}, InitechWord stops
 at each occurrence, highlights it as a block and asks
-\Scr{Replace? Yes (No)}.  Type \Typed{y} or press \K{Enter} to replace it, or
-type \Typed{n} to leave it; InitechWord then goes on to the next.  Other
-keys are ignored.  After the last answer you are back on the editing
+\Scr{Confirm? No (Yes)}.  Type \Typed{y} to replace it.  Type \Typed{n} or
+press \K{Enter} to leave it; any other key leaves it too.  InitechWord
+then goes on to the next.  After the last answer you are back on the editing
 screen, with the cursor just after the first character of the last
 replacement you accepted; the next key acts as it always does.
 
@@ -296,7 +296,7 @@ screen.
 \Documents{wpkey}{Alt-F3}
 \Documents{wpkey}{F11}
 \K{F11} does what Alt-F3 does, with Block on or off.
-\FlairShot{reveal}{640}{440}{Reveal Codes: the bold codes around a word}
+\FlairShot{reveal}{640}{460}{Reveal Codes: the bold codes around a word}
 
 The Reveal Codes screen has five parts, from the top:
 \begin{description}

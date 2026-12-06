@@ -149,7 +149,7 @@ text you want to find.  The first character you type replaces the text
 shown.
 \item Press \K{F2} to start the search.
 \end{WPSteps}
-\FlairShot{search}{640}{440}{The search string typed at the \Scr{-> Srch:} prompt}
+\FlairShot{search}{640}{460}{The search string typed at the \Scr{-> Srch:} prompt}
 \Documents{wpkey}{F2}
 \Documents{wpkey}{Shift-F2}
 \Documents{wpkey}{Srch:F2}
@@ -312,9 +312,10 @@ to return to the document at once.
 \Documents{wpmenu}{Shift-F1,3,1=Backup Options}
 \Documents{wpmenu}{Shift-F1,3,8=Units of Measure}
 
-\FlairShot{setup}{640}{440}{The Setup screen}
-The choices printed in grey are WordPerfect settings InitechWord does not
-have; typing their numbers does nothing.
+\FlairShot{setup}{640}{460}{The Setup screen}
+Setup, Environment and the screens below them show only the settings
+InitechWord has, numbered as in WordPerfect 5.1; typing any other number
+does nothing.
 
 \BeginReplay{ref-setup}
 For example, press \Press{Setup}{Shift-F1} and select
@@ -326,8 +327,7 @@ return to the document.
 
 \Notes
 \Topic{Backup Options}
-Select \Ch{Backup Options}{1} on the Environment screen.  Timed Document
-Backup (1) is printed in grey: InitechWord has none.  Select
+Select \Ch{Backup Options}{1} on the Environment screen.  Select
 \Ch{Original Document Backup}{2}; the status line asks
 \Scr{Original Document Backup? No (Yes)}.  Type \Typed{y} or \Typed{n}.
 The screen shows the new value.
@@ -344,16 +344,17 @@ document from any Setup screen.
 \Topic{The Setup File}
 InitechWord keeps the settings in the file \Scr{IWORD.SET} in the top level
 of the data volume, and writes it each time you change a setting.  The file
-is eight bytes long: the letters \Scr{IWS1}, the letter of the unit for
-margins and tabs, the letter of the unit for the status line, 1 if Original
+is eight bytes long: the letters \Scr{IWS1}, the letter \Scr{i} (margins and tabs
+are in inches), the letter of the unit for the status line, 1 if Original
 Document Backup is Yes (otherwise 0), and a 0.  If the file is missing or
 not in this form, InitechWord starts with Inches and No.  If the file cannot
 be written, the status line shows \Scr{ERROR: File I/O error} and the setting
 is not changed.
 
 \Topic{Units of Measure}
-Select \Ch{Units of Measure}{8} on the Environment screen, then
-\Ch{Display and Entry of Numbers for Margins, Tabs, etc.}{1} or
+Select \Ch{Units of Measure}{8} on the Environment screen.  The first line,
+\Scr{Display and Entry of Numbers: Inches}, cannot be changed: margins and
+tabs are always typed and shown in inches.  Select
 \Ch{Status Line Display}{2}.  The status line shows
 \Scr{Units of Measure:}; type the letter of a unit:
 \par\addvspace{4pt}
@@ -366,12 +367,6 @@ Select \Ch{Units of Measure}{8} on the Environment screen, then
 \Typed{u} & WordPerfect 4.2 units\\
 \end{tabular}
 \par\addvspace{4pt}
-\Documents{wpmenu}{Shift-F1,3,8,1=Display and Entry of Numbers for Margins, Tabs, etc.}
-\Documents{wpmenu}{Shift-F1,3,8,1,i=Inches}
-\Documents{wpmenu}{Shift-F1,3,8,1,c=Centimeters}
-\Documents{wpmenu}{Shift-F1,3,8,1,p=Points}
-\Documents{wpmenu}{Shift-F1,3,8,1,w=1200ths of an inch}
-\Documents{wpmenu}{Shift-F1,3,8,1,u=WordPerfect 4.2 units}
 \Documents{wpmenu}{Shift-F1,3,8,2=Status Line Display}
 \Documents{wpmenu}{Shift-F1,3,8,2,i=Inches}
 \Documents{wpmenu}{Shift-F1,3,8,2,c=Centimeters}
@@ -379,8 +374,8 @@ Select \Ch{Units of Measure}{8} on the Environment screen, then
 \Documents{wpmenu}{Shift-F1,3,8,2,w=1200ths of an inch}
 \Documents{wpmenu}{Shift-F1,3,8,2,u=WordPerfect 4.2 units}
 Any other key is ignored.  The Units of Measure screen shows the unit
-chosen.  In this release InitechWord records the units but goes on showing
-and taking every measurement in inches (see \InRef{Units of Measure}).
+chosen, and the status line gives Ln and Pos in it from then on (see
+\InRef{Units of Measure}).
 
 \SeeAlso{Save; Units of Measure}
 \end{Feature}

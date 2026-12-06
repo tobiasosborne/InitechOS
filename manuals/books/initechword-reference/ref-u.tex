@@ -127,7 +127,8 @@ Undln (2) on the Appearance menu of the Font key does what F8 does.
 
 \begin{Feature}{Units of Measure}
 InitechWord measures in inches.  The status line gives Ln and Pos in inches
-from the top and the left edge of the paper, and you type margins in inches
+from the top and the left edge of the paper, unless you choose another unit
+for it in Setup, and you type margins in inches
 (see \InRef{Margins, Left and Right}).  Line spacing is given in lines (see
 \InRef{Line Spacing}).
 
@@ -146,12 +147,14 @@ Ln and Pos are shown to two decimal places at most, without trailing zeros:
 \Scr{1.5"}, \Scr{1.17"}.
 
 \Topic{Setup}
-Setup's Units of Measure screen records a unit for margins and tabs and one
-for the status line: inches, centimeters, points, 1200ths of an inch or
-WordPerfect 4.2 units (see \InRef{Setup}).  InitechWord keeps your choice
-and shows it on that screen, but in this release the status line and the
-Format screens show inches, and margins are typed in inches, whatever the
-choice.
+Setup's Units of Measure screen sets the unit of the status line:
+inches, centimeters, points, 1200ths of an inch or WordPerfect 4.2 units
+(see \InRef{Setup}).  The status line marks the unit after each number, as
+\Scr{Ln 2.96c Pos 3.05c} in centimeters, \Scr{Ln 72p} in points or
+\Scr{Ln 1200w} in 1200ths of an inch; inches chosen in Setup are marked
+\Scr{i}.  WordPerfect 4.2 units count lines and columns and have no mark:
+\Scr{Ln 2 Pos 12}.  Margins, tabs and the Format screens stay in inches
+whatever the choice.
 
 \SeeAlso{Margins, Left and Right; Setup; Status Line}
 \end{Feature}

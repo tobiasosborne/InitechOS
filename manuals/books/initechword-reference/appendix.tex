@@ -159,6 +159,9 @@ codes to find and press F2.}
 \WPMessage{Block on}{Block is on (see \InRef{Block}).}{Move the cursor to
 stretch the block, then press the key of the feature to use on it; press
 Alt-F4 or Cancel to turn Block off.}
+\WPMessage{Confirm? No (Yes)}{Replace with confirmation stopped at an
+occurrence, highlighted as a block.}{Type \Typed{y} to replace it; any
+other key leaves it; Cancel stops replacing.}
 \WPMessage{Delete Block? No (Yes)}{Delete or Backspace was pressed while
 Block was on.}{Type \Typed{y} to delete the block; any other key keeps it.}
 \WPMessage{Delete [code]? No (Yes)}{Backspace or Delete reached a code on
@@ -211,15 +214,12 @@ go and press Enter.}
 Original Document Backup (see \InRef{Setup}).}{Type \Typed{y} or \Typed{n}.}
 \WPMessage{Press Reveal Codes to restore screen}{Reveal Codes is on.}{Press
 Alt-F3 to return to the full editing screen.}
-\WPMessage{Replace A:\wbs filename? No (Yes)}{A document with the name you
+\WPMessage{Replace C:\wbs filename? No (Yes)}{A document with the name you
 are saving under is already on the data volume.}{Type \Typed{y} to replace
 it; any other key asks for a name again.}
 \WPMessage{Replace with:}{The second prompt of Replace (see
 \InRef{Replace}).}{Type the new text and press F2; press F2 alone to delete
 what is found.}
-\WPMessage{Replace? Yes (No)}{Replace with confirmation stopped at an
-occurrence, highlighted as a block.}{Type \Typed{y} or press Enter to
-replace it, \Typed{n} to leave it; Cancel stops replacing.}
 \WPMessage{Save Document? Yes (No)}{The first question of Exit.}{Type
 \Typed{y} or press Enter to save the document, \Typed{n} not to; Cancel
 returns to the document.}
@@ -397,29 +397,12 @@ F11 & Reveal Codes, as Alt-F3\\
 F12 & Block, as Alt-F4\\
 \end{tabular}
 
-\WPSide{Keys That Show a Grey Name}
-These function keys name a WordPerfect feature that InitechWord does not
-carry out.  Each shows the name in grey at the left of the status line and
-does nothing else; the next key you press clears the name and then acts as
-it always does.  The template prints the same names in grey.
-\par\addvspace{4pt}
-\noindent\begin{tabular}{@{}ll@{\qquad}ll@{}}
-\textbf{Key} & \textbf{Name shown} & \textbf{Key} & \textbf{Name shown}\\
-\WPGray{F3}{Help} & \WPGray{Alt-F1}{Thesaurus}\\
-\WPGray{Alt-F5}{Mark Text} & \\
-\WPGray{F9}{End Field} & \WPGray{Alt-F6}{Flush Right}\\
-\WPGray{Shift-F3}{Switch} & \WPGray{Alt-F7}{Columns/Table}\\
-\WPGray{Shift-F4}{Indent} & \WPGray{Alt-F8}{Style}\\
-\WPGray{Shift-F5}{Date/Outline} & \WPGray{Alt-F9}{Graphics}\\
-\WPGray{Shift-F6}{Center} & \WPGray{Alt-F10}{Macro}\\
-\WPGray{Shift-F7}{Print} & \WPGray{Ctrl-F1}{Shell}\\
-\WPGray{Shift-F9}{Merge Codes} & \WPGray{Ctrl-F2}{Spell}\\
-\WPGray{Ctrl-F3}{Screen} & \WPGray{Ctrl-F5}{Text In/Out}\\
-\WPGray{Ctrl-F6}{Tab Align} & \WPGray{Ctrl-F7}{Footnote}\\
-\WPGray{Ctrl-F9}{Merge/Sort} & \WPGray{Ctrl-F10}{Macro Define}\\
-\end{tabular}
-\par\addvspace{4pt}
-While Block is on, these keys do nothing (see below).
+\WPSide{Function Keys InitechWord Does Not Use}
+These function keys start features of WordPerfect 5.1 that InitechWord does
+not have.  Pressing one does nothing, and the template leaves their lines
+blank: F3 and F9; Shift-F3, Shift-F4, Shift-F5, Shift-F6, Shift-F7 and
+Shift-F9; Alt-F1 and Alt-F5 through Alt-F10; Ctrl-F1, Ctrl-F2, Ctrl-F3,
+Ctrl-F5, Ctrl-F6, Ctrl-F7, Ctrl-F9 and Ctrl-F10.
 
 \WPSide{Keys That Do Nothing}
 Ins does nothing, alone or with Shift, Alt or Ctrl; PgUp and PgDn do
@@ -500,17 +483,16 @@ With Block off:
 
 \WPSide{Replace (Alt-F2)}
 \Scr{w/Confirm? No (Yes)}, then \Scr{-> Srch:} and \Scr{Replace with:};
-with confirmation, \Scr{Replace? Yes (No)} at each occurrence.
+with confirmation, \Scr{Confirm? No (Yes)} at each occurrence.
 
 \WPSide{Setup (Shift-F1)}
 \begin{tabular}{@{}ll@{}}
 3 Environment & Setup: Environment\\
 \quad 1 Backup Options & 2 Original Document Backup, then \Typed{y} or \Typed{n}\\
-\quad 8 Units of Measure & 1 Display and Entry of Numbers for Margins,\\
- & \quad Tabs, etc., or 2 Status Line Display;\\
+\quad 8 Units of Measure & 2 Status Line Display;\\
  & then \Typed{i}, \Typed{c}, \Typed{p}, \Typed{w} or \Typed{u}\\
 \end{tabular}
-\par Choices printed in grey on the Setup screens do nothing.  Exit (F7) goes
+\par Exit (F7) goes
 back a screen; Cancel returns to the document.
 
 \WPSide{Undelete (F1 on the Editing Screen)}
