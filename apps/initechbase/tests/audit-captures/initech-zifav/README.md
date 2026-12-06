@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 on MS-DOS 3.30 (QEMU 486, 8 MiB), 2026-12-06, the InitechBase second-shift audit rig: APPEND BLANK writes blanks into QTY N(5) and OK L. LIST and DISPLAY show the blank numeric as blanks and the blank logical as .F.; in an expression QTY is 0 and OK is a logical .F. (initech-zifav).

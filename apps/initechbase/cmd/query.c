@@ -630,6 +630,18 @@ static void q_memo_pad(char *buf,uint32_t *pos,uint32_t cap,q_memocells *mc)
     while(*pos<mc->pad_to && *pos<cap) buf[(*pos)++]=' ';
     mc->pad_to=0u;
 }
+/* Genuine III+: LIST and DISPLAY without a field list print a blank numeric
+ * field as stored, in blanks; named in a list it is the expression 0
+ * (audit-captures/initech-zifav and initech-jjpvg). */
+static int q_blank_numeric(xb_interp *ip,const dbf_field_t *f)
+{
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env);
+    const uint8_t *bytes;uint16_t available,k=0;
+    if(f->type!='N' || dbf_field_bytes(wa_table(env,area),wa_recno(env,area),f,&bytes,&available) ||
+       available!=f->field_len) return 0;
+    while(k<available && bytes[k]==' ') k++;
+    return k==available;
+}
 static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
                            const xb_val *v,const dbf_field_t *f,
                            const xb_ctx *ctx, uint32_t width, q_memocells *mc)
@@ -902,6 +914,7 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
             rc = xb_interp_eval(ip, f->name, &v, ec);
             if (rc != INTERP_OK)
                 return rc;
+            if (v.t == XB_N && q_blank_numeric(ip, f)) v = xb_c("", 0);
             /* Genuine III+ C23: the last character cell retains its field
              * bytes but has no extra padding for a wider column heading. */
             uint32_t width=(fi==nf-1 && f->type=='C')?f->field_len:

@@ -27,7 +27,7 @@
  *   C -> xb_c (raw bytes in arena record buffer; trimming is evaluator's job)
  *   N -> xb_n(dec_parse(raw, len)) (all-spaces -> 0.0)
  *   D -> xb_d(jdn_from_ymd(y,m,d)) for valid date; xb_u() for blank/00000000
- *   L -> xb_l(1/0) for T/Y/F/N; xb_u() for '?'/space; fail loud otherwise
+ *   L -> xb_l(1/0) for T/Y/F/N and 0 for space; xb_u() for '?'; fail loud otherwise
  *   M -> xb_m(raw10, 10) for block>0; xb_u() for block 0 / blanks
  * Delete flag: 0x20 -> *deleted=0, 0x2A -> *deleted=1; other bytes -> fail loud.
  * The mutation hook (mutants/dbf-mutate-recoff.patch) shifts the record offset by +1 (skips
@@ -924,7 +924,7 @@ static int dbf_read_rec_impl(dbf_table *tbl, uint32_t recno,
         case (unsigned char)'L':
             /*
              * Logical: 1 byte. T/t/Y/y -> xb_l(1); F/f/N/n -> xb_l(0);
-             * '?'/space (0x3F/0x20) -> xb_u() (uninitialised).
+             * space (0x20) -> xb_l(0); '?' (0x3F) -> xb_u() (uninitialised).
              * Any other byte is corrupt -> fail loud (CLAUDE.md, The constitution).
              * Ref: dbf.md sec 5 L; dbf_ref.py decode_field('L').
              * Note: corpus fixtures only exhibit T and F (no '?' seen in
@@ -938,7 +938,12 @@ static int dbf_read_rec_impl(dbf_table *tbl, uint32_t recno,
                 } else if (lb == (uint8_t)'F' || lb == (uint8_t)'f' ||
                            lb == (uint8_t)'N' || lb == (uint8_t)'n') {
                     out[fi] = xb_l(0);
-                } else if (lb == (uint8_t)'?' || lb == (uint8_t)' ') {
+                } else if (lb == (uint8_t)' ') {
+                    /* Blank, as APPEND BLANK writes it: genuine III+ lists
+                     * and displays it as .F., TYPE() is "L" and .NOT. of it
+                     * is .T. (audit-captures/initech-zifav). */
+                    out[fi] = xb_l(0);
+                } else if (lb == (uint8_t)'?') {
                     out[fi] = xb_u();   /* uninitialised L field */
                 } else {
                     /* Unknown L byte: corrupt data. Fail loud (CLAUDE.md, The constitution). */

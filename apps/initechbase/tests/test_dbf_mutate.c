@@ -247,10 +247,11 @@ static void test_append_blank(ibase_pal_t *pal)
         CHECK(out[2].t == XB_D && xb_date_blank(out[2].u.d),
               "append_blank: JOINED is the blank date (blank D -> 8 spaces on disk)");
 
-        /* ACTIVE L(1): '?' on disk -> xb_u() (uninitialised logical).
-         * Ref: dbf.md sec 5 L; dbf_read_rec L-decode '?' -> xb_u. */
-        CHECK(out[3].t == XB_U,
-              "append_blank: ACTIVE is xb_u ('?' blank logical)");
+        /* ACTIVE L(1): APPEND BLANK writes a space, which genuine III+
+         * reads as .F. (audit-captures/initech-zifav: LIST shows .F.,
+         * TYPE() is "L", .NOT. of it is .T.). */
+        CHECK(out[3].t == XB_L && out[3].u.l == 0,
+              "append_blank: ACTIVE is .F. (blank logical)");
     }
 
     dbf_close(tbl);
