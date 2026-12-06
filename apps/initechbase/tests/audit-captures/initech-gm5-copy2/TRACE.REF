@@ -1,0 +1,123 @@
+
+Z1
+Z2
+Z3
+Z4
+Z5
+Z6
+Z7
+Z8
+Z9
+ERR         36 Unrecognized phrase/keyword in command.
+Z10
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+
+Record#  LASTNAME
+      1  Lisbonn             
+      2  Collins             
+      3  Goreman             
+      4  Plimpton            
+      5  Pope                
+      6  Daniels             
+      7  Orlando             
+      8  Hart                
+      9  Campbell            
+     10  Anderson            
+     11  Rizzo               
+     12  Egan                
+     13  Brendon             
+     14  Drasin              
+     15  Gilbert             
+     16  Cohen               
+
+Record#  AGENT
+      1  RA
+
+Record#  AGENT
+      1  MM
+      2  JT
+      3  RA
+
+Structure for database: C:K8.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  FIRSTNAME   Character     20
+    2  LASTNAME    Character     20
+    3  PHONE       Character     13
+    4  TRAVELCODE  Character      4
+    5  TRAVELPLAN  Character     40
+    6  DEPARTURE   Date           8
+    7  COST        Numeric       10      2
+    8  PAID        Logical        1
+    9  AGENT       Character      2
+   10  RESERVDATE  Date           8
+   11  NOTES       Memo          10
+** Total **                     137
+
+MM
+JT
+RA
+MM
+LB
+RA
+JT
+MM
+LB
+LB
+JT
+JT
+MM
+JT
+RA
+LB
+MM
+RA
+JT
+MM
+JT
+LB
+RA
+MM
+JT
+RA
+JT
+RA
+JT
+MM
+JT
+MM
+MM
+RA
+JT
+LB
+MM
+MM
+JT
+JT
+MM
+RA
+JT
+RA
+JT
+MM
+LB
+RA
+MM
+
+"MM"
+
+Z99

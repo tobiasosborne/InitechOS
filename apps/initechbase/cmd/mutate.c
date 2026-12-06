@@ -2121,7 +2121,26 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
     c.count=0;c.mode=0;c.delim='"';c.open=0;c.nf=0;
     if(!c.src)return d_fail(ec,52);
     p=m_skip_ws(args);
-    if(!m_match_kw(p,"TO"))return d_fail(ec,36);
+    if(!m_match_kw(p,"TO")) {
+        /* Genuine III+ 1.1 takes the clauses before TO as well
+         * (audit-captures/initech-gm5-copy2: COPY NEXT 2 TO K1, COPY FIELDS
+         * AGENT TO K5, COPY NEXT 1 STRUCTURE TO K8). Read it as TO <rest>
+         * <lead>; a lead that is no clause is then stray text, #36. */
+        static char moved[512];
+        const char *q=p,*to=0;char quote=0;unsigned depth=0,n=0,i;
+        for(;*q;q++) {
+            if(rt_literal_byte(*q,&quote))continue;
+            if(*q=='(')depth++;
+            if(*q==')'&&depth)depth--;
+            if(!depth && q>p && m_isspace(q[-1]) && m_match_kw(q,"TO")) { to=q;break; }
+        }
+        if(!to)return d_fail(ec,36);
+        for(q=to;*q && n+2<sizeof moved;q++)moved[n++]=*q;
+        moved[n++]=' ';
+        for(i=0;p+i<to && n+1<sizeof moved;i++)moved[n++]=p[i];
+        if(n+1>=sizeof moved)return d_fail(ec,36);
+        moved[n]=0;p=moved;
+    }
     d_clauses(p+m_match_kw(p,"TO"),D_COPY_KWS,&cl);
     if(cl.stray)return d_fail(ec,36);
     p=cl.head;
@@ -2139,8 +2158,9 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             if(rt_kw_word(w,"BLANK\0",(int *)0)==0)c.delim=0;else c.delim=*w;
         }
     }
-    if(structure && (c.mode || cl.at[D_CL_FOR] || cl.at[D_CL_WHILE] || cl.at[D_CL_ALL] ||
-                     cl.at[D_CL_REST] || cl.at[D_CL_NEXT] || cl.at[D_CL_RECORD]))return d_fail(ec,36);
+    /* A scope, FOR or WHILE does not matter to a structure copy (genuine
+     * COPY NEXT 1 STRUCTURE TO K8 writes the empty table). */
+    if(structure && c.mode)return d_fail(ec,36);
     if(cl.at[D_CL_FIELDS]) {
         const char *q=cl.at[D_CL_FIELDS];
         for(;;) {
@@ -2579,17 +2599,21 @@ static int mv_update(xb_interp *ip, const char *args, int *ec) { return mv_tally
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {
-    /* COPY FILE, COPY TO and COPY STRUCTURE TO. Any other phrase (COPY
-     * STRUCTURE EXTENDED among them) is genuine III+'s #36
-     * (audit-captures/initech-y29t4-paths). */
+    /* COPY FILE, COPY [clauses] TO and COPY STRUCTURE TO. COPY STRUCTURE
+     * EXTENDED and other phrases are genuine III+'s #36
+     * (audit-captures/initech-y29t4-paths, initech-gm5-copy2). */
     const char *s = m_skip_ws(args);
     int rc;
     if (m_match_kw(s, "FILE")) return mutate_cold(ip, args, ec, MUT_OP_COPY);
-    if (m_match_kw(s, "TO") || (m_match_kw(s, "STRUCTURE") &&
-        m_match_kw(m_skip_ws(s + m_match_kw(s, "STRUCTURE")), "TO"))) {
+    if (m_match_kw(s, "STRUCTURE") &&
+        !m_match_kw(m_skip_ws(s + m_match_kw(s, "STRUCTURE")), "TO")) {
+        if (ec) *ec = 36;
+        return -INTERP_ERR_SYNTAX;
+    }
+    if (*s) {
         rc = xb_interp_ensure_table(ip, ec);
         if (rc <= 0) return rc;
-        if (m_match_kw(s, "TO")) return mutate_cold(ip, args, ec, MUT_OP_COPY_TO);
+        if (!m_match_kw(s, "STRUCTURE")) return mutate_cold(ip, args, ec, MUT_OP_COPY_TO);
         return mutate_cold(ip, m_skip_ws(s + m_match_kw(s, "STRUCTURE")), ec, MUT_OP_COPY_STRUCTURE);
     }
     if (ec) *ec = *s ? 36 : 0;
