@@ -29,21 +29,26 @@ whether to replace it.
 \begin{Aside}\textit{week} in lower case finds \textit{WEEK} in capitals as
 well, here inside \textit{WEEKLY}.\end{Aside}
 \begin{WPSteps}[resume]
-\item Type \TypeName{y}.  \textit{WEEKLY} becomes \textit{MONTHLY}: the new
-word is given the capitals of the old.
+\item Type \TypeName{y}.  \textit{WEEKLY} becomes \textit{MonthLY}: the new
+word takes the capital of the old word's first letter, and the rest is as
+you typed it.  You correct the title at the end of this task.
 \item Type \TypeName{y} again for \textit{Week ending}, and
 \TypeName{y} for \textit{Done this week}.
 \item The next place is \textit{the second week}, which is still right.
 Type \TypeName{n} to leave it.
-\item Type \TypeName{y} for \textit{Next week}.  There are no more, and the
-status line shows \Scr{* Not found *}.
+\item Type \TypeName{y} for \textit{Next week}.  That is the last place,
+and InitechWord returns you to the document.
 \end{WPSteps}
 \CompareScreen[rows=14]{l38-2}
+\begin{WPSteps}[resume]
+\item Press \PressKey{Home, Home, Up} to go to the title.  Press
+\PressKey{Delete}\Keys{Delete Delete Delete Delete} five times to delete
+\textit{Month}, and type \TypeName{MONTH}.
+\end{WPSteps}
 
 \Task{Replacing Everywhere at Once}
 \begin{WPSteps}
-\item Press \PressKey{Enter} to clear the message, then press
-\PressKey{Home, Home, Up}.
+\item Press \PressKey{Home, Home, Up}.
 \item Press \Press{Replace}{Alt-F2} and type \TypeName{n}: InitechWord is
 not to ask.
 \item Type \TypeName{cover sheet} and press \PressKey{F2}.
@@ -54,7 +59,6 @@ Both places are changed, \textit{cover sheets} included.
 
 \Task{Saving the Monthly Report}
 \begin{WPSteps}
-\item Press \PressKey{Enter} to clear the message.
 \item Press \Press{Save}{F10}, type \TypeName{monthly} and press
 \PressKey{Enter}.  The weekly report is still on the disk as
 \Scr{STATUS}.
