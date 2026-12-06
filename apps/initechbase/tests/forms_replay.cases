@@ -150,3 +150,11 @@ differs cmd-m10-big dump:saved rows:20-24+cursor real III+ takes Ctrl-W at the d
 case cmd-m12-kfile
 case cmd-m13-limit
 case cmd-m14-edges
+case forms-l01-create
+case forms-l02-options
+case forms-l03-sizes
+case forms-l04-numbers
+case forms-l05-contents
+case forms-l06-exit
+case forms-l08-modify
+case forms-l09-sizemargin

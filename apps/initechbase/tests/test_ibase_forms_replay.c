@@ -301,6 +301,12 @@ static void h_today(ibase_pal_t *p, uint8_t *yy, uint8_t *mm, uint8_t *dd)
 {
     (void)p; *yy = (uint8_t)(clock_y - 1900); *mm = (uint8_t)clock_m; *dd = (uint8_t)clock_d;
 }
+/* The mint's DOS time is frozen at noon: the label designer's menu-bar
+ * clock reads 12:00:00 pm in every forms-l capture. */
+static void h_time(ibase_pal_t *p, uint8_t *h, uint8_t *m, uint8_t *s)
+{
+    (void)p; if (h) *h = 12; if (m) *m = 0; if (s) *s = 0;
+}
 static int32_t h_exec(ibase_pal_t *p, const char *cmd)
 {
     int m, d, y; char tail;
@@ -348,7 +354,8 @@ static const struct { const char *name; unsigned word; } keytab[] = {
     {"CTRL-W",0x1117},{"CTRL-X",0x2d18},{"CTRL-B",0x3002},{"CTRL-K",0x250b},
     {"CTRL-L",0x260c},{"CTRL-N",0x310e},{"CTRL-T",0x1414},{"CTRL-U",0x1615},
     {"CTRL-Z",0x2c1a},{"CTRL-PGUP",0x8400},{"CTRL-PGDN",0x7600},
-    {"CTRL-LEFT",0x7300},{"CTRL-RIGHT",0x7400}
+    {"CTRL-LEFT",0x7300},{"CTRL-RIGHT",0x7400},
+    {"SPACE",0x3920}
 };
 static void add_byte(int b) { if (nev >= MAX_EV) screen_die("key stream too long"); ev[nev].kind = EV_BYTE; ev[nev++].byte = b; }
 static int load_keys(const char *dir, int barriers)
@@ -608,7 +615,7 @@ static void replay(const char *dir)
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;
     pal->conin_command = h_command; pal->conin_line = h_command;
-    host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today;
+    host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today; pal->time = h_time;
     clock_y = 1992; clock_m = 3; clock_d = 2;
     page_init();
     phase_setup = 1; setup_i = 0; dumps_seen = dumps_bad = 0; polls = 0;
@@ -662,13 +669,13 @@ static void comparator_controls(void)
 int main(void)
 {
     FILE *f = screen_open("tests/forms_replay.cases", "rb");
-    char line[512], cases[128][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
+    char line[512], cases[160][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
     const char *only = getenv("REPLAY_CASE");
     if (only && !*only) only = NULL;
     while (fgets(line, sizeof line, f)) {
         char a[64], b[64], c[96];
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 128) snprintf(cases[ncases++], 64, "%s", a); continue; }
+        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 160) snprintf(cases[ncases++], 64, "%s", a); continue; }
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&

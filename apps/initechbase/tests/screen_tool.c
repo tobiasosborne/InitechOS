@@ -69,7 +69,8 @@ static unsigned key(const char *s)
         {"CTRL-B",0x3002}, {"CTRL-K",0x250b}, {"CTRL-L",0x260c},
         {"CTRL-N",0x310e}, {"CTRL-T",0x1414}, {"CTRL-U",0x1615},
         {"CTRL-Z",0x2c1a}, {"CTRL-PGUP",0x8400}, {"CTRL-PGDN",0x7600},
-        {"CTRL-LEFT",0x7300}, {"CTRL-RIGHT",0x7400}
+        {"CTRL-LEFT",0x7300}, {"CTRL-RIGHT",0x7400},
+        {"SPACE",0x3920}
     };
     for (unsigned i=0; i<sizeof keys/sizeof keys[0]; i++)
         if (!strcmp(s,keys[i].name)) return keys[i].value;

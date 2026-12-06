@@ -125,8 +125,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, BROWSE, CHANGE, CREATE (every form), DIR, EDIT,
-  HELP, INSERT, JOIN, MODIFY (all but COMMAND and FILE), SUSPEND, TEXT, UPDATE: #16,
+- ASSIST, BROWSE, CHANGE, CREATE (every form but LABEL), DIR, EDIT,
+  HELP, INSERT, JOIN, MODIFY (all but COMMAND, FILE and LABEL), SUSPEND, TEXT, UPDATE: #16,
   `*** Unrecognized command verb.`
 - COPY TO and COPY STRUCTURE (any COPY other than COPY FILE) and DISPLAY or
   LIST FILES: #36, `Unrecognized phrase/keyword in
@@ -155,6 +155,16 @@ Esc and "Abort editing? (Y/N)", ^KR and ^KW, the .BAK, the final 1Ah, the
 Not yet written: ^KF find, ^KL refind and ^KB reformat (the keys are
 accepted and do nothing). Known differences are `differs` lines in
 `tests/forms_replay.cases`.
+
+### Label designer
+
+`CREATE LABEL <file>` and `MODIFY LABEL <file>` run III+'s label designer
+(Options, Contents and Exit menus, the five predefined sizes, integer and
+expression entry, the abandon question, F1) and write the 1034-byte .LBL
+that LABEL FORM reads. Every screen and file is graded by the forms replay
+against the genuine captures `forms-l01-*` ... `forms-l09-*`. Not yet: the
+F10 field menu, Ctrl-N/Ctrl-U/Ctrl-T and zoom, `CREATE LABEL ?` and a
+missing name (both still #16).
 
 ### Full-screen forms (initech-p3nn0)
 

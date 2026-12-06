@@ -578,12 +578,465 @@ static IBASE_OVL_TEXT(report) int lbl_run(const char *args,int *ec)
     return rc;
 }
 
+/* ---- CREATE LABEL / MODIFY LABEL: the label designer (GOLDEN-MASTER item 5).
+ * Every screen, text, attribute, key and file byte below is read off genuine
+ * dBASE III PLUS 1.1 captures minted by `make mint-forms` on DOS 3.30
+ * (tests/xbase_prog_diff/screen-mint/forms-l*), unless tagged [inferred]:
+ *   l01 entry screen, help box, status bar, menu bar and clock; Save with
+ *       nothing changed writes no file;
+ *   l02 the Options items, their row-24 help, wrap-around, Esc's question;
+ *   l03 the five predefined sizes, cycled by Enter;
+ *   l04 integer entry (overwrite from the left, Up/Down step the value) and a
+ *       saved 1034-byte .LBL; the Contents box grows with the height;
+ *   l05 expression entry, the invalid-expression message, Esc in a field;
+ *   l06 the Exit menu, Abandon and its Y/N question, F1 hiding the help box;
+ *   l08 with no database in use: #1, File does not exist.;
+ *   l09 MODIFY LABEL loads the file; editing a line starts after its text;
+ *   l10 a size resets the left margin; the remarks are written blank.
+ * The ranges come from genuine RANGE messages (one per field): width 1-120,
+ * height 1-16, margin 0-120, lines 0-16, spaces 0-120, across 1-5. Genuine
+ * III+ waits for SPACE after that message; the mint cannot release it, so the
+ * field staying open afterwards is [inferred]. ---- */
+#define LG_W 60
+enum { LG_OPT, LG_CON, LG_EXIT };
+static IBASE_OVL_DATA(report) const char lg_size[5][32] = {
+    "3 1/2 x 15/16 by 1", "3 1/2 x 15/16 by 2", "3 1/2 x 15/16 by 3",
+    "4 x 1 7/16 by 1", "3 2/10 x 11/12 by 3 (Cheshire)" };
+/* width, height, margin, lines, spaces, across per size (l03). */
+static IBASE_OVL_DATA(report) const uint8_t lg_sdim[5][6] = {
+    {35,5,0,1,0,1}, {35,5,0,1,2,2}, {35,5,0,1,2,3}, {40,8,0,1,0,1}, {32,5,0,1,2,3} };
+static IBASE_OVL_DATA(report) const uint8_t lg_range[6][2] = { {1,120},{1,16},{0,120},{0,16},{0,120},{1,5} };
+static IBASE_OVL_DATA(report) const char lg_item[7][24] = {
+    "Predefined size:", "Label width:", "Label height:", "Left margin:",
+    "Lines between labels:", "Spaces between labels:", "Labels across page:" };
+static IBASE_OVL_DATA(report) const char lg_ohelp[7][66] = {
+    "Select a standard label size: (Width x Height by Number across).",
+    "Enter the number of characters in the label width.",
+    "Enter the number of lines in the label height.",
+    "Enter the number of spaces for the left margin.",
+    "Enter the number of blank lines between labels.",
+    "Enter the number of blank spaces between labels.",
+    "Enter the number of labels across the page." };
+static IBASE_OVL_DATA(report) const char lg_text[][80] = {
+    "Position selection bar - \x18\x19.  Select - \x11\xC4\xD9.  Leave menu - \x1B\x1A.",
+    "Enter an integer.  \x18\x19 to increase or decrease current value.  Finish with \x11\xC4\xD9.",
+    "Enter an expression.  F10 for a field menu.  Finish with \x11\xC4\xD9.",
+    "This must be a valid dBASE expression.  Press any key to continue.",
+    "Enter 'Y' or 'N'.",
+    "Enter a field/expression list to be displayed on the indicated label line.",
+    "Exit and save changes.",
+    "Exit and do not save changes.",
+    "\xBA Are you sure you want to abandon operation? [Y/N]     \xBA",
+    " RANGE is " };
+enum { T_NAV, T_INT, T_EXPR, T_BAD, T_YN, T_CON, T_SAVE, T_ABANDON, T_ASK, T_RANGE };
+static IBASE_OVL_DATA(report) const char lg_help[3][80] = {
+    "\xBA" "CURSOR:   <-- --> \xBA Delete char: Del \xBA Insert row:      ^N \xBA Insert:    Ins  \xBA",
+    "\xBA  Char:     \x1B  \x1A  \xBA Delete word:  ^T \xBA Toggle menu:     F1 \xBA Zoom in:  ^PgDn \xBA",
+    "\xBA  Word:  Home End \xBA Delete row:   ^U \xBA Abandon:        Esc \xBA Zoom out: ^PgUp \xBA" };
+
+static struct {
+    int dim[6], size, menu, sel[3], help, modify, v07, changed;
+    char rem[LG_W], line[16][LG_W + 1], name[16];
+} G;
+
+static IBASE_OVL_TEXT(report) int lg_len(const char *s) { int n = 0; while (s[n]) n++; return n; }
+static IBASE_OVL_TEXT(report) void lg_put(int r, int c, int a, const char *s, int n)
+{
+    R.pal->set_attr(R.pal, (uint8_t)a);
+    R.pal->paint(R.pal, (uint8_t)r, (uint8_t)c, s, (uint32_t)n);
+}
+static IBASE_OVL_TEXT(report) void lg_fill(int r, int c, int a, int ch, int n)
+{
+    char b[80];
+    rt_memset(b, ch, (uint32_t)n);
+    lg_put(r, c, a, b, n);
+}
+static IBASE_OVL_TEXT(report) void lg_cursor(int r, int c) { R.pal->paint(R.pal, (uint8_t)r, (uint8_t)c, "", 0); }
+/* A centred line on row 23 or 24: text in a, the rest of the row 07. */
+static IBASE_OVL_TEXT(report) void lg_center(int r, int a, const char *s)
+{
+    int n = lg_len(s), c = (80 - n) / 2;
+    lg_fill(r, 0, 7, ' ', 80);
+    lg_put(r, c, a, s, n);
+}
+/* A double-line box (borders 07); inner rows blank in 0F. */
+static IBASE_OVL_TEXT(report) void lg_box(int r0, int c0, int r1, int c1)
+{
+    char b[80];
+    int w = c1 - c0 + 1, r;
+    rt_memset(b, 0xCD, (uint32_t)w);
+    b[0] = (char)0xC9; b[w - 1] = (char)0xBB; lg_put(r0, c0, 7, b, w);
+    b[0] = (char)0xC8; b[w - 1] = (char)0xBC; lg_put(r1, c0, 7, b, w);
+    for (r = r0 + 1; r < r1; r++) {
+        lg_put(r, c0, 7, "\xBA", 1); lg_fill(r, c0 + 1, 0x0F, ' ', w - 2); lg_put(r, c1, 7, "\xBA", 1);
+    }
+}
+static IBASE_OVL_TEXT(report) void lg_num(char *b, int v)
+{
+    b[0] = v >= 100 ? (char)('0' + v / 100) : ' ';
+    b[1] = v >= 10 ? (char)('0' + v / 10 % 10) : ' ';
+    b[2] = (char)('0' + v % 10);
+}
+/* Menu bar: titles at 0-8, 30-39, 61-66, the clock at 68-78 (l01). */
+static IBASE_OVL_TEXT(report) void lg_bar(void)
+{
+    static IBASE_OVL_DATA(report) const uint8_t at[3][2] = { {0,9}, {30,10}, {61,6} };
+    char t[12];
+    uint8_t h = 0, m = 0, s = 0;
+    int i;
+    lg_fill(0, 0, 0x0F, ' ', 68);
+    lg_put(0, 1, 0x0F, "Options", 7); lg_put(0, 31, 0x0F, "Contents", 8); lg_put(0, 62, 0x0F, "Exit", 4);
+    i = G.menu;
+    lg_put(0, at[i][0], 0x70, i == 0 ? " Options " : i == 1 ? " Contents " : " Exit ", at[i][1]);
+    if (R.pal->time) R.pal->time(R.pal, &h, &m, &s);
+    /* l08: the clock is painted when the time changes; a second designer in
+     * the same second (the mint's DOS clock is frozen) shows none. */
+    if (xb_interp_ctx(R.ip)->gen_clock == (uint32_t)(0x1000000 | h << 16 | m << 8 | s)) return;
+    xb_interp_ctx(R.ip)->gen_clock = (uint32_t)(0x1000000 | h << 16 | m << 8 | s);
+    i = h % 12 ? h % 12 : 12;
+    t[0] = (char)('0' + i / 10); t[1] = (char)('0' + i % 10); t[2] = ':';
+    t[3] = (char)('0' + m / 10); t[4] = (char)('0' + m % 10); t[5] = ':';
+    t[6] = (char)('0' + s / 10); t[7] = (char)('0' + s % 10); t[8] = ' ';
+    t[9] = h < 12 ? 'a' : 'p'; t[10] = 'm';
+    lg_put(0, 68, 0x70, t, 11);
+}
+static IBASE_OVL_TEXT(report) void lg_helpbox(void)
+{
+    int i;
+    if (!G.help) { for (i = 16; i <= 20; i++) lg_fill(i, 0, 7, ' ', 80); return; }
+    lg_box(16, 0, 20, 78);
+    for (i = 0; i < 3; i++) lg_put(17 + i, 0, 7, lg_help[i], 79);
+    lg_put(16, 19, 7, "\xCB", 1); lg_put(16, 38, 7, "\xCB", 1); lg_put(16, 60, 7, "\xCB", 1);
+    lg_put(20, 19, 7, "\xCA", 1); lg_put(20, 38, 7, "\xCA", 1); lg_put(20, 60, 7, "\xCA", 1);
+}
+/* Status bar row 22 in 70 (l01). */
+static IBASE_OVL_TEXT(report) void lg_status(void)
+{
+    static IBASE_OVL_DATA(report) const uint8_t cnt[3] = { 7, 0, 2 };
+    char b[80];
+    int n = G.menu == LG_CON ? G.dim[1] : cnt[G.menu], k = G.sel[G.menu] + 1, p;
+    rt_memset(b, ' ', 80);
+    rt_memcpy(b, G.modify ? "MODIFY LABEL" : "CREATE LABEL", 12);
+    b[16] = (char)0xBA; b[17] = '<'; b[18] = (char)R.pal->curdrive(R.pal); b[19] = ':'; b[20] = '>'; b[21] = (char)0xBA;
+    rt_memcpy(b + 22, G.name, (uint32_t)lg_len(G.name));
+    b[45] = (char)0xBA;
+    rt_memcpy(b + 46, "Opt: ", 5);
+    p = 51;
+    if (k >= 10) b[p++] = (char)('0' + k / 10);
+    b[p++] = (char)('0' + k % 10); b[p++] = '/';
+    if (n >= 10) b[p++] = (char)('0' + n / 10);
+    b[p] = (char)('0' + n % 10);
+    b[65] = (char)0xBA; b[72] = (char)0xBA;
+    lg_put(22, 0, 0x70, b, 80);
+}
+static IBASE_OVL_TEXT(report) void lg_optrow(int i, int a)
+{
+    char b[60];
+    int n;
+    rt_memset(b, ' ', 55);
+    n = lg_len(lg_item[i]);
+    rt_memcpy(b + 1, lg_item[i], (uint32_t)n);
+    if (!i) rt_memcpy(b + 24, lg_size[G.size], (uint32_t)lg_len(lg_size[G.size]));
+    else lg_num(b + 24, G.dim[i - 1]);
+    /* l03/l09: a chosen size repaints the values (cols 25-55) in 07; the
+     * bar repaints a whole row when it passes. */
+    lg_put(i ? i + 3 : 2, 1, a, b, 24);
+    lg_put(i ? i + 3 : 2, 25, G.v07 >> i & 1 ? 7 : a, b + 24, 31);
+}
+/* Contents row i: label, then the expression's first 28 bytes from col 51. */
+static IBASE_OVL_TEXT(report) void lg_conrow(int i, int a)
+{
+    char b[48];
+    int n = lg_len(G.line[i]);
+    rt_memset(b, ' ', 48);
+    if (!i) rt_memcpy(b + 1, "Label contents", 14);
+    if (i >= 9) b[15] = (char)('0' + (i + 1) / 10);
+    b[16] = (char)('0' + (i + 1) % 10); b[17] = ':';
+    rt_memcpy(b + 20, G.line[i], (uint32_t)(n < 28 ? n : 28));
+    lg_put(i + 2, 31, a, b, 48);
+}
+static IBASE_OVL_TEXT(report) void lg_menu(void)
+{
+    int i, h = G.dim[1];
+    for (i = 1; i < 16; i++) lg_fill(i, 0, 7, ' ', 80);
+    lg_helpbox();
+    lg_bar();
+    lg_status();
+    lg_center(23, 0x0F, lg_text[T_NAV]);
+    if (G.menu == LG_OPT) {
+        lg_box(1, 0, 10, 56);
+        lg_fill(3, 1, 7, 0xC4, 55);
+        for (i = 0; i < 7; i++) lg_optrow(i, i == G.sel[0] ? 0x78 : 0x0F);
+        lg_center(24, 7, lg_ohelp[G.sel[0]]);
+        lg_cursor(G.sel[0] ? G.sel[0] + 3 : 2, 1);
+    } else if (G.menu == LG_CON) {
+        lg_box(1, 30, h + 2, 79);
+        for (i = 0; i < h; i++) lg_conrow(i, i == G.sel[1] ? 0x78 : 0x0F);
+        lg_center(24, 7, lg_text[T_CON]);
+        lg_cursor(G.sel[1] + 2, 31);
+    } else {
+        lg_box(1, 61, 4, 72);
+        lg_put(2, 62, G.sel[2] ? 0x0F : 0x78, " Save     ", 10);
+        lg_put(3, 62, G.sel[2] ? 0x78 : 0x0F, " Abandon  ", 10);
+        lg_center(24, 7, lg_text[G.sel[2] ? T_ABANDON : T_SAVE]);
+        lg_cursor(G.sel[2] + 2, 62);
+    }
+}
+static IBASE_OVL_TEXT(report) int lg_key(void)
+{
+    int32_t c = R.pal->conin_char(R.pal);
+    if (c == 0) { c = R.pal->conin_char(R.pal); return c < 0 ? -1 : 0x100 | (int)c; }
+    return (int)c;
+}
+/* The abandon question (l02, l06): 1 = yes. Esc first clears the menu (l06). */
+static IBASE_OVL_TEXT(report) int lg_ask(int clear)
+{
+    char b[57];
+    int k, i;
+    if (clear) for (i = 1; i < 16; i++) lg_fill(i, 0, 7, ' ', 80);
+    rt_memset(b, 0xCD, 57);
+    b[0] = (char)0xC9; b[56] = (char)0xBB; lg_put(7, 9, 7, b, 57);
+    lg_put(8, 9, 7, lg_text[T_ASK], 57);
+    b[0] = (char)0xC8; b[56] = (char)0xBC; lg_put(9, 9, 7, b, 57);
+    lg_fill(8, 61, 0x70, ' ', 3);
+    lg_center(23, 0x0F, lg_text[T_YN]);
+    lg_cursor(8, 61);
+    for (;;) {
+        k = lg_key();
+        if (k < 0 || k == 'Y' || k == 'y') return 1;
+        if (k == 'N' || k == 'n') return 0;
+    }
+}
+/* Integer entry for Options item i (1-6), l04. Typed digits overwrite the
+ * field from the left; the value is what was typed. */
+static IBASE_OVL_TEXT(report) void lg_int(int i)
+{
+    char b[4];
+    int row = i + 3, v = G.dim[i - 1], typed = 0, pos = 0, k, t = 0;
+    lg_center(23, 0x0F, lg_text[T_INT]);
+    for (;;) {
+        if (!typed) lg_num(b, v);
+        b[3] = 0;
+        lg_put(row, 24, 0x70, "\x10", 1);
+        lg_put(row, 25, 0x70, b, 3);
+        lg_cursor(row, 25 + pos);
+        k = lg_key();
+        if (k < 0 || k == 27) return;                       /* [inferred] Esc keeps the value */
+        if (k >= '0' && k <= '9' && pos < 3) {
+            if (!typed) { typed = 1; t = 0; }
+            b[pos++] = (char)k; t = t * 10 + k - '0';
+        } else if ((k == 0x148 || k == 0x150) && !typed) {
+            v += k == 0x148 ? 1 : -1;
+            if (v < lg_range[i - 1][0]) v = lg_range[i - 1][0];   /* [inferred] clamp */
+            if (v > lg_range[i - 1][1]) v = lg_range[i - 1][1];
+        } else if (k == 13) {
+            if (typed) {
+                if (t < lg_range[i - 1][0] || t > lg_range[i - 1][1]) {
+                    char m[40];
+                    int n = lg_len(lg_text[T_RANGE]), lo = lg_range[i - 1][0], hi = lg_range[i - 1][1];
+                    rt_memcpy(m, lg_text[T_RANGE], (uint32_t)n);
+                    if (lo >= 10) m[n++] = (char)('0' + lo / 10);
+                    m[n++] = (char)('0' + lo % 10);
+                    rt_memcpy(m + n, " to ", 4); n += 4;
+                    if (hi >= 100) m[n++] = (char)('0' + hi / 100);
+                    if (hi >= 10) m[n++] = (char)('0' + hi / 10 % 10);
+                    m[n++] = (char)('0' + hi % 10);
+                    rt_memcpy(m + n, " (press SPACE)", 15);
+                    lg_center(24, 7, m);
+                    while ((k = lg_key()) >= 0 && k != ' ') ;
+                    lg_center(24, 7, lg_ohelp[i]);
+                    typed = 0; pos = 0;
+                    continue;
+                }
+                v = t;
+            }
+            G.dim[i - 1] = v;
+            G.changed = 1;                                  /* [inferred] any Enter */
+            if (i == 2 && G.sel[1] >= v) G.sel[1] = v - 1;
+            return;
+        }
+    }
+}
+/* Each top-level comma piece must evaluate (l05). */
+static IBASE_OVL_TEXT(report) int lg_valid(const char *s)
+{
+    char e[LG_W + 1];
+    int i = 0, q = 0, d = 0, n = 0, ec;
+    xb_val v;
+    for (;; i++) {
+        char c = s[i];
+        if (!c || (c == ',' && !q && !d)) {
+            int a = 0;
+            e[n] = 0;
+            while (e[a] == ' ') a++;
+            if (e[a] && xb_interp_eval(R.ip, e + a, &v, &ec)) return 0;
+            if (!c) return 1;
+            n = 0;
+            continue;
+        }
+        if (q) { if (c == q) q = 0; }
+        else if (c == '"' || c == '\'') q = c;
+        else if (c == '[') q = ']';
+        else if (c == '(') d++;
+        else if (c == ')' && d) d--;
+        e[n++] = c;
+    }
+}
+static IBASE_OVL_TEXT(report) void lg_expr(int i)
+{
+    char b[LG_W + 1];
+    int n = lg_len(G.line[i]), pos = n, k, off, j;   /* l09: the cursor starts after the text */
+    rt_memcpy(b, G.line[i], (uint32_t)n + 1u);
+    lg_center(23, 0x0F, lg_text[T_EXPR]);
+    lg_put(i + 2, 31, 0x78, "", 0);
+    for (;;) {
+        char w[28];
+        off = pos > 27 ? pos - 27 : 0;                      /* [inferred] scrolling */
+        rt_memset(w, ' ', 28);
+        for (j = 0; j < 28 && off + j < n; j++) w[j] = b[off + j];
+        lg_conrow(i, 0x78);
+        lg_put(i + 2, 50, 0x70, "\x10", 1);
+        lg_put(i + 2, 51, 0x70, w, 28);
+        lg_cursor(i + 2, 51 + pos - off);
+        k = lg_key();
+        if (k < 0 || k == 27) return;                       /* l05: Esc keeps the old line */
+        if (k == 13) {
+            b[n] = 0;
+            if (lg_valid(b)) { rt_memcpy(G.line[i], b, (uint32_t)n + 1u); G.changed = 1; return; }
+            lg_center(23, 0x0F, lg_text[T_BAD]);
+            lg_cursor(23, 73);
+            if (lg_key() < 0) return;
+            lg_center(23, 0x0F, lg_text[T_EXPR]);
+            pos = n;
+        } else if (k >= 32 && k < 127 && pos < LG_W) {
+            b[pos++] = (char)k;
+            if (pos > n) n = pos;
+        } else if (k == 0x14B && pos) pos--;
+        else if (k == 0x14D && pos < n) pos++;
+        else if (k == 8 && pos) {
+            for (j = pos - 1; j < n; j++) b[j] = b[j + 1];
+            pos--; n--;
+        } else if (k == 0x153 && pos < n) {
+            for (j = pos; j < n; j++) b[j] = b[j + 1];
+            n--;
+        } else if (k == 0x147) pos = 0;
+        else if (k == 0x14F) pos = n;
+    }
+}
+/* The fixed 1034-byte .LBL (lbl.md Sec 2, Sec 6; l04/l05/l10 exports). */
+static IBASE_OVL_TEXT(report) int lg_save(void)
+{
+    uint8_t *f = R.frm;
+    int i;
+    rt_memset(f, ' ', 1034);
+    f[0] = 2; f[1033] = 2;
+    rt_memcpy(f + 1, G.rem, LG_W);
+    for (i = 0; i < 6; i++) {
+        static IBASE_OVL_DATA(report) const uint8_t order[6] = { 1, 0, 2, 3, 4, 5 };
+        f[61 + 2 * i] = (uint8_t)G.dim[order[i]]; f[62 + 2 * i] = 0;
+    }
+    for (i = 0; i < G.dim[1]; i++) rt_memcpy(f + 73 + 60 * i, G.line[i], (uint32_t)lg_len(G.line[i]));
+    if (ibase_file_begin(&R.output, R.pal, R.fn)) return 29;
+    if (R.pal->write(R.pal, R.output.fd, f, 1034) != 1034) { ibase_file_abort(&R.output); return 29; }
+    return ibase_file_commit(&R.output, 0) ? 29 : 0;
+}
+/* MODIFY LABEL, or CREATE LABEL of an existing file: 1 loaded, 0 absent,
+ * -code on a bad file. [inferred: no capture of either load yet] */
+static IBASE_OVL_TEXT(report) int lg_load(void)
+{
+    int i, j, n;
+    pal_fd fd = R.pal->open(R.pal, R.fn, PAL_RD);
+    if (fd < 0) return fd == -PAL_ENOENT ? 0 : -29;
+    n = R.pal->read(R.pal, fd, R.frm, sizeof R.frm);
+    if (R.pal->close(R.pal, fd)) return -29;
+    if (n != 1034 || R.frm[0] != 2 || R.frm[1033] != 2) return -54;
+    rt_memcpy(G.rem, R.frm + 1, LG_W);
+    G.dim[1] = rp_u16(61); G.dim[0] = rp_u16(63);
+    for (i = 2; i < 6; i++) G.dim[i] = rp_u16(61 + 2 * i);
+    for (i = 0; i < 6; i++) if (G.dim[i] < lg_range[i][0] || G.dim[i] > lg_range[i][1]) return -54;
+    for (i = 0; i < 16; i++) {
+        for (j = LG_W; j && R.frm[73 + 60 * i + j - 1] == ' '; j--) ;
+        rt_memcpy(G.line[i], R.frm + 73 + 60 * i, (uint32_t)j);
+        G.line[i][j] = 0;
+    }
+    G.size = 0;
+    for (i = 0; i < 5; i++) {
+        for (j = 0; j < 6 && lg_sdim[i][j] == G.dim[j]; j++) ;
+        if (j == 6) { G.size = i; break; }
+    }
+    return 1;
+}
+static IBASE_OVL_TEXT(report) int lg_run(int modify, const char *args, int *ec)
+{
+    const char *s = args, *b;
+    int i, k, n, rc;
+    wa_env *env = xb_interp_env(R.ip);
+    xb_ctx *x = xb_interp_ctx(R.ip);
+    R.pal = xb_interp_pal(R.ip);
+    while (*s == ' ') s++;
+    s += rp_word(s, "LABEL");
+    while (*s == ' ') s++;
+    for (n = 0; s[n] && s[n] != ' '; n++) ;
+    if (s[n]) { *ec = 36; return -1; }
+    if (!n || *s == '?') { *ec = 16; return -1; }           /* [inferred] not yet captured */
+    if (!wa_is_open(env, wa_selected(env))) { *ec = 1; return -1; }    /* l08: File does not exist. */
+    if (!R.pal->paint || !R.pal->set_attr || !R.pal->conin_char) { *ec = 29; return -1; }
+    if ((rc = rp_name(s, ".LBL")) != 0) { *ec = rc; return -1; }
+    for (b = R.fn, i = 0; R.fn[i]; i++) if (R.fn[i] == '\\' || R.fn[i] == ':') b = R.fn + i + 1;
+    for (i = 0; b[i] && i < 12; i++) G.name[i] = (char)(b[i] >= 'a' && b[i] <= 'z' ? b[i] - 32 : b[i]);
+    G.name[i] = 0;
+    rt_memset(G.rem, ' ', LG_W);
+    rt_memset(G.line, 0, sizeof G.line);
+    G.size = 0;
+    for (i = 0; i < 6; i++) G.dim[i] = lg_sdim[0][i];
+    if ((rc = lg_load()) < 0) { *ec = -rc; return -1; }
+    G.modify = modify;
+    G.menu = LG_OPT; G.sel[0] = G.sel[1] = G.sel[2] = 0; G.help = 1; G.v07 = 0; G.changed = 0;
+    lg_fill(0, 0, 7, ' ', 80);
+    for (;;) {
+        lg_menu();
+        k = lg_key();
+        if (k < 0) break;
+        if (k == 0x13B) { G.help = !G.help; continue; }
+        if (k == 0x14B || k == 0x14D) { G.menu = (G.menu + (k == 0x14D ? 1 : 2)) % 3; G.v07 = 0; continue; }
+        if (k == 0x148 || k == 0x150) {
+            n = G.menu == LG_OPT ? 7 : G.menu == LG_CON ? G.dim[1] : 2;
+            if (G.menu == LG_OPT) G.v07 &= ~(1 << G.sel[0]);
+            G.sel[G.menu] = (G.sel[G.menu] + (k == 0x150 ? 1 : n - 1)) % n;
+            if (G.menu == LG_OPT) G.v07 &= ~(1 << G.sel[0]);
+            continue;
+        }
+        if (k == 27) { if (lg_ask(1)) break; G.v07 = 0; continue; }
+        if (k != 13) continue;
+        if (G.menu == LG_OPT) {
+            if (!G.sel[0]) {
+                G.size = (G.size + 1) % 5;
+                G.v07 = 0x7E; G.changed = 1;
+                for (i = 0; i < 6; i++) G.dim[i] = lg_sdim[G.size][i];
+                if (G.sel[1] >= G.dim[1]) G.sel[1] = G.dim[1] - 1;
+            } else { lg_int(G.sel[0]); G.v07 &= ~(1 << G.sel[0]); }
+        } else if (G.menu == LG_CON) lg_expr(G.sel[1]);
+        else if (G.sel[2]) { if (lg_ask(0)) break; G.v07 = 0; }
+        else {
+            /* l01: Save with nothing changed writes no file. */
+            if (G.changed && (rc = lg_save()) != 0) { *ec = rc; break; }
+            break;
+        }
+    }
+    /* l05/l06: the designer leaves a cleared page; the dot prompt follows. */
+    for (i = 0; i < 25; i++) lg_fill(i, 0, 7, ' ', 80);
+    x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
+    lg_cursor(0, 0);
+    return *ec ? -1 : 0;
+}
+
 /* Overlay REPORT (initech-5etom.1; docs/design/ibase-overlays.md Sec 3):
  * k = 0 REPORT FORM, 1 LABEL FORM; the result is exactly what
  * report_cmd_hook returned for that verb before the split. */
 static IBASE_OVL_TEXT(report) int report_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     (void)ip;
+    if (k >= 2) return lg_run(k == 3, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     if (k) return lbl_run(args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     return rp_run(args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
 }
@@ -594,7 +1047,11 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
 {
     int k;
     (void)user;
-    if (rp_word(verb, "LABEL")) k = 1;
+    /* CREATE/MODIFY LABEL; owner C's CREATE/MODIFY STRUCTURE hook passes these. */
+    while (*args == ' ') args++;
+    if ((rp_word(verb, "CREATE") || rp_word(verb, "MODIFY")) && rp_word(args, "LABEL"))
+        k = rp_word(verb, "MODIFY") ? 3 : 2;
+    else if (rp_word(verb, "LABEL")) k = 1;
     else if (rp_word(verb, "REPORT")) k = 0;
     else return CMD_UNKNOWN;
     R.ip = ip;
