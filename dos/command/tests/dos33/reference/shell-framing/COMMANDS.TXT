@@ -1,0 +1,25 @@
+cls
+<ret>
+echo hi
+echo.
+echo.text
+cls
+echooff
+echoon
+echo hi
+cls
+forr
+cls
+fora
+cls
+type forr.txt
+type fora.txt
+cls
+echo off
+echo hi
+echo on
+echo hi
+cls
+pt
+echo hi
+pr

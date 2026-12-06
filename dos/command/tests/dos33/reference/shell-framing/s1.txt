@@ -1,0 +1,25 @@
+                                                                                
+B>                                                                              
+B>echo hi                                                                       
+hi                                                                              
+                                                                                
+B>echo.                                                                         
+                                                                                
+                                                                                
+B>echo.text                                                                     
+text                                                                            
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

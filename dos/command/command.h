@@ -268,6 +268,7 @@ typedef struct {
     int         year;
     int         month;
     int         day;
+    int         dow;        /* AH=2Ah day of week, 0=Sunday, for $D */
     int         ver_major;  /* AH=30h major/minor for $V */
     int         ver_minor;
 } prompt_ctx_t;

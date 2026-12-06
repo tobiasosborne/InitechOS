@@ -2,8 +2,8 @@
 # session: auto
 --- a/command/command.c
 +++ b/command/command.c
-@@ -3788,13 +3788,6 @@
-     int rc = dispatch_line(clean);
+@@ -4171,13 +4171,6 @@
+     g_for_reopen_line = 0;
      g_batch_echo_stdout = echo_stdout;
  
 -    /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).

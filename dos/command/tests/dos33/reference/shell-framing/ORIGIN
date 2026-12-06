@@ -1,0 +1,13 @@
+Independent Packard Bell OEM MS-DOS 3.30, QEMU 486, 8 MiB, drive B: current,
+clock 1992-03-02 09:30. Media sha256
+3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+Recipe ../../capture-shell-framing.sh; COMMANDS.TXT is what was typed, one
+line per Enter (<ret> is a bare Enter). Each cls starts a new screen, sN.txt.
+DOS writes a blank line before every prompt it displays, at the keyboard or
+echoing a batch line, except after an empty line, after a batch that ended
+with ECHO OFF, and when the prompt is not displayed (ECHO OFF, @). A batch
+that ends with ECHO ON echoes one empty prompt. A FOR line in a batch adds one
+more blank line after its last pass. ECHO. prints an empty line; ECHO.text
+prints text. FOR reopens its redirection on every pass: FORR.TXT holds only
+the last pass, FORA.TXT (>>) all three. PROMPT $T $D renders
+" 9:30:59.88 Mon  3-02-1992" (space-padded hour and month, day name).

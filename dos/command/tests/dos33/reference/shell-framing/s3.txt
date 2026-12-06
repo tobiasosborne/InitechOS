@@ -1,0 +1,25 @@
+                                                                                
+B>forr                                                                          
+                                                                                
+B>for %b in (0 1 2) do echo file %b >forr.txt                                   
+                                                                                
+B>echo file 0                                                                   
+                                                                                
+B>echo file 1                                                                   
+                                                                                
+B>echo file 2                                                                   
+                                                                                
+                                                                                
+B>                                                                              
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                

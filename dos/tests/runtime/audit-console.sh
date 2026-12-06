@@ -11,7 +11,10 @@ ref=$root/dos/command/tests/dos33/reference
 sed 's/$/\r/' "$ref/batch-echo/commands.txt" > "$out/ECHOTST.BAT"
 printf '@echo off\r\necho AUDIT-CONSOLE-READY\r\n' > "$out/AUTOEXEC.BAT"
 cc -std=c11 -O2 -Wall -Wextra -Werror dos/tests/runtime/interact-keys.c -o "$out/keys-tool"
-printf '%s\n' 'echotst operand' 'dir catalog\*.txt >list.doc' 'echo audit-console-done' |
+# Only a short line is typed ahead while ECHOTST runs: a longer one can
+# overrun the keyboard buffer while the batch is still scrolling.
+printf '@echo off\r\ndir catalog\\*.txt >list.doc\r\necho audit-console-done\r\n' > "$out/AFTER.BAT"
+printf '%s\n' 'echotst operand' 'after' |
     "$out/keys-tool" > "$out/keys"
 row_endings() {
     awk '$2=="TXT" || $2=="File(s)" {
@@ -21,7 +24,7 @@ row_endings() {
 for cpu in ${DOS_AUDIT_CONSOLE_EMULATORS:-qemu bochs}; do
     d=$(mktemp -d "$out/$cpu.XXXXXX")
     media_prepare with-data "$d" "$(dirname "$boot")" "$boot"
-    mcopy -o -i "$media_work" "$out/ECHOTST.BAT" "$out/AUTOEXEC.BAT" ::
+    mcopy -o -i "$media_work" "$out/ECHOTST.BAT" "$out/AFTER.BAT" "$out/AUTOEXEC.BAT" ::
     mmd -i "$media_work" ::CATALOG
     for name in ONE TWO THREE; do
         printf '%s\r\n' "$name" > "$d/$name.TXT"

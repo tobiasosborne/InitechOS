@@ -2,13 +2,13 @@
 # session: interact
 --- a/command/command.c
 +++ b/command/command.c
-@@ -4998,6 +4998,9 @@
- 
+@@ -5384,6 +5384,9 @@
          read_line(line);
+         gap = 0;
          if (g_shell_break.interrupted) continue; /* ^C at prompt discards line */
 +        char expanded[128];
 +        batch_expand(line,0,0,batch_env_cb,&g_master_env,expanded,sizeof expanded);
 +        for (unsigned i=0; i<sizeof(line); i++) { line[i]=expanded[i]; if (!expanded[i]) break; }
+         for (const char *c = line; *c; c++) if (!is_space(*c)) gap = 1;
+         unsigned runs = g_batch_runs;
  
-         /* Dispatch through the SHARED path the .BAT interpreter also uses
-          * (beads initech-xw1), via the PIPE + I/O-redirection driver: pipes

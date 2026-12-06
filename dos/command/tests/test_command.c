@@ -217,6 +217,7 @@ static void test_render_prompt(void)
     ctx_root.year     = 2026;
     ctx_root.month    = 6;
     ctx_root.day      = 20;
+    ctx_root.dow      = 6;       /* a Saturday */
 
     prompt_ctx_t ctx_sub;
     ctx_sub.drive    = 'A';
@@ -230,6 +231,7 @@ static void test_render_prompt(void)
     ctx_sub.year     = 1980;
     ctx_sub.month    = 1;
     ctx_sub.day      = 1;
+    ctx_sub.dow      = 2;
 
     /* $P$G at root -> "A:\>" (the canonical InitechDOS prompt; DEC-12). */
     n = cmd_render_prompt("$P$G", &ctx_root, buf, sizeof(buf));
@@ -284,15 +286,15 @@ static void test_render_prompt(void)
     CHECK(n == 1, "render_prompt: $Z (unknown) len=1");
     CHECK_STR_EQ(buf, "Z", "render_prompt: $Z -> 'Z' (literal pass-through)");
 
-    /* $T -> "HH:MM:SS.CC" from ctx_root (09:05:03.07). */
+    /* $T and $D as genuine DOS 3.30 renders them (dos33/reference/prompt
+     * combined.txt: " 9:30:00.40", "Mon  3-02-1992"). */
     n = cmd_render_prompt("$T", &ctx_root, buf, sizeof(buf));
     CHECK(n == 11, "render_prompt: $T len=11");
-    CHECK_STR_EQ(buf, "09:05:03.07", "render_prompt: $T -> '09:05:03.07'");
+    CHECK_STR_EQ(buf, " 9:05:03.07", "render_prompt: $T -> ' 9:05:03.07'");
 
-    /* $D -> "MM-DD-YYYY" from ctx_root (06-20-2026). */
     n = cmd_render_prompt("$D", &ctx_root, buf, sizeof(buf));
-    CHECK(n == 10, "render_prompt: $D len=10");
-    CHECK_STR_EQ(buf, "06-20-2026", "render_prompt: $D -> '06-20-2026'");
+    CHECK(n == 14, "render_prompt: $D len=14");
+    CHECK_STR_EQ(buf, "Sat  6-20-2026", "render_prompt: $D -> 'Sat  6-20-2026'");
 
     /* Bound / overflow safety: cap=3 with a longer template.  The renderer must
      * write at most cap-1=2 chars + NUL and NEVER write past out[cap-1].

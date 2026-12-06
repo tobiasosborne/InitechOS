@@ -2,7 +2,7 @@
 # test: test-shell-failures
 --- a/command/command.c
 +++ b/command/command.c
-@@ -2883,11 +2883,6 @@
+@@ -3025,11 +3025,6 @@
      }
      for (;;) {
          got = dos_read(handle, chunk, sizeof(chunk));
@@ -14,7 +14,7 @@
          if (got == DOS_READ_ERROR && dos_ext_error() == INT21_ERR_FAIL_I24)
              continue;       /* Fail: read the same sector again, ask again */
          if (got == DOS_READ_ERROR || got > sizeof(chunk)) {
-@@ -3006,7 +3001,7 @@
+@@ -3046,7 +3041,7 @@
          uint32_t text = 0;
          while (text < got && chunk[text] != 0x1au) text++;
          if (text) dos_write((const char *)chunk, text);
@@ -22,4 +22,4 @@
 +        if (text < got) break;
      }
      dos_close(handle);
-     if (g_shell_break.interrupted) return;
+     /* TYPE writes the file bytes and nothing else, to a device or a file;

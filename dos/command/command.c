@@ -1071,55 +1071,19 @@ int cmd_render_prompt(const char *templ, const prompt_ctx_t *ctx,
                 PROMPT_PUTC(ctx->drive);
                 break;
 
-            case 'T': case 't': {
-                /* $T -> "HH:MM:SS.CC" (the current time from ctx).
-                 * Each field is zero-padded to two digits. */
-                char tmp[12];
-                int n = 0;
-                /* HH */
-                tmp[n++] = (char)('0' + ((ctx->hour   / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->hour   % 10));
-                tmp[n++] = ':';
-                /* MM */
-                tmp[n++] = (char)('0' + ((ctx->minute / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->minute % 10));
-                tmp[n++] = ':';
-                /* SS */
-                tmp[n++] = (char)('0' + ((ctx->second / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->second % 10));
-                tmp[n++] = '.';
-                /* CC */
-                tmp[n++] = (char)('0' + ((ctx->centisec / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->centisec % 10));
-                tmp[n]   = '\0';
-                for (int i = 0; i < n; i++) {
-                    PROMPT_PUTC(tmp[i]);
-                }
-                break;
-            }
-
-            case 'D': case 'd': {
-                /* $D -> "mm-dd-yyyy" (the current date from ctx).
-                 * DOS DATE command uses MM-DD-YYYY; mirrors cmd_format_date.
-                 * We emit the raw numeric form (no day-of-week; the prompt just
-                 * needs the date, not the "Current date is ..." wrapper). */
-                char tmp[11];
-                int n = 0;
-                /* MM */
-                tmp[n++] = (char)('0' + ((ctx->month / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->month % 10));
-                tmp[n++] = '-';
-                /* DD */
-                tmp[n++] = (char)('0' + ((ctx->day   / 10) % 10));
-                tmp[n++] = (char)('0' + ( ctx->day   % 10));
-                tmp[n++] = '-';
-                /* YYYY (four digits; DOS years 1980-2099 are always four-digit) */
-                tmp[n++] = (char)('0' + ((ctx->year / 1000) % 10));
-                tmp[n++] = (char)('0' + ((ctx->year / 100)  % 10));
-                tmp[n++] = (char)('0' + ((ctx->year / 10)   % 10));
-                tmp[n++] = (char)('0' + ( ctx->year         % 10));
-                tmp[n]   = '\0';
-                for (int i = 0; i < n; i++) {
+            case 'T': case 't': case 'D': case 'd': {
+                /* $T is " 9:30:00.40" (space-padded hour) and $D is
+                 * "Mon  3-02-1992" (day name, space-padded month): the
+                 * TIME and DATE wording without "Current ... is "
+                 * (captured DOS 3.30, dos33/reference/prompt combined.txt
+                 * and shell-framing s7). */
+                char tmp[40];
+                int n = (*p == 'T' || *p == 't')
+                    ? cmd_format_time((uint8_t)ctx->hour, (uint8_t)ctx->minute,
+                                      (uint8_t)ctx->second, (uint8_t)ctx->centisec, tmp)
+                    : cmd_format_date((uint8_t)ctx->dow, (uint16_t)ctx->year,
+                                      (uint8_t)ctx->month, (uint8_t)ctx->day, tmp);
+                for (int i = 16; i < n; i++) {   /* past "Current time is " */
                     PROMPT_PUTC(tmp[i]);
                 }
                 break;
@@ -1716,6 +1680,12 @@ static void dos_error(const char *message);
 #ifndef COMMAND_FILE_HOST
 /* A FOR body can echo while stdout is redirected for the command itself. */
 static int g_batch_echo_stdout = 1;
+/* The command line whose stdout is a fresh > file. DOS 3.30 reopens a FOR
+ * line's redirection on every pass (reference/shell-framing FORR.TXT). */
+static const char *g_for_reopen_line;
+/* Batch frames started so far. A prompt line that ran one has already
+ * framed its last prompt (reference/shell-framing s2). */
+static unsigned g_batch_runs;
 #endif
 
 /* DEC-04a flat ABI (kernel/tests/data/int21h_calling_convention.json): AH=function in EAX,
@@ -2944,11 +2914,6 @@ static int dos_handle_is_device(int handle)
     return !carry && (info & INT21_DEVINFO_ISDEV);
 }
 
-static int dos_stdout_is_device(void)
-{
-    return dos_handle_is_device(1);
-}
-
 /* DOS 3.30 CTTY capture switches to a character device, discards output
  * through NUL, and restores it on CON. Preserve the current handles if
  * the requested device cannot be installed. */
@@ -3084,10 +3049,9 @@ static void builtin_type(const char *arg)
         if (text < got || g_shell_break.interrupted) break;
     }
     dos_close(handle);
-    if (g_shell_break.interrupted) return;
-    /* A redirected TYPE is file bytes, without console-only line framing.
-     * MS-DOS 3.3 Reference TYPE/redirection; IOCTL IBM TR pp6-148..149. */
-    if(dos_stdout_is_device()) dos_print("\r\n$");
+    /* TYPE writes the file bytes and nothing else, to a device or a file;
+     * the blank line DOS shows after it is the one before the next prompt
+     * (reference/shell-framing s5). */
 }
 
 static uint32_t copy_verify_offset;
@@ -4204,7 +4168,9 @@ static int run_output_and_dispatch(const char *raw_line, const char *clean,
      * still restore). */
     int echo_stdout = g_batch_echo_stdout;
     if (echo_stdout == 1) g_batch_echo_stdout = saved;
+    g_for_reopen_line = append ? 0 : clean;
     int rc = dispatch_line(clean);
+    g_for_reopen_line = 0;
     g_batch_echo_stdout = echo_stdout;
 
     /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).
@@ -4614,7 +4580,7 @@ static void prompt_date(prompt_ctx_t *ctx)
     uint16_t year=0;
     uint8_t mon=0, day=0, dow=0;
     dos_getdate(&year,&mon,&day,&dow);
-    ctx->year=year; ctx->month=mon; ctx->day=day;
+    ctx->year=year; ctx->month=mon; ctx->day=day; ctx->dow=dow;
     { uint8_t major=0, minor=0; dos_getver(&major,&minor);
       ctx->ver_major=major; ctx->ver_minor=minor; }
 }
@@ -4644,6 +4610,9 @@ static void batch_echo_line(const char *text)
     prompt_date(&pctx);
 
     rlen = cmd_render_prompt(templ, &pctx, rendered, (int)(sizeof(rendered) - 1));
+    /* DOS 3.30 writes a blank line before every prompt it displays
+     * (reference/batch-echo ECHO.OUT, shell-framing). */
+    dos_write_h(g_batch_echo_stdout, (const uint8_t *)"\r\n", 2u);
     dos_write_h(g_batch_echo_stdout, (const uint8_t *)rendered, (uint32_t)rlen);
     dos_write_h(g_batch_echo_stdout, (const uint8_t *)text, str_len(text));
     dos_write_h(g_batch_echo_stdout, (const uint8_t *)"\r\n", 2u);
@@ -4808,7 +4777,7 @@ static int for_store(const char *name)
     return 1;
 }
 
-static void control_for(const char *args)
+static void control_for(const char *args, int reopen)
 {
     char var[BATCH_LABEL_MAX], set[BATCH_LINE_MAX], tmpl[BATCH_LINE_MAX];
     char tok[BATCH_LINE_MAX];
@@ -4848,12 +4817,24 @@ static void control_for(const char *args)
         for (unsigned p=mark; p<end && !g_shell_exit && !g_shell_break.interrupted;
              p += str_len(g_for_names+p)+1u) {
             char cmd[BATCH_LINE_MAX];
+            /* A > on the FOR line is reopened for each pass, so the file
+             * keeps only the last pass (reference/shell-framing FORR.TXT);
+             * >> keeps them all. */
+#if !defined(COMMAND_FILE_HOST) && !defined(COMMAND_BATCH_HOST)
+            if (reopen && p != mark && (dos_seek_absolute(1, 0) < 0 || dos_seteof(1) < 0)) break;
+#else
+            (void)reopen;   /* the host seams have no stdout file to reopen */
+#endif
             if (batch_for_subst(tmpl,var,g_for_names+p,cmd,sizeof(cmd)) >= 0) {
                 if (frame && frame->echo_on) batch_echo_line(cmd);
                 control_body(cmd);
             }
             if (batch_transfer_pending() || (frame && frame->branch != branch)) break;
         }
+        /* A FOR line in a batch ends with one more blank line when ECHO
+         * is on (reference/batch-echo ECHO.OUT, shell-framing s3-s4). */
+        if (frame && frame->echo_on)
+            dos_write_h(g_batch_echo_stdout, (const uint8_t *)"\r\n", 2u);
     }
 done:
     g_for_used = mark;
@@ -4866,7 +4847,17 @@ static int dispatch_control(const char *line)
     batch_frame_t *frame = g_batch_frame;
     const char *args = line;
     int *echo_on = frame ? &frame->echo_on : &g_prompt_echo_on;
+    int reopen = line == g_for_reopen_line;
+    g_for_reopen_line = 0;
     while (*args==' ' || *args=='\t' || *args=='@') args++;
+    /* ECHO. prints an empty line and ECHO.text prints text; neither
+     * reports nor changes the ECHO state (reference/shell-framing s1-s2). */
+    if ((args[0]|32)=='e' && (args[1]|32)=='c' && (args[2]|32)=='h' &&
+        (args[3]|32)=='o' && args[4]=='.') {
+        dos_puts_raw(args+5);
+        dos_print("\r\n$");
+        return 1;
+    }
     batch_classify(args,&bp);
     while (*args && *args!=' ' && *args!='\t') args++;
     while (*args==' ' || *args=='\t') args++;
@@ -4892,7 +4883,7 @@ static int dispatch_control(const char *line)
         return 1;
     }
     case BL_FOR:
-        control_for(args);
+        control_for(args, reopen);
         return 1;
     case BL_GOTO:
         if (frame) {
@@ -5035,6 +5026,8 @@ static void run_batch_frame(batch_frame_t *frame)
     frame->echo_on=frame->previous ? frame->previous->echo_on : g_prompt_echo_on;
     g_batch_frame=frame;
     g_batch_depth++;
+    g_batch_runs++;
+    int eof = 0;
     while (!g_shell_exit && !frame->cancelled) {
         if (frame->transfer_pending) {
             frame->transfer_pending = 0;
@@ -5063,10 +5056,11 @@ static void run_batch_frame(batch_frame_t *frame)
         /* A frame's saved byte offset is meaningful only in its own file.
          * A missing reload must never dispatch fragments of another file. */
         if (g_batch_buffer_owner!=frame) break;
-        if (frame->cancelled || frame->pos>=frame->len) break;
+        if (frame->cancelled) break;
+        if (frame->pos>=frame->len) { eof = 1; break; }
         char line[BATCH_LINE_MAX], expanded[BATCH_LINE_MAX];
         batch_parsed_t bp;
-        if (!batch_next_line(g_batch_buf,frame->len,&frame->pos,line)) break;
+        if (!batch_next_line(g_batch_buf,frame->len,&frame->pos,line)) { eof = 1; break; }
         batch_classify(line,&bp);
         if (bp.kind==BL_BLANK || bp.kind==BL_LABEL) continue;
         const char *raw=line;
@@ -5083,6 +5077,9 @@ static void run_batch_frame(batch_frame_t *frame)
             batch_echo_line(expanded);
         if (bp.kind!=BL_REM) (void)run_pipeline_or_redirect(expanded);
     }
+    /* At its end a batch with ECHO ON echoes one empty prompt
+     * (reference/shell-framing s2-s4). */
+    if (eof && frame->echo_on) batch_echo_line("");
     g_batch_depth--;
     g_batch_frame=frame->previous;
     g_batch_buffer_owner=0;
@@ -5331,6 +5328,7 @@ static void command_startup(const char *autoexec)
 static void command_prompt_loop(void)
 {
     char line[CMD_LINE_MAX];
+    int gap = 0;
     for (;;) {
         g_shell_break.interrupted = 0u;
         /* $P$G prompt: read the PROMPT env var, build a prompt_ctx_t from the
@@ -5340,6 +5338,9 @@ static void command_prompt_loop(void)
          * so the test-shell prompt-band assertions continue to pass (DEC-12).
          * Ref: ADR-0003 DEC-12; beads initech-dibc. */
         if (g_prompt_echo_on) {
+            /* DOS 3.30 writes a blank line before the prompt, except after
+             * an empty line or a batch file (reference/shell-framing). */
+            if (gap) dos_print("\r\n$");
             /* Retrieve the PROMPT template from the master environment.
              * Fall back to "$P$G" if the variable is absent/empty (a defensive
              * guard: command_repl seeds it to "$P$G" above, but a PROMPT CLEAR
@@ -5383,7 +5384,10 @@ static void command_prompt_loop(void)
         }
 
         read_line(line);
+        gap = 0;
         if (g_shell_break.interrupted) continue; /* ^C at prompt discards line */
+        for (const char *c = line; *c; c++) if (!is_space(*c)) gap = 1;
+        unsigned runs = g_batch_runs;
 
         /* Dispatch through the SHARED path the .BAT interpreter also uses
          * (beads initech-xw1), via the PIPE + I/O-redirection driver: pipes
@@ -5393,6 +5397,7 @@ static void command_prompt_loop(void)
          * value of 1 means EXIT was issued (print already emitted); tear the REPL
          * down. */
         if (run_prompt_line(line, run_pipeline_or_redirect)) return;
+        if (g_batch_runs != runs) gap = 0;
     }
 }
 

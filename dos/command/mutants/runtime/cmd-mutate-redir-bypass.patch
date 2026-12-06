@@ -2,7 +2,7 @@
 # session: auto
 --- a/command/command.c
 +++ b/command/command.c
-@@ -3724,7 +3724,6 @@
+@@ -4102,7 +4102,6 @@
  static int run_output_and_dispatch(const char *raw_line, const char *clean,
                                     const char *target, int append, int out_has)
  {
@@ -10,7 +10,7 @@
      if (!out_has) {
          /* INPUT-only line: stdout stays on CON; just run the clean command. */
          return dispatch_line(clean);
-@@ -3782,33 +3781,14 @@
+@@ -4160,35 +4159,14 @@
          return 0;
      }
  
@@ -20,7 +20,9 @@
 -     * still restore). */
 -    int echo_stdout = g_batch_echo_stdout;
 -    if (echo_stdout == 1) g_batch_echo_stdout = saved;
+-    g_for_reopen_line = append ? 0 : clean;
 -    int rc = dispatch_line(clean);
+-    g_for_reopen_line = 0;
 -    g_batch_echo_stdout = echo_stdout;
 -
 -    /* Restore handle 1 to CON on EVERY path (including EXIT / child EXEC return).

@@ -1,0 +1,25 @@
+                                                                                
+B>type forr.txt                                                                 
+file 2                                                                          
+                                                                                
+B>type fora.txt                                                                 
+add 0                                                                           
+add 1                                                                           
+add 2                                                                           
+                                                                                
+B>                                                                              
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
