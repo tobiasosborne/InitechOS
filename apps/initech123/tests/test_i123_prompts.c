@@ -1,9 +1,11 @@
-/* Numeric prompt defaults, replayed from the real R2.2 key files in
- * fixtures/prompt-defaults.
+/* Numeric prompt defaults and address-like range names, replayed from the
+ * real R2.2 key files in fixtures/prompt-defaults.
  *
  * WHERE THE EXPECTED VALUES COME FROM (CLAUDE.md, The constitution -- never
  * from face_a.c): the R2.2 frames named by each `shot` line, transcribed in
- * fixtures/prompt-defaults/README.md (prompt text, default and mode).
+ * fixtures/prompt-defaults/README.md (prompt text, default and mode), and
+ * the T1.WK1 that real R2.2 saved, which tests/run.sh compares with ours
+ * through the independent oracles/worksheet_records.py --window reader.
  *
  * usage: test_i123_prompts <empty-scratch-dir> <T1 input.steps>
  */
@@ -21,6 +23,7 @@ static const struct { const char *shot, *prompt, *mode; } SHOTS[] = {
     { "t_wgfc", "Enter number of decimal places (0..15): 2", "EDIT" },
     { "t_rff",  "Enter number of decimal places (0..15): 2", "EDIT" },
     { "t_iter", "Enter iteration count (1..50): 1",          "EDIT" },
+    { "t_q1",   0,                                           "READY" },
 };
 
 static void shot(const char *name)
@@ -66,7 +69,7 @@ int main(int argc, char **argv)
     g_ctr = mmap(0, 2 * sizeof(int), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
     if (g_ctr == MAP_FAILED) return 2;
     g_ctr[0] = g_ctr[1] = 0;
-    m_steps = argv[2]; launch("T1 prompt defaults", t1);
+    m_steps = argv[2]; launch("T1 prompt defaults and the name Q1", t1);
     printf("Initech 123 prompts: %d checks, %d failures\n", g_ctr[0], g_ctr[1]);
     return g_ctr[1] ? 1 : 0;
 }

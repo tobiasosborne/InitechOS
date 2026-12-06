@@ -26,6 +26,11 @@ def records(path):
             key = ('name', body[:16])
         elif op in (2, 3, 0x24, 0x29, 0x2f):
             key = ('setting', op)
+        elif WINDOW and op == 7:  # WINDOW1: global format byte, global width word
+            result[('window', 'format')] = body[4:5]
+            result[('window', 'width')] = body[6:8]
+        elif WINDOW and op == 8:  # COLW1: column word, width byte
+            key = ('colw', struct.unpack_from('<H', body)[0])
         if key is not None:
             assert key not in result, f'duplicate {key}'
             result[key] = body
@@ -35,6 +40,9 @@ def records(path):
     raise AssertionError('missing EOF')
 
 
+# --window also grades the WINDOW1 global format and width and the COLW1
+# column widths; the rest of WINDOW1 is viewport geometry and stays ungraded.
+WINDOW = '--window' in sys.argv[3:]
 expected, actual = map(records, sys.argv[1:3])
 if len(sys.argv) == 4 and sys.argv[3] in ("--native-fill-prefix", "--native-import-prefix"):
     expected = {key: value for key, value in expected.items()

@@ -44,11 +44,9 @@ static int name_valid(const char *nm)
     uint32_t n=length(nm);if(!n||n>15)return 0;
     if(!(up(nm[0])>='A'&&up(nm[0])<='Z')&&nm[0]!='_'&&nm[0]!='\\')return 0;
     for(uint32_t i=1;i<n;i++)if(!(up(nm[i])>='A'&&up(nm[i])<='Z')&&!(nm[i]>='0'&&nm[i]<='9')&&nm[i]!='_'&&nm[i]!='.')return 0;
-    /* Reject names that are cell addresses (manual /Range Name). */
-    uint32_t i=0,c=0,r=0;
-    while(up(nm[i])>='A'&&up(nm[i])<='Z')c=c*26+(uint32_t)(up(nm[i++])-'A'+1);
-    uint32_t start=i;while(nm[i]>='0'&&nm[i]<='9')r=r*10+(uint32_t)(nm[i++]-'0');
-    return !(i==n&&i>start&&c<=256&&r>=1&&r<=8192);
+    /* A name shaped like a cell address is accepted: real R2.2 creates Q1
+     * (fixtures/prompt-defaults T1, t_q1 and T1.WK1's NNAME record). */
+    return 1;
 }
 int i123_name_set(i123_sheet_t *s,const char *nm,i123_rect_t r)
 {
