@@ -27,6 +27,18 @@ begin
     Require(FileName = 'PAY.PAS', 'status line names PAY.PAS');
     Writeln('PASS first save bare'); Halt(0)
   end;
+  if ParamStr(1) = 'write' then
+  begin
+    { Real TP 5.5, File > Write to, QQQ, Enter: saved as QQQ.PAS, the
+      status line reads C:QQQ.PAS (s2-apps-ev/tp/wt, 01_after_write.txt
+      and disk/TP55.mdir). }
+    OpenName(NameWrite); NameText := 'qqq'; NameAccept();
+    Require(not EdModified, 'Write to a bare name saves');
+    Expect('QQQ.PAS', 'X' + chr(26));
+    Assign(F, 'QQQ'); Reset(F, 1); Require(IOResult() <> 0, 'no file QQQ without extension');
+    Require(FileName = 'QQQ.PAS', 'status line names QQQ.PAS');
+    Writeln('PASS first save write'); Halt(0)
+  end;
   SaveCommand(); NameText := 'DOC.PAS';
   if ParamStr(1) = 'open' then begin FaultKind := 'open'; FaultAt := 1 end;
   NameAccept(); FaultKind := '';

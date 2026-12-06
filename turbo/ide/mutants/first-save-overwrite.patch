@@ -2,7 +2,7 @@
 --- a/editor.pas
 +++ b/editor.pas
 @@ -665,3 +665,3 @@
-     if NameKind = NameRename then DefaultPas(NameText);
+     DefaultPas(NameText);
 -    if FileExists(NameText) then
 +    if (NameKind = NameWrite) and FileExists(NameText) then
      begin

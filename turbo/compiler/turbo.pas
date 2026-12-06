@@ -7812,8 +7812,9 @@ begin
 end;
 
 { A name with no extension gets the default extension .PAS, when a file
-  is loaded (F3, LONG -> LONG.PAS) and when NONAME is first named
-  (F2, PAY -> PAY.PAS). }
+  is loaded (F3, LONG -> LONG.PAS), when NONAME is first named
+  (F2, PAY -> PAY.PAS) and when a file is written to a new name
+  (Write to, QQQ -> QQQ.PAS). }
 procedure DefaultPas(var S: string);
 var L: string;
     I: integer;
@@ -7863,7 +7864,7 @@ begin
   end
   else
   begin
-    if NameKind = NameRename then DefaultPas(NameText);
+    DefaultPas(NameText);
     if FileExists(NameText) then
     begin
       PendingName := NameText;
