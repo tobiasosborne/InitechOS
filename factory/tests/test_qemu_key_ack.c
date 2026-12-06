@@ -1,4 +1,4 @@
-/* initech-ptzy; PRD Sec 6.3/8; spec/event_model.h Sec 5; Rule 6.
+/* initech-ptzy; PRD Sec 6.3/8; spec/event_model.h Sec 5;
  * A scripted guest consumes each release after 175 virtual ms. QMP replies
  * and the old serial echo are already available: neither permits another key.
  * Exercise BOTH real injection loops without a scheduler-dependent sleep. */

@@ -1,5 +1,5 @@
 /* initech-hdlb: independent RFC 6143 KeyEvent wire oracle, without a live
- * socket. Ref: docs/research/samir-bochs-rfb.md; ADR-0009 DEC-08. Include
+ * socket. Ref: RFC 6143 Sec 7.5.4 (legacy-final docs/research). Include
  * the actual driver, replacing only the send syscall with a byte sink. */
 #define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
@@ -16,7 +16,7 @@ static int interrupt_once, broken;
 
 static void check(int ok, const char *why)
 {
-    if (!ok) { fprintf(stderr, "RED samir-bochs-keys: %s\n", why); exit(1); }
+    if (!ok) { fprintf(stderr, "RED bochs-keys: %s\n", why); exit(1); }
 }
 
 static ssize_t capture_send(int fd, const void *buf, size_t len, int flags)
@@ -81,6 +81,6 @@ int main(void)
     broken = 1;
     check(!rfb_key_event(&r,115,true) && strstr(r.err,"cannot send KeyEvent"),
           "transport failure is loud");
-    puts(">>> test-samir-bochs-keys: green (RFC KeyEvent bytes, both edges, partial writes, EINTR, broken transport)");
+    puts(">>> test-bochs-keys: green (RFC KeyEvent bytes, both edges, partial writes, EINTR, broken transport)");
     return 0;
 }

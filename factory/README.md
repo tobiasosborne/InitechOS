@@ -405,3 +405,12 @@ reader verifies the media-dependent DIR listing and CHKDSK allocation and
 memory figures for each run. The remaining transcript is compared with
 the working drive identified explicitly, followed by six saved-file byte
 comparisons. Both original serial streams remain in the parity run directory.
+
+Claimed from the attic and not built yet: `console-text.c` (reads the
+80x25 console back out of a QEMU screendump for the manuals' screen
+captures; `manuals/screens/capture.sh` names it by its legacy path),
+`tests/test_bochs_trace.c` (no longer compiles: the COPYBREAK constants
+left `bochs_trace.h`) and `tests/test_qemu_key_ack.c` (its fixture setup
+exits 2). `tests/test_bochs_keys.c` and `tests/test_qemu_key_pace.c` run
+in `make test`. The unbuilt three are wired in or deleted under
+initech-1azxs.

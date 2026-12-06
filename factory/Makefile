@@ -178,3 +178,16 @@ test: interface-test
 utility-vectors-test:
 	sh tests/utility-vectors.sh "$(TARGET_CC)" $(TARGET_CFLAGS)
 test: utility-vectors-test
+
+# Imported from the attic (initech-8ijmu): the RFB KeyEvent wire bytes the
+# Bochs driver sends (RFC 6143 Sec 7.5.4), and QEMU key pacing against real
+# sleeping and spinning processes.
+$(OUT)/bochs-keys-test: tests/test_bochs_keys.c emu/bochs.c emu/bochs.h | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
+$(OUT)/qemu-key-pace-test: tests/test_qemu_key_pace.c emu/qemu.c emu/qemu.h | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
+gate-test: emu-keys-check
+.PHONY: emu-keys-check
+emu-keys-check: $(OUT)/bochs-keys-test $(OUT)/qemu-key-pace-test
+	$(OUT)/bochs-keys-test
+	$(OUT)/qemu-key-pace-test

@@ -1,4 +1,4 @@
-/* initech-1x6x2.1; PRD Sec 8; Rule 6. key_pace_wait against real processes:
+/* initech-1x6x2.1; PRD Sec 8; key_pace_wait against real processes:
  * a sleeping child stands in for a guest in hlt (the next stroke goes at once)
  * and a spinning child for a computing guest, sharing one CPU with a competing
  * spinner so that CPU time is NOT wall time (the next stroke waits for CPU the

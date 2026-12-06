@@ -3,7 +3,7 @@
  * screendump as plain text (factory, C-only).
  *
  * Purpose: the Initech Publications toolchain (bead initech-ipu5.5) prints
- * screen reproductions in the manuals.  They must be REAL OS output (Law 2,
+ * screen reproductions in the manuals.  They must be REAL OS output (CLAUDE.md "It is real",
  * DESIGN-SYSTEM Sec 5 "screen captures from the emulator"), not text an author
  * typed into the manual.  The console is drawn into a linear framebuffer, so
  * the only capture the harness yields is a pixel screendump (P6 PPM).  This
@@ -17,9 +17,9 @@
  * origin top-left, os/milton/console.h CONSOLE_COLS/ROWS/CELL_W/CELL_H) we
  * build the cell's ink bitmap (pixel == console fg) and look it up EXACTLY in
  * the font.  Every pixel of the console area must be either the console fg or
- * the console bg (os/milton/console.c CONSOLE_FG_* / CONSOLE_BG_*), and every
+ * the console bg (kernel console CONSOLE_FG_* / CONSOLE_BG_*), and every
  * cell must match a printable ASCII glyph or be blank; anything else is a
- * loud failure (Rule 2), never a '?' in a printed manual.
+ * loud failure, never a '?' in a printed manual.
  *
  * Usage: console_text <vgabios.bin> <screendump.ppm>
  * Output (stdout): exactly 25 lines, trailing blanks trimmed, '\n' endings.
@@ -35,7 +35,7 @@
 #define CH 16
 #define FONT_BYTES (256 * CH)
 
-/* Mirrored from os/milton/console.c (CONSOLE_FG_* light grey, CONSOLE_BG_*
+/* Mirrored from kernel console (CONSOLE_FG_* light grey, CONSOLE_BG_*
  * seafoam).  The screendump is 32bpp -> exact values, no tolerance needed. */
 static const unsigned char FG[3] = {0xC0, 0xC0, 0xC0};
 static const unsigned char BG[3] = {0x6F, 0xA0, 0x8E};
@@ -162,7 +162,7 @@ int main(int argc, char **argv)
             if (blank) ch = ' ';
             for (int g = 0x21; ch < 0 && g <= 0x7E; g++)
                 if (memcmp(cell, font + g * CH, CH) == 0) ch = g;
-            /* The blinking underline cursor (os/milton/console.c
+            /* The blinking underline cursor (kernel console
              * console_cursor_wait: fg ink on cell rows 14-15, all 8 px) may be
              * caught in either phase.  Accept it at most once and print the
              * character underneath, so a capture does not depend on the blink
