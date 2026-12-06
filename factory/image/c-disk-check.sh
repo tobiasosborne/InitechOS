@@ -54,10 +54,12 @@ done < system/working-volume.list; ok
 # A: holds exactly the data manifest, with its attributes.
 mdir -/ -b -a -i "$a" ::/ > "$work/data.list"
 sort "$work/data.list" > "$work/data.tree"
-awk '!/^#/ && NF==3 {print "::/" toupper($2)}' system/data-volume.list | sort > "$work/data.want"
+awk '!/^#/ && NF==3 {print "::/" toupper($2) ($3=="D" ? "/" : "")}' system/data-volume.list | sort > "$work/data.want"
 cmp -s "$work/data.tree" "$work/data.want" || { diff "$work/data.want" "$work/data.tree"; fail "c-disk: A: content differs from system/data-volume.list"; }; ok
+# A folder line (D) has no bytes; the tree above already shows what it holds.
 while read -r source destination attributes; do
  case "$source" in ""|\#*) continue;; esac
+ [ "$attributes" != D ] || continue
  mcopy -i "$a" "::/$destination" "$work/file"
  cmp -s "$source" "$work/file" || fail "c-disk: A:$destination bytes"
  rm "$work/file"

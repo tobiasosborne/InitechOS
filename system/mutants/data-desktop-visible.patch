@@ -5,5 +5,5 @@
  # Built source                         ATA data-volume path   Attributes
 -build/system/installed/DESKTOP.DB       DESKTOP.DB             H
 +build/system/installed/DESKTOP.DB       DESKTOP.DB             A
- build/system/installed/LEDGER.TXT        LEDGER.TXT             A
- build/system/installed/MICHAEL.CFG       MICHAEL.CFG            A
+ # A folder: the still's first Drive A icon, "MD Data" (goldens/frame
+ # transcription DRA.ICON1; operator ruling O10, 2026-12-06). Before the

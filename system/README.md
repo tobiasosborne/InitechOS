@@ -42,8 +42,12 @@ overlay, section GC, regparm, callee-pop ABI or LTO.
 The data-volume inputs have a separate three-column source/destination/attribute
 contract in data-volume.list. Run `sh system/install-data.sh IMAGE` from the
 source root on a fresh formatted ATA A: volume; the factory then fixes its FAT
-dates. It installs the desktop owner's frame arrangement as hidden DESKTOP.DB
-and the two InitechCalc frame inputs in the root. No system programs are added
+dates. It installs the desktop owner's frame arrangement as hidden DESKTOP.DB,
+a folder MDDATA (the still's "MD Data", operator ruling O10 of
+2026-12-06; a `-  NAME  D` line, made where it stands, so it comes first),
+InitechCalc's LEDGER.TXT in the root and its MICHAEL.CFG inside MDDATA (a
+`FOLDER/NAME` destination under a folder listed above it): the still's
+Drive A window shows the folder and one document, nothing else. No system programs are added
 by this data manifest. `tests/data-volume.sh` uses mattrib, normal/hidden mdir
 listings and mcopy to grade the attributes and owner-supplied bytes independently.
 This prepares the C: delivery layout; the factory activates the new data manifest

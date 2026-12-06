@@ -137,6 +137,10 @@ the save to C:. To be fixed:
 - **O10, a folder MDDATA on Drive A.** DRA.ICON1 reads "MD Data", which an
   8.3 name cannot spell; the folder is MDDATA. The second icon stays a
   document: its name (DRA.ICON2) is under FILE COPY and cannot be read.
+  DATA's manifest (system/data-volume.list) makes MDDATA a folder ahead of
+  the files, so the Finder shows it first, LEDGER.TXT second. The window
+  shows nothing else, so MICHAEL.CFG is inside MDDATA (FILE COPY reads
+  C:\APPS\MICHAEL.CFG; nothing reads A:'s copy at the root).
 - **O12, Geneva 9 after `m`.** Live, "Fiml" and "Chemical" set as "Fim l"
   and "Chem ical". The strike's `m` advance is checked against the period
   captures (initech-6grv) before anything changes. Checked: FLAIR's `m`

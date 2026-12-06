@@ -1,4 +1,10 @@
 # Built source                         ATA data-volume path   Attributes
 build/system/installed/DESKTOP.DB       DESKTOP.DB             H
+# A folder: the still's first Drive A icon, "MD Data" (goldens/frame
+# transcription DRA.ICON1; operator ruling O10, 2026-12-06). Before the
+# files, so that the Finder shows it first, as the still does. The still's
+# Drive A window shows the folder and one document and nothing else, so
+# MICHAEL.CFG lives inside it (FILE COPY reads C:\APPS\MICHAEL.CFG, not this).
+-                                       MDDATA                 D
 build/system/installed/LEDGER.TXT        LEDGER.TXT             A
-build/system/installed/MICHAEL.CFG       MICHAEL.CFG            A
+build/system/installed/MICHAEL.CFG       MDDATA/MICHAEL.CFG     A
