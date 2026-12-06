@@ -148,3 +148,9 @@ waiting): check waiters before queueing.
   worktrees reached 90% of the disk at 14:30; remove finished ones.
 - BEL's 0.48 s duration (e55e2199) is not yet checked against the BIOS
   listing.
+- The kernel's attic claims are in (census rows 16, 33, 47, 57, 78 and
+  106). Left behind for whoever deletes the attic:
+  `attic/harness/diff/fat_diff/dir_abi.c` (census row 32) is now a
+  delete, because the check that ran it was retired with initech-u9sj8.
+  `attic/harness/console_text.c` (row 9) stays with the factory owner;
+  no dos check runs it any more.
