@@ -45,7 +45,7 @@ read_shell qemu
 tr -d '\r' < "$out/qemu.serial" > "$out/qemu.txt"
 line "$out/qemu.txt" 'InitechDOS  Version 3.30' 'QEMU banner'
 line "$out/qemu.txt" 'InitechDOS Version 3.30' 'QEMU VER'
-line "$out/qemu.txt" " Directory of C:\\" 'QEMU DIR'
+line "$out/qemu.txt" " Directory of  C:\\" 'QEMU DIR'
 line "$out/qemu.txt" 'written-by-command' 'QEMU TYPE'
 line "$out/qemu.txt" '        1 File(s) copied' 'QEMU COPY'
 line "$out/qemu.txt" 'batch-ok' 'QEMU IF/GOTO'
@@ -103,7 +103,7 @@ cmp "$out/bochs.want" "$out/bochs-proof.txt" || fail 'Bochs persisted proof'
 tr -d '\r' < "$out/bochs.serial" > "$out/bochs.txt"
 line "$out/bochs.txt" 'InitechDOS  Version 3.30' 'Bochs banner'
 line "$out/bochs.txt" 'InitechDOS Version 3.30' 'Bochs VER'
-line "$out/bochs.txt" " Directory of C:\\" 'Bochs DIR'
+line "$out/bochs.txt" " Directory of  C:\\" 'Bochs DIR'
 line "$out/bochs.txt" 'bochs' 'Bochs completion'
 grep -E '^MORE +COM' "$out/bochs.txt" >/dev/null || fail 'Bochs DIR contents'
 line "$out/bochs.txt" 'VGA13' 'Bochs VGA fallback'

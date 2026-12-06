@@ -8,7 +8,7 @@ FILENAME == ARGV[2] { chkdsk = chkdsk $0 "\n"; next }
  if (!ready) next
  if (index($0, drive ":\\") == 1 && index($0, ">")) $0 = "WORK" substr($0, 2)
  if (index($0, " Volume in drive " drive " is ") == 1) sub(/drive [AC] is/, "drive WORK is")
- if ($0 == " Directory of " drive ":\\") $0 = " Directory of WORK:\\"
+ if ($0 == " Directory of  " drive ":\\") $0 = " Directory of  WORK:\\"
  session = session $0 "\n"
 }
 function verify(block, name,    n, tail) {

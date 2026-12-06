@@ -25,7 +25,7 @@ Key actual serial lines (CR stripped here):
 InitechDOS  Version 3.30
 A:\>ver
 InitechDOS Version 3.30
- Directory of A:\
+ Directory of  A:\
 A:\CHECK>type proof.txt
 written-by-command
         1 File(s) copied
