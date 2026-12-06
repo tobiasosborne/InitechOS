@@ -22,3 +22,12 @@ COLW1 column A width 9, CALCCOUNT 1, A1 Sci2, the name Q1 = A1..A1.
 T2 types 5 in A1, saves `T2`, erases the worksheet (`t2_erased`) and types
 `/qy`. `driver.log` records that DOSBox-X exited on that key: R2.2 ends at
 once, with no unsaved-changes question.
+
+T3 (initech-n85cx, same rig, taken 2026-12-06) types 5 in A1, then at
+Worksheet Column Set-Width presses Right three times (`t3_wcs_right`: `Enter
+column width (1..240): 12`, POINT, column A already drawn 12 wide) and Enter;
+moves to B1, Set-Width, Left twice (`t3_wcs_left`: `7`, B drawn 7 wide) and
+Enter; then Worksheet Global Column-Width, Right once (`t3_wgc_right`: `Enter
+global column width (1..240): 10`, C onward drawn 10 wide, A and B keep 12 and
+7) and Enter. It saves `T3.WK1` and quits. `T3.WK1.txt` is its decode: global
+width 10, COLW1 A=12, B=7.

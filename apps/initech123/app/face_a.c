@@ -312,12 +312,43 @@ static int number_prompt(void)
     return (g_action==A_FORMAT&&!g_stage&&g_arg)||g_action==A_WIDTH||
            g_action==A_GLOBAL_WIDTH||g_action==A_ITERATION;
 }
+/* R2.2 frames t3_wcs_right, t3_wcs_left, t3_wgc_right (fixtures/prompt-defaults
+ * T3, initech-n85cx): at Column Set-Width and Global Column-Width, Right and
+ * Left widen and narrow the column by one at once, redrawn behind the prompt,
+ * and the prompt shows the new width; Enter keeps it. The preview is written
+ * into the published sheet and the original remembered; anything but Enter
+ * puts it back. */
+static int g_wprev;
+static uint16_t g_wprev_col, g_wprev_old;
+static uint32_t global_width(const i123_sheet_t *sh)
+{ return (uint32_t)(sh->win1[WK1_W1_WIDTH]|(sh->win1[WK1_W1_WIDTH+1]<<8)); }
+static void width_step(int dir)
+{
+    uint16_t col=i123_cursor_col(&g_sheet);
+    uint32_t w=g_action==A_WIDTH?i123_colwidth(&g_sheet,col):global_width(&g_sheet);
+    if(!g_wprev) {
+        g_wprev=1;g_wprev_col=col;
+        g_wprev_old=g_action==A_WIDTH?g_sheet.colw[col]:(uint16_t)global_width(&g_sheet);
+    }
+    if((dir<0&&w<=1)||(dir>0&&w>=240))return;
+    w=(uint32_t)((int)w+dir);
+    if(g_action==A_WIDTH)(void)i123_set_colwidth(&g_sheet,col,(uint8_t)w);
+    else {g_sheet.win1[WK1_W1_WIDTH]=(uint8_t)w;g_sheet.win1[WK1_W1_WIDTH+1]=0;}
+}
+static int width_undo(void)
+{
+    if(!g_wprev)return 0;
+    g_wprev=0;
+    if(g_action==A_WIDTH)(void)i123_set_colwidth(&g_sheet,g_wprev_col,(uint8_t)g_wprev_old);
+    else {g_sheet.win1[WK1_W1_WIDTH]=(uint8_t)(g_wprev_old&0xFFu);g_sheet.win1[WK1_W1_WIDTH+1]=(uint8_t)(g_wprev_old>>8);}
+    return 1;
+}
 static void point_text(char *s)
 {
     if(number_prompt()) {
         double d=g_action==A_FORMAT?2.0:g_action==A_ITERATION?(double)g_sheet.calccount:
             g_action==A_WIDTH?(double)i123_colwidth(&g_sheet,i123_cursor_col(&g_sheet)):
-            (double)(g_sheet.win1[WK1_W1_WIDTH]|(g_sheet.win1[WK1_W1_WIDTH+1]<<8));
+            (double)global_width(&g_sheet);
         i123_number_text(d,s,32);return;
     }
     if(g_action==A_FILL && g_stage>0 && g_stage<4) {
@@ -826,6 +857,7 @@ static void notice(const char *s)
 }
 static void ready(void)
 {
+    if(width_undo())paint_all();
     g_zero_edit=0;
     g_desc_offset=0;
     g_quit_after_save = 0; g_mode = M_READY; g_elen = 0; g_edit[0] = 0; g_nlen = 0; command_paint();
@@ -1102,6 +1134,7 @@ static void range_accept(void)
             (g_action==A_FORMAT && x>15) || (g_action==A_ITERATION && (x<1||x>50)) ||
             ((g_action==A_WIDTH||g_action==A_GLOBAL_WIDTH)&&x<1)) { notice("Illegal number"); return; }
         if (g_action==A_FORMAT) { g_format=(uint8_t)(g_format+(uint8_t)x); if(g_top==I123_ROOT_WORKSHEET){rc=spare(&next);if(!rc){next.win1[WK1_W1_FMT]=g_format;changed(&next);}return;} g_stage=1; g_prompt="Enter range to format: "; point_begin(); return; }
+        (void)width_undo();
         rc=spare(&next);
         if (!rc) {
             if(g_action==A_WIDTH) rc=i123_set_colwidth(&next,i123_cursor_col(&g_sheet),(uint8_t)x);
@@ -1337,7 +1370,7 @@ static void command_key(char ch, uint8_t vk)
         if(g_mode==M_RANGE&&!g_rlen&&g_anchor) {g_anchor=0;i123_set_cursor(&g_sheet,g_ac,g_ar);follow_pointer();paint_all();return;}
         if(slash_menu()){g_desc_offset=0;menu_back();return;}
         if(g_mode==M_SAVE&&g_quit_after_save){ready();return;}
-        if(g_mode==M_GET||g_mode==M_SAVE||g_mode==M_RANGE){menu_mode();command_paint();return;}
+        if(g_mode==M_GET||g_mode==M_SAVE||g_mode==M_RANGE){if(width_undo())paint_all();menu_mode();command_paint();return;}
         if(g_mode==M_REPLACE){g_mode=M_SAVE;g_nlen=0;command_paint();return;}
         ready();return;
     }
@@ -1351,6 +1384,8 @@ static void command_key(char ch, uint8_t vk)
             if (g_action == A_GOTO) g_goto_edit = 1;
             g_anchor=0;g_range_text[g_rlen++]=ch;
         }
+        else if((g_action==A_WIDTH||g_action==A_GLOBAL_WIDTH)&&!g_rlen&&(vk==VK_LEFT||vk==VK_RIGHT))
+            width_step(vk==VK_RIGHT?1:-1);
         else if(vk==VK_UP||vk==VK_DOWN||vk==VK_LEFT||vk==VK_RIGHT) {
             int c=i123_cursor_col(&g_sheet),r=i123_cursor_row(&g_sheet);
             c+=vk==VK_RIGHT?1:vk==VK_LEFT?-1:0;r+=vk==VK_DOWN?1:vk==VK_UP?-1:0;
