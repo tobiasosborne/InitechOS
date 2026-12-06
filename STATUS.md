@@ -16,10 +16,25 @@ own agent under the landing lock; 116 tracker rows closed. Top
 `make smoke` now runs its independent boots at once: 277 s before,
 about 118 s after (d6363688).
 
-Strict certificate: a strict run on 1505432a was started at 05:14 CET
-in ~/w/n-cert (log ~/w/cert-1206.log); its result follows in a later
-commit. (A first run started 05:09 was terminated at 05:12 in
-image-smoke when the orchestrator's turn ended and proves nothing.)
+Strict certificate on 1505432a (05:14 to 06:02 CET, 2,910 s, run while
+the second shift's fleet loaded the machine): **red on three stages**.
+clean-test, selfhost-ddc (K2 == K3 and DDC on both emulators), status,
+bigkernel and tracked-files green.
+- repro: `factory/image/tests/launch.sh` reports "run-bochs did not set
+  the period RTC". Not yet explained: either `make run-bochs` no longer
+  starts at 1992-03-01 09:00 since 2ef784cb, or the test's expectation
+  is stale. Treated as a product failure until shown otherwise; with
+  the factory line first.
+- image-smoke: one leg, `FAIL bochs forms screen field-active` in the
+  InitechBase smoke on Bochs (initech-fo85t, seen before only under
+  load; green alone). The other legs passed.
+- mutants: no survivor anywhere; two errors, both in the checks:
+  dos/more/mutants/runtime/more-cue-in-pipe.patch (missing receipt) and
+  factory/mutants/desktop-wait/stall.patch (wrong failure reason).
+Evidence: ~/w/cert-evidence/2026-12-06T041342Z-1505432a/. (A first run
+started 05:09 was terminated at 05:12 when the orchestrator's turn
+ended and proves nothing; a certificate must be started from a session
+that outlives it.)
 
 ## The golden master, item by item
 
