@@ -1,0 +1,10 @@
+# Drag the INITECH icon from (600,44) to (450,200); park.
+m280:-196
+l1
+w300
+m-75:78
+m-75:78
+w300
+l0
+w1000
+m-100:150

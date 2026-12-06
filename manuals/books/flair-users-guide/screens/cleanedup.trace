@@ -1,0 +1,30 @@
+# As strayicon; then Special (185,9) > Clean Up (205,27).
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-249:17
+l1
+l0
+w1000
+kctrl-n
+w1500
+m-155:-63
+l1
+w300
+m112:69
+m112:69
+w300
+l0
+w1000
+m-235:-191
+l1
+w300
+m20:18
+w300
+l0
+w1000
+m0:250

@@ -1,0 +1,6 @@
+# Click the INITECH icon (600,44); park.
+m280:-196
+l1
+l0
+w800
+m-100:100

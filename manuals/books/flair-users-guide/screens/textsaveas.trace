@@ -1,0 +1,9 @@
+# Type a line; Save (Ctrl-S).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+kctrl-s
+w1500

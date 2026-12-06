@@ -117,10 +117,11 @@ With text selected:
 \item Press \key{Backspace}, or choose \menuitem{Clear} from the
   \menuname{Edit} menu, and the selected text is removed.
 \end{itemize}
-Neither puts anything on the Clipboard.  InitechText cannot undo a change:
-\menuitem{Undo} in its \menuname{Edit} menu is dimmed.  Before you make a
-large change, save the document, so that you can go back to the saved
-version if you need to (see ``Going back to the saved version,'' later in
+Neither puts anything on the Clipboard.  To take back the last change,
+choose \menuitem{Undo} from the \menuname{Edit} menu, or press
+\key{Ctrl-Z}; choose it again to put the change back.  Undo remembers one
+change only.  Before you make a large change, save the document, so that
+you can go back to the saved version if you need to (see ``Going back to the saved version,'' later in
 this chapter).
 
 \section{Copying text to another place}
@@ -209,8 +210,7 @@ first asks whether to save them.}
 \Result{The document comes back as it was when you last saved it.}
 \end{TaskSteps}
 
-\FlairScreen[label=fig:dreopen]{d_reopen}{The saved version, opened again;
-the line added after saving is gone}
+
 
 \section{Closing the document}
 \index{closing a document}
@@ -252,8 +252,9 @@ near its end.  If lines on the screen appear drawn over one another after
 you type past the bottom of the window, click one of the scroll arrows:
 the window is drawn again.
 
-A document can hold up to 4,096 characters.  When a document is full, InitechText takes no more typing or
-pasting.
+A document can hold up to 4,096 characters.  When a document is full,
+InitechText takes no more typing or pasting, and a notice says
+\texttt{This document is full.  The edit could not be made.}
 
 \section{What you have learned}
 \begin{itemize}

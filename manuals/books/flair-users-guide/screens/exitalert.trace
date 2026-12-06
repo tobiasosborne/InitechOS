@@ -1,0 +1,8 @@
+# Special (185,9) > Exit to InitechDOS (205,103).
+m-135:-231
+l1
+w300
+m20:94
+w300
+l0
+w1500

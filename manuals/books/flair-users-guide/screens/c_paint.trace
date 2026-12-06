@@ -1,0 +1,5 @@
+# Open PAINT.EXE from APPS.
+@open_volume
+@open_apps
+@launch PAINT.EXE
+w3000

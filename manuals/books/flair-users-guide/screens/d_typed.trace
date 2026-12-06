@@ -1,0 +1,16 @@
+# Open TEXT.EXE and type the memo; park.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type To: All staff
+kret
+@type Re: TPS reports
+kret
+kret
+@type Every TPS report now goes out with
+kret
+@type the new cover sheet.
+kret
+w500
+m300:250

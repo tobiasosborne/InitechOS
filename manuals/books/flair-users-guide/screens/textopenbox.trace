@@ -1,0 +1,7 @@
+# Open TEXT.EXE; Open (Ctrl-O).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+kctrl-o
+w1500

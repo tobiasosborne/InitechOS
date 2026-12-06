@@ -1,0 +1,5 @@
+# Open WORD.EXE from APPS.
+@open_volume
+@open_apps
+@launch WORD.EXE
+w3000

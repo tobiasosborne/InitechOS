@@ -1,0 +1,19 @@
+# Open DATA; drag MICHAEL.CFG (242,152) onto the Trash (600,420).
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-358:44
+l1
+w300
+m100:68
+m100:68
+m100:68
+m58:64
+w300
+l0
+w1500
+m-200:-100

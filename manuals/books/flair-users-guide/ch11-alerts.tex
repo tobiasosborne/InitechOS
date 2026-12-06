@@ -22,13 +22,25 @@
 \label{ch:alerts}
 
 This chapter lists, in alphabetical order, every alert, dialog box and
-progress box that FLAIR and the applications described in this book and the
-\doctitle{FLAIR Accessories Guide} display.  Each is shown by its text,
-exactly as it appears on the screen; words in italic stand for what FLAIR
-fills in.  After each comes what it means and what to do.
+progress box that FLAIR, the Finder, InitechText and InitechCalc display.
+The messages of the other accessories are listed in the \doctitle{FLAIR
+Accessories Guide}.  Each is shown by its text, exactly as it appears on
+the screen; words in italic stand for what FLAIR fills in.  After each
+comes what it means and what to do.
 
 In every alert, the button with the heavy border is chosen by \key{Enter},
 and \texttt{Cancel}, where there is one, by \key{Esc}.
+
+\AlertEntry{A folder cannot be moved inside itself.}{}{You dragged a folder
+onto itself or into one of the folders inside it.  Nothing is moved.
+Click \texttt{OK}.}
+
+\AlertEntry{An item named}{An item named "\textit{NAME}" already exists in
+this location. Do you want to replace it with the one you're moving?}{You
+dragged an item into a folder that already holds an item of the same name.
+When the drag copies to the other disk, the question ends \texttt{the one
+you're copying?}  \texttt{Replace} puts the item you dragged in place of
+the other, which is lost; \texttt{Cancel} leaves both where they were.}
 
 \AlertEntry{Are you sure you want to exit to InitechDOS?}{}{Shown when you
 choose \menuitem{Exit to InitechDOS} from the Finder's \menuname{Special}
@@ -37,8 +49,28 @@ open application to quit, saves the arrangement of the desktop and leaves
 FLAIR for the InitechDOS command prompt; \texttt{Cancel} leaves everything
 as it was.  See Chapter~\ref{ch:starting} and Figure~\ref{fig:exitalert}.}
 
-\AlertEntry{FILE COPY}{FILE COPY}{The title of the progress box InitechCalc
-shows while it saves its tables (see \texttt{Saving tables to disk...}).}
+\AlertEntry{Clipboard}{}{The window of \menuitem{Show Clipboard} in the
+Finder's \menuname{Edit} menu: what the Clipboard holds.  Click
+\texttt{Close}.}
+
+\AlertEntry{Close the running application before opening another.}{}{You
+opened an application while another application from the disk was open.
+Click \texttt{OK}, then quit the open application first
+(Chapter~\ref{ch:multi}).  Figure~\ref{fig:mcalcbusy} shows it.}
+
+\AlertEntry{Copying files...}{}{The message in the Finder's \texttt{FILE
+COPY} box while it copies items to the other disk.  The pointer is an
+hourglass until the copy is finished.  Press \key{Esc} to stop the copy;
+what was already copied is taken back.}
+
+\AlertEntry{FILE COPY}{FILE COPY}{The title of the progress box shown while
+the Finder copies to the other disk (\texttt{Copying files...}) and while
+InitechCalc saves its tables (\texttt{Saving tables to disk...}).}
+
+\AlertEntry{Get Info}{\textit{NAME}\\ Size: \textit{n} bytes\\ Modified:
+\textit{date}\\ Locked: \textit{Yes} or \textit{No}}{The display of
+\menuitem{Get Info} in the Finder's \menuname{File} menu, for the selected
+file or application.  Click \texttt{OK}.}
 
 \AlertEntry{InitechDOS Version 3.30}{InitechDOS\ \ Version 3.30\\
 Built-in Memory: \textit{n}K\\
@@ -73,6 +105,11 @@ them first, \texttt{Don't Save} goes on without saving, and \texttt{Cancel}
 returns to the document.  Figure~\ref{fig:dcloseask} and
 Figure~\ref{fig:textask} show the two forms.}
 
+\AlertEntry{Save changes to the worksheet}{Save changes to the worksheet\\
+"TABLES.TXT"\\ before quitting?}{Shown by InitechCalc when you quit it.
+\texttt{Save} saves the tables to \file{TABLES.TXT} first, \texttt{Don't
+Save} quits without saving, and \texttt{Cancel} returns to the ledger.}
+
 \AlertEntry{Save this document as:}{}{The prompt above the name box in the
 Save dialog box (Chapter~\ref{ch:applications}).}
 
@@ -82,6 +119,23 @@ disk.  Wait: the box goes away by itself when the copy is finished, and
 clicks and keys are ignored until then.  See the \doctitle{FLAIR Accessories
 Guide}.}
 
+\AlertEntry{The application could not be opened.}{}{FLAIR could not load
+the program you opened: it may be damaged, or there may not be enough
+memory.  Click \texttt{OK}.}
+
+\AlertEntry{The application has unexpectedly quit.}{}{The open application
+stopped working and FLAIR closed it.  Work it had not saved is lost.
+Click \texttt{OK}; the rest of the desktop goes on working.}
+
+\AlertEntry{The disk could not be updated.}{}{The Finder could not write a
+change to the disk.  When the alert goes on \texttt{The item may have been
+moved.}, open the folders concerned to see where the item is.  Click
+\texttt{OK}, and check the disk with \file{CHKDSK} (Chapter~\ref{ch:dos}).}
+
+\AlertEntry{The disk is full.}{}{There is no room on the disk for what you
+asked.  Click \texttt{OK}, then empty the Trash or move items to the other
+disk.}
+
 \AlertEntry{The document could not be opened.}{}{InitechText could not read
 the file you chose.  Click \texttt{OK}.  Check that the file is a text file
 and that the disk is in place.}
@@ -89,18 +143,44 @@ and that the disk is in place.}
 \AlertEntry{The document could not be saved.}{}{InitechText could not write
 the file, usually because the disk is full or the file is locked.  Click
 \texttt{OK}, then save the document under another name, or make room on the
-disk.  Figure~\ref{fig:nosave} shows the alert after \texttt{Replace} was
-chosen for a locked file.}
+disk.}
 
-\FlairScreen[label=fig:nosave]{nosave}{A document saved under the name of a
-locked file}
+\AlertEntry{The folder could not be opened}{The folder could not be opened
+because \textit{reason}.}{The Finder could not open the window.  The
+reason is \texttt{there is not enough memory to open another window} (close
+some windows), \texttt{there is not enough memory to display its contents}
+or \texttt{its contents could not be read} (check the disk with
+\file{CHKDSK}).  Click \texttt{OK}.}
+
+\AlertEntry{The item could not be moved.}{The item could not be moved. The
+disk may be full or the folder may no longer be available.}{The Finder
+could not complete a move.  Click \texttt{OK}.}
+
+\AlertEntry{The item is already in this folder.}{}{You dragged an item from
+a folder's window back into the same folder.  Nothing is moved.  Click
+\texttt{OK}.}
 
 \AlertEntry{The item is locked.}{The item is locked.\\ Unlock it before\\
 discarding it.}{You dragged a locked file to the Trash, or chose
 \menuitem{Empty Trash} while the Trash held a locked item.  The item is
 not thrown away.  Click \texttt{OK}.  To throw the item away, unlock it
-first at the InitechDOS prompt with \file{ATTRIB} (Chapter~\ref{ch:disks}).
-Figure~\ref{fig:locked} shows it.}
+first at the InitechDOS prompt with \file{ATTRIB} (Chapter~\ref{ch:disks}).}
+
+\AlertEntry{The operation was cancelled.}{The operation was cancelled.\\
+\textit{NAME}\\ The application did not quit.}{You chose
+\menuitem{Restart}, \menuitem{Shut Down} or \menuitem{Exit to InitechDOS},
+and the open application was not quit (you clicked \texttt{Cancel} when it
+asked about unsaved work).  When the last line reads \texttt{Close this
+application and try again.}, the application could not be asked.  Click
+\texttt{OK}, quit the application, and choose the command again.}
+
+\AlertEntry{The selected items could not be}{The selected items could not
+be\\ moved or copied.}{A drag of several items was refused.  A third line
+gives the reason when it is known: \texttt{An item is locked.}, \texttt{An
+item with that name exists.} or \texttt{The disk is write protected.}  When
+the alert reads \texttt{The disk could not be updated. Some items may have
+been moved or copied.}, open the folders concerned to see where the items
+are.  Click \texttt{OK}.}
 
 \AlertEntry{The Trash contains}{The Trash contains \textit{n} items, which
 use \textit{k}K of disk space. Are you sure you want to remove these items
@@ -111,8 +191,37 @@ permanently?}  \textit{k} is the space the items use, in kilobytes,
 rounded up.  \texttt{OK} deletes everything in the Trash; \texttt{Cancel}
 keeps it.  Figure~\ref{fig:emptyask} shows it.}
 
+\AlertEntry{The Trash could not be opened}{The Trash could not be opened
+because there is no room for it on the disk.}{The disk is too full for its
+\file{TRASH} folder.  Click \texttt{OK}, then make room on the disk.}
+
+\AlertEntry{The worksheet could not be saved.}{}{InitechCalc could not
+write \file{TABLES.TXT}.  Click \texttt{OK}, then make room on the disk.
+When InitechCalc opens with \texttt{"TABLES.TXT" could not be read. The
+original ledger was opened.}, the saved tables are damaged and the ledger
+was read from \file{LEDGER.TXT} instead; \texttt{The ledger could not be
+read.} means that neither file could be read.}
+
+\AlertEntry{There is no room on the disk for the Trash.}{There is no room
+on the disk for the Trash. Are you sure you want to remove \textit{NAME}
+permanently?}{You dragged an item to the Trash on a disk too full for its
+\file{TRASH} folder.  \texttt{OK} deletes the item at once;
+\texttt{Cancel} keeps it.}
+
+\AlertEntry{This document is full.}{This document is full.\\ The edit could
+not be made.}{InitechText holds 4,096 characters, and the typing or the
+paste would go past that.  Click \texttt{OK}.  Divide the document into
+smaller documents.}
+
 \AlertEntry{This document is too large to be}{This document is too large
 to be\\ opened by InitechText.}{The file you chose is longer than
 InitechText can hold.  Click \texttt{OK}.  Open the file with an InitechDOS
-program instead, or divide it into smaller files.  Figure~\ref{fig:toolarge}
-shows it.}
+program instead, or divide it into smaller files.}
+
+\AlertEntry{This item is used by the Finder and cannot be moved.}{}{You
+dragged a folder named \file{TRASH}, or a file named \file{DESKTOP.DB}, to
+the top level of a disk, where FLAIR keeps its own.  Rename it at the
+InitechDOS prompt first.  Click \texttt{OK}.}
+
+\AlertEntry{Write protect error.}{}{The disk is protected against writing.
+Click \texttt{OK}.  Remove the protection, or use the other disk.}

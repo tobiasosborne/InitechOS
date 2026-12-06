@@ -1,0 +1,75 @@
+# FLAIR figures of this book, captured from the shipped image by
+# manuals/screens/flair-replay.sh: name|crop[|disks]; the trace of each
+# is <name>.trace. The pointer starts at (320,240); after @open_volume it
+# is on the INITECH icon at (600,44), after @open_apps at (90,82).
+# Chapter 3
+rootwin|full
+activate|full
+moved|full
+grown|full
+zoomed|full
+collapsed|0,0,640,240
+scrolled|20,40,400,260
+closed|full
+# Chapter 4
+appswin|full
+shiftclick|30,50,380,240
+marquee|30,50,380,240
+selectall|30,50,380,240
+newfolder|0,20,640,200
+intofolder|full
+strayicon|0,20,640,300
+cleanedup|0,20,640,300
+viewmenu|0,0,320,240
+arranged|0,20,640,300
+# Chapter 5
+textopen|full
+textsaveas|140,110,360,260
+textsaved|0,0,640,120
+replace|full
+textopenbox|full
+textask|full
+calcda|full
+# Chapter 6
+trashed|500,360,140,120
+trashwin|full
+putback|full
+emptyask|full
+emptied|500,360,140,120
+# Chapters 1, 2 and 6b
+desktop|full
+specialmenu|0,0,320,200
+shutdown|96,133,450,126
+exitalert|full
+selected|520,30,120,80
+filemenu|0,0,240,120
+applemenu|0,0,240,110
+about|full
+l_readme|0,0,640,200
+# Chapter 5b
+d_typed|0,40,400,120
+d_insert|0,40,400,120
+d_select|0,40,400,120
+d_paste|0,40,400,140
+d_saveas|140,110,360,260
+d_closeask|full
+d_scroll|0,20,640,440
+# Chapters 7, 8 and 9b
+icondrag|380,20,260,460
+iconkinds|50,80,340,160
+editmenu|0,0,260,80
+specialfull|0,0,320,120
+k_filesel|0,0,240,120
+k_nodisk|380,0,260,160|c
+# Chapters 9 and 10
+winparts|14,36,372,232
+calcwin|258,12,124,200
+o_123|full
+o_word|full
+t_winplace|full
+t_noacc|0,0,240,110
+c_icalc|full
+c_paint|full
+m_switch|full
+m_calcbusy|full
+m_shutask|full

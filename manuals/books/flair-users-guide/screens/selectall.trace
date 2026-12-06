@@ -1,0 +1,6 @@
+# In APPS press Ctrl-A.
+@open_volume
+@open_apps
+kctrl-a
+w800
+m250:150

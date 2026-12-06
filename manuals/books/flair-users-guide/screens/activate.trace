@@ -1,0 +1,9 @@
+# Open INITECH, then select DATA (600,108) and open it; park.
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-300:250

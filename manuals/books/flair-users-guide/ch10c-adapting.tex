@@ -28,8 +28,8 @@ clock.  It also lists what this version of FLAIR does not let you change.
 \section{How FLAIR remembers your arrangement}
 \index{DESKTOP.DB}\index{arrangement of the desktop}
 FLAIR keeps a record of your desktop in the file \file{DESKTOP.DB} on the
-data disk: the place of the disk icon, and the place, size and state of
-each Finder window.  It brings the record up to date when you:
+startup disk: the places of the disk icons, and the place, size and state
+of each Finder window.  It brings the record up to date when you:
 \begin{itemize}
 \item move an icon on the desktop;
 \item move a Finder window or close one;
@@ -37,24 +37,19 @@ each Finder window.  It brings the record up to date when you:
   InitechDOS}.
 \end{itemize}
 When FLAIR starts, it reads the record and puts things back where you left
-them.  The record belongs to the disk: the same data disk shows the same
-arrangement on any computer.
+them.
 
 If \file{DESKTOP.DB} is missing or cannot be read, FLAIR starts with the
 icons in their usual places and makes a new record.
 
 \section{Arranging the desktop}
 \index{desktop!arranging}
-\SideHead{The disk icon}Drag the \texttt{INITECH} icon anywhere on the
-desktop (Figure~\ref{fig:icondrag}).  It stays there, and is there the next
-time FLAIR starts.
+\SideHead{The disk icons}Drag the \texttt{INITECH} or \texttt{DATA} icon
+anywhere on the desktop (Figure~\ref{fig:icondrag}).  It stays there, and
+is there the next time FLAIR starts.
 
 \SideHead{The Trash}The Trash always stays at the lower right of the
 screen.
-
-\SideHead{HELLO and NOTES}The practice windows open in the same places each
-time FLAIR starts.  You can move them while you work, but their places are
-not recorded.
 
 \section{Where windows open}
 \index{windows!where they open}
@@ -64,14 +59,14 @@ one opened, so that their title bars can all be seen.  From then on, it
 opens at the place and size it had when you moved it or closed it.
 \begin{TaskSteps}
 \Step Open the \texttt{INITECH} icon.
-\Step Drag the \texttt{Drive A Files} window by its title bar down and to
+\Step Drag the \texttt{Drive C Files} window by its title bar down and to
 the right.
 \Step Click its close box.
-\Step Double-click the \texttt{INITECH} icon again.
+\Step Open the \texttt{INITECH} icon again.
 \Result{The window opens where you put it.}
 \end{TaskSteps}
 
-\FlairScreen[label=fig:twinplace]{t_winplace}{Drive A Files opened again
+\FlairScreen[label=fig:twinplace]{t_winplace}{Drive C Files opened again
 at the place it was moved to}
 
 The icons inside a Finder window are not recorded.  Each time the window
@@ -80,28 +75,40 @@ opens, its icons are laid out in rows from the top left.
 \section{The accessories in the Apple menu}
 \index{Apple menu!accessories in}\index{accessories!adding and removing}
 The Apple menu lists an accessory only while its program is in the
-\file{APPS} folder of the data disk.  FLAIR looks at the disk each time you
-pull the menu down, so a change shows at once.
+\file{APPS} folder of the startup disk.  FLAIR looks at the disk each time
+you pull the menu down, so a change shows at once.
 
 \SideHead{To remove an accessory}Drag its program out of the \file{APPS}
-folder, onto the \texttt{INITECH} icon or into another folder.  The
-Calculator's program is \file{CALCULAT.EXE}.
+folder: into another folder, or onto the Trash.  The Calculator's program
+is \file{CALCULAT.EXE}.
 
 \FlairScreen[scale=4, label=fig:tnoacc]{t_noacc}{The Apple menu after
-CALCULAT.EXE was moved out of APPS}
+CALCULAT.EXE was dragged from APPS to the Trash}
 
 \SideHead{To put it back}Drag its program back into the \file{APPS}
-folder.  Its command returns to the Apple menu.
+folder, or select it in the Trash and choose \menuitem{Put Away}.  Its
+command returns to the Apple menu.
 
-When no accessory is installed, the Apple menu holds only
+When no accessory is in the \file{APPS} folder, the Apple menu holds only
 \menuitem{About This Computer...}.
+
+\section{Control Panels}
+\index{Control Panels}
+Most of what FLAIR lets you change is set in the Control Panels, which you
+open from the Apple menu: the date and time, and whether the menu bar shows
+the clock; the pattern of the desktop; the speed of the pointer and the
+double-click time; and the alert sound: Beep, Bell or Click.  A change takes effect when
+you click \texttt{OK} and is kept on the startup disk for the next time
+FLAIR starts; \texttt{Cancel} leaves things as they were.  The Memory panel
+shows how the computer's memory is used and changes nothing.
+\doctitle{FLAIR Accessories Guide} describes each panel.
 
 \section{Setting the clock}
 \index{clock!setting}\index{TIME}\index{DATE}
 The clock in the menu bar shows the time kept by the computer's own clock,
-which runs even while the computer is turned off.  FLAIR has no command to
-set it.  To set the clock, use the \file{TIME} command at the InitechDOS
-prompt, and \file{DATE} to set the date.
+which runs even while the computer is turned off.  Set it with the Date \&
+Time panel of the Control Panels, or with the \file{TIME} and \file{DATE}
+commands at the InitechDOS prompt.
 \begin{TaskSteps}
 \Step Choose \menuitem{Exit to InitechDOS} from the \menuname{Special} menu
 and click \texttt{Exit}.
@@ -116,24 +123,22 @@ correct time and press \key{Enter}.
 \FlairText[fig:ttime]{t_time}{The computer's clock set to 1:45 pm with TIME}
 
 \begin{TaskSteps}[resume]
-\Step Restart the computer.
+\Step Type \type{FLAIR} and press \key{Enter}.
 \Result{FLAIR starts, and its clock shows the time you set.}
 \end{TaskSteps}
 
 The clock shows hours and minutes, with \texttt{am} or \texttt{pm}.  It
-cannot be changed to the 24-hour form, and it cannot be hidden.
+cannot be changed to the 24-hour form.
 
 \section{What you cannot change}
 \index{Preferences command}
-This version of FLAIR has no control panels.  The following are fixed:
+The following are fixed in this version of FLAIR:
 \begin{itemize}
-\item the colour of the desktop, the look of the windows and the
+\item the look of the windows, the colours of the screen and the
   typefaces of the menus;
-\item the speed of the pointer and the double-click time;
-\item the way Finder windows show their contents is yours to choose from
-  the \menuname{View} menu (Chapter~\ref{ch:menus}); \menuitem{by Label},
-  \menuitem{as Buttons} and \menuitem{as Pop-up Window} are dimmed;
-\item the Finder's preferences: \menuitem{Preferences} in the
-  \menuname{Edit} menu is dimmed.
+\item the places of the Trash and of the menu bar;
+\item the commands in the Finder's menus.
 \end{itemize}
-The keys that FLAIR reserves are listed in Chapter~\ref{ch:keyboard}.
+The way Finder windows show their contents is yours to choose from the
+\menuname{View} menu (Chapter~\ref{ch:menus}).  The keys that FLAIR
+reserves are listed in Chapter~\ref{ch:keyboard}.

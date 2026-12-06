@@ -1,0 +1,14 @@
+# Open APPS; click its down arrow at (387,252) three times.
+@open_volume
+@open_apps
+m297:170
+l1
+l0
+w400
+l1
+l0
+w400
+l1
+l0
+w800
+m-100:50

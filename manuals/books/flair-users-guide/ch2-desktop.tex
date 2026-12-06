@@ -56,7 +56,7 @@ next command to act on.
 the mouse.  You double-click an icon to open it.
 \begin{TaskSteps}
 \Step Point at the \texttt{INITECH} icon and double-click it.
-\Result{A window opens, showing what is on the data disk.  You learn about
+\Result{A window opens, showing what is on the startup disk.  You learn about
 windows in Chapter~\ref{ch:windows}.}
 \end{TaskSteps}
 The two clicks must come within a third of a second of each other, and the
@@ -88,14 +88,15 @@ Trash (Chapter~\ref{ch:trash}).
 \section{Choosing a command from a menu}
 \index{menus}\index{choosing a command}
 Most of the work you do in FLAIR is done with commands, and commands are
-listed in menus.  The menu titles are the words in the menu bars at the top
+listed in menus.  The menu titles are the words in the menu bar at the top
 of the screen.
 \begin{TaskSteps}
+\Step Close the window you opened: click the small box at the left end of
+its title bar.
 \Step Click a bare part of the desktop.
-\Result{The lower menu bar shows the Finder's menu titles:
-\menuname{File}, \menuname{Edit}, \menuname{View}, \menuname{Special} and
-\menuname{Help}.}
-\Step Point at \menuname{File} in the lower menu bar and hold down the
+\Result{The menu bar shows the Finder's menu titles: \menuname{File},
+\menuname{Edit}, \menuname{View} and \menuname{Special}.}
+\Step Point at \menuname{File} in the menu bar and hold down the
 mouse button.
 \Result{The File menu drops down and stays down while you hold the
 button.}
@@ -118,10 +119,9 @@ each menu you pass drops down in turn.
 
 \SideHead{Dimmed commands}A command is drawn in grey, or \term{dimmed},
 when it cannot be used at the moment.  In Figure~\ref{fig:filemenu},
-\menuitem{Open} is dimmed because no folder is selected, and
-\menuitem{Close Window} because no window of the Finder is open.  Some
-commands are dimmed at all times in this version of FLAIR; Chapter~\ref{ch:menus} tells
-you which.
+\menuitem{Open} is dimmed because nothing that can be opened is
+selected, and \menuitem{Close Window} because no window of the Finder is
+open.  Chapter~\ref{ch:menus} tells you when each command can be used.
 
 \SideHead{Keyboard equivalents}A command with a caret and a letter at its
 right, such as \CmdKey{N} beside \menuitem{New Folder}, can also be given
@@ -129,36 +129,21 @@ from the keyboard: hold down \key{Ctrl} and press the letter.  It works only
 when the command is not dimmed, and only for the menus of the active
 application.  You can use small or capital letters.
 
-\section{The two menu bars}
-\index{menu bars}
-FLAIR has two menu bars, one above the other.
-
-\SideHead{The upper bar}The upper menu bar belongs to FLAIR.  It is the
-same whatever you are doing.  At its left is the Apple menu, then the
-titles \menuname{File}, \menuname{Edit}, \menuname{View} and
-\menuname{Special}, and at its right the clock.
-
-\FlairScreen[scale=4, label=fig:band1file]{band1file}{The File menu of the
-upper menu bar}
-
-The four menus of the upper bar each hold the same two commands,
-\menuitem{About} and \menuitem{Quit}.  The commands of the Finder, which
-you use to manage your files, are in the lower bar.
-
-\SideHead{The lower bar}The lower menu bar belongs to the \term{active
-application}: the application whose window is in front, or the Finder when
-you have clicked the desktop or a Finder window.  When you bring another
-application's window to the front, the lower bar changes to show that
-application's menus.  When FLAIR starts, the HELLO window is in front, so
-the lower bar holds HELLO's menus.
+\section{The menu bar}
+\index{menu bar}
+The menu bar belongs to the \term{active application}: the application
+whose window is in front, or the Finder when you have clicked the desktop
+or a Finder window.  When you bring another application's window to the
+front, the menu bar changes to show that application's menus.  The Apple
+menu at the left and the clock at the right stay where they are.
 
 \section{The Apple menu}
 \index{Apple menu}
-The Apple menu, at the left of the upper menu bar, is always there.  It
-gives you information about the computer and opens the accessories
-installed on the data disk.
+The Apple menu, at the left of the menu bar, is always there.  It gives
+you information about the computer and opens the accessories installed in
+the \file{APPS} folder of the startup disk.
 \begin{TaskSteps}
-\Step Point at the apple at the left end of the upper menu bar and hold
+\Step Point at the Initech mark at the left end of the menu bar and hold
 down the mouse button.
 \Result{The Apple menu drops down.}
 \end{TaskSteps}
@@ -167,8 +152,9 @@ down the mouse button.
 
 \SideHead{About This Computer}The first command describes your computer.
 \SideHead{Accessories}Below the line is one command for each accessory
-whose program is on the data disk.  On the data disk as it is delivered
-there is one, the \menuitem{Calculator}.  If you remove an accessory's
+whose program is in the \file{APPS} folder.  As delivered there are four:
+\menuitem{Calculator}, \menuitem{Control Panels}, \menuitem{Note Pad} and
+\menuitem{Scrapbook}.  If you remove an accessory's
 program from the disk, its command disappears from the menu the next time
 you pull the menu down.
 
@@ -195,6 +181,5 @@ the computer, and the largest block of that memory not in use.}
   button, move to the command and release the button.
 \item Dimmed commands cannot be chosen.  A command with a keyboard
   equivalent can also be given with \key{Ctrl} and a letter.
-\item The upper menu bar is FLAIR's own; the lower menu bar belongs to the
-  active application.
+\item The menu bar shows the menus of the active application.
 \end{itemize}

@@ -25,19 +25,21 @@ prompt.
 
 \section{Before you begin}
 Your computer must be set up and connected as described in
-\doctitle{Getting Started with FLAIR}.  The two InitechOS disks must be in
-place: the \term{startup disk}, which holds InitechDOS and FLAIR, and the
-\term{data disk}, labelled INITECH, which holds your files and the
-applications.
+\doctitle{Getting Started with FLAIR}.  The \term{startup disk},
+labelled INITECH, must be in place: it holds InitechDOS, FLAIR, the
+applications and your files, and InitechDOS calls it drive C.  The
+\term{data disk}, labelled DATA, is drive A; you may leave it out.
 
 \section{Starting FLAIR}
 \index{starting FLAIR}\index{FLAIR!starting}
 \begin{TaskSteps}
 \Step Turn on the display.
 \Step Turn on the computer.
-\Result{The computer checks its memory and loads InitechOS from the
-startup disk.  InitechOS starts FLAIR at once; you do not type a command.
-After a few seconds the FLAIR desktop fills the screen.}
+\Result{The computer checks its memory and loads InitechDOS from the
+startup disk.  InitechDOS shows its command prompt,
+\texttt{C:\textbackslash>}.}
+\Step Type \type{FLAIR} and press \key{Enter}.
+\Result{After a moment the FLAIR desktop fills the screen.}
 \end{TaskSteps}
 
 \FlairScreen[label=fig:desktop]{desktop}{The FLAIR desktop when FLAIR starts}
@@ -48,32 +50,34 @@ The parts of it are introduced here and described fully in Chapter~\ref{ch:deskt
 \SideHead{Desktop}The \term{desktop} is the teal working area that fills
 the screen.  Everything else lies on it.
 
-\SideHead{Menu bars}Across the top of the screen are two \term{menu bars}.
-The upper bar belongs to FLAIR itself: it holds the Apple menu (the apple
-at the left), the menu titles \menuname{File}, \menuname{Edit},
-\menuname{View} and \menuname{Special}, and the clock.  The lower bar
-belongs to the application you are working with, and changes when you
-change applications.
+\SideHead{Menu bar}Across the top of the screen is the \term{menu bar}.
+At its left is the Apple menu (the Initech mark); then come the menu
+titles of the program you are working with.  When FLAIR starts, that
+program is the Finder, and its menus are \menuname{File}, \menuname{Edit},
+\menuname{View} and \menuname{Special}.  When you change programs, the
+titles change.
 
-\SideHead{Clock}The time of day is shown at the right end of the upper
-menu bar, in hours and minutes, with \texttt{am} or \texttt{pm}.  FLAIR
+\SideHead{Clock}The time of day is shown at the right end of the menu
+bar, in hours and minutes, with \texttt{am} or \texttt{pm}.  FLAIR
 reads the time from the computer's clock and changes the display when the
 minute changes.\index{clock}
 
-\SideHead{Disk icon}The icon at the top right, labelled \texttt{INITECH},
-stands for the data disk.  Opening it shows the files and folders on the
-disk (Chapter~\ref{ch:windows}).
+\SideHead{Disk icons}The icon at the top right, labelled
+\texttt{INITECH}, stands for the startup disk.  Opening it shows the files
+and folders on the disk (Chapter~\ref{ch:windows}).  The icon below it,
+labelled \texttt{DATA}, stands for the data disk; it is there only when
+the data disk is in place.
 
 \SideHead{Trash}The \term{Trash} icon at the bottom right is where you put
 the files and folders you want to throw away (Chapter~\ref{ch:trash}).
 
-\SideHead{Windows}Two windows are open when FLAIR starts, \texttt{HELLO}
-and \texttt{NOTES}.  They belong to two small applications built into
-FLAIR, which you can use to practise working with windows (Chapter~\ref{ch:windows}).
-\texttt{HELLO} is in front, so the lower menu bar is HELLO's.
+\SideHead{Windows}The first time FLAIR starts, no windows are open.
+Later, FLAIR opens again the Finder windows you left open when you shut
+down (Chapter~\ref{ch:windows}).
 
 \SideHead{Pointer}The arrow is the \term{pointer}.  It moves on the screen
-when you move the mouse.  It appears the first time you move the mouse.
+when you move the mouse.  When FLAIR starts, it is in the middle of the
+screen.
 
 \section{Using the mouse}
 \index{mouse}\index{pointer}
@@ -98,16 +102,16 @@ the left one; FLAIR ignores the others.\index{mouse button}
 \section{Shutting down the computer}
 \index{shutting down}\index{Shut Down command}
 When you have finished working, shut the computer down before you turn it
-off.  Shut Down saves the arrangement of your desktop on the data disk, so
+off.  Shut Down saves the arrangement of your desktop on the startup disk, so
 that the windows and icons are where you left them the next time you start
 FLAIR, and asks an open application to quit first.
 \Operation{FLAIR-SHUTDOWN-SAFE}
 \begin{TaskSteps}
 \Step Click a bare part of the desktop.
-\Result{The lower menu bar changes to the menu bar of the Finder, the part
-of FLAIR that looks after the desktop.  Its \menuname{Special} menu holds
-the commands that stop the computer.}
-\Step Move the pointer to \menuname{Special} in the lower menu bar, and
+\Result{The menu bar shows the menus of the Finder, the part of FLAIR
+that looks after the desktop.  Its \menuname{Special} menu holds the
+commands that stop the computer.}
+\Step Move the pointer to \menuname{Special} in the menu bar, and
 hold down the mouse button.
 \Result{The Special menu drops down.  Its commands appear while you hold
 down the button.}
@@ -154,9 +158,9 @@ Restart: choosing the command starts it.}
 
 \section{Leaving FLAIR for InitechDOS}
 \index{InitechDOS, leaving FLAIR for}\index{Exit to InitechDOS command}
-Some programs, such as the InitechDOS utility programs and the TPS Report
-Generator, run only at the InitechDOS command prompt.  To use them, leave
-FLAIR.
+The InitechDOS commands built into the command processor, such as
+\texttt{DIR} and \texttt{COPY}, are typed at the InitechDOS command prompt.
+To use them, leave FLAIR.
 \Operation{FINDER-EXIT-DOS-ALERT}
 \begin{TaskSteps}
 \Step Click a bare part of the desktop.

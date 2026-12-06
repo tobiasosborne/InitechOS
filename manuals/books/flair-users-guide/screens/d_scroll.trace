@@ -1,0 +1,95 @@
+# Open TEXT.EXE; type a list of 42 items; click the up arrow (575,48).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Item 1
+kret
+@type Item 2
+kret
+@type Item 3
+kret
+@type Item 4
+kret
+@type Item 5
+kret
+@type Item 6
+kret
+@type Item 7
+kret
+@type Item 8
+kret
+@type Item 9
+kret
+@type Item 10
+kret
+@type Item 11
+kret
+@type Item 12
+kret
+@type Item 13
+kret
+@type Item 14
+kret
+@type Item 15
+kret
+@type Item 16
+kret
+@type Item 17
+kret
+@type Item 18
+kret
+@type Item 19
+kret
+@type Item 20
+kret
+@type Item 21
+kret
+@type Item 22
+kret
+@type Item 23
+kret
+@type Item 24
+kret
+@type Item 25
+kret
+@type Item 26
+kret
+@type Item 27
+kret
+@type Item 28
+kret
+@type Item 29
+kret
+@type Item 30
+kret
+@type Item 31
+kret
+@type Item 32
+kret
+@type Item 33
+kret
+@type Item 34
+kret
+@type Item 35
+kret
+@type Item 36
+kret
+@type Item 37
+kret
+@type Item 38
+kret
+@type Item 39
+kret
+@type Item 40
+kret
+@type Item 41
+kret
+@type Item 42
+kret
+w800
+m485:-34
+l1
+l0
+w800
+m-200:200

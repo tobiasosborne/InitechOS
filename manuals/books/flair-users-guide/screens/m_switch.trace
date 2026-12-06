@@ -1,0 +1,12 @@
+# InitechText open with a line typed; click the bare desktop at (300,468).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+m210:386
+l1
+l0
+w1500
+m0:-100

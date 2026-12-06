@@ -1,0 +1,14 @@
+# In APPS click CALC.EXE (110,152), then Shift-click CALCULAT.EXE (236,152).
+@open_volume
+@open_apps
+m20:70
+l1
+l0
+w800
+m126:0
+Kshift:1
+l1
+l0
+Kshift:0
+w800
+m60:60

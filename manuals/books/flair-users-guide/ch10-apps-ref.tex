@@ -21,21 +21,23 @@
 
 \section{Two kinds of application}
 \index{applications}
-\SideHead{Built in}The Finder, HELLO and NOTES are part of FLAIR and are
-running when it starts.  The Finder cannot be quit; HELLO and NOTES end when
-you close their windows.
+\SideHead{Built in}The Finder is part of FLAIR and is running from the
+moment FLAIR starts.  It cannot be quit.
 
-\SideHead{From the disk}All other applications are programs on the data
-disk, in the \file{APPS} folder, with names ending in \file{.EXE}.  FLAIR
-loads one when you open it, and frees the memory it used when it quits.
-Appendix~A lists the applications on the data disk.
+\SideHead{From the disk}All other applications are programs on the startup
+disk, most of them in the \file{APPS} folder, with names ending in
+\file{.EXE}.  FLAIR loads one when you open it, and frees the memory it
+used when it quits.  Appendix~A lists the applications on the startup
+disk.  The InitechDOS programs, whose names end in \file{.COM}, can be
+opened from the desktop too; they are described at the end of this
+chapter.
 
 \section{Opening and quitting}
 \index{applications!opening}\index{applications!quitting}
 Open an application from the disk by double-clicking its icon, or, for an
 accessory, by choosing it from the Apple menu.  One application from the
-disk can be open at a time; while one is open, opening another does
-nothing.
+disk can be open at a time; while one is open, opening another shows the
+notice \texttt{Close the running application before opening another.}
 
 An application quits when you choose \menuitem{Quit} (or, in some
 applications, \menuitem{Close}) from its \menuname{File} menu, or click the
@@ -48,12 +50,14 @@ had chosen its \menuitem{Quit} command.  If the application asks about
 unsaved work and you click \texttt{Cancel}, the command stops.
 
 If an application stops working, FLAIR closes it: its windows disappear,
-its menus leave the menu bar, and the rest of the desktop goes on working.
-Work it had not saved is lost.
+its menus leave the menu bar, a notice says \texttt{The application has
+unexpectedly quit.}, and the rest of the desktop goes on working.  Work it
+had not saved is lost.  If an application cannot be loaded at all, a
+notice says \texttt{The application could not be opened.}
 
 \section{Menus and the keyboard}
-\index{menu bars!lower}
-While an application is active, the lower menu bar shows its menus, and
+\index{menu bar}
+While an application is active, the menu bar shows its menus, and
 the \key{Ctrl} key combinations shown in them choose its commands.  An
 application's menus are its own: one may have only a \menuname{File} menu,
 another a full set.  Most applications from the disk also have the Apple
@@ -69,8 +73,10 @@ text, up to 8,192 characters, and keeps it when the application quits, so
 you can paste it into a document you open later.  It is emptied when the
 computer is restarted; it is never written to the disk.
 
-In this version of FLAIR, InitechText uses the Clipboard.  The
-\menuname{Edit} menus of the Finder and the Calculator are dimmed.
+InitechText, Note Pad and the Scrapbook cut, copy and paste through the
+Clipboard; the Calculator's \menuitem{Copy} puts its readout there; and
+\menuitem{Show Clipboard} in the Finder's \menuname{Edit} menu shows what
+it holds.
 
 \section{The Open and Save dialog boxes}
 \index{dialog boxes!Open}\index{dialog boxes!Save}
@@ -87,11 +93,12 @@ Arrow}.  Double-click a folder to list its contents; in the Open box,
 double-click a document to open it.
 
 \SideHead{Disk name}Above the buttons, the name of the disk:
-\texttt{INITECH}.
+\texttt{INITECH} or \texttt{DATA}.
 
 \SideHead{Buttons}\texttt{Open} or \texttt{Save}, the default button, does
 what the box is for.  \texttt{Cancel} puts the box away and does nothing.
-\texttt{Desktop} lists the top level of the disk.  \texttt{Eject}, and in
+\texttt{Desktop} lists the disks; double-click one to list its top
+level.  \texttt{Eject}, and in
 the Save box \texttt{New}, are dimmed.
 
 \SideHead{Name box}In the Save box, the name the document will be saved
@@ -106,12 +113,12 @@ saved.
 
 \section{Initech 123 and InitechWord}
 \index{Initech 123}\index{InitechWord}
-The data disk also holds two applications that are sold and described
+The startup disk also holds two applications that are sold and described
 separately: Initech 123, the spreadsheet (\file{123.EXE}), and InitechWord,
 the word processor (\file{WORD.EXE}).  Each opens from its icon in the
 \file{APPS} folder like any other application from the disk, in a window
-that fills the screen below the menu bars.  Its \menuname{File} menu is in
-the lower menu bar, and the rest of its commands are given from the
+that fills the screen below the menu bar.  Its \menuname{File} menu is in
+the menu bar, and the rest of its commands are given from the
 keyboard, as its own books describe.
 
 \FlairScreen[label=fig:o123]{o_123}{Initech 123, opened from the APPS
@@ -129,6 +136,9 @@ math coprocessor.  \doctitle{Initech 123 Reference} and
 \index{InitechDOS programs}
 The utility programs, including \file{ATTRIB}, \file{CHKDSK}, \file{EDLIN},
 \file{LABEL}, \file{TREE} and \file{XCOPY}, are in the root directory of
-the system drive. Leave FLAIR with \menuitem{Exit to InitechDOS} to
-run them. The \doctitle{InitechDOS Reference} describes the utility
+the startup disk.  Double-click one in the \texttt{Drive C Files} window
+to run it: InitechDOS takes the screen while it runs, and the desktop
+returns when it ends.  A program that needs to be typed with more than its
+name, such as \texttt{LABEL A:}, is run at the InitechDOS prompt: leave
+FLAIR with \menuitem{Exit to InitechDOS}. The \doctitle{InitechDOS Reference} describes the utility
 programs. Chapter~\ref{ch:dos} explains the TPS Report Generator route.

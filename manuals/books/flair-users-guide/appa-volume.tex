@@ -7,18 +7,25 @@
 % harness/diff/fat_diff/fixtures/flagship_*).
 % GATES: test-flair-data-volume test-pubs-flair
 \Gates{test-flair-data-volume, test-pubs-flair}
-\chapter{The INITECH Data Disk}
-\index{data disk}\index{INITECH disk}
+\chapter{The Disks}
+\index{startup disk}\index{INITECH disk}\index{DATA disk}
 
-The INITECH icon opens the system volume. The principal files and
-folders are listed below. FLAIR uses \file{TRASH} and \file{DESKTOP.DB}
-for discarded files and the arrangement of the desktop.
+The \texttt{INITECH} icon opens the startup disk, drive C.  Its principal
+files and folders are listed below.  FLAIR uses the hidden \file{TRASH}
+folder and \file{DESKTOP.DB} for discarded files and the arrangement of
+the desktop.  The \file{SAMPLES} folder also holds the InitechBase sample
+databases, and the \file{TURBO} folder the Turbo Initech sample programs,
+described in their own books.
 
 \begin{center}\small
 \begin{longtable}{@{}p{36mm}p{63mm}@{}}
 \textbf{File} & \textbf{What it is}\\\hline
 \endhead
 \VolumeFile{}{README.TXT}{A short note about the disk.}
+\VolumeFile{}{HELLO.TXT}{A one-line text document.}
+\VolumeFile{}{COMMAND.COM}{The InitechDOS command processor.}
+\VolumeFile{}{CONFIG.SYS}{The settings InitechDOS reads when it starts.}
+\VolumeFile{}{ANSI.SYS}{The InitechDOS screen and keyboard driver.}
 \VolumeFile{}{AUTOEXEC.BAT}{The batch file InitechDOS runs when it starts from the
 disk: it silences command echo and sets the command path.}
 \VolumeFile{APPS}{123.EXE}{Initech 123, the spreadsheet
@@ -31,7 +38,8 @@ application.  See the \doctitle{FLAIR Accessories Guide}.}
 in the Apple menu.}
 \VolumeFile{APPS}{CPANELS.EXE}{Control Panels, the accessory that sets the desktop pattern, the mouse, the sound and the clock.  Listed in the Apple menu; see the \doctitle{FLAIR Accessories Guide}.}
 \VolumeFile{APPS}{LEDGER.TXT}{The ledger InitechCalc saves its
-tables from.}
+ledger from.  InitechCalc saves its tables in \file{TABLES.TXT}
+beside it.}
 \VolumeFile{APPS}{MICHAEL.CFG}{The settings file of the
 \texttt{FILE COPY} progress box; it sets how fast the progress bar fills.}
 \VolumeFile{APPS}{NOTEPAD.EXE}{Note Pad, the accessory for short notes.  Listed in the Apple menu; see the \doctitle{FLAIR Accessories Guide}.}
@@ -44,7 +52,7 @@ tables from.}
 Generator.}
 \VolumeFile{SAMPLES}{TPSPARM.DAT}{The settings of the TPS Report
 Generator.}
-\VolumeFile{}{TPSREP.COM}{The TPS Report Generator.  Runs at
+\VolumeFile{}{TPSREP.COM}{The TPS Report Generator.  Run it at
 the InitechDOS prompt; see \doctitle{TPS Report Generator Operating
 Procedures}.}
 \VolumeFile{APPS}{INITBASE.EXE}{InitechBase, the database program.}
@@ -52,23 +60,28 @@ Procedures}.}
 \VolumeFile{TURBO}{TURBO.COM}{The Turbo Initech editor and compiler.}
 \VolumeFile{APPS}{WORD.EXE}{InitechWord, the word processor.  See
 \doctitle{InitechWord Reference}.}
-\VolumeFile{}{ATTRIB.COM}{The InitechDOS ATTRIB program, which locks and unlocks files.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{CHKDSK.COM}{The InitechDOS CHKDSK program, which checks a disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{DISKCOMP.COM}{The InitechDOS DISKCOMP program, which compares two disks.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{DISKCOPY.COM}{The InitechDOS DISKCOPY program, which copies a whole disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{EDLIN.COM}{The InitechDOS line editor.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{FDISK.COM}{The InitechDOS FDISK program, which partitions a hard disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{FIND.COM}{The InitechDOS FIND program, which looks for text in files.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{FORMAT.COM}{The InitechDOS FORMAT program, which prepares a disk for use.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{LABEL.COM}{The InitechDOS LABEL program, which names a disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{MORE.COM}{The InitechDOS MORE program, which shows output a screen at a time.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{SORT.COM}{The InitechDOS SORT program, which sorts lines of text.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{SYS.COM}{The InitechDOS SYS program, which copies the system files to a disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{TREE.COM}{The InitechDOS TREE program, which shows the folders of a disk.  Runs at the InitechDOS prompt.}
-\VolumeFile{}{XCOPY.COM}{The InitechDOS XCOPY program, which copies files and folders.  Runs at the InitechDOS prompt.}
+\VolumeFile{}{ATTRIB.COM}{The InitechDOS ATTRIB program, which locks and unlocks files.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{CHKDSK.COM}{The InitechDOS CHKDSK program, which checks a disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{DISKCOMP.COM}{The InitechDOS DISKCOMP program, which compares two disks.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{DISKCOPY.COM}{The InitechDOS DISKCOPY program, which copies a whole disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{EDLIN.COM}{The InitechDOS line editor.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{FDISK.COM}{The InitechDOS FDISK program, which partitions a hard disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{FIND.COM}{The InitechDOS FIND program, which looks for text in files.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{FORMAT.COM}{The InitechDOS FORMAT program, which prepares a disk for use.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{LABEL.COM}{The InitechDOS LABEL program, which names a disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{MORE.COM}{The InitechDOS MORE program, which shows output a screen at a time.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{SORT.COM}{The InitechDOS SORT program, which sorts lines of text.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{SYS.COM}{The InitechDOS SYS program, which copies the system files to a disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{TREE.COM}{The InitechDOS TREE program, which shows the folders of a disk.  Run it at the InitechDOS prompt, or open it from the desktop.}
+\VolumeFile{}{XCOPY.COM}{The InitechDOS XCOPY program, which copies files and folders.  Run it at the InitechDOS prompt, or open it from the desktop.}
 \end{longtable}
 \end{center}
 
-Keep a copy of the data disk as delivered.  If you delete or change one of
-these files by mistake, copy it back from the copy at the InitechDOS
-prompt.
+The \texttt{DATA} icon opens the second disk, drive A, when it is
+connected.  As delivered it holds a copy of \file{LEDGER.TXT} and of
+\file{MICHAEL.CFG}, and the rest of its 1.44 megabytes is free for your
+documents.
+
+If you delete or change \file{LEDGER.TXT} or \file{MICHAEL.CFG} on the
+startup disk by mistake, drag its copy from the \texttt{DATA} disk into the
+\file{APPS} folder.

@@ -21,21 +21,21 @@ computer off.  It saves the arrangement of the desktop and gives the open
 application the chance to save your work.
 \SideHead{Empty the Trash with care}Items in the Trash still take up space
 on the disk; emptying the Trash frees it, and cannot be undone.
-\SideHead{Keep copies}Copy your documents to another disk at the end of the
-day, with \file{COPY} or \file{XCOPY} at the InitechDOS prompt
-(Chapter~\ref{ch:dos}).
+\SideHead{Keep copies}Copy your documents to the \texttt{DATA} disk at the
+end of the day: drag them to its icon (Chapter~\ref{ch:organizing}).
 
-\section{Checking the data disk}
+\section{Checking the disks}
 \index{CHKDSK}
-From time to time, check the data disk with \file{CHKDSK}: leave FLAIR,
-change to the \file{APPS} directory and type \type{CHKDSK} (Chapter~\ref{ch:dos}).
+From time to time, check the disks with \file{CHKDSK}: leave FLAIR and type
+\type{CHKDSK} for the startup disk, or \type{CHKDSK A:} for the
+\texttt{DATA} disk (Chapter~\ref{ch:dos}).
 The \doctitle{InitechDOS Reference} explains its report and what to do if
 it finds a problem.
 
 \section{When the disk is nearly full}
-A new folder cannot be made, and documents cannot be saved, when the data
-disk is full.  Empty the Trash, then move documents you no longer need
-onto another disk at the InitechDOS prompt.
+A new folder cannot be made, and documents cannot be saved, when a disk
+is full.  Empty the Trash, then copy documents you no longer need on that
+disk to the other disk and throw them away.
 
 \section{If the power fails}
 \index{power failure}
@@ -46,11 +46,11 @@ FLAIR last recorded it.
 \begin{TaskSteps}
 \Step When the power returns, start the computer as usual.
 \Result{FLAIR starts with the arrangement it last recorded.}
-\Step Leave FLAIR with \menuitem{Exit to InitechDOS} and check the data disk
+\Step Leave FLAIR with \menuitem{Exit to InitechDOS} and check the disks
 with \file{CHKDSK}.
 \Result{If \file{CHKDSK} reports a problem, follow the
 \doctitle{InitechDOS Reference}.}
-\Step Restart the computer, open your documents, and check that the last
+\Step Type \type{FLAIR} to return to the desktop, open your documents, and check that the last
 changes you saved are there.
 \end{TaskSteps}
 

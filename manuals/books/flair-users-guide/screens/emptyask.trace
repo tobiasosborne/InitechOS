@@ -1,0 +1,25 @@
+# As trashed; Special (185,9) > Empty Trash (205,43).
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-358:44
+l1
+w300
+m100:68
+m100:68
+m100:68
+m58:64
+w300
+l0
+w1500
+m-415:-411
+l1
+w300
+m20:34
+w300
+l0
+w1500

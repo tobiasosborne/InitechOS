@@ -111,7 +111,7 @@ endef
 $(foreach screen,$(SCREENS),$(eval $(call screen_png,$(screen))))
 
 # The FLAIR books whose Finder menus are checked against the product.
-FINDER_MENU_BOOKS := flair-quick-reference
+FINDER_MENU_BOOKS := flair-quick-reference flair-users-guide
 
 test: all
 	sh tests/check.sh "$(BUILD)" $(patsubst books/%.tex,%,$(DOCS))
@@ -130,9 +130,9 @@ repro: all
 # Books whose screens have been replayed on the release candidate
 # (initech-ipu5); the others are added as each is replayed.
 REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator \
-	initechbase-volume-one
+	initechbase-volume-one flair-users-guide
 # The FLAIR books' figures, captured from the shipped desktop.
-FLAIR_REPLAYED := flair-getting-started
+FLAIR_REPLAYED := flair-getting-started flair-users-guide
 # Books whose dot-prompt transcripts are replayed in INITBASE.EXE.
 IBASE_REPLAYED := initechbase-volume-one initechbase-volume-two
 

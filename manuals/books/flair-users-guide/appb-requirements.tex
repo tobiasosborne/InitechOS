@@ -23,7 +23,10 @@ To use FLAIR you need:
 \item A keyboard and a mouse, connected to the computer's keyboard and
   mouse ports.
 \item A disk drive with an AT-compatible (ATA) controller for the startup
-  disk, and a second drive for the data disk.
+  disk.  A second drive for the \texttt{DATA} disk may be added.
 \end{itemize}
-FLAIR checks the memory and the display when it starts, and stops with a
-\texttt{PC LOAD LETTER} message if either is not enough (Chapter~\ref{ch:trouble}).
+The computer checks the memory when it starts, and stops with the message
+\texttt{Insufficient extended memory: 8 MB required} if there is not
+enough.  FLAIR checks the display when it starts; if the display cannot
+show 640 by 480 dots, FLAIR does not start and the prompt shows
+\texttt{FLAIR requires 640x480 VESA graphics.} (Chapter~\ref{ch:trouble}).

@@ -1,0 +1,28 @@
+# As emptyask; confirm with Enter.
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-358:44
+l1
+w300
+m100:68
+m100:68
+m100:68
+m58:64
+w300
+l0
+w1500
+m-415:-411
+l1
+w300
+m20:34
+w300
+l0
+w1500
+kret
+w2000
+m200:300

@@ -1,0 +1,8 @@
+# Open TEXT.EXE from APPS and type a line.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+m300:300

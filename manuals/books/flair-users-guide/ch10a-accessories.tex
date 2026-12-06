@@ -13,21 +13,22 @@
 % traces as the FLAIR Accessories Guide's a_* figures).
 % GATES: test-flair-calcda test-flair-calc test-flair-paint test-flair-ctenant test-tenant-load test-flair-itext test-pubs-flair-screens
 \Gates{test-flair-calcda, test-flair-calc, test-flair-paint,
-  test-flair-ctenant, test-tenant-load, test-flair-itext,
-  test-pubs-flair-screens}
+  test-flair-itext, test-pubs-flair-screens}
 \chapter{The Accessories and Applications}
 \label{ch:accessories}
 \index{accessories}\index{applications!that come with FLAIR}
 
 This chapter introduces each of the applications that come with FLAIR on
-the data disk: what it is for, how to open it, and what you see when it
+the startup disk: what it is for, how to open it, and what you see when it
 opens.  The \doctitle{FLAIR Accessories Guide} describes each of them in
 full, with every menu command and key.  Initech 123 and InitechWord, which
-are on the data disk but sold separately, are described in
+are on the startup disk but sold separately, are described in
 Chapter~\ref{ch:appsref}.
 
 All of them are applications from the disk: open one by double-clicking
 its icon in the \file{APPS} folder, and quit it before you open another.
+The Calculator, the Control Panels, Note Pad and the Scrapbook can also be
+opened from the Apple menu.
 
 \section{The Calculator}
 \index{Calculator}
@@ -35,7 +36,8 @@ A pocket calculator on the screen, for adding up a column of figures
 while you work.  Open it from the Apple menu, or
 with its program, \file{CALCULAT.EXE}.  Click its keys, or type the digits
 and the signs \texttt{+ - * / =} on the keyboard; press \key{C} or click
-\texttt{C} to clear it.  It works out each result as you go, from left to
+\texttt{C} to clear it.  \menuitem{Copy} in its \menuname{Edit} menu puts
+the figure in its display on the Clipboard.  It works out each result as you go, from left to
 right.
 
 Figure~\ref{fig:calcwin} in Chapter~\ref{ch:windowsref} shows the
@@ -52,48 +54,29 @@ for \menuitem{Cut}, \menuitem{Copy} and \menuitem{Paste}.
 
 \section{InitechCalc}
 \index{InitechCalc}
-The quarterly ledger and its pie chart.  Its program is \file{CALC.EXE}.
-It opens two windows: the ledger, with an item and an amount on each row
-and the total of the quarter below, and the pie chart of the quarter's
-results.
+The ledger of supplies and its pie chart.  Its program is \file{CALC.EXE}.
+It opens two windows: the ledger, titled \texttt{InitechCalc}, with an item
+and its amounts on each row and the total below, and the pie chart.  The
+ledger is read from \file{LEDGER.TXT} in the \file{APPS} folder.
 
 \FlairScreen[label=fig:cicalc]{c_icalc}{InitechCalc: the ledger and the pie
 chart}
-\draft{the amounts of the three ledger rows show the placeholder
-TODO\_FRAME until their values are locked}
 
 The ledger writes a negative amount with its minus sign at the end, as in
-\texttt{570-}.  The pie chart shows each part of the quarter as a slice
-with its percentage; the slices add up to 116 percent.  Choose
-\menuitem{Save} from InitechCalc's \menuname{File} menu, or press
-\key{Ctrl-S}, to copy the ledger to the disk: the \texttt{FILE COPY} box
-shows the progress of the copy (Figure~\ref{fig:progress}).
+\texttt{570-}.  Entries that were not recovered are left blank, and a note
+under the ledger says so.  The pie chart shows each part as a slice with
+its percentage; the slices add up to 116 percent.  Choose \menuitem{Save}
+from InitechCalc's \menuname{File} menu, or press \key{Ctrl-S}, to copy the
+ledger to the file \file{TABLES.TXT} in the \file{APPS} folder: the
+\texttt{FILE COPY} box shows the progress of the copy.
 
 \section{InitechPaint}
 \index{InitechPaint}
 The painting application.  Its program is \file{PAINT.EXE}.  It opens a
-blank canvas titled \texttt{Untitled-1}, with a menu bar of eight menus:
-\menuname{File}, \menuname{Edit}, \menuname{Image}, \menuname{Layer},
+blank canvas titled \texttt{Untitled-1}, and the menu bar shows its eight
+menus: \menuname{File}, \menuname{Edit}, \menuname{Image}, \menuname{Layer},
 \menuname{Select}, \menuname{View}, \menuname{Window} and \menuname{Help}.
-In this version of FLAIR every command except \menuitem{Quit} is dimmed.
+In this version its \menuname{File} menu holds \menuitem{Close} and
+\menuitem{Quit}, and the other seven menus are empty.
 
 \FlairScreen[label=fig:cpaint]{c_paint}{InitechPaint}
-
-\section{The sample applications}
-\index{sample applications}\index{C Tenant}\index{TenantFix}
-Two small applications show in their simplest form how an application from
-the disk behaves.
-
-\SideHead{C Tenant}\file{CTENANT.EXE} opens a window that reports each key
-you press and each click you make in it.
-
-\FlairScreen[label=fig:cctenant]{c_ctenant}{C Tenant, after a key and a
-click}
-
-\SideHead{TenantFix}\file{TENANTFX.EXE} opens a window that says it was
-loaded from the disk.  A click in its window quits it.
-
-\FlairScreen[label=fig:ctfx]{c_tfx}{TenantFix}
-
-Use them to check that FLAIR opens applications from the data disk: if
-they open and quit as described, the disk and FLAIR are working.

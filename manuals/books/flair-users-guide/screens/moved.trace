@@ -1,0 +1,11 @@
+# Drag the Drive C Files title bar from (200,50) to (350,150).
+@open_volume
+m-400:6
+l1
+w300
+m75:50
+m75:50
+w300
+l0
+w800
+m0:250

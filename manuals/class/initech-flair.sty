@@ -20,8 +20,8 @@
 %% shipped inventory in both directions.
 %%
 %% Screens (NT-20..22): \FlairScreen{name}{caption} prints the committed grey
-%% capture screens/<name>.grey (manuals/screens/flair_capture.sh, from the
-%% locked trace screens/<name>.mouse), expanded by the build into
+%% capture screens/<name>.grey (manuals/screens/flair-replay.sh, from the
+%% trace screens/<name>.trace; older books flair_capture.sh and .mouse), expanded by the build into
 %% flair/<book>/<name>.png on TEXINPUTS, at an integer multiple of the 600 dpi
 %% device grid (NT-21: 3 x 3 in the text column, 4 x 4 across the full
 %% block), square crop, no frame, no shadow (NT-23 F-MAC), caption one line
@@ -103,8 +103,8 @@ end
 \ExplSyntaxOff
 
 %% \FlairText[label=key]{name}{caption}: an InitechDOS console screen that
-%% FLAIR hands back (Exit to InitechDOS), captured by the text route into
-%% screens/<name>.console and set like the DOS books' \Screen (NT-21 (a),
+%% FLAIR hands back (Exit to InitechDOS), replayed by screens/replay.sh into
+%% screens/<name>.txt and set like the DOS books' \Screen (NT-21 (a),
 %% Cursor 7.5/8.5, dark on light, NT-22), down to its last line of text;
 %% the checks of initech-screen.sty apply (25 lines, 80 columns, ASCII).
 \directlua{
@@ -119,11 +119,11 @@ function initech_flair.textscreen(path)
 end
 }
 \NewDocumentCommand\FlairText{O{} m m}{%
-  \immediate\write\im@flairscreens{screens/#2.console}%
+  \immediate\write\im@flairscreens{screens/#2.txt}%
   \par\addvspace{6pt}\noindent\hspace*{-\imHang}%
   \begin{minipage}[t]{\imFullWidth}
     \vbox{\imScreenFont\spaceskip=0.6em\xspaceskip=0.6em
-      \directlua{initech_flair.textscreen("screens/\luaescapestring{#2}.console")}}%
+      \directlua{initech_flair.textscreen("screens/\luaescapestring{#2}.txt")}}%
     \par\vspace{3pt}\refstepcounter{figure}%
     \ifx\relax#1\relax\else\label{#1}\fi
     {\imCaptionFont\textbf{Figure~\thefigure}\enspace #3\par}

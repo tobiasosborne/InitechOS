@@ -1,0 +1,16 @@
+# Open INITECH, then DATA (600,108); zoom Drive A Files (351,125);
+# New Folder with Ctrl-N; park.
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-249:17
+l1
+l0
+w1000
+kctrl-n
+w1500
+m0:250

@@ -1,0 +1,29 @@
+# As newfolder; drag LEDGER.TXT (68,62) onto NEWFOLD (324,62); click
+# NEWFOLD and open it.
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-249:17
+l1
+l0
+w1000
+kctrl-n
+w1500
+m-283:-63
+l1
+w300
+m128:0
+m128:0
+w300
+l0
+w1500
+l1
+l0
+w800
+kctrl-o
+w1500
+m0:250

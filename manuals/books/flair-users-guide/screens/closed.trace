@@ -1,0 +1,8 @@
+# Open APPS; click its close box at (50,70).
+@open_volume
+@open_apps
+m-40:-12
+l1
+l0
+w800
+m250:250

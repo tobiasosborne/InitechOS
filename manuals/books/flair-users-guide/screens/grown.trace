@@ -1,0 +1,11 @@
+# Drag the size box from (372,252) to (532,352).
+@open_volume
+m-228:208
+l1
+w300
+m100:60
+m60:40
+w300
+l0
+w800
+m-200:100

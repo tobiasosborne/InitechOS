@@ -1,0 +1,25 @@
+C:\>DIR /W
+
+ Volume in drive C is INITECH
+ Directory of  C:\
+
+ANSI     SYS    APPS            ATTRIB   COM    AUTOEXEC BAT    CHKDSK   COM
+COMMAND  COM    CONFIG   SYS    DISKCOMP COM    DISKCOPY COM    EDLIN    COM
+FDISK    COM    FIND     COM    FORMAT   COM    HELLO    TXT    LABEL    COM
+MORE     COM    README   TXT    SAMPLES         SORT     COM    SYS      COM
+TPSREP   COM    TREE     COM    TURBO           XCOPY    COM
+       24 File(s)   6799360 bytes free
+C:\>
+
+
+
+
+
+
+
+
+
+
+
+
+

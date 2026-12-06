@@ -43,7 +43,8 @@ styles or other formatting to lose.
   file opens correctly (Figure~\ref{fig:readme}).  If you save it from
   InitechText, its lines end with a carriage return alone.
 \item InitechText opens text files of up to 4,096 characters.  A longer
-  file gives the notice in Figure~\ref{fig:toolarge}.
+  file gives the notice \texttt{This document is too large to be opened by
+  InitechText.}
 \item The characters that can be typed and stored are listed in
   Appendix~C.
 \end{itemize}
@@ -53,10 +54,11 @@ styles or other formatting to lose.
 \item \file{TYPE} shows a text document on the screen
   (Figure~\ref{fig:ktype}).
 \item \file{COPY} and \file{XCOPY} copy documents to another disk or
-  directory; FLAIR itself moves documents but does not copy them.
+  directory.  In the Finder, a drag copies only to the other disk; within a
+  disk it moves.
 \item A document saved in a FLAIR folder is in the directory of the same
-  name: a document in the \file{APPS} folder is in \file{A:\textbackslash
-  APPS}.
+  name: a document in the \file{APPS} folder of the startup disk is in
+  \file{C:\textbackslash APPS}.
 \end{itemize}
 
 \section{Using a file from the prompt in FLAIR}
@@ -65,8 +67,9 @@ styles or other formatting to lose.
   the same name the next time its Finder window is opened.
 \item Open a text file from within InitechText with \menuitem{Open...}.
   Double-clicking a document's icon does not open it.
-\item Programs whose names end in \file{.COM} cannot be run from the
-  desktop; run them at the prompt.
+\item Programs whose names end in \file{.COM} can be opened from the
+  desktop, like applications; a program that needs more than its name
+  typed is run at the prompt (Chapter~\ref{ch:appsref}).
 \end{itemize}
 
 \section{Files to leave alone}

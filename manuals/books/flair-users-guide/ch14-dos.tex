@@ -20,24 +20,27 @@ FLAIR runs on InitechDOS.  This chapter tells you how the things you see in
 FLAIR appear at the InitechDOS command prompt, and how to use the programs
 that run only there.
 
-\section{The same disk, two views}
-\index{drive A}\index{directories}
+\section{The same disks, two views}
+\index{drive C}\index{drive A}\index{directories}
 \begin{center}\small
 \begin{tabular}{@{}p{46mm}p{53mm}@{}}
 \textbf{In FLAIR} & \textbf{At the InitechDOS prompt}\\\hline
-the \texttt{INITECH} icon & drive A\\
-the \texttt{Drive A Files} window & the root directory, \file{A:\textbackslash}\\
+the \texttt{INITECH} icon & drive C\\
+the \texttt{DATA} icon & drive A\\
+the \texttt{Drive C Files} window & the root directory, \file{C:\textbackslash}\\
 a folder & a directory\\
-the \file{APPS} folder & the directory \file{A:\textbackslash APPS}\\
+the \file{APPS} folder & the directory \file{C:\textbackslash APPS}\\
 an icon's name & the file name, in capital letters\\
-the Trash & the directory \file{A:\textbackslash TRASH}\\
-the arrangement of the desktop & the file \file{A:\textbackslash DESKTOP.DB}\\
+the Trash & the directory \file{TRASH} on each disk\\
+the arrangement of the desktop & the file \file{DESKTOP.DB}\\
 \end{tabular}
 \end{center}
 Every file you see in FLAIR is an ordinary InitechDOS file, and the
 InitechDOS commands work on it as on any other.  Folders you make with
 \menuitem{New Folder} are directories, and files you throw away are kept in
-the \file{TRASH} directory until you empty the Trash.
+the \file{TRASH} directory of their disk until you empty the Trash.
+\file{DESKTOP.DB} and the \file{TRASH} directories are hidden, and
+\file{DIR} does not list them.
 
 \section{Going to the InitechDOS prompt}
 \index{Exit to InitechDOS command}
@@ -47,67 +50,70 @@ to quit, saves the arrangement of the desktop and hands the screen to
 InitechDOS.
 
 The command prompt shows the current drive and directory. At
-\texttt{A:\textbackslash>} you are at the root of drive A.
+\texttt{C:\textbackslash>} you are at the root of drive C, the startup
+disk.
 
 \section{Looking at the disk from the prompt}
 \begin{TaskSteps}
 \Step Type \type{CLS} and press \key{Enter}.
 \Result{The screen is cleared.}
-\Step Type \type{DIR} and press \key{Enter}.
-\Result{InitechDOS lists the root directory. The system volume holds
-\file{README.TXT}, \file{AUTOEXEC.BAT} and the directories \file{APPS},
-\file{SAMPLES} and \file{TURBO}.}
+\Step Type \type{DIR /W} and press \key{Enter}.
+\Result{InitechDOS lists the root directory, five names to a line.  The
+startup disk holds \file{README.TXT}, \file{HELLO.TXT},
+\file{AUTOEXEC.BAT}, the InitechDOS programs and the directories
+\file{APPS}, \file{SAMPLES} and \file{TURBO}.}
 \end{TaskSteps}
 
-\FlairText[fig:dosdir]{u_dosdir}{Example of a directory listing}
+\FlairText[fig:dosdir]{u_dosdir}{The root directory of the startup disk,
+listed with DIR /W}
 
 \section{Looking at a document from the prompt}
 \index{TYPE}
 A text document you save with InitechText can be shown at the prompt with
 the \file{TYPE} command.
 \begin{TaskSteps}
-\Step Type \type{TYPE README.TXT} and press \key{Enter}.
-\Result{The contents of \file{README.TXT} appear on the screen, followed by
+\Step Type \type{CLS} and press \key{Enter}.
+\Step Type \type{TYPE HELLO.TXT} and press \key{Enter}.
+\Result{The contents of \file{HELLO.TXT} appear on the screen, followed by
 the prompt.}
 \end{TaskSteps}
 
-\FlairText[fig:ktype]{k_type}{README.TXT shown with TYPE}
+\FlairText[fig:ktype]{k_type}{HELLO.TXT shown with TYPE}
 
 A document longer than the screen scrolls past; to read a long document,
 open it in InitechText instead.
 
 \section{Running an InitechDOS utility program}
 \index{CHKDSK}
-The utility programs are in the root of the system drive.
-\file{AUTOEXEC.BAT} adds their directory to the command path, so you
-can type the name of a utility from another directory.
+The utility programs are in the root directory of the startup disk.
+\file{AUTOEXEC.BAT} puts that directory on the command path, so you
+can type the name of a utility from any directory.
 \begin{TaskSteps}
 \Step Type \type{CLS} and press \key{Enter}.
-\Step Type \type{CD APPS} and press \key{Enter}.
-\Result{The prompt changes to \texttt{A:\textbackslash APPS>}.}
 \Step Type \type{CHKDSK} and press \key{Enter}.
-\Result{CHKDSK checks the data disk and reports on it.}
+\Result{CHKDSK checks the startup disk and reports on it.}
 \end{TaskSteps}
 
-\FlairText[fig:doschk]{u_doschk}{An example CHKDSK report}
+\FlairText[fig:doschk]{u_doschk}{A CHKDSK report on the startup disk}
 
 The \doctitle{InitechDOS Reference} describes the utility programs,
 among them \file{ATTRIB}, \file{CHKDSK},
-\file{EDLIN}, \file{LABEL}, \file{TREE} and \file{XCOPY}.  The TPS Report
-Generator, \file{TPSREP}, also runs only from this prompt; its book,
-\doctitle{TPS Report Generator Operating Procedures}, tells you how.
+\file{EDLIN}, \file{LABEL}, \file{TREE} and \file{XCOPY}.  A utility that
+needs nothing typed after its name can also be opened from the
+\texttt{Drive C Files} window (Chapter~\ref{ch:appsref}).
 
 \section{Running the TPS Report Generator}
 \index{TPS Report Generator}
 The TPS Report Generator, \file{TPSREP.COM}, is in the root directory of
-the system drive. Its table and parameter record are in \file{\textbackslash SAMPLES}.
+the startup disk. Its table and parameter record are in
+\file{C:\textbackslash SAMPLES}.  It is given the name of its table when it
+is started, so it is run from the prompt.
 \begin{TaskSteps}
 \Step Leave FLAIR with \menuitem{Exit to InitechDOS}.
 \Step Type \type{CD \textbackslash SAMPLES} and press \key{Enter}.
 \Step Type \type{..\textbackslash TPSREP TPS.DBF} and press \key{Enter}.
 \Result{The TPS Report Generator starts and gives its first instruction.}
 \end{TaskSteps}
-
 
 Follow the procedures in \doctitle{TPS Report Generator Operating
 Procedures}, which describes every step of the report and the files it
@@ -116,12 +122,11 @@ returns.
 
 \section{Returning to FLAIR}
 \index{FLAIR!returning to}
-FLAIR does not start again from the prompt.  To return to it, restart the
-computer: press its reset button, or turn it off and on.  FLAIR starts with
-the arrangement of the desktop it saved when you left.
+To return to FLAIR, type \type{FLAIR} at the prompt and press \key{Enter}.
+FLAIR starts with the arrangement of the desktop it saved when you left.
 
 \begin{MacWarning}
-Do not delete \file{DESKTOP.DB} or the \file{TRASH} directory at the
+Do not delete \file{DESKTOP.DB} or a \file{TRASH} directory at the
 InitechDOS prompt, and do not move files in or out of \file{TRASH} there.
 FLAIR makes a new \file{DESKTOP.DB} if the file is missing, but the
 arrangement of your desktop is lost.
@@ -129,7 +134,8 @@ arrangement of your desktop is lost.
 
 \section{Copying files}
 \index{copying files}
-The Finder moves files but does not copy them.  To make a copy of a file,
-use the \file{COPY} command at the prompt; to copy a directory with
-everything in it, use \file{XCOPY}.  The \doctitle{InitechDOS User's Guide}
-shows you how.
+In the Finder, dragging an icon to the other disk copies it, and dragging
+it within a disk moves it (Chapter~\ref{ch:organizing}).  To make a second
+copy of a file on the same disk, use the \file{COPY} command at the prompt;
+to copy a directory with everything in it, use \file{XCOPY}.  The
+\doctitle{InitechDOS User's Guide} shows you how.

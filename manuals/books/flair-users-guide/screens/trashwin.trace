@@ -1,0 +1,25 @@
+# As trashed; double-click the Trash.
+@open_volume
+m0:64
+l1
+l0
+WFINDER-ICON-SELECT name=DATA
+kctrl-o
+w1500
+m-358:44
+l1
+w300
+m100:68
+m100:68
+m100:68
+m58:64
+w300
+l0
+w1500
+w600
+l1
+l0
+l1
+l0
+w1500
+m-300:-100

@@ -46,6 +46,7 @@ char_key() {
         [A-Z]) printf 'kshift-%s' "$(printf '%s\n' "$1" | tr A-Z a-z)" ;;
         ''|' ') printf 'kspc' ;;  .) printf 'kdot' ;;  ,) printf 'kcomma' ;;
         :) printf 'kshift-semicolon' ;;  -) printf 'kminus' ;;  "'") printf 'kapostrophe' ;;
+        '(') printf 'kshift-9' ;;  ')') printf 'kshift-0' ;;
         *) echo "flair-replay: cannot type '$1'" >&2; printf 'XFAILX' ;;
     esac
 }
@@ -66,7 +67,7 @@ one() {
                 @open_apps) inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS' ;;
                 @launch\ *) launch_app ${tok#@launch } ;;
                 @type\ *) printf '%s\n' "${tok#@type }" | fold -w1 | while IFS= read -r c; do
-                        inject "$(char_key "$c"),w120"; done ;;
+                        inject "$(char_key "$c"),w60"; done ;;
                 *) inject "$tok" ;;
             esac
         done

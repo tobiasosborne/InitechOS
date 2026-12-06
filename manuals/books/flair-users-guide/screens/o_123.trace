@@ -1,0 +1,5 @@
+# Open 123.EXE from APPS.
+@open_volume
+@open_apps
+@launch 123.EXE 123
+w3000

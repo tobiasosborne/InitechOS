@@ -1,0 +1,18 @@
+# InitechText open with a line typed; click the desktop, then Special (185,9) > Shut Down (200,81).
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+m210:386
+l1
+l0
+w1500
+m-115:-459
+l1
+w300
+m15:72
+w300
+l0
+w2500

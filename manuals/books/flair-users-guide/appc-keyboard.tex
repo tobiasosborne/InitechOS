@@ -14,7 +14,7 @@
 
 FLAIR reads the Initech 101-key keyboard with the United States layout.
 The characters you can type in FLAIR's applications are the 95 printable
-characters of the ASCII set, less the two on the backslash key.
+characters of the ASCII set.
 
 \section{Characters}
 \begin{center}\small
@@ -24,18 +24,14 @@ characters of the ASCII set, less the two on the backslash key.
 \texttt{A} to \texttt{Z} & \key{Shift} and a letter key, or a letter key
 with \key{Caps Lock} on\\
 \texttt{0} to \texttt{9} & the top row, or the numeric keypad\\
-\texttt{- = [ ] ; ' ` , . /} & the punctuation keys\\
+\texttt{- = [ ] ; ' ` , . / \char"5C} & the punctuation keys\\
 \texttt{! @ \# \$ \% \^{} \& * ( ) \_ +} & \key{Shift} and a key of the top
 row\\
-\texttt{\{ \} : " \~{} < > ?} & \key{Shift} and a punctuation key\\
+\texttt{\{ \} : " \~{} < > ? |} & \key{Shift} and a punctuation key\\
 \texttt{+ - * .} & the keys of the numeric keypad\\
 space & the space bar\\
 \end{tabular}
 \end{center}
-The key marked with the backslash and the vertical bar is reserved for
-InitechBase (Chapter~\ref{ch:keyboard}): neither character can be typed in a FLAIR
-application.
-
 \section{Other keys}
 \begin{center}\small
 \begin{tabular}{@{}p{30mm}p{69mm}@{}}
@@ -60,9 +56,7 @@ them\\
 FLAIR applications store each character as one byte, using the ASCII
 codes in the table below.  The code is given in decimal and, after it, in
 hexadecimal.  A document written by InitechText ends each line with a
-carriage return, code 13 (\texttt{0D}).  The two characters marked with an
-asterisk are on the key reserved for InitechBase, and cannot be typed in a
-FLAIR application.
+carriage return, code 13 (\texttt{0D}).
 
 \begin{center}\small
 \directlua{dofile(kpse.find_file("charset.lua") or "charset.lua")}

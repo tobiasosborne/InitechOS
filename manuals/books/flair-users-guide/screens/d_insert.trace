@@ -1,0 +1,23 @@
+# As d_typed; click right of line 2 (300,69); type ' (monthly)'.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type To: All staff
+kret
+@type Re: TPS reports
+kret
+kret
+@type Every TPS report now goes out with
+kret
+@type the new cover sheet.
+kret
+w500
+m210:-13
+l1
+l0
+w500
+kspc
+@type (monthly)
+w500
+m200:250

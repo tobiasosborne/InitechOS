@@ -1,0 +1,21 @@
+# Move Drive C Files by its title bar to (350,150), close it, open INITECH again.
+@open_volume
+m-400:6
+l1
+w300
+m75:50
+m75:50
+w300
+l0
+w800
+m-170:0
+l1
+l0
+w800
+m420:-106
+l1
+l0
+WFINDER-ICON-SELECT name=INITECH
+kctrl-o
+w1500
+m-300:300

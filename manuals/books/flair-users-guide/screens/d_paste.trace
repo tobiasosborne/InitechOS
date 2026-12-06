@@ -1,0 +1,43 @@
+# As d_select; Copy; click below the text (100,250); Enter, type, Paste.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type To: All staff
+kret
+@type Re: TPS reports
+kret
+kret
+@type Every TPS report now goes out with
+kret
+@type the new cover sheet.
+kret
+w500
+m210:-13
+l1
+l0
+w500
+kspc
+@type (monthly)
+w500
+m-287:48
+l1
+w300
+m100:0
+m100:0
+m87:0
+w300
+l0
+w500
+kctrl-c
+w500
+m-200:133
+l1
+l0
+w500
+kret
+@type Please read the memo about
+kspc
+kctrl-v
+w800
+m300:100

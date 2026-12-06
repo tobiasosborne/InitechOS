@@ -29,35 +29,37 @@ the desktop or one of its windows.
 
 \section{The desktop}
 \index{desktop}
-\FlairCallouts[fig:deskparts]{desktop}{The parts of the FLAIR desktop}{%
+\FlairCallouts[fig:deskparts]{activate}{The parts of the FLAIR desktop}{%
   \co{22}{10}{2}{Apple menu}%
-  \co{80}{10}{36}{Upper menu bar}%
-  \co{80}{30}{70}{Lower menu bar}%
-  \co{210}{160}{150}{Active window}%
-  \co{300}{300}{300}{Inactive window}%
+  \co{80}{10}{36}{Menu bar}%
+  \co{100}{50}{80}{Inactive window}%
+  \co{120}{125}{150}{Active window}%
   \co{200}{400}{400}{Desktop}%
   \cor{570}{10}{8}{Clock}%
-  \cor{600}{64}{64}{Disk icon}%
-  \cor{420}{385}{360}{Pointer}%
+  \cor{600}{44}{44}{Startup disk}%
+  \cor{600}{108}{108}{Data disk}%
+  \cor{300}{358}{360}{Pointer}%
   \cor{600}{418}{420}{Trash}}
 
-The desktop holds two icons.
+The desktop holds three icons.
 
-\SideHead{The disk icon}At the top right, the icon of the data disk,
-labelled with the disk's name, \texttt{INITECH}.  Double-click it to open
-the window of the disk's top level.  You can drag it anywhere on the
-desktop; and when you drop a file or folder on it, the file or folder moves
-to the top level of the disk.
+\SideHead{The disk icons}At the top right, the icon of the startup disk,
+labelled with the disk's name, \texttt{INITECH}, and below it the icon of
+the data disk, \texttt{DATA}, when that disk is in place.  Double-click a
+disk icon to open the window of the disk's top level.  You can drag a disk
+icon anywhere on the desktop; and when you drop a file or folder on it,
+the file or folder moves to the top level of that disk (or is copied
+there, if it comes from the other disk).
 
 \SideHead{The Trash}At the bottom right, the Trash.  Drop a file or folder
 on it to throw it away (Chapter~\ref{ch:trash}); double-click it to open the Trash
 window.  The Trash icon bulges while the Trash holds something.  It cannot
 be moved.
 
-\FlairScreen[label=fig:icondrag]{icondrag}{The disk icon, moved}
+\FlairScreen[label=fig:icondrag]{icondrag}{The startup disk icon, moved}
 
 FLAIR records the place of each desktop icon, and the place, size and
-state of each Finder window, in a file on the data disk named
+state of each Finder window, in a file on the startup disk named
 \file{DESKTOP.DB}.  It writes the file when you move an icon on the
 desktop, when you move or close a Finder window, and when you choose
 \menuitem{Restart}, \menuitem{Shut Down} or \menuitem{Exit to InitechDOS}.
@@ -71,21 +73,22 @@ Each Finder window shows the contents of one folder of the disk.
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
 \textbf{Window title} & \textbf{Shows}\\\hline
+\texttt{Drive C Files} & the top level of the startup disk\\
 \texttt{Drive A Files} & the top level of the data disk\\
 the folder's name, such as \texttt{APPS} & that folder\\
 \texttt{Trash} & the Trash\\
 \end{tabular}
 \end{center}
 
-The first window opens with its top left corner just below the menu bars at
+The first window opens with its top left corner just below the menu bar at
 the left of the screen; each window you open after it is placed a little
 lower and further right, so that their title bars can all be seen.  A
 folder has only one window: if its window is already open, opening the
 folder again brings that window to the front.
 
 Up to 32 Finder windows can be open at a time, and a window shows every
-icon of its folder.  When all the windows FLAIR keeps are in use,
-double-clicking another folder does nothing; close one of the windows first.
+icon of its folder.  When all the windows FLAIR keeps are in use, close
+one of them before you open another.
 
   The icons are laid out in rows from the top left, in the order
 in which the files are stored in the folder, each time the window opens;
@@ -97,18 +100,18 @@ you can move them within the window while it is open, and tidy them with
 \FlairScreen[label=fig:iconkinds]{iconkinds}{Applications and documents in
 the APPS folder}
 
-\SideHead{Applications}Files whose names end in \file{.EXE} are shown as
-a diamond.  Double-click one to open the application (Chapter~\ref{ch:applications}).
+\SideHead{Applications}Files whose names end in \file{.EXE} or \file{.COM}
+are shown as a diamond.  Double-click one to open the application
+(Chapter~\ref{ch:applications}).  A \file{.COM} program is an InitechDOS
+program: while it runs, InitechDOS has the screen, and the desktop returns
+when it ends.
 
-\SideHead{Documents and programs}Every other file is shown as a page with
-a folded corner.  These files are not opened from the desktop: the
-programs among them, whose names end in \file{.COM}, run at the InitechDOS
-command prompt, and documents are opened from within their applications.
+\SideHead{Documents}Every other file is shown as a page with a folded
+corner.  Documents are opened from within their applications.
 
 \SideHead{Folders}A folder icon.  Double-click it to open its window.
 
-The name under each icon is the file's InitechDOS name.  Names longer than
-the space under the icon are cut short on the screen, but not on the disk.
+The name under each icon is the file's InitechDOS name.
 
 \section{The Trash window}
 \index{Trash!window}
@@ -125,16 +128,15 @@ extension, if it has one: \file{NEWFOLD} becomes \file{NEWFO001}, and
 \file{README.TXT} would become \file{READM001.TXT}.  The name it is given is the name it keeps if you
 drag it out of the Trash again.
 
-\FlairScreen[label=fig:trashnames]{t_trashnames}{Two folders named NEWFOLD
-thrown away: the second is kept as NEWFO001}
 \Operation{TRASH-RENAME}
 
-The Trash is the folder \file{TRASH} at the top level of the data disk.
-Emptying the Trash deletes everything in that folder.
+Each disk keeps what you throw away from it in a folder named
+\file{TRASH} at its top level; the Trash window shows them together.
+Emptying the Trash deletes everything in those folders.
 
 \section{Items that are not shown}
 \index{hidden items}
-Two items on the data disk are not shown in the \texttt{Drive A Files}
+Two items on the startup disk are not shown in the \texttt{Drive C Files}
 window, because the Finder uses them itself: the folder \file{TRASH},
 which holds what you put in the Trash and is shown as the Trash window, and
 the file \file{DESKTOP.DB}.  Do not change or delete them at the
@@ -142,16 +144,25 @@ InitechDOS prompt.
 
 \section{Moving files and folders}
 \index{moving files}
-Dragging an icon to another folder moves it: the file or folder is taken
-out of its folder and put into the other one, unchanged.  The Finder does
-not copy files.  To copy a file, use the \file{COPY} or \file{XCOPY} command
-at the InitechDOS prompt.
+Dragging an icon to another folder of the same disk moves it: the file or
+folder is taken out of its folder and put into the other one, unchanged.
 
-A drop is refused, and the icon slides back, when:
+Dragging an icon to a window, a folder or the icon of the other disk
+copies it: the original stays where it was.  While the copy is made, the
+\texttt{FILE COPY} box shows its progress and the pointer is an
+hourglass.  The copy keeps the date of the original.  You can drag several
+selected icons at once, folders among them; a folder is copied with
+everything in it.
+
+A drop is not carried out when:
 \begin{itemize}
-\item the folder you drop it in already holds an item with the same name;
-\item you drop a folder into itself or into one of its own folders;
-\item you drop the icon back into the folder it came from;
+\item the folder you drop it in already holds an item with the same name:
+  an alert asks whether to replace that item (\texttt{Replace} or
+  \texttt{Cancel});
+\item you drop a folder into itself or into one of its own folders: an
+  alert says \texttt{A folder cannot be moved inside itself.};
+\item you drop the icon back into the folder it came from: an alert says
+  \texttt{The item is already in this folder.};
 \item you drop a locked item on the Trash (an alert says so).
 \end{itemize}
 

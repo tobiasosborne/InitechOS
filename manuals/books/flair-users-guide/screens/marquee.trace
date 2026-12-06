@@ -1,0 +1,12 @@
+# In APPS drag a rectangle from bare space (340,95) to (160,170).
+@open_volume
+@open_apps
+m250:13
+l1
+w300
+m-90:37
+m-90:38
+w300
+l0
+w800
+m60:60
