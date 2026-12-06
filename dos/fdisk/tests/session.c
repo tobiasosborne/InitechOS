@@ -1,4 +1,6 @@
-/* Independent fdisk_run invariants: the loaded drive is untouched, and each
+/* Independent fdisk_run invariants: the loaded drive shows its menu and
+ * partition data and is never written (operator rulings initech-136z5 and
+ * initech-q0kg7, 2026-12-06), and each
  * displayed DOS partition uses its supplied drive-letter mapping (MS Guide
  * pp287-295). No expected value is computed by fdisk's table renderer. */
 #include <stdio.h>
@@ -51,12 +53,21 @@ int main(int argc,char **argv)
 {
     if(argc!=2 || !load_restart(argv[1])){puts("ERROR fdisk-session: no DOS 3.30 restart capture");return 2;}
     fdisk_io io={read_disk,write_disk,cap,get,put,0x80,0,letter,0};
+    /* The system disk: Display, then each changing option, then ESC. */
+    keys="4\r\033" "1\r\033" "2\r\033" "3\r\033" "\033";
     int rc=fdisk_run(&io);
-    CHECK(rc==1 && !reads && !writes,"loaded volume was untouched");
-    CHECK(strstr(text,"Cannot use FDISK on the system disk\r\n"),
-          "loaded disk refusal explains why FDISK exits");
+    unsigned refusals=0;
+    for(const char *p=text;(p=strstr(p,"Cannot use FDISK on the system disk\r\n"));p++)refusals++;
+    CHECK(rc==0 && !writes,"the system disk is never written");
+    CHECK(strstr(text,"Choose one of the following:") && strstr(text,"Display Partition Information") &&
+          strstr(text,"D:") && strstr(text,"Total disk space is 3 cylinders."),
+          "the system disk shows its menu and partition data");
+    CHECK(refusals==3 && strstr(text,"Create DOS Partition\r\n") &&
+          strstr(text,"Change Active Partition\r\n") && strstr(text,"Delete DOS Partition\r\n"),
+          "each option that changes the system disk is refused under its heading");
     if(g_fails)return TEST_SUMMARY("fdisk-session");
-    io.loaded_drive=0x81;at=used=0;
+    reset("4\r\033\033",0);
+    io.loaded_drive=0x81;
     rc=fdisk_run(&io);
     CHECK(!rc && !writes && strstr(text,"D:") && strstr(text,"E:"),
           "partition letters follow the supplied independent mapping");

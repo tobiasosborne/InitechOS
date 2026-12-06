@@ -149,7 +149,8 @@ second fixed disk.
 When a partition has been changed, \cmd{FDISK} displays
 \texttt{System will now restart} and \texttt{Press any key when ready . . .};
 press a key to restart.  The disk that holds the files you are using is never changed:
-\cmd{FDISK} ends at once if it is selected.
+on that disk \cmd{FDISK} displays its menu and partitions, but choices 1, 2
+and 3 display \texttt{Cannot use FDISK on the system disk}.
 \Example
 Type \type{FDISK} and press \key{Enter}.  Type \type{4} and press
 \key{Enter} to display the partitions, then press \key{Esc} twice to return

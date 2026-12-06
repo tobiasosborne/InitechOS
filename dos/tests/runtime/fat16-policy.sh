@@ -48,9 +48,8 @@ REN D:\KEEP.TXT LOST.TXT
 ECHO REFUSE-MD
 MD D:\NEW
 ECHO REFUSE-FDISK
-FDISK
-IF ERRORLEVEL 2 ECHO FAT16-BAD-FDISK-STATUS
-IF NOT ERRORLEVEL 1 ECHO FAT16-BAD-FDISK-STATUS
+FDISK <C:\FDKEYS.TXT
+IF ERRORLEVEL 1 ECHO FAT16-BAD-FDISK-STATUS
 BAT
 for cpu in ${DOS_POLICY_EMULATORS:-qemu bochs}; do
  for attachment in alone with-data; do
@@ -67,6 +66,9 @@ for cpu in ${DOS_POLICY_EMULATORS:-qemu bochs}; do
   printf 'ECHO FAT16-DONE\n'
  } | sed 's/$/\r/' > "$run/AUTOEXEC.BAT"
  mcopy -o -i "$media_work" "$run/AUTOEXEC.BAT" ::AUTOEXEC.BAT
+ # FDISK's keys: Display, Delete (refused on the system disk), ESC to DOS.
+ printf '4\r\0333\r\033\033' > "$run/FDKEYS.TXT"
+ mcopy -o -i "$media_work" "$run/FDKEYS.TXT" ::FDKEYS.TXT
  cp "$media_boot" "$run/before.img"
  if ! media_run "$cpu" "build/factory/${cpu}_harness" \
   --expect FAT16-DONE --quit-after FAT16-DONE --timeout-ms "${DOS_POLICY_TIMEOUT_MS:-90000}" \
@@ -81,10 +83,12 @@ for cpu in ${DOS_POLICY_EMULATORS:-qemu bochs}; do
   awk -v mark="REFUSE-$command" '$0==mark{p=1;next} p&&/^REFUSE-|^FAT16-/{exit} p{print}' "$run/text" > "$run/$command.txt"
   grep -Fx 'Write protect error writing drive D:' "$run/$command.txt" >/dev/null || fail "$cpu $command refusal"
  done
- # FDISK refuses the running physical disk before it offers its disk menu.
- # The separate test-fat16-utilities host case reaches the MBR write guard.
+ # FDISK shows the running physical disk and refuses to change it (operator
+ # 2026-12-06, initech-q0kg7). The separate test-fat16-utilities host case
+ # reaches the MBR write guard.
+ grep -Fx 'Display Partition Information' "$run/text" >/dev/null || fail "$cpu FDISK partition data"
  grep -Fx 'Cannot use FDISK on the system disk' "$run/text" >/dev/null || fail "$cpu FDISK refusal"
- if grep -E 'FAT16-BAD-FDISK-STATUS|Disk Options' "$run/text"; then fail "$cpu FDISK running-disk guard"; fi
+ if grep -E 'FAT16-BAD-FDISK-STATUS' "$run/text"; then fail "$cpu FDISK running-disk guard"; fi
  for command in ATTRIB DEL;do
   awk -v mark="REFUSE-$command" '$0==mark{p=1;next} p&&/^REFUSE-|^FAT16-/{exit} p{print}' "$run/text" > "$run/$command.txt"
   grep -F 'Access denied' "$run/$command.txt" >/dev/null || fail "$cpu $command file refusal"

@@ -63,6 +63,8 @@ int fdisk_int13(unsigned ax, uintptr_t bx, unsigned *cx, unsigned *dx)
             memcpy((void *)bx,mbr,sizeof mbr);
         else if (disk == 0 && *dx == 0x180 && *cx == 1)
             memset((void *)bx,0,512); /* Never a FAT16 BPB. */
+        else if (disk == 1 && *dx == 0x81 && *cx == 1)
+            memset((void *)bx,0,512); /* the A-running data disk: no table */
         else
             unexpected("INT 13h read",ax);
         return 0;
@@ -121,23 +123,30 @@ static int untouched(void)
     return !queries[0] && !queries[1] && !reads[0] && !reads[1] &&
            !writes && !restarts && !memcmp(mbr,partitioned,sizeof mbr);
 }
+/* The running disk may be read and shown, never written (operator rulings
+ * initech-136z5 and initech-q0kg7, 2026-12-06): Create, Change and Delete
+ * stop at "Cannot use FDISK on the system disk". */
+static int shown_not_changed(void)
+{
+    return !writes && !restarts && !memcmp(mbr,partitioned,sizeof mbr) &&
+           strstr(output,"Cannot use FDISK on the system disk\r\n") != 0;
+}
 
 int main(void)
 {
-    int rc = run(a_running,0x5,2,"5\r");
+    int rc = run(a_running,0x5,2,"5\r3\r\033\033");
     /* One slave capacity query is normal to display option 5. */
-    CHECK(rc == 1 && queries[0] == 1 && queries[1] == 1 && reads[0] == 1 &&
-          !reads[1] && !writes && !restarts && !memcmp(mbr,partitioned,sizeof mbr),
-          "A-running/81h: C selected can view disk 1 but cannot enter disk 2");
+    CHECK(rc == 0 && reads[0] >= 1 && reads[1] >= 1 && shown_not_changed(),
+          "A-running/81h: C selected can view disk 1 and disk 2, and change neither running disk 2");
     if (g_fails) return TEST_SUMMARY("fdisk-running-disk");
 
     rc = run(c_running,0x5,0,"3\r1\ry\r\033\033");
-    CHECK(rc == 1 && untouched(),
-          "C-running/80h: A selected must refuse before accessing disk 1");
+    CHECK(rc == 0 && reads[0] >= 1 && shown_not_changed(),
+          "C-running/80h: A selected shows disk 1 and refuses to delete its partition");
     if (g_fails) return TEST_SUMMARY("fdisk-running-disk");
 
     rc = run(c_running,0x4,2,"3\r1\ry\r\033\033");
-    CHECK(rc == 1 && untouched(),"C-only refuses before accessing disk 1");
+    CHECK(rc == 0 && reads[0] >= 1 && shown_not_changed(),"C-only shows disk 1 and refuses to delete its partition");
     rc = run(c_running,0x1,0,"\033");
     CHECK(rc == 1 && untouched(),"a failed map cannot supply the running flag");
     rc = run(c_running,0x0,0,"\033");

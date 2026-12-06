@@ -177,14 +177,19 @@ including its active flag, before writing the MBR. Blank media and FAT12
 maintenance retain their existing behavior. File-based utilities use INT 21h;
 the kernel refuses their FAT16 mutations with Access denied.
 FDISK uses the physical disk from the INT 13h AH=60h running-volume map.
-It refuses that entire disk and exits with status 1 if the map supplies
-no reliable running identity. The `fdisk-running-disk` host test drives
+On that disk it shows its menu and partition data, as DOS 3.30 does, and
+refuses Create, Change Active and Delete under their headings with "Cannot
+use FDISK on the system disk" (operator, 2026-12-06: initech-136z5,
+initech-q0kg7); nothing is ever written to it. It exits with status 1,
+touching no disk, if the map supplies no reliable running identity. The `fdisk-running-disk` host test drives
 the real adapter and core with independent A: and C: map records while
 the other DOS drive is selected.
 After the kernel boots from C:, replay with
 `sh dos/fdisk/tests/running-native.sh <qemu|bochs> <alone|with-data> <out>`
 from the built product root. Use a fresh, short output path. The test
-verifies FDISK's refusal and compares the entire writable disk copies.
+feeds FDISK its keys from a file, checks the menu, the partition row
+against sfdisk's reading of the same MBR and the three refusals, and
+compares the entire writable disk copies.
 FDISK's restart screen is captured from genuine DOS 3.30 in
 `fdisk/tests/compat33-restart/`. Real FDISK then asks for a DOS diskette
 in A:; A: here is ATA data, so FDISK omits that line and keeps the

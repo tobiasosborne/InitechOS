@@ -160,7 +160,10 @@ static int choice(unsigned def)
 static int yes(int def)
 { char b[9];int n=line(b);return n<0?-1:!n?def:b[0]=='y'||b[0]=='Y'; }
 static void waitesc(void){while(io->get()!=27){} }
+static void system_disk(void){put("Cannot use FDISK on the system disk\r\n");}
 static int save(void){
+    /* The operator's refusal: nothing is written to the system disk. */
+    if(drive==io->loaded_drive){system_disk();return -1;}
     /* GM2: a mounted FAT16 extent cannot be removed, reassigned, or have
      * its partition metadata altered. Preserve the complete MBR on refusal. */
     for(unsigned i=0;i<4;i++) {
@@ -178,11 +181,6 @@ int fdisk_run(const fdisk_io *ops)
 {
     io=ops;drive=0x80;int changed=0;
     for(;;) {
-        /* The operator's loaded-volume refusal protects its whole disk. */
-        if(drive==io->loaded_drive){
-            put("Cannot use FDISK on the system disk\r\n");
-            return 1;
-        }
         sectors=io->capacity(drive);
         if(!sectors || io->read(drive,mbr))return 1;
         for(unsigned i=0;i<512;i++)original[i]=mbr[i];
@@ -208,6 +206,14 @@ int fdisk_run(const fdisk_io *ops)
         }
         if(c==5 && second){drive=drive==0x80?0x81:0x80;continue;}
         if(c==4){heading("Display Partition Information");table();options();waitesc();continue;}
+        /* The operator's refusal protects the system disk (initech-136z5):
+         * its menu and partition data show, as DOS 3.30's do, and the
+         * options that would change it stop at their heading
+         * (initech-q0kg7, operator 2026-12-06). */
+        if(drive==io->loaded_drive && c>=1 && c<=3) {
+            heading(c==1?"Create DOS Partition":c==2?"Change Active Partition":"Delete DOS Partition");
+            system_disk();options();waitesc();continue;
+        }
         if(c==2) {
             heading("Change Active Partition");table();
             put("Enter the number of the partition you\r\nwant to make active..................: [1]\r\n");options();
