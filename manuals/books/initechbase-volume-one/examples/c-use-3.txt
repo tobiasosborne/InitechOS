@@ -1,2 +1,5 @@
 . USE NOSUCH
-1  File does not exist.
+File does not exist.
+           ?
+USE NOSUCH
+Do you want some help? (Y/N) No

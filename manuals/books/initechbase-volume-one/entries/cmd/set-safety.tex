@@ -1,5 +1,5 @@
 % SET SAFETY -- apps/initechbase/cmd/set.c do_set_safety; apps/initechbase/cmd/mutate.c
-% m_confirm_file (ZAP asks "ZAP <file>? (Y/N)" while ON).  Gate:
+% m_confirm_file (ZAP asks "Zap <drive:file>? (Y/N) " while ON, one key).  Gate:
 % test-samir-safety-emu.
 \begin{XbaseEntry}{SAFETY}{set}
 Determines whether InitechBase asks for confirmation before it removes all
@@ -10,8 +10,8 @@ the records of a database.
 ON.
 \Usage
 With SET SAFETY ON, \cmd{ZAP} names the database and asks \texttt{(Y/N)}
-before it removes the records.  Only the answer \type{Y}, in either case,
-lets it go on; any other answer leaves the database as it is.  With SET
+before it removes the records.  Only the key \key{Y}, in either case, lets it
+go on; any other key leaves the database as it is.  With SET
 SAFETY OFF, \cmd{ZAP} removes the records without asking.
 \Examples
 See \cmd{ZAP}.

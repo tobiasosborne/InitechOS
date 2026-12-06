@@ -1,3 +1,2 @@
 . ? "version", "["+VERSION()+"]", TYPE("VERSION()"), LEN(VERSION())
-
 version [InitechBase version 3.30] C         24

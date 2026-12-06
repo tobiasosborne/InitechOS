@@ -1,9 +1,12 @@
 . USE STAFF
 . DELETE FOR DEPT = 'FACL'
+      1 record deleted
 . LIST LASTNAME, DEPT FOR DELETED()
 Record#  LASTNAME       DEPT
-*      5  WADDAMS        FACL
-*     13  CHEN           ACCT
+      5 *WADDAMS        FACL
+     13 *CHEN           ACCT
+
 . RECALL ALL
+      2 records recalled
 . LIST LASTNAME, DEPT FOR DELETED()
 Record#  LASTNAME       DEPT

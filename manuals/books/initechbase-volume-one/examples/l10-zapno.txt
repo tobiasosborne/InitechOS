@@ -1,9 +1,7 @@
 . USE INVOICE
 . ? RECCOUNT()
-
-         4. ZAP
-ZAP INVOICE.DBF? (Y/N)N
-
+         4
+. ZAP
+Zap A:INVOICE.dbf? (Y/N) No
 . ? RECCOUNT()
-
          4

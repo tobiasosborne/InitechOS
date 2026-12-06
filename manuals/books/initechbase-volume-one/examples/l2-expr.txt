@@ -13,4 +13,4 @@ Record#  LASTNAME          SALARY  SALARY * 0.015
      10  FENWICK         30900.00       463.50000
      11  OKAFOR          36750.00       551.25000
      12  PRUITT          47300.00       709.50000
-*     13  CHEN            33600.00       504.00000
+     13 *CHEN            33600.00       504.00000

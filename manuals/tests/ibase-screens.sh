@@ -7,9 +7,9 @@
 # screen it leaves between the system line at the top and the waiting dot
 # prompt at the bottom, less trailing blank rows, must be the end of the
 # printed transcript broken at column 80 as the console breaks it: all of
-# it, or as much of its end as those rows hold. A
-# session that ends with QUIT returns to InitechDOS, whose prompt is drawn on
-# the line of the QUIT command; that line is left out of the comparison.
+# it, or as much of its end as those rows hold. QUIT clears the page, so a
+# session that ends with QUIT is read just before it, and its printed
+# ". QUIT" line is left out of the comparison.
 # A transcript listed in tests/ibase-known.txt with its product fault is
 # reported and not failed while it differs, and fails once it matches.
 set -eu

@@ -12,7 +12,8 @@
 # Enter. Once the screen has stopped changing it is read back exactly from
 # the guest's console memory (the InitechBase screen_capture tool) and
 # written to <out dir>/<stem>.txt: 25 lines, trailing blanks removed. QUIT
-# then ends InitechBase. The guest clock is 1 March 1992, 9:30, the edition
+# then ends InitechBase; a session whose last line is QUIT is read just
+# before it, since QUIT clears the page. The guest clock is 1 March 1992, 9:30, the edition
 # date the books use.
 set -eu
 tools=$(cd "$1" && pwd)
@@ -57,8 +58,11 @@ capture() {
     # Each line is typed once the line before it has had time to finish.
     spec=$(keys 'A:\nC:\\APPS\\INITBASE\n'),w5000,
     n=0
+    last=$(grep -c '' "$dot")
+    [ "$(sed -n '$p' "$dot")" != QUIT ] || last=$((last - 1))
     while IFS= read -r line || [ -n "$line" ]; do
         n=$((n + 1))
+        [ "$n" -le "$last" ] || break
         text=$(printf '%s' "$line" | sed 's/\\/\\\\/g')
         if grep -qx "$n" "$w/keylines"; then
             [ -n "$text" ] || text='\n'

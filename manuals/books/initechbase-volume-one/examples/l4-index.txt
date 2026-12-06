@@ -3,7 +3,7 @@
 Record#  LASTNAME       FIRSTNAME  DEPT
       8  ALBRIGHT       NINA       ADMN
       3  BOLTON         MICHAEL    SOFT
-*     13  CHEN           ROBERT     ACCT
+     13 *CHEN           ROBERT     ACCT
       9  DELGADO        ANDREW     SOFT
      10  FENWICK        LAURA      CUST
       2  GIBBONS        PETER      SOFT

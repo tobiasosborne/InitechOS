@@ -1,8 +1,7 @@
 . ? 'SMYKOWSKI' = 'SMY'
-
-.T.. SET EXACT ON
+.T.
+. SET EXACT ON
 . ? 'SMYKOWSKI' = 'SMY'
-
-.F.. ? 'SMY' = 'SMY  '
-
+.F.
+. ? 'SMY' = 'SMY  '
 .T.

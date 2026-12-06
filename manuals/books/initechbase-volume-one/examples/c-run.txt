@@ -4,8 +4,7 @@
 
 
 . TYPE MOVED.TXT
-
 Storage room B
-. ? RECNO()
 
+. ? RECNO()
          5

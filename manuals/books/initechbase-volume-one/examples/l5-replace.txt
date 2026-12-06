@@ -1,6 +1,7 @@
 . USE STAFF
 . GO 8
 . REPLACE EXT WITH '1404'
+      1 record replaced
 . DISPLAY LASTNAME, EXT
 Record#  LASTNAME       EXT
       8  ALBRIGHT       1404

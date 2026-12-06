@@ -1,6 +1,6 @@
 . USE STAFF
 . GO BOTTOM
 . SKIP
+Record No.     14
 . ? RECNO(), EOF()
-
         14 .T.

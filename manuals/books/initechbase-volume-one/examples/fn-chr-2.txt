@@ -1,2 +1,5 @@
 . ? CHR(300)
-57  CHR() : Out of range.
+CHR() : Out of range.
+           ?
+? CHR(300)
+Do you want some help? (Y/N) No

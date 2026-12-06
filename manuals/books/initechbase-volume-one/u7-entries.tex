@@ -18,8 +18,8 @@ Use the alias given in \cmd{USE} \kw{ALIAS}, or the name of the database, or sel
 A read failed, or a printer file is not valid.
 \end{XbaseMessageEntry}
 
-% 38 -- not raised: no source line sets ordinal 38 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{38}{Beginning of file encountered.}
+% 38 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{38}{Beginning of file encountered.}
 The record pointer was moved backward past the first record.
 \end{XbaseMessageEntry}
 
@@ -143,8 +143,8 @@ Programs and procedures call one another with \cmd{DO} more deeply than InitechB
 End each procedure with \cmd{RETURN} to its caller instead of calling the program that called it.
 \end{XbaseMessageEntry}
 
-% 4 -- not raised: no source line sets ordinal 4 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{4}{End of file encountered.}
+% 4 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{4}{End of file encountered.}
 The record pointer was moved, or a read was made, beyond the end of the file.
 \end{XbaseMessageEntry}
 
@@ -246,8 +246,8 @@ No help text was found for the topic requested.
 An operation code that is not valid was met.
 \end{XbaseMessageEntry}
 
-% 46 -- not raised: no source line sets ordinal 46 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{46}{Illegal value.}
+% 46 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{46}{Illegal value.}
 A value was given that the command does not accept.
 \end{XbaseMessageEntry}
 
@@ -421,8 +421,8 @@ Divide the program into smaller files that call one another with \cmd{DO}, and k
 A lock request failed for a reason other than an existing lock.
 \end{XbaseMessageEntry}
 
-% 58 -- not raised: no source line sets ordinal 58 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{58}{LOG() : Zero or negative.}
+% 58 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{58}{LOG() : Zero or negative.}
 The argument given to a logarithm function is zero or negative.
 \end{XbaseMessageEntry}
 
@@ -453,8 +453,8 @@ A program has an \cmd{ENDDO} without a \cmd{DO WHILE} before it, or a \cmd{DO WH
 Give every \cmd{DO WHILE} of the program its own \cmd{ENDDO}, and check that the \cmd{IF} and \cmd{DO CASE} groups inside it are complete.
 \end{XbaseMessageEntry}
 
-% 87 -- not raised: no source line sets ordinal 87 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{87}{NDX(): Invalid index number.}
+% 87 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{87}{NDX(): Invalid index number.}
 The index number given to an index function does not name an open index.
 \end{XbaseMessageEntry}
 
@@ -492,8 +492,8 @@ A search for a key found no matching record.
 Begin the procedure with a \cmd{PARAMETERS} statement that names a variable for each value passed, or remove the \kw{WITH} list.
 \end{XbaseMessageEntry}
 
-% 45 -- not raised: no source line sets ordinal 45 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{45}{Not a Character expression.}
+% 45 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{45}{Not a Character expression.}
 A character expression was required and the expression given has another type.
 \end{XbaseMessageEntry}
 
@@ -511,8 +511,8 @@ A condition that must be logical produced a value of another type. This applies 
 Write a comparison, for example \type{SALARY > 0}, or use a logical field or the logical constants \kw{.T.} and \kw{.F.}.
 \end{XbaseMessageEntry}
 
-% 27 -- not raised: no source line sets ordinal 27 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{27}{Not a numeric expression.}
+% 27 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{27}{Not a numeric expression.}
 A numeric expression was required and the expression given has another type.
 \end{XbaseMessageEntry}
 
@@ -541,8 +541,8 @@ A file is not a valid view file.
 A search ended without finding the key sought.
 \end{XbaseMessageEntry}
 
-% 101 -- not raised: no source line sets ordinal 101 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{101}{Not suspended.}
+% 101 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{101}{Not suspended.}
 A program was resumed that had not been suspended.
 \end{XbaseMessageEntry}
 
@@ -589,8 +589,8 @@ Release the memory variables that are no longer needed with \cmd{RELEASE}, or us
 A value lies outside its permitted range.
 \end{XbaseMessageEntry}
 
-% 30 -- not raised: no source line sets ordinal 30 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{30}{Position is off the screen.}
+% 30 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{30}{Position is off the screen.}
 A screen row or column lies outside the screen.
 \end{XbaseMessageEntry}
 
@@ -669,8 +669,8 @@ Give \fn{SPACE()} zero or a positive number.
 Request a shorter result.
 \end{XbaseMessageEntry}
 
-% 61 -- not raised: no source line sets ordinal 61 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{61}{SQRT() : Negative.}
+% 61 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
+\begin{XbaseMessageEntry}{61}{SQRT() : Negative.}
 The argument given to a square root function is negative.
 \end{XbaseMessageEntry}
 

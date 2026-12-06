@@ -1,7 +1,9 @@
 . RENAME DEPTS.DBF TO DIVISION.DBF
 . USE DEPTS
-1  File does not exist.
+File does not exist.
+          ?
+USE DEPTS
+Do you want some help? (Y/N) No
 . USE DIVISION
 . ? RECCOUNT()
-
          5

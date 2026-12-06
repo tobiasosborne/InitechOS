@@ -1,2 +1,5 @@
 . ? SUBSTR("abc", 0)
-62  SUBSTR() : Start point out of range.
+SUBSTR() : Start point out of range.
+                   ?
+? SUBSTR("abc", 0)
+Do you want some help? (Y/N) No

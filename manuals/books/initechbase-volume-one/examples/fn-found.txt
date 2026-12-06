@@ -1,5 +1,4 @@
 . USE STAFF INDEX STAFFNAM
 . SEEK "GIBBONS"
 . ? FOUND(), RECNO()
-
 .T.          2

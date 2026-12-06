@@ -2,4 +2,4 @@
 . SET DELETED ON
 . LIST LASTNAME FOR DEPT = 'ACCT'
 Record#  LASTNAME
-     12  PRUITT        
+     12  PRUITT

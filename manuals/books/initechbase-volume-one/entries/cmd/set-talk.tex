@@ -1,16 +1,23 @@
-% SET TALK -- apps/initechbase/cmd/set.c do_set_talk (ss->talk stored; no consumer
-% in the shipped engine).
-\begin{XbaseEntry}[the setting is recorded but the shipped version does not
-  act on it (set.c)]{TALK}{set}
+% SET TALK -- apps/initechbase/cmd/set.c do_set_talk; consumers cmd/flow.c
+% fl_talk_value (STORE and =), cmd/query.c q_skip (Record No.), cmd/mutate.c
+% m_talk_count (REPLACE, DELETE, RECALL).
+\begin{XbaseEntry}{TALK}{set}
 Determines whether InitechBase reports the results of commands on the screen.
 \Syntax
 \SyntaxLine{\kw{SET TALK} \kw{ON}/\kw{OFF}}
 \Defaults
 ON.
 \Usage
-InitechBase accepts SET TALK ON and OFF and records the setting.  The commands
-of this version display no result messages, and their output is the same with
-either setting.  Programs commonly begin with SET TALK OFF.
-\SeeAlso{SET CONSOLE}
+With SET TALK ON, InitechBase reports on the line below the command:
+\begin{itemize}
+\item the value stored by \cmd{STORE} or by an assignment (\texttt{MRATE = 1.5});
+\item the record number after \cmd{SKIP}, as \texttt{Record No.} and the number;
+\item the number of records changed by \cmd{REPLACE}, \cmd{DELETE} and
+  \cmd{RECALL}, for example \texttt{2 records deleted}.
+\end{itemize}
+A program reports the same way, so its output is mixed with these lines.
+Programs commonly begin with SET TALK OFF, which displays none of them.
+\Examples
+\DotExample{examples/c-store}
+\SeeAlso{SET CONSOLE, STORE, SKIP, REPLACE}
 \end{XbaseEntry}
-

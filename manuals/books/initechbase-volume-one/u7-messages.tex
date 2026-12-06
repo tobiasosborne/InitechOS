@@ -6,13 +6,23 @@
 \chapter{Error Messages}
 \Gates{test-pubs-commands, test-samir-repl}
 \NoDictionaryHeads
-When InitechBase cannot carry out a command, it stops and displays a message
-on a line of its own.  The message begins with its number, the same number the
-function \fn{ERROR()} returns once an \cmd{ON ERROR} command has handled it; then comes
-the text of the message.  At the dot prompt InitechBase then displays the
-prompt again, and you can correct the command and type it again.  In a program,
-the program stops.  When an \cmd{ON ERROR} command is in effect, InitechBase
-carries it out instead of displaying the message.
+When InitechBase cannot carry out a command typed at the dot prompt, it
+displays the text of the message on a line of its own.  Under it a question
+mark points to the place in the command where InitechBase stopped, and under
+that the command is shown again.  InitechBase then asks
+\type{Do you want some help? (Y/N)}; press \key{N} or \key{Enter} to go on.
+Nothing has been changed, and the dot prompt appears again so that you can
+correct the command.  (SET HELP OFF leaves the question out.)
+
+In a program, the line \type{Called from -} and the name of the program follow
+the command, and InitechBase asks \type{Cancel, Ignore, or Suspend? (C, I, or
+S)}.  \key{C} ends the program and returns to the dot prompt; \key{I} goes on
+with the next command of the program; \key{S} suspends the program, as
+described under \cmd{RESUME}.
+
+When an \cmd{ON ERROR} command is in effect, InitechBase carries it out instead
+of displaying the message, and the function \fn{ERROR()} returns the number of
+the message.
 
 The messages are listed below in alphabetical order of their text.  The number
 in brackets at the right is the message number.  The explanation under each

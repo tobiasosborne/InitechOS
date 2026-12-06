@@ -66,11 +66,14 @@ as if they had been created at the dot prompt; those created by its
 procedures are released when the procedures return.
 
 When a command of the program cannot be carried out, the program stops at
-that command.  InitechBase displays the message of the error (Chapter~7) and
-the dot prompt.  The message follows the last output of the program on the
-same line when that output did not end its line.  When an \cmd{ON ERROR}
-command is in effect, InitechBase carries it out instead: no message is
-displayed, and the program goes on with its next command.
+that command.  InitechBase displays the message of the error (Chapter~7) on a
+line of its own, the command, the line \type{Called from -} with the name of
+the program, and the question \type{Cancel, Ignore, or Suspend? (C, I, or S)}.
+\key{C} ends the program: InitechBase displays \type{Do cancelled} and the dot
+prompt.  \key{I} goes on with the next command of the program, and \key{S}
+suspends it (\cmd{RESUME}).  When an \cmd{ON ERROR} command is in effect,
+InitechBase carries it out instead: no message is displayed, and the program
+goes on with its next command.
 
 \section{Procedures}
 A \term{procedure} is a part of a program file that the program calls by name

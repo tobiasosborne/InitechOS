@@ -34,5 +34,7 @@ Editing Keys'').
 itself gives an empty string.
 
 \section{Answering ZAP}
-While SET SAFETY is ON, \cmd{ZAP} asks \texttt{(Y/N)}.  Type \type{Y} and press
-\key{Enter} to remove the records; any other answer keeps them.
+While SET SAFETY is ON, \cmd{ZAP} names the database on the line below the
+command and asks \texttt{(Y/N)}.  It takes the first key pressed, without
+\key{Enter}: \key{Y} removes the records and InitechBase prints \texttt{Yes};
+any other key keeps them and InitechBase prints \texttt{No}.

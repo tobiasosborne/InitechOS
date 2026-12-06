@@ -1,13 +1,12 @@
 . SET CENTURY ON
 . SET DATE ANSI
 . ? DTOC(DATE())
-
-1992.03.01. ? "["+DTOC(CTOD(""))+"]"
-
-[    .  .  ]. SET DATE AMERICAN
+1992.03.01
 . ? "["+DTOC(CTOD(""))+"]"
-
-[  /  /    ]. SET CENTURY OFF
+[    .  .  ]
+. SET DATE AMERICAN
 . ? "["+DTOC(CTOD(""))+"]"
-
+[  /  /    ]
+. SET CENTURY OFF
+. ? "["+DTOC(CTOD(""))+"]"
 [  /  /  ]

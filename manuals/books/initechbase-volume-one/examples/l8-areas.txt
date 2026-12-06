@@ -4,8 +4,7 @@
 . USE DEPTS INDEX DEPTS
 . SELECT 1
 . ? DBF(), LASTNAME
-
-STAFF LUMBERGH      . SELECT 2
+A:STAFF.dbf LUMBERGH
+. SELECT 2
 . ? DBF(), DEPTNAME
-
-DEPTS Accounting              
+A:DEPTS.dbf Accounting

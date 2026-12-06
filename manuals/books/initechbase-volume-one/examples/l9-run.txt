@@ -2,9 +2,26 @@
 . DO STAFFLST
 Department code: CUST
 
+CUST
 STAFF OF DEPARTMENT CUST
 -----------------------------
+0
+Record No.      2
+Record No.      3
+Record No.      4
+Record No.      5
+Record No.      6
 SMYKOWSKI      TOM        1425
+          1
+Record No.      7
+Record No.      8
+Record No.      9
+Record No.     10
 FENWICK        LAURA      1426
+          2
+Record No.     11
+Record No.     12
+Record No.     13
+Record No.     14
 -----------------------------
   2 EMPLOYEES

@@ -34,8 +34,16 @@ moves the print head instead when the device is the printer.
 
 A PICTURE clause on SAY raises
 \xmsg{36}{Unrecognized phrase/keyword in command.}.
-\Examples
-Save the cursor position before displaying it with \cmd{?}:
-\DotExample{examples/cmd-say}
+\Tips
+\fn{ROW()} and \fn{COL()} report the position \cmd{@} leaves only until other
+output moves the cursor.  Store them before displaying anything with \cmd{?}.
+With SET TALK ON, \cmd{STORE} itself displays the value it stores and moves the
+cursor: after \texttt{@ 23,78 SAY "X"}, \texttt{STORE ROW() TO SAVEROW} keeps
+23, but a \texttt{STORE COL() TO SAVECOL} typed after it keeps 4, the column
+after the 23 that the first \cmd{STORE} displayed.  Type \cmd{SET TALK OFF} first.
+
+At the dot prompt, the next dot prompt is displayed on the bottom line of the
+screen and the line of the \cmd{@} command is blanked, so the command does not
+stay on the screen.
 \SeeAlso{CLEAR, SET DEVICE, ROW(), COL(), PROW(), PCOL(), ?}
 \end{XbaseEntry}

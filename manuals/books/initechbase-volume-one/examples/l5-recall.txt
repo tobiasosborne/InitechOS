@@ -1,7 +1,8 @@
 . USE STAFF
 . GO 13
 . RECALL
+      1 record recalled
 . LIST LASTNAME FOR DEPT = 'ACCT'
 Record#  LASTNAME
-     12  PRUITT        
-     13  CHEN          
+     12  PRUITT
+     13  CHEN

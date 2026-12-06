@@ -1,10 +1,10 @@
-% DBF -- apps/initechbase/core/fn_builtins.c fn_dbf (l.2029-2048)
+% DBF -- apps/initechbase/core/fn_builtins.c fn_dbf, cmd/workarea.c wac_dbf_name
 \begin{XbaseEntry}{DBF}{function}
 Returns the name of the database open in the selected work area, as a character string.
 \Syntax
 \SyntaxLine{\kw{DBF()}}
 \Usage
-\fn{DBF()} takes no argument; a call with any argument raises \xmsg{11}{Invalid function argument.}. The result is the alias of the open database in upper case, which is its file name without the drive and without the extension. With no database in USE the result is an empty string and no error is raised.
+\fn{DBF()} takes no argument; a call with any argument raises \xmsg{11}{Invalid function argument.}. The result is the database file as it was opened: the current drive and a colon unless the name given to \cmd{USE} has its own drive, the name as it was typed, and \texttt{.dbf} when \cmd{USE} supplied the extension itself.  An alias given with \cmd{USE} does not change it. With no database in USE the result is an empty string and no error is raised.
 \Examples
 \DotExample{examples/fn-dbf}
 \SeeAlso{FIELD(), RECCOUNT(), FILE(), USE}

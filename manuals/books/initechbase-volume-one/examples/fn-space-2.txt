@@ -1,2 +1,5 @@
 . ? SPACE(255)
-59  SPACE() : Too large.
+SPACE() : Too large.
+             ?
+? SPACE(255)
+Do you want some help? (Y/N) No

@@ -1,8 +1,9 @@
 . USE STAFF
 . APPEND BLANK
 . ? RECNO(), RECCOUNT()
-
-        14         14. REPLACE EMPNO WITH '1014', LASTNAME WITH 'HARRIS'
+        14         14
+. REPLACE EMPNO WITH '1014', LASTNAME WITH 'HARRIS'
+      1 record replaced
 . DISPLAY EMPNO, LASTNAME, SALARY
 Record#  EMPNO LASTNAME          SALARY
      14  1014  HARRIS              0.00

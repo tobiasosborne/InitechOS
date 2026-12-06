@@ -1,7 +1,6 @@
 . ? IIF(1 > 2, 'YES', 'NO')
-
-NO. USE STAFF
+NO
+. USE STAFF
 . GO 5
 . ? LASTNAME, IIF(EXEMPT, 'EXEMPT', 'HOURLY')
-
 WADDAMS        HOURLY

@@ -1,6 +1,43 @@
 . USE STAFF
 . DO PAYTOTAL
-
+0
+      96500.00
+          1
+Record No.      2
+     137750.00
+          2
+Record No.      3
+     177550.00
+          3
+Record No.      4
+     217350.00
+          4
+Record No.      5
+      19750.00
+          5
+Record No.      6
+      53950.00
+          6
+Record No.      7
+     329350.00
+          7
+Record No.      8
+      72350.00
+          8
+Record No.      9
+     373450.00
+          9
+Record No.     10
+     103250.00
+         10
+Record No.     11
+     410200.00
+         11
+Record No.     12
+     457500.00
+         12
+Record No.     13
+Record No.     14
 EXEMPT STAFF      457500.00
 NON-EXEMPT STAFF  103250.00
 TOTAL PAYROLL     560750.00

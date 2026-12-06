@@ -1,5 +1,5 @@
 % SKIP -- apps/initechbase/cmd/query.c q_skip (n records in master-index order;
-% stops at EOF/BOF without a message).  Gate: test-interp-nav.
+% Record No. with TALK ON; #4/#38 when already at EOF/BOF).  Gate: test-interp-nav.
 \begin{XbaseEntry}{SKIP}{command}
 Moves the record pointer forward or back.
 \Syntax
@@ -15,7 +15,12 @@ not count.
 Moving forward past the last record puts the record pointer at the end of the
 file: \fn{RECNO()} is one more than the number of records and \fn{EOF()} is
 true.  Moving back past the first record leaves it on the first record, with
-\fn{BOF()} true.  InitechBase displays no message in either case.
+\fn{BOF()} true.  With SET TALK ON, the default, every \cmd{SKIP} displays the
+new record number, as \texttt{Record No.} and the number; at the end of the file
+it is one more than the number of records.  A \cmd{SKIP} forward while
+\fn{EOF()} is already true raises \xmsg{4}{End of file encountered.}, and a
+\cmd{SKIP} back while \fn{BOF()} is true raises
+\xmsg{38}{Beginning of file encountered.}; the record pointer does not move.
 \Examples
 \DotExample{examples/c-skip}
 \SeeAlso{GO, EOF(), BOF(), RECNO()}

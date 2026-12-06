@@ -1,4 +1,8 @@
 . STORE 1 TO MA, MB
+1
 . RELEASE ALL
 . ? MB
-12  Variable not found.
+Variable not found.
+     ?
+? MB
+Do you want some help? (Y/N) No

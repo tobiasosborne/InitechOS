@@ -1,8 +1,9 @@
 . USE STAFF
 . GO 6
 . DO DEPTNAME
-
-SMYKOWSKI, Customer Relations. GO 12
+Customer Relations
+SMYKOWSKI, Customer Relations
+. GO 12
 . DO DEPTNAME
-
+Accounting
 PRUITT, Accounting

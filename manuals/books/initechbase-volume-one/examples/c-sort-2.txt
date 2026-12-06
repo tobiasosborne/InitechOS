@@ -1,3 +1,6 @@
 . USE STAFF
 . SORT TO BYSALARY ON SALARY
-34  Operation with Memo field invalid.
+Operation with Memo field invalid.
+                           ?
+SORT TO BYSALARY ON SALARY
+Do you want some help? (Y/N) No

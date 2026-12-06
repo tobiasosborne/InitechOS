@@ -19,7 +19,7 @@ database, give the scope \kw{ALL}.
 The first line is a heading (unless SET HEADING is OFF): \texttt{Record\#}
 and the names of the fields, or the expressions, as typed.  Each record follows
 on its own line, with its record number.  A record marked for deletion has an
-asterisk in front of its number.  A memo field is displayed with its text.
+asterisk after its number, in front of the first field.  A memo field is displayed with its text.
 
 The scope must come before the expression list; \kw{FOR} and \kw{WHILE} may
 follow it.  A \cmd{DISPLAY} of a scope leaves the record pointer on the last

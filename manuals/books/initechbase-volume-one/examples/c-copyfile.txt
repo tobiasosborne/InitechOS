@@ -2,8 +2,8 @@
 . USE DEPTSOLD
 . LIST DEPT, DEPTNAME
 Record#  DEPT DEPTNAME
-      1  ADMN Administration          
-      2  SOFT Software Development    
-      3  CUST Customer Relations      
-      4  ACCT Accounting              
-      5  FACL Facilities              
+      1  ADMN Administration
+      2  SOFT Software Development
+      3  CUST Customer Relations
+      4  ACCT Accounting
+      5  FACL Facilities

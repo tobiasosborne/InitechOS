@@ -1,5 +1,5 @@
 . ON ERROR STORE ERROR() TO MERR
 . ? CHR(300)
+        57
 . ? MERR, ERROR()
-
         57         57

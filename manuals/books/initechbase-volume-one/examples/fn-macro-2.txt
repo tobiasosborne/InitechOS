@@ -1,9 +1,11 @@
 . STORE 'SOFT' TO MDEPT
+SOFT
 . STORE 'Department &MDEPT' TO MTITLE
+Department SOFT
 . ? MTITLE
-
-Department SOFT. STORE 'RECCOUNT' TO MFUNC
+Department SOFT
+. STORE 'RECCOUNT' TO MFUNC
+RECCOUNT
 . USE STAFF
 . ? &MFUNC.()
-
         13

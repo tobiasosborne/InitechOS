@@ -1,7 +1,12 @@
 . STORE 10 TO MA, MB
+10
 . MC = 'TEXT'
+TEXT
 . RELEASE MA, MC
 . ? MB
-
-        10. ? MA
-12  Variable not found.
+        10
+. ? MA
+Variable not found.
+     ?
+? MA
+Do you want some help? (Y/N) No

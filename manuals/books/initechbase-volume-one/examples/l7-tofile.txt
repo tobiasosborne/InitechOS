@@ -1,6 +1,5 @@
 . USE INVOICE INDEX INVNO
 . REPORT FORM INVRPT PLAIN TO FILE INVRPT
-
                                INITECH SYSTEMS CORP
                               OPEN INVOICE REGISTER
 
@@ -13,6 +12,6 @@
   A1004   QUINCY BK  02/10/00      99.99
  *** Total ***
                                 16625.49
-. ? FILE('INVRPT.TXT')
 
+. ? FILE('INVRPT.TXT')
 .T.

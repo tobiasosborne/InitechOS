@@ -1,3 +1,2 @@
 . ? TYPE("3 + 4"), TYPE("DATE()"), TYPE(".T."), TYPE("NOSUCH")
-
 N D L U

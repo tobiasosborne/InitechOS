@@ -1,4 +1,3 @@
 . USE STAFF ALIAS EMP
 . ? DBF()
-
-EMP
+A:STAFF.dbf

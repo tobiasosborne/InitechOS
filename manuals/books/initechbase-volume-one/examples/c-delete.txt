@@ -1,15 +1,18 @@
 . USE STAFF
 . GO 9
 . DELETE
+      1 record deleted
 . DISPLAY LASTNAME
 Record#  LASTNAME
-*      9  DELGADO       
-. ? DELETED()
+      9 *DELGADO
 
-.T.. DELETE FOR DEPT = 'CUST'
+. ? DELETED()
+.T.
+. DELETE FOR DEPT = 'CUST'
+      2 records deleted
 . LIST LASTNAME, DEPT FOR DELETED()
 Record#  LASTNAME       DEPT
-*      6  SMYKOWSKI      CUST
-*      9  DELGADO        SOFT
-*     10  FENWICK        CUST
-*     13  CHEN           ACCT
+      6 *SMYKOWSKI      CUST
+      9 *DELGADO        SOFT
+     10 *FENWICK        CUST
+     13 *CHEN           ACCT

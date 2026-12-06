@@ -13,4 +13,4 @@ Record#  LASTNAME       HIRED       SALARY
      10  FENWICK        04/07/86  30900.00
      11  OKAFOR         01/14/91  36750.00
      12  PRUITT         07/25/83  47300.00
-*     13  CHEN           08/13/90  33600.00
+     13 *CHEN           08/13/90  33600.00

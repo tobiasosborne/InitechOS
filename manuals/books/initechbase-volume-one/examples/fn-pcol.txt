@@ -1,9 +1,9 @@
 . ? PCOL()
-
-   0. SET DEVICE TO PRINT
+   0
+. SET DEVICE TO PRINT
 . @ 2,3 SAY "X"
 . STORE PCOL() TO POSVAL
+   4
 . SET DEVICE TO SCREEN
 . ? POSVAL
-
          4

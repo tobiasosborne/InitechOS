@@ -1,7 +1,6 @@
 . USE STAFF
 . ? RECSIZE()
-
-        65. USE
+        65
+. USE
 . ? RECSIZE()
-
          0

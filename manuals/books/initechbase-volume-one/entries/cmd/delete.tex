@@ -11,7 +11,7 @@ Without a scope or a condition, \cmd{DELETE} marks the current record only.
 With a \kw{FOR} condition and no scope, the scope is \kw{ALL}.
 \Usage
 A record marked for deletion stays in the database.  \cmd{LIST} and
-\cmd{DISPLAY} show it with an asterisk in front of its record number, and the
+\cmd{DISPLAY} show it with an asterisk after its record number, and the
 function \fn{DELETED()} is true for it.  \cmd{RECALL} removes the mark;
 \cmd{PACK} removes the marked records from the database for good.
 

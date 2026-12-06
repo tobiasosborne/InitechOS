@@ -1,7 +1,7 @@
 . USE STAFF
 . GO 5
 . DO RAISE
-
-WADDAMS      20540. ? MNEW
-
+     20540
+WADDAMS      20540
+. ? MNEW
      20540

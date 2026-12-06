@@ -1,4 +1,4 @@
 . mEnv = GETENV("COMSPEC")
+C:\COMMAND.COM
 . ? "COMSPEC", "["+mEnv+"]", TYPE("mEnv"), LEN(mEnv)
-
-COMSPEC [Z:\COMMAND.COM] C         14
+COMSPEC [C:\COMMAND.COM] C         14

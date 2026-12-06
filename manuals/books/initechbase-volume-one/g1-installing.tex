@@ -1,4 +1,5 @@
-% Installed volume: system/working-volume.list and screens/gs-dir.origin.
+% Installed volume: system/working-volume.list; screens/gs-dir is replayed on
+% the shipped image by `make -C manuals smoke` (screens/SCREENS).
 \chapter{Installing InitechBase}
 \ATEHead{What You Need}
 InitechBase 3.30 runs under InitechDOS Version~3.30 on a 486-class
@@ -17,9 +18,8 @@ Supply the matching overlay and press \key{Enter}, or press
 
 \ATEHead{Databases on the System Volume}
 Open the \file{SAMPLES} directory on the system volume and list its
-database files with \type{DIR *.DBF}. This is the listing with drive~A
-as the system drive.
-\VerbatimInput[fontsize=\small]{screens/gs-dir.txt}
+database files with \type{DIR *.DBF}:
+\Screen[rows=15, label=fig:gsdir]{screens/gs-dir.txt}{The databases on the system volume}
 
 \ATEHead{Files for the Lessons}
 The following files are used in the lessons. If you do not have the

@@ -3,11 +3,10 @@
 . SELECT 1
 . USE STAFF
 . ? DBF()
-
-STAFF. SELECT DEPTS
+A:STAFF.dbf
+. SELECT DEPTS
 . ? DBF(), DEPTNAME
-
-DEPTS Administration          . SELECT STAFF
+A:DEPTS.dbf Administration
+. SELECT STAFF
 . ? DBF(), LASTNAME
-
-STAFF LUMBERGH      
+A:STAFF.dbf LUMBERGH

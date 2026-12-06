@@ -2,5 +2,4 @@
 . SET SAFETY OFF
 . ZAP
 . ? RECCOUNT()
-
          0

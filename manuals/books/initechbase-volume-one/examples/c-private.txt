@@ -1,4 +1,5 @@
 . DO TALLY
-
+100
+1
 MCOUNT IN ADDUP:          1
 MCOUNT AFTER ADDUP:        100

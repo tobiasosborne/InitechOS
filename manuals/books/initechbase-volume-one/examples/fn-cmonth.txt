@@ -1,3 +1,2 @@
 . ? CMONTH(CTOD("03/01/92")), CMONTH(CTOD("12/25/91"))
-
 March December

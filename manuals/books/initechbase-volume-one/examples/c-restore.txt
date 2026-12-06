@@ -1,9 +1,13 @@
 . MCOUNT = 1
+1
 . RESTORE FROM MONTHEND ADDITIVE
 . ? MCOUNT, MCLERK
-
-         1 PRUITT. ? MRATE, MCUTOFF, MPOSTED
-
-         1.50 03/31/92 .F.. RESTORE FROM MONTHEND
+         1 PRUITT
+. ? MRATE, MCUTOFF, MPOSTED
+         1.50 03/31/92 .F.
+. RESTORE FROM MONTHEND
 . ? MCOUNT
-12  Variable not found.
+Variable not found.
+         ?
+? MCOUNT
+Do you want some help? (Y/N) No

@@ -2,4 +2,7 @@
 . USE STAFF
 . SELECT 1
 . USE STAFF
-3  File is already open.
+File is already open.
+          ?
+USE STAFF
+Do you want some help? (Y/N) No

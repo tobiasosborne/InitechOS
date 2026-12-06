@@ -1,5 +1,5 @@
 . USE STAFF
 . SKIP 3
+Record No.      4
 . ? RECNO(), RECCOUNT()
-
          4         13

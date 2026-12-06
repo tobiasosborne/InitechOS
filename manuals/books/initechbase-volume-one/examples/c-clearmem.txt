@@ -1,5 +1,10 @@
 . MRATE = 1.5
+1.5
 . MCLERK = 'PRUITT'
+PRUITT
 . CLEAR MEMORY
 . ? MRATE
-12  Variable not found.
+Variable not found.
+        ?
+? MRATE
+Do you want some help? (Y/N) No

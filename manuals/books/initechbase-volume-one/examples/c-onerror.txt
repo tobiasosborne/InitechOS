@@ -1,5 +1,6 @@
 . ON ERROR STORE ERROR() TO MERR
 . ? MISSING
+        12
 . ? MERR
-
-        12. ON ERROR
+        12
+. ON ERROR

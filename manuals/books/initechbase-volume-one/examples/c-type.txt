@@ -1,5 +1,4 @@
 . TYPE TALLY.PRG
-
 * TALLY.PRG -- PRIVATE memory variables
 * Initech Systems Corporation.  Sample program for Using InitechBase.
 * The procedure ADDUP has its own MCOUNT; the caller's MCOUNT is hidden

@@ -4,3 +4,4 @@ USE
 ? "closed", TYPE("LUPDATE()"), LUPDATE()
 ? "extra-arg"
 ? LUPDATE(1)
+N

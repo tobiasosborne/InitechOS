@@ -4,11 +4,11 @@
 . USE STAFF
 . GO 6
 . MDEPT = DEPT
+CUST
 . SELECT DEPTS
 . SEEK MDEPT
 . ? DEPTNAME, FLOOR
-
-Customer Relations        2. SELECT STAFF
+Customer Relations        2
+. SELECT STAFF
 . ? LASTNAME
-
-SMYKOWSKI     
+SMYKOWSKI

@@ -1,12 +1,14 @@
 . USE STAFF
 . SKIP 3
+Record No.      4
 . ? RECNO()
-
-         4. SKIP -2
+         4
+. SKIP -2
+Record No.      2
 . ? RECNO()
-
-         2. GO BOTTOM
+         2
+. GO BOTTOM
 . SKIP
+Record No.     14
 . ? RECNO(), EOF()
-
         14 .T.

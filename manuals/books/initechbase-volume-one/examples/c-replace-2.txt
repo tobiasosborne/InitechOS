@@ -1,6 +1,7 @@
 . USE STAFF
 . REPLACE ALL SALARY WITH SALARY * 1.03 FOR DEPT = 'ACCT'
+      2 records replaced
 . LIST LASTNAME, SALARY FOR DEPT = 'ACCT'
 Record#  LASTNAME          SALARY
      12  PRUITT          48719.00
-*     13  CHEN            34608.00
+     13 *CHEN            34608.00

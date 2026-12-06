@@ -1,7 +1,13 @@
 . USE STAFF
 . ERASE STAFF.DBF
-3  File is already open.
+File is already open.
+                ?
+ERASE STAFF.DBF
+Do you want some help? (Y/N) No
 . USE
 . ERASE STAFFSAL.NDX
 . USE STAFF INDEX STAFFSAL
-1  File does not exist.
+File does not exist.
+                         ?
+USE STAFF INDEX STAFFSAL
+Do you want some help? (Y/N) No

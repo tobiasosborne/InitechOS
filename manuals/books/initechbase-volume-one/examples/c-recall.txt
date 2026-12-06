@@ -1,7 +1,8 @@
 . USE STAFF
 . RECALL ALL
+      1 record recalled
 . LIST LASTNAME FOR RECNO() > 10
 Record#  LASTNAME
-     11  OKAFOR        
-     12  PRUITT        
-     13  CHEN          
+     11  OKAFOR
+     12  PRUITT
+     13  CHEN

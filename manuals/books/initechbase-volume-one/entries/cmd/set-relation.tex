@@ -1,15 +1,18 @@
-% SET RELATION -- apps/initechbase/cmd/set.c do_set_relation (text recorded; the
-% runtime effect is deferred: "GATED: runtime relation effect deferred").
-\begin{XbaseEntry}[the relation is recorded but not maintained by this version
-  (set.c)]{RELATION}{set}
+% SET RELATION -- apps/initechbase/cmd/set.c do_set_relation; the related area
+% follows the selected one, cmd/workarea.c wa_relation_follow.
+\begin{XbaseEntry}{RELATION}{set}
 Links the database in USE to a database in another work area.
 \Syntax
 \SyntaxLine{\kw{SET RELATION TO} \opt{\xp{key expression} \kw{INTO} \xp{alias}}}
 \Usage
-InitechBase accepts SET RELATION TO with or without a relation and displays no
-message.  The record pointer of the other database does not move with the
-selected one: select the other work area and use \cmd{SEEK} to find the related
-record.
+SET RELATION TO links the selected database to the database open in the work
+area \xp{alias}.  Whenever the record pointer of the selected database moves,
+InitechBase moves the record pointer of the other database to the first record
+whose index key matches \xp{key expression}; when no record matches, that
+database is at its end of file.  If the other database has no index open, the
+key expression must be numeric and is taken as a record number; a character key
+without an index is \xmsg{26}{Database is not indexed.}  The fields of the
+other database are read with the alias, as in \texttt{DEPTS->DEPTNAME}.  SET
+RELATION TO with nothing after it removes the relation.
 \SeeAlso{SELECT, SEEK, USE}
 \end{XbaseEntry}
-

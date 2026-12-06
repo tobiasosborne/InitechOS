@@ -1,4 +1,7 @@
 . USE STAFF
 . GO 3
 . REPLACE SALARY WITH 'LOTS'
-9  Data type mismatch.
+Data type mismatch.
+                           ?
+REPLACE SALARY WITH 'LOTS'
+Do you want some help? (Y/N) No

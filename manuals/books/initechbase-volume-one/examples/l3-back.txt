@@ -1,8 +1,8 @@
 . USE STAFF
 . GO 10
 . ? RECNO(), LASTNAME
-
-        10 FENWICK       . SKIP -2
+        10 FENWICK
+. SKIP -2
+Record No.      8
 . ? RECNO(), LASTNAME
-
-         8 ALBRIGHT      
+         8 ALBRIGHT

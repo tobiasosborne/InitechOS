@@ -1,6 +1,5 @@
 . USE STAFF INDEX STAFFDPT
 . LABEL FORM STAFFLBL
-
 CAROL PRUITT              ROBERT CHEN               DOM PORTER
 Ext. 1430                 Ext. 1431                 Ext. 1400
 Dept. ACCT                Dept. ACCT                Dept. ADMN

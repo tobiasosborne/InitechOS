@@ -9,10 +9,11 @@ Record#  LASTNAME       DEPT
       9  DELGADO        SOFT
      11  OKAFOR         SOFT
      12  PRUITT         ACCT
+
 . LIST LASTNAME, DEPT FOR .NOT. EXEMPT
 Record#  LASTNAME       DEPT
       5  WADDAMS        FACL
       6  SMYKOWSKI      CUST
       8  ALBRIGHT       ADMN
      10  FENWICK        CUST
-*     13  CHEN           ACCT
+     13 *CHEN           ACCT

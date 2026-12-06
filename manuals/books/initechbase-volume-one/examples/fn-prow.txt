@@ -1,9 +1,9 @@
 . ? PROW()
-
-   0. SET DEVICE TO PRINT
+   0
+. SET DEVICE TO PRINT
 . @ 2,3 SAY "X"
 . STORE PROW() TO POSVAL
+   2
 . SET DEVICE TO SCREEN
 . ? POSVAL
-
          2

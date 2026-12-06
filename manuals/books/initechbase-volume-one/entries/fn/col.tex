@@ -10,6 +10,6 @@ also advances the screen cursor.  Printer output leaves it alone.
 The function takes no argument; a call with any argument raises
 \xmsg{11}{Invalid function argument.}.
 \Examples
-\DotExample{examples/fn-col}
+After \texttt{@ 2,3 SAY "X"}, \fn{COL()} is 4; after \texttt{@ 23,78 SAY "X"}, it is 79.
 \SeeAlso{ROW(), PCOL(), SET DEVICE, @}
 \end{XbaseEntry}

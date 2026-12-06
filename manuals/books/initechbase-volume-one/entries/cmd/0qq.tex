@@ -1,4 +1,5 @@
-% ?? -- apps/initechbase/cmd/query.c "??" (no leading CR LF).  Gate: test-samir-query.
+% ?? -- apps/initechbase/cmd/query.c "??" (no leading CR LF; the dot prompt's Enter returns to column 0,
+% core/screen.c ibase_screen_prompt).
 \begin{XbaseEntry}{??}{command}
 Displays the value of one or more expressions where the cursor is, without
 moving to a new line.
@@ -8,8 +9,9 @@ moving to a new line.
 \cmd{??} displays the values in the same way as \cmd{?}, but at the current
 position of the cursor: it does not begin a new line.  A program uses it to
 build one line of output from several commands.
-\Examples
-\DotExample{examples/c-qqmark}
+
+At the dot prompt, \key{Enter} has returned the cursor to the start of the
+command line, so the values of \cmd{??} are written over the command itself.
 \SeeAlso{?, DISPLAY, LIST}
 \end{XbaseEntry}
 

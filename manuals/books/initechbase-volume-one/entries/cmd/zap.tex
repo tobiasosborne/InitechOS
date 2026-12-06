@@ -10,8 +10,11 @@ Removes all the records of the database in USE.
 leaves an empty database with the same structure.  The records cannot be
 recovered.  Use \cmd{ZAP} on a database opened without index files.
 
-While SET SAFETY is ON, \cmd{ZAP} first asks \texttt{ZAP} \xp{file}\texttt{? (Y/N)};
-the records are removed only if the answer is \type{Y}.
+While SET SAFETY is ON, \cmd{ZAP} first asks \texttt{Zap}
+\xp{drive}\texttt{:}\xp{file}\texttt{? (Y/N)} on the line below the command and
+takes the first key pressed, without \key{Enter}.  The records are removed only
+if the key is \key{Y}, in either case; InitechBase prints \texttt{Yes} or
+\texttt{No} after the question.
 \begin{AteWarning}
 \cmd{ZAP} cannot be undone.  Keep a copy of a database before you remove its
 records.

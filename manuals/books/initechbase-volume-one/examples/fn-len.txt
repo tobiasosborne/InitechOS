@@ -1,5 +1,4 @@
 . USE STAFF
 . GO 2
 . ? LEN(LASTNAME), LEN(TRIM(LASTNAME)), LEN("")
-
         14          7          0
