@@ -113,6 +113,11 @@ SECTIONS
             *(.text.0ovl_forms)
             *(.rodata.0ovl_forms)
         }
+        .ovl_generate {
+            KEEP(*(.rodata.0ovl_generate.0hdr))
+            *(.text.0ovl_generate)
+            *(.rodata.0ovl_generate)
+        }
     }
 
     . = ALIGN(16);
@@ -164,3 +169,4 @@ NOCROSSREFS_TO(.ovl_status  .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_set     .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_memfile .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_forms   .text .rodata .data .bss)
+NOCROSSREFS_TO(.ovl_generate .text .rodata .data .bss)

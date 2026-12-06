@@ -9,11 +9,11 @@
  #include "ibase/pal.h"
  #include "ibase/file_write.h"
  #include "ibase/ovl.h"
-@@ -1035,6 +1036,7 @@
-  * report_cmd_hook returned for that verb before the split. */
- static IBASE_OVL_TEXT(report) int report_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
+@@ -1556,6 +1557,7 @@
+ /* Overlay GENERATE: k = 2 CREATE LABEL, 3 MODIFY LABEL, 4 CREATE REPORT. */
+ static IBASE_OVL_TEXT(generate) int generate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
  {
 +    if (k == 99) return (int)(uintptr_t)(void *)ndx_rebuild;
      (void)ip;
-     if (k >= 2) return lg_run(k == 3, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
-     if (k) return lbl_run(args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
+     if (k == 4) return rg_run(0, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
+     return lg_run(k == 3, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;

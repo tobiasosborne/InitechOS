@@ -208,3 +208,10 @@ differs forms-insert-b dump:b1 rows:22 the dot-prompt bar reads Rec: EOF/4 at EO
 differs forms-insert-b dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 differs forms-insert-b dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
 differs forms-insert-b dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
+case forms-p01-menus
+case forms-p02-options
+case forms-p03-title-column
+case forms-p04-groups
+case forms-p05-numeric-column
+case forms-p06-two-columns
+case forms-p07-options-save

@@ -487,6 +487,16 @@ static long normalise(const char *name, unsigned char *b, long n)
             if (e < end) memset(b + e, 0, (size_t)(end - e));
             o = end;
         }
+    } else if (!strcasecmp(ext, ".FRM") && n == 1990) {
+        /* Genuine CREATE REPORT (forms-p03/p06/p07) leaves RAM in the heap
+         * offsets of unused expressions, between the heap and the column
+         * table, in each column's fifth byte and after the last column. */
+        long tot = b[2] | (long)b[3] << 8, nc = b[0x7BE] | (long)b[0x7BF] << 8;
+        for (long k = 0; k < 55; k++) if (!(b[4 + 2*k] | b[5 + 2*k])) b[0x72 + 2*k] = b[0x73 + 2*k] = 0;
+        if (tot < 0x68C - 0xE0) memset(b + 0xE0 + tot, 0, (size_t)(0x68C - 0xE0 - tot));
+        if (nc > 24) nc = 24;
+        for (long c = 0; c < nc; c++) b[0x68C + 12*c + 4] = 0;
+        memset(b + 0x68C + 12*nc, 0, (size_t)(0x7AC - 0x68C - 12*nc));
     } else if (!strcasecmp(ext, ".MEM")) {
         for (long o = 0; o + 32 <= n && b[o] != 0x1a; ) {
             long len = b[o+16] | (long)b[o+17] << 8;

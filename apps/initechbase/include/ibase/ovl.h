@@ -48,7 +48,8 @@ enum {
     IBASE_OVL_SET    = 3,   /* cmd/set.c: the SET sub-option parser             */
     IBASE_OVL_MEMFILE = 4,  /* cmd/flow.c: SAVE TO / RESTORE FROM               */
     IBASE_OVL_FORMS  = 5,   /* cmd/query.c: @...TO, @...CLEAR, bare @, CLEAR    */
-    IBASE_OVL_COUNT  = 6
+    IBASE_OVL_GENERATE = 6, /* cmd/report.c: the label and report designers     */
+    IBASE_OVL_COUNT  = 7
 };
 
 /* An overlay entry: `k` is the resident dispatcher's verb index (each entry
