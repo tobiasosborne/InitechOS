@@ -6,7 +6,7 @@
 #include <stdint.h>
 typedef void (*ibase_screen_draw)(void *,uint8_t,uint8_t,uint8_t,const char *,uint32_t);
 /* The full-screen editors name themselves on the bar (real III+ forms-edit-nav,
- * forms-edit-types f2, forms-append-a, insert-a; struct-s14 CREATE). */
+ * forms-edit-types f2, forms-append-a, forms-insert-a; struct-s14 CREATE). */
 enum { IBASE_STATUS_OFF, IBASE_STATUS_DOT, IBASE_STATUS_PROGRAM, IBASE_STATUS_SUSPENDED,
        IBASE_STATUS_EDIT, IBASE_STATUS_CHANGE, IBASE_STATUS_APPEND, IBASE_STATUS_INSERT,
        IBASE_STATUS_BROWSE, IBASE_STATUS_CREATE,

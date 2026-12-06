@@ -66,7 +66,7 @@ This is the present subset, not a promise of complete III+ compatibility.
 Sources: cmd/*_verbs.def, cmd/set_options.def, core/fn_builtins.c:fn_names,
 the accepted host capture lists, and attic/triage/triage.md's Base findings.
 
-62 dispatch spellings (including aliases and punctuation):
+63 dispatch spellings (including aliases and punctuation):
 
 - Query: LIST, DISPLAY, ?, ??, LOCATE, CONTINUE, SEEK, FIND, GO, GOTO, SKIP,
   @ (SAY/GET), EJECT, CLEAR, READ.
@@ -77,7 +77,7 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
-- Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form).
+- Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form), INSERT.
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
 COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
@@ -97,7 +97,13 @@ genuine III+'s full-screen form (screen-mint forms-edit-nav, -ends, -keys,
 between records, BOF/EOF exits, Ctrl-W/Ctrl-End save, Esc/Ctrl-Q abandon
 the record, and Ctrl-U marks it. APPEND opens the same form on a blank new
 record; what is typed is added when the form is left with a save key, and
-PgUp goes back to the last record (forms-append-a, forms-append-b). Not yet: the memo editor (Ctrl-Home), forms
+PgUp goes back to the last record (forms-append-a, forms-append-b).
+INSERT [BLANK] [BEFORE] shows the blank form for the record after the
+current one (or before it), with its number on the bar; any save key
+inserts it, typed or not, and Esc inserts nothing. With an index open, or
+at EOF, the record goes at the end (forms-insert-a, forms-insert-b).
+Until fs/dbf.c moves a memo pointer raw, INSERT that would move records
+of a table with a memo field answers #16 (initech-qj7sz). Not yet: the memo editor (Ctrl-Home), forms
 longer than one screen, and the other scopes, FOR and WHILE (#36).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
@@ -142,7 +148,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, BROWSE, CREATE (every form but CREATE <file> and LABEL),
-  DIR, HELP, INSERT, MODIFY (all but COMMAND, FILE, LABEL and
+  DIR, HELP, MODIFY (all but COMMAND, FILE, LABEL and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
@@ -390,8 +396,7 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   by DTOC, L to C and C to L byte for byte; N to D, D to N and any change
   to or from a memo leave it blank (s10).
 
-Recorded disagreements: Y to "Input data records now?" waits for the
-APPEND form (initech-4a5fl); LIST prints a memo's text where III+ prints
+Recorded disagreements: LIST prints a memo's text where III+ prints
 `Memo` (initech-wgfht).
 
 ## Write preservation

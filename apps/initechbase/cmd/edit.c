@@ -42,8 +42,18 @@ typedef struct {
     int append;               /* APPEND: past the last record is a new one */
     int bar;                  /* the status bar is shown on row 22 */
     int del;                  /* Ctrl-U toggled the shown record's mark */
+    uint32_t at;              /* INSERT: the number the new record takes */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
 } edit_form;
+
+/* The record number the form shows: INSERT's new record (forms-insert-a e1, e5;
+ * forms-insert-b b6), or the current one, past the last at EOF(). */
+static uint32_t ed_shown(xb_interp *ip, const edit_form *f)
+{
+    wa_env *env = xb_interp_env(ip);
+    if (f->at) return f->at;
+    return wa_eof(env, f->area) ? wa_nrec(env, f->area) + 1u : wa_recno(env, f->area);
+}
 
 /* The help box (forms-edit-nav a1, forms-edit-keys c1): CP437 double lines, the
  * arrows are 1B, 1A, 18 and 19. */
@@ -80,12 +90,10 @@ static void ed_status(xb_interp *ip, const edit_form *f)
     ibase_pal_t *pal = xb_interp_pal(ip);
     wa_env *env = xb_interp_env(ip);
     dbf_table *t = wa_table(env, f->area);
-    uint32_t n = wa_nrec(env, f->area);
-    uint32_t r = wa_eof(env, f->area) ? n + 1u : wa_recno(env, f->area);
-    int del = (wa_record_deleted(env, f->area) > 0) != (f->del != 0);
+    int del = f->at ? f->del : (wa_record_deleted(env, f->area) > 0) != (f->del != 0);
     if (!f->bar || !pal->status) return;
     pal->status(pal, f->mode | IBASE_STATUS_REPAINT | (del ? IBASE_STATUS_DEL : 0),
-                t ? dbf_name(t) : "", r, n);
+                t ? dbf_name(t) : "", ed_shown(ip, f), wa_nrec(env, f->area));
 }
 
 /* Paint the form for the current record without its cells: the page, the
@@ -111,7 +119,7 @@ static int ed_frame(xb_interp *ip, const edit_form *f)
     if (!f->bar) {
         /* forms-edit-keys c1: "Record No." and the number in seven columns. */
         char line[17];
-        uint32_t n = wa_eof(env, f->area) ? wa_nrec(env, f->area) + 1u : wa_recno(env, f->area);
+        uint32_t n = ed_shown(ip, f);
         rt_memcpy(line, "Record No.       ", 17);
         for (i = 16; i >= 10; i--) { line[i] = (char)('0' + n % 10u); n /= 10u; if (!n) break; }
         ed_paint(pal, 0, 0, line, 17);
@@ -202,6 +210,18 @@ static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *e
     return ed_save(ip, f, ec);
 }
 
+/* Read the form until a key leaves the record: F1 and Ctrl-U act inside
+ * it. Ctrl-Home opens the memo editor: a later stack. */
+static int ed_read(xb_interp *ip, edit_form *f, ibase_read_form *rf, int *ec)
+{
+    for (;;) {
+        int rc = ibase_read_form_run(ip, rf, ec);
+        if (rc || rf->code) return rc;
+        if (rf->key == IBASE_KEY_F1) ed_help(ip, f);
+        else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
+    }
+}
+
 /* The record a key leaves to: -1 the previous, +1 the next, 0 none. */
 static int ed_step(int code)
 {
@@ -243,13 +263,7 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
             return INTERP_OK;
         rc = ed_show(ip, f, blank, ec);
         rf.enter_ends = blank;
-        while (rc == INTERP_OK) {
-            rc = ibase_read_form_run(ip, &rf, ec);
-            if (rc || rf.code) break;
-            if (rf.key == IBASE_KEY_F1) ed_help(ip, f);
-            else if (rf.key == 21) { f->del = !f->del; ed_status(ip, f); }
-            /* Ctrl-Home opens the memo editor: a later stack. */
-        }
+        if (rc == INTERP_OK) rc = ed_read(ip, f, &rf, ec);
         if (rc == INTERP_OK && rf.code != 12)
             rc = blank ? ed_add(ip, f, &rf, ec) : ed_save(ip, f, ec);
         ibase_gets_clear(ip);
@@ -401,18 +415,127 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     return ed_finish(ip, ed_run(ip, &f, ec), ec);
 }
 
+/* Make record k a new blank one as INSERT does (forms-insert-a e3, e6;
+ * forms-insert-b b5): the records from k move down one with their marks,
+ * and record k is blank and unmarked, its cells spaces (dbf.md sec 6). A
+ * refused write leaves the table as it was. */
+static int ed_gap(xb_interp *ip, int area, uint32_t k, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    dbf_table *t = wa_table(env, area);
+    uint32_t r = dbf_nrec(t);
+    int nf = (int)dbf_nfields(t), i, rc, del;
+    char cell[256];
+    xb_val v;
+
+    v.t = XB_C;
+    v.u.c.p = cell;
+    rc = dbf_append_blank(t);
+    for (; rc == DBF_OK && r >= k; r--) {
+        if (wa_goto(env, area, r) != WA_OK) { rc = -DBF_ERR_IO; break; }
+        del = wa_record_deleted(env, area) > 0;
+        for (i = 0; rc == DBF_OK && i < nf; i++) {
+            const uint8_t *raw;
+            uint16_t len;
+            rc = dbf_field_bytes(t, r, dbf_field(t, i), &raw, &len);
+            if (rc != DBF_OK) break;
+            rt_memcpy(cell, raw, len);
+            v.u.c.len = len;
+            rc = dbf_replace_bytes(t, r + 1u, i, &v);
+        }
+        if (rc == DBF_OK) rc = del ? dbf_delete(t, r + 1u) : dbf_recall(t, r + 1u);
+    }
+    v.u.c.len = 0;
+    for (i = 0; rc == DBF_OK && i < nf; i++) rc = dbf_replace_bytes(t, k, i, &v);
+    if (rc == DBF_OK) rc = dbf_recall(t, k);
+    if (rc == DBF_OK) rc = dbf_flush(t);
+    if (rc != DBF_OK) (void)dbf_reload_records(t);
+    (void)wa_refresh(env, area, k);
+    wa_nav_reset(area);
+    if (rc == DBF_OK && wa_nav_goto(env, area, k) != NAV_OK) rc = -DBF_ERR_IO;
+    if (rc == DBF_OK) return INTERP_OK;
+    if (ec) *ec = rc == -DBF_ERR_NOMEM ? 43 : rc == -DBF_ERR_NOSPC ? 56 :
+                  rc == -DBF_ERR_WRITE ? 1001 : 111;
+    return -INTERP_ERR_EVAL;
+}
+
+/* Place INSERT's record: at k, or with an index open at the end, as APPEND
+ * BLANK places one (forms-insert-b b7: record 7, in key order), and at
+ * the end past the last record (b6, b7: record 6). */
+static int ed_place(xb_interp *ip, const edit_form *f, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    int rc;
+    if (!wa_index_count(env, f->area) && f->at <= wa_nrec(env, f->area))
+        return ed_gap(ip, f->area, f->at, ec);
+    rc = ibase_do(ip, "APPEND BLANK");
+    if (rc && ec) *ec = ibase_last_error(ip);
+    return rc;
+}
+
+/* INSERT [BLANK] [BEFORE]: a new record after the current one, or before
+ * it (forms-insert-a e1-e6, forms-insert-b b1-b7). The form shows Rec:
+ * k/count for the number it will take. Every key that saves inserts the
+ * record, typed in or not (b1), and leaves, PgDn too (b4); Esc inserts
+ * nothing and leaves on record k (b2, b3). BLANK inserts a blank record
+ * with no form (e4). Temporary, until fs/dbf.c moves a memo pointer raw
+ * (initech-qj7sz; screen-mint insert-memo b8): records that would move in
+ * a table with a memo field answer as an unbuilt command. */
+static int ed_insert(xb_interp *ip, const char *args, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    edit_form f;
+    ibase_read_form rf;
+    dbf_table *t;
+    const char *p = ed_skip(args);
+    int blank = 0, len, rc, i;
+
+    rc = xb_interp_ensure_table(ip, ec);
+    if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
+    rt_memset(&f, 0, sizeof f);
+    f.area = wa_selected(env); f.mode = IBASE_STATUS_INSERT; f.menu = 1;
+    f.bar = xb_interp_ctx(ip)->set_status;
+    t = wa_table(env, f.area);
+    if (rt_kw_word(p, "BLANK\0", &len) == 0) { blank = 1; p = ed_skip(p + len); }
+    if (rt_kw_word(p, "BEFORE\0", &len) == 0) { f.at = 1u; p = ed_skip(p + len); }
+    if (*p) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    f.at = wa_eof(env, f.area) ? wa_nrec(env, f.area) + 1u
+                               : wa_recno(env, f.area) + (f.at ? 0u : 1u);
+    if (!wa_index_count(env, f.area) && f.at <= wa_nrec(env, f.area))
+        for (i = 0; i < (int)dbf_nfields(t); i++)
+            if (dbf_field(t, i)->type == 'M') return CMD_UNKNOWN;
+    if (blank) {
+        rc = ed_place(ip, &f, ec);
+        if (rc == INTERP_OK && ec) *ec = 0;
+        return rc;
+    }
+    for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
+    rt_memset(&rf, 0, sizeof rf);
+    rf.defer = 1;
+    rc = ed_show(ip, &f, 1, ec);
+    if (rc == INTERP_OK) rc = ed_read(ip, &f, &rf, ec);
+    if (rc == INTERP_OK && rf.code != 12) {
+        rc = ed_place(ip, &f, ec);
+        if (rc == INTERP_OK) rc = ed_save(ip, &f, ec);
+    } else if (rc == INTERP_OK && f.at <= wa_nrec(env, f.area))
+        (void)wa_nav_goto(env, f.area, f.at);
+    ibase_gets_clear(ip);
+    return ed_finish(ip, rc, ec);
+}
+
 static int edit_cmd_hook(void *user, xb_interp *ip, const char *verb,
                          const char *args, int *ec)
 {
     (void)user;
     if (ec) *ec = 0;
-    switch (rt_kw_index(verb, "EDIT\0CHANGE\0APPEND\0")) {
+    switch (rt_kw_index(verb, "EDIT\0CHANGE\0APPEND\0INSERT\0")) {
     case 0: return ed_edit(ip, IBASE_STATUS_EDIT, args, ec);
     case 1: return ed_edit(ip, IBASE_STATUS_CHANGE, args, ec);
     case 2:
         /* APPEND BLANK and APPEND FROM belong to cmd/mutate.c. */
         if (*ed_skip(args)) return CMD_UNKNOWN;
         return ibase_edit_append(ip, IBASE_STATUS_APPEND, ec);
+    case 3: return ed_insert(ip, args, ec);
     default: return CMD_UNKNOWN;
     }
 }
