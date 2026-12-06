@@ -96,7 +96,7 @@ int main(int argc,char **argv) {
   char*t=calloc(1,n+1);if(!t||fread(t,1,n,f)!=(size_t)n)return 2;fclose(f);
   /* CRLF is a transport property. Preserve every other byte, including columns. */
   char*d=t;for(char*s=t;*s;s++)if(*s!='\r')*d++=*s;*d=0;
-  require(strstr(t,"Volume CHKTEST      Created JAN  1, 1980  0:00\n")!=0,"REPORT-LABEL");
+  require(strstr(t,"Volume CHKTEST     created Jan 1, 1980 12:00a\n")!=0,"REPORT-LABEL");
   require(strstr(t,"bytes total disk space\n") && strstr(t,"bytes in 2 hidden files\n") &&
           strstr(t,!strncmp(mode,"emu",3)?"bytes in 3 directories\n":"bytes in 2 directories\n") && strstr(t,"bytes in ") &&
           strstr(t," user files\n") && strstr(t,"bytes available on disk\n"),"REPORT");

@@ -148,10 +148,13 @@ static uint32_t walk_file(uint8_t*e,uint32_t lba,uint32_t at) {
 static void volume(const uint8_t*e) {
     char label[12];copy(label,e,11);label[11]=0;
     uint16_t date=u16(e+24),time=u16(e+22);unsigned month=(date>>5)&15;
-    static const char *months[]={"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};
-    put("Volume ");put(label);put("  Created ");put(months[month>=1&&month<=12?month-1:0]);put(" ");
-    num((date&31)?date&31:1,2);put(", ");num(1980+(date>>9),4);put(" ");num(time>>11,2);put(":");
-    unsigned minutes=(time>>5)&63;if(minutes<10)put("0");num(minutes,0);nl();nl();
+    /* DOS 3.30 CHKDSK.COM: "Volume %s created " "%s %d, %d " "%d%c%02d%c",
+     * US 12-hour time (chkdsk-label-golden/label.txt, initech-t3e5j). */
+    static const char *months[]={"Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"};
+    unsigned hour=time>>11,minutes=(time>>5)&63;
+    put("Volume ");put(label);put(" created ");put(months[month>=1&&month<=12?month-1:0]);put(" ");
+    num((date&31)?date&31:1,0);put(", ");num(1980+(date>>9),0);put(" ");
+    num(hour%12?hour%12:12,0);put(":");if(minutes<10)put("0");num(minutes,0);put(hour>=12?"p":"a");nl();nl();
 }
 static void directory(uint32_t start,unsigned depth) {
     if(depth>32){s.incomplete=1;s.failed=1;return;}

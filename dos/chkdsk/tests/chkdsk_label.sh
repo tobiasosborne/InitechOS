@@ -39,6 +39,10 @@ for name in none label hidden both; do
     free=$(mdir -i "$image" :: | sed -n '/bytes free/s/[^0-9]//gp')
     grep -qxF "$(printf '%9u bytes available on disk' "$free")" "$work/$name.txt" || {
         fail "CHKDSK-LABEL-FREE: $name"; }
+    # The volume line is compared byte for byte with the mint (initech-t3e5j).
+    want=$(grep '^Volume ' "$golden/$name.txt" || true)
+    got=$(grep '^Volume ' "$work/$name.txt" || true)
+    [ "$want" = "$got" ] || fail "CHKDSK-LABEL-VOLUME: $name expected '$want', got '$got'"
     echo "GREEN CHKDSK label classification $name: $expected (DOS 3.30 mint)"
 done
 echo 'INITECH_CHECKS 1 failures=0'
