@@ -14,7 +14,7 @@ for mode in dos extended; do
  if [ "$mode" = extended ]; then name=NativeExtendedRuntime; fi
  setup "$out/table" "$out/runtime.bin" "$name" >> "$out/generated"
 done
-setup sed -n '/^{ BEGIN NASM RUNTIME TABLE/,/^{ END NASM RUNTIME TABLE }/p' "$component/turbo.pas" > "$out/checked-in"
+setup sed -n '/^{ BEGIN RUNTIME TABLE/,/^{ END RUNTIME TABLE }/p' "$component/turbo.pas" > "$out/checked-in"
 assert 'runtime:NASM regeneration byte-identical' cmp "$out/generated" "$out/checked-in"
 setup nm -t d "$out/runtime.elf" > "$out/nm"
 setup awk '$2 == "T" { print $3, $1 + 0 }' "$out/nm" > "$out/unsorted"

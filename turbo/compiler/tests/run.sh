@@ -74,6 +74,14 @@ isolated-seed)
     for object in start start_dos fileio; do assert "$entry:isolated object" test -s "$scratch/seed/rt/$object.o"; done
     assert "$entry:required artifact or count" test ! -e "$scratch/compiler/initechc"
     ;;
+period-source)
+    # CLAUDE.md "Straight face": C:\README.TXT presents the shipped TURBO.PAS
+    # as the compiler source, so it reads as Initech's own 1991-93 listing.
+    # The words are those the 6 December 2026 delivery audit found in it.
+    words='initech-[a-z0-9]|tests/|[A-Za-z]\.md\b|\bADR\b|\bDEC-[0-9]|[Oo]perator.s|[Rr]uling|[Aa]udit|November|DELPHI|Delphi|\bFPC\b|Free Pascal|\bTPC?\b|TP5|MINT0|decomp|\bNASM\b|[Tt]ier-|[Ff]actory|\b[Ss]eed|\bbeads?\b|kernel/|\.c\b|\bB[0-9]+\.[0-9]|\bB8\b|\b202[0-9]\b|[Mm]utation|\bcaptures?\b|\bcaptured\b'
+    assert_not "$entry:working-document word in the shipped source" grep -nE "$words" turbo.pas
+    finish
+    ;;
 runtime-table)
     exec sh tests/runtime.sh "$TOP" "$scratch"
     ;;

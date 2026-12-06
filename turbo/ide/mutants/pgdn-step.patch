@@ -2,7 +2,7 @@
 --- a/editor.pas
 +++ b/editor.pas
 @@ -618,8 +618,8 @@
-     { MINT06 27, 28: 21 lines, the cursor keeps its view row }
+     { 21 lines, the cursor keeps its view row }
      if EdTop + ViewRows - 1 <= DocLines then
      begin
 -      EdTop := EdTop + ViewRows - 1;

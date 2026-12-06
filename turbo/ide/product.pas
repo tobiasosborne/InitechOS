@@ -1,6 +1,7 @@
 { Product integration: compiler + editor, one TURBO.COM. Compile commands
   use the actual compiler record, not a diagnostic-file parser. Geometry
-  is TP5.5 MINT06 07/08/13c/34/35. All services use public DOS calls. }
+  follows the editor's error line and compile box. All services use
+  public DOS calls. }
 var
   DisplayPage, UserPage: array[1..4002] of char;
   BuildRequest: integer;
@@ -139,7 +140,7 @@ begin
   end
 end;
 
-{ MINT07: Halt(0) and Halt(7) both return directly to the editor. The
+{ Halt(0) and Halt(7) both return directly to the editor. The
   program page survives until Alt-F5, then any key restores the editor. }
 procedure RunProgram;
 var Code, Status: integer;

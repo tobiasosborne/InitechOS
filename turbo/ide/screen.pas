@@ -1,12 +1,12 @@
 {$I-}
-{ The IDE checks its own file errors with IOResult (TP 5.5 Reference Guide):
+{ The IDE checks its own file errors with IOResult:
   the switch above is off for everything that follows. }
 { screen.pas -- the IDE's 80x25 screen: characters, attributes, cursor.
 
   Everything the IDE shows is drawn into these cells first; the product
-  copies them to the console and the tier-0 driver dumps them for the
-  comparison with the TP 5.5 captures (turbo/README.md "IDE").
-  Attributes are VGA (background*16 + foreground), as in the captures.
+  copies them to the console and the test driver dumps them for
+  comparison with the reference screens.
+  Attributes are VGA (background*16 + foreground).
   Source discipline as turbo.pas: complete boolean evaluation, so every
   bounds-sensitive access sits under nested ifs. }
 const
@@ -91,7 +91,7 @@ begin
 end;
 
 { A single-line frame (pulldowns and name boxes) or a double-line frame
-  (Verify, Error and compile boxes), CP437 as captured. }
+  (Verify, Error and compile boxes), in code page 437. }
 procedure ScrBox(Row0, Col0, Row1, Col1: integer; Double: boolean; A: integer);
 var R: integer;
 begin

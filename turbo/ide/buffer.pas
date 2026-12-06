@@ -3,8 +3,8 @@
   The whole document lives in a work file; only one page of whole lines is
   in memory. Lines are held LF-terminated (the last line has no
   terminator); loading turns CR LF into LF and stops at the first 0x1A,
-  saving writes CR LF between lines and one 0x1A at the end, as TP 5.5
-  saved (turbopascal-decomp MINT06 disk/DEMO.PAS). Leaving the page writes
+  saving writes CR LF between lines and one 0x1A at the end. Leaving the
+  page writes
   prefix + page + suffix to the other work file, so the document is never
   copied whole into memory and a file of any size the disk holds can be
   edited. The page is refilled to half its size, leaving room to grow. }
@@ -61,7 +61,7 @@ begin
     Wrote := 0;
     BlockWrite(WorkOut, OutChunk[1], OutUsed, Wrote);
     IoNote();
-    { a short write is DOS's disk-full answer: TP run-time error 101 }
+    { a short write is DOS's disk-full answer: run-time error 101 }
     if (Wrote <> OutUsed) and (BufErr = 0) then BufErr := 101
   end;
   OutUsed := 0

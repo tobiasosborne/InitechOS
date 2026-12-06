@@ -1,9 +1,8 @@
-{$MODE DELPHI}{$B+}{$H-}
+{$B+}
 { Turbo Initech: single-file compiler and IDE.
   A rolling ShortString window feeds the lexer. Semantic parsing is AST-free;
-  forward declarations therefore precede calls to later routines. Native
-  encoding and runtime authorities are in compiler/NATIVE.md. Explicit /DUMP
-  enables the factory lexer, parser and symbol protocols. }
+  forward declarations therefore precede calls to later routines. Explicit
+  /DUMP writes the lexer, parser and symbol listings for the test driver. }
 program TurboInitech;
 
 const
@@ -13,13 +12,13 @@ const
   ChunkMax = 255;
   EscapeQuoteCode = 39; { TURBO_LEX_MUT_STRESC }
 
-  { Fixed arenas, sized for one TURBO.COM holding the compiler and the IDE
-    (initech-n6r9v): ten integer columns (nine symbol columns and
+  { Fixed arenas, sized for one TURBO.COM holding the compiler and the IDE:
+    ten integer columns (nine symbol columns and
     NativeRoutines) x 2,048 rows = 81,920 bytes, 1,536 names x 8 bytes and
     a 16,384-character pool. The compiler with the IDE measured 1,292
     symbols, 795 names and 7,216 pool characters before the IDE's compile
     and run commands. Memory: 57,856 bytes more BSS than the 1,024/704/6,144
-    tables, inside the extended module's reserve (turbo/README.md). }
+    tables, inside the extended module's reserve. }
   SymbolMax = 2048;
   HeaderParamMax = 32;
   PendingNameMax = 32;
@@ -224,7 +223,7 @@ var
   ArgType, ArgLvalue, ArgForm, ArgSym: array[1..HeaderParamMax] of integer;
   ArgLine, ArgCol: array[1..HeaderParamMax] of integer;
   ArgCount, ParsingFileBuiltin: integer;
-  IoChecks: boolean; { the $I switch; TP 5.5 Reference Guide, IOResult }
+  IoChecks: boolean; { the $I switch; see IOResult }
   CallWantsValue: boolean;
 
   ParsedType, ParsedRef, ParsedStrCap: integer;
@@ -239,16 +238,16 @@ var
   PendingIdentOffset, PendingIdentLength, PendingIdentLine, PendingIdentCol: integer;
   ParsedFieldOffset, ParsedFieldLength, ParsedFieldLine, ParsedFieldCol: integer;
 
-  { B9.4 code generator. Assembly is buffered into one ShortString and written
-    through the B8 byte-file surface to the fixed name TURBOOUT.S. Generation is
+  { Code generator. Assembly is buffered into one ShortString and written
+    through the byte-file routines to the fixed name TURBOOUT.S. Generation is
     a fourth check-as-you-parse pass: the semantic tables are rebuilt while
-    the same parser emits stack-machine x86. }
+    the same parser emits stack-machine 80386 code. }
   OutputFile: file;
   OutputChunk, GenText: string;
   OutputActual: integer;
   { GenData: 1 reserved, 2 bytes, 3 labels, 4 section, 5 expr-temp.
     GenFlags: 1 mode, 2 failed, 3 strings, 4 file-I/O, 5 want-address.
-    Packing state into two arrays preserves the seed's TC_MAX_SYMBOLS budget. }
+    Packing state into two arrays keeps within the bootstrap symbol limit. }
   GenData: array[1..5] of integer;
   GenFlags: array[1..5] of boolean;
   ArgTemp: array[1..HeaderParamMax] of integer;
@@ -257,7 +256,7 @@ var
     BSS base/end, entry, label key, section, link base, extended flag,
     relocation count, header bytes. No program-sized byte buffer.
     Native encodings: Intel 80386 PRM 17.2 and instruction tables;
-    layout: seed/rt/seed_dos.ld. See NATIVE.md for the independent oracle. }
+    layout: the runtime library's DOS link map. }
   Native: array[1..12] of integer;
   NativeLabels: array[1..8192] of integer;
   NativeRoutines: array[1..SymbolMax] of integer;
@@ -671,8 +670,8 @@ end;
 
 { Record all absolute dword sites while counting. The second pass streams
   the header/table before emitting the same module. No linker in the guest.
-  Format authority: kernel/include/initechmz_extended.h; placement and heap
-  authority: documented loader_high_plan rules in kernel/loader_validation.c. }
+  Format, placement and heap follow the InitechMZ extended loader in
+  InitechDOS. }
 procedure NativeAbsolute(Value: integer);
 begin
   if Native[1] = 1 then
@@ -1116,7 +1115,7 @@ begin
 end;
 
 
-{ BEGIN NASM RUNTIME TABLE -- tests/runtime-table.c; do not edit. }
+{ BEGIN RUNTIME TABLE -- generated from the runtime library; do not edit. }
 procedure NativeRuntime();
 begin
   GenText := 'FCBF'; NativeHex(GenText)
@@ -1197,8 +1196,8 @@ begin
   ;
   while Native[2] < 1568 do NativeByte(144)
 end;
-{ END NASM RUNTIME TABLE }
-{ BEGIN NASM RUNTIME TABLE -- tests/runtime-table.c; do not edit. }
+{ END RUNTIME TABLE }
+{ BEGIN RUNTIME TABLE -- generated from the runtime library; do not edit. }
 procedure NativeExtendedRuntime();
 begin
   GenText := 'FCBF'; NativeHex(GenText)
@@ -1279,7 +1278,7 @@ begin
   ;
   while Native[2] < 1568 do NativeByte(144)
 end;
-{ END NASM RUNTIME TABLE }
+{ END RUNTIME TABLE }
 
 
 
@@ -3042,11 +3041,9 @@ begin
   end
 end;
 
-{ Assignment destinations have a named seam for the B9.5 semantic mutation
-  proof. The clean path is deliberately identical to every other designator
-  address. TURBO_GEN_MUT_VARPARAM changes only a var-parameter assignment
-  destination to the callee's parameter slot, so reads still observe the
-  caller but writes update a dead local copy instead of the caller address. }
+{ Assignment destinations go through this one routine, so a test build can
+  change where a var-parameter assignment writes without touching reads.
+  The path is deliberately identical to every other designator address. }
 procedure GenAssignmentAddress(Index: integer);
 begin
   if SymKind[Index] = SkVarParam then
@@ -3230,10 +3227,9 @@ begin
   GenFlags[3] := true
 end;
 
-{ FPC -Mtp, corpus Delphi/B+/H-: minimum Integer div -1 wraps when
-  stored to Integer; mod -1 is zero. IDIV would raise #DE even for mod.
-  Both operands are already evaluated. Tests: div_min.pas and mod_min.pas
-  in tests/execution/. }
+{ Minimum Integer div -1 wraps when stored to Integer; mod -1 is zero.
+  IDIV would raise #DE even for mod. Both operands are already
+  evaluated. }
 procedure GenDivMod();
 var LabelNumber: integer;
 begin
@@ -3471,7 +3467,7 @@ begin
     GenInt(CleanupBytes);
     GenChar(Chr(10))
   end;
-  { TP's $I+: every I/O call except Assign is checked where it stands. }
+  { $I+: every I/O call except Assign is checked where it stands. }
   if ((Builtin >= 2) and (Builtin <= 8)) or (Builtin = 14) or (Builtin = 18) then
     if IoChecks then
       begin GenText := '    call rtl_io_check'; GenLine(GenText) end
@@ -3569,8 +3565,8 @@ begin
         RecordIndex := FindRecordType(TokOffset, TokLength);
         if RecordIndex = 0 then
         begin
-          { The protocol keeps "unknown type"; the IDE names an undeclared
-            type name Error 3 as TPC 5.5 does. }
+          { The listing keeps "unknown type"; the IDE names an undeclared
+            type name Error 3. }
           TypeNameDeclared := NameDeclared(TokOffset, TokLength);
           FailType(TeUnknownType, TokLine, TokCol, TokOffset, TokLength, 0, 0)
         end
@@ -4705,7 +4701,7 @@ begin
   begin
     if TokKind = TkLParen then
     begin
-      { TP 5.5 knows a variable cannot be called: value(1) on a declared
+      { A variable cannot be called: value(1) on a declared
         variable is Error 91, ":=" expected, at the parenthesis. }
       if TypeMode then
         if IsCalledVariable(PendingIdentOffset, PendingIdentLength) then
@@ -4960,7 +4956,7 @@ begin
         ControlSym := ResolveName(ControlOffset, ControlLength);
         if ControlSym = 0 then
         begin
-          { TPC 5.5: an undeclared counter is Error 3, a routine Error 143. }
+          { An undeclared counter is Error 3, a routine Error 143. }
           if NameDeclared(ControlOffset, ControlLength) then
             FailType(TeRule, ControlLine, ControlCol, ControlOffset,
                      ControlLength, 0, 0)
@@ -4994,7 +4990,7 @@ begin
     if GenFlags[1] then
     begin
       { Keep the initial value separate until the final expression has read
-        the old control variable. FPC -Mtp is the execution reference. }
+        the old control variable. }
       begin GenText := '    push eax'; GenLine(GenText) end
     end;
   Direction := 0;
@@ -5137,9 +5133,9 @@ begin
     else
       Done := true
   end;
-  { The protocol grammar historically expects END after its statement list.
-    TP5.5 MINT06 07 instead locates the next statement and asks for ';'.
-    Preserve the old dump text, but retain the captured IDE diagnostic. }
+  { The listing grammar historically expects END after its statement list.
+    The IDE instead locates the next statement and asks for ';'.
+    Keep the old listing text, and give the IDE its own diagnostic. }
   if (not ParseFailed) and (FirstKind = 0) then
     if (TokKind = TkIdent) or (TokKind = TkWrite) or (TokKind = TkWriteln) or
        (TokKind = TkIf) or (TokKind = TkWhile) or (TokKind = TkFor) or
@@ -5758,7 +5754,7 @@ begin
       begin GenText := '    ret'; GenLine(GenText) end;
       begin GenText := ''; GenLine(GenText) end
     end;
-  { TPC 5.5 counts lines to the closing period, not trailing text. }
+  { Lines are counted to the closing period, not trailing text. }
   ProgramEndLine := TokLine;
   if not ParseFailed then ExpectToken(TkDot, TkDot);
   if not ParseFailed then
@@ -5923,8 +5919,8 @@ begin
     Native[2] := 0;
     if Native[10] = 0 then NativeRuntime() else NativeExtendedRuntime()
   end;
-  begin GenText := '; Generated by Turbo Initech (B9.4).'; GenLine(GenText) end;
-  begin GenText := '; Ref: ADR-0007 DEC-04/DEC-05; deterministic stack-machine x86.'; GenLine(GenText) end;
+  begin GenText := '; Generated by Turbo Initech.'; GenLine(GenText) end;
+  begin GenText := '; Stack-machine 80386 code, 32-bit flat.'; GenLine(GenText) end;
   begin GenText := 'bits 32'; GenLine(GenText) end;
   begin GenText := ''; GenLine(GenText) end;
   begin GenText := 'extern serial_putc'; GenLine(GenText) end;
@@ -6074,7 +6070,7 @@ begin
   Writeln('TURBO-GEN-END')
 end;
 
-{ No protocol passes in normal compilation. The semantic parse locates
+{ No listing passes in normal compilation. The semantic parse locates
   syntax errors too; repeated generator passes retain the first record. }
 procedure CompileSource();
 begin
@@ -6082,7 +6078,7 @@ begin
   FirstExpected := 0; FirstDetail := 0;
   HadError := false; ParseFailed := false; TypeFailed := false;
   GenFlags[1] := false; GenFlags[2] := false; Native[1] := 0;
-  { MINT07 disk read-back: ordinary TP compilation creates the executable,
+  { Ordinary compilation creates the executable on disk,
     not an assembly listing. Retain the semantic precheck's first error. }
   if DumpMode then DumpCompile()
   else
@@ -6102,14 +6098,14 @@ end;
 
 { BEGIN IDE screen }
 {$I-}
-{ The IDE checks its own file errors with IOResult (TP 5.5 Reference Guide):
+{ The IDE checks its own file errors with IOResult:
   the switch above is off for everything that follows. }
 { screen.pas -- the IDE's 80x25 screen: characters, attributes, cursor.
 
   Everything the IDE shows is drawn into these cells first; the product
-  copies them to the console and the tier-0 driver dumps them for the
-  comparison with the TP 5.5 captures (turbo/README.md "IDE").
-  Attributes are VGA (background*16 + foreground), as in the captures.
+  copies them to the console and the test driver dumps them for
+  comparison with the reference screens.
+  Attributes are VGA (background*16 + foreground).
   Source discipline as turbo.pas: complete boolean evaluation, so every
   bounds-sensitive access sits under nested ifs. }
 const
@@ -6194,7 +6190,7 @@ begin
 end;
 
 { A single-line frame (pulldowns and name boxes) or a double-line frame
-  (Verify, Error and compile boxes), CP437 as captured. }
+  (Verify, Error and compile boxes), in code page 437. }
 procedure ScrBox(Row0, Col0, Row1, Col1: integer; Double: boolean; A: integer);
 var R: integer;
 begin
@@ -6240,8 +6236,8 @@ end;
   The whole document lives in a work file; only one page of whole lines is
   in memory. Lines are held LF-terminated (the last line has no
   terminator); loading turns CR LF into LF and stops at the first 0x1A,
-  saving writes CR LF between lines and one 0x1A at the end, as TP 5.5
-  saved (turbopascal-decomp MINT06 disk/DEMO.PAS). Leaving the page writes
+  saving writes CR LF between lines and one 0x1A at the end. Leaving the
+  page writes
   prefix + page + suffix to the other work file, so the document is never
   copied whole into memory and a file of any size the disk holds can be
   edited. The page is refilled to half its size, leaving room to grow. }
@@ -6298,7 +6294,7 @@ begin
     Wrote := 0;
     BlockWrite(WorkOut, OutChunk[1], OutUsed, Wrote);
     IoNote();
-    { a short write is DOS's disk-full answer: TP run-time error 101 }
+    { a short write is DOS's disk-full answer: run-time error 101 }
     if (Wrote <> OutUsed) and (BufErr = 0) then BufErr := 101
   end;
   OutUsed := 0
@@ -6716,8 +6712,6 @@ end;
 { BEGIN IDE editor }
 { editor.pas -- the Turbo Initech IDE: chrome, menus, prompts and editing.
 
-  Layout, attributes and behaviour follow the TP 5.5 captures named in
-  turbo/README.md "IDE" (turbopascal-decomp MINT06, cited by shot number).
   Keys arrive as DOS reports them through AH=07h: a character code, or
   256 + scan code for an extended key. }
 const
@@ -6738,7 +6732,7 @@ const
   VerifyNew = 1; VerifyLoad = 2; VerifyQuit = 3;
   ViewRows = 22;
   ListCols = 4; ListPage = 36;
-  ListLimit = 247; ListWidth = 14;   { TP 5.5 capacity (tests/list-keys) }
+  ListLimit = 247; ListWidth = 14;   { list capacity }
 
 var
   EdLine, EdCol, EdTop, EdLeft: integer;
@@ -6755,7 +6749,7 @@ var
   ResumeKind: integer;
   VerifyBar: boolean;
   NameFresh: boolean;
-  ErrCode, ErrReturn: integer;       { Error box (MINT06 51, 54) }
+  ErrCode, ErrReturn: integer;       { Error box }
   ErrLineShown: boolean;             { compiler error on the info row (07) }
   ErrLineText: string;
   RequestedCommand, CompileLines, CompileMemory: integer;
@@ -6763,7 +6757,7 @@ var
   PrivateBase: string;
   Tx: string;
 
-{ ---- line geometry: tabs at 8-column stops (MINT06 36, 34) ---- }
+{ ---- line geometry: tabs at 8-column stops ---- }
 
 function DispLen(var S: string): integer;
 var I, C: integer;
@@ -6819,7 +6813,7 @@ begin
   if EdCol - EdLeft > 78 then EdLeft := EdCol - 78
 end;
 
-{ A jump far away puts the line on view row 11 (MINT06 34) without
+{ A jump far away puts the line on view row 11 without
   scrolling past the last line (33). }
 procedure JumpTo;
 begin
@@ -6876,7 +6870,7 @@ var N: string;
 begin
   if ErrLineShown then
   begin
-    { MINT06 07: the error replaces the info row, 0x4E across it }
+    { the error replaces the info row, 0x4E across it }
     ScrFill(1, 0, 79, ' ', AtError);
     ScrText(1, 0, ErrLineText, AtError)
   end
@@ -6982,8 +6976,8 @@ begin
   end
 end;
 
-{ Pulldown frames as captured: File (3,1)-(18,..) MINT06 19, Run (19,1)
-  20, Compile (26,1) 21; absent items are removed, the rest keep order. }
+{ Pulldown frames: File (3,1)-(18,..), Run (19,1), Compile (26,1);
+  absent items are removed, the rest keep order. }
 function MenuLeft(Menu: integer): integer;
 begin
   if Menu = MenuFile then MenuLeft := 3
@@ -7054,7 +7048,7 @@ begin
 end;
 
 { The List path stays relative to the DOS working directory when typed that
-  way. The caption shows its full path, as in the real TP 5.5 Load capture. }
+  way. The caption shows its full path, as in the Load box. }
 procedure ListCaption(var Caption: string);
 var Part, C: string;
     I, J, Parent: integer;
@@ -7107,7 +7101,7 @@ begin
   Caption := Caption + ListMask
 end;
 
-{ TP 5.5 Load list, 29 November IDE audit and tests/file-list. }
+{ The Load list. }
 procedure DrawList;
 var I, R, C, Attr: integer;
     S, Ch: string;
@@ -7154,7 +7148,7 @@ end;
 
 procedure LeafName(var S, L: string); forward;
 
-{ Overwrite prompt (MINT06 49): a Verify box where the name box was. }
+{ Overwrite prompt: a Verify box where the name box was. }
 procedure DrawOverwrite;
 var L: string;
     W: integer;
@@ -7168,7 +7162,7 @@ begin
   ScrTitle(NameRow, NameCol, NameCol + W - 1, Tx, AtVerify)
 end;
 
-{ Error box (MINT06 51, 54): DOS 3 and 5 as captured; others not captured. }
+{ Error box: DOS errors 2, 3 and 5 are named; others show the number. }
 procedure DrawError;
 var W: integer;
     N: string;
@@ -7193,8 +7187,8 @@ begin
   ScrTitle(10, 20, 20 + W - 1, N, AtErrText)
 end;
 
-{ MINT06 13c: the disk compile box. Values describe this compilation and
-  DOS's actual largest free conventional block, rather than TP's machine. }
+{ The disk compile box. Values describe this compilation and DOS's
+  actual largest free conventional block. }
 procedure DrawCompile;
 var N: string;
     R: integer;
@@ -7304,8 +7298,8 @@ begin
   UiMode := ModeError
 end;
 
-{ A missing file opens as a new, empty buffer of that name (TP 5.5 F3;
-  not in the captures). Other errors leave the buffer as it was. }
+{ A missing file opens as a new, empty buffer of that name (F3).
+  Other errors leave the buffer as it was. }
 function WorkFileName(var Path: string): boolean; forward;
 
 procedure DoLoad(var Name: string);
@@ -7381,9 +7375,9 @@ begin
 end;
 
 { Write aside, close and check, then use only DOS renames to publish.
-  MINT06 54 refuses a read-only source; 49 confirms overwrites. The
-  operator's save ruling permits the residual double rename failure:
-  leave both the backup and stage intact if rollback also fails. }
+  A read-only source is refused; overwrites are confirmed. Should the
+  rollback rename also fail, both the backup and the stage are left
+  intact for recovery. }
 function SaveAs(var Path: string; Existing: boolean): integer;
 var Temp, Bak, Ext: string;
     Code, I, Attr: integer;
@@ -7573,7 +7567,7 @@ begin
   end
 end;
 
-{ TP 5.5 keeps a full list browsable and says "Too many files". Past
+{ A full list stays browsable and says "Too many files". Past
   Cap the group keeps its smallest names, whatever the directory order. }
 function ListScan(var Mask: string; Directories: boolean; Cap: integer): integer;
 var Entry, Last: string;
@@ -7733,7 +7727,7 @@ begin
     else if K = KeyEnd then Next := ListCount
     else if (K = KeyPgDn) or (K = KeyPgUp) then
     begin
-      { TP 5.5 (tests/list-keys): the selection moves up to a page of rows
+      { The selection moves up to a page of rows
         in its column; the window moves a page when an entry starts it. }
       Moved := 0;
       if K = KeyPgDn then
@@ -7773,7 +7767,7 @@ begin
     FilePath := Path;
     EdOnDisk := true;
     EdModified := false;
-    { after the Rename box TP shows the file from its start (MINT06 06) }
+    { after the Rename box the file shows from its start }
     if NameKind = NameRename then CursorHome();
     UiMode := ModeEditor;
     if ResumeKind <> 0 then
@@ -7810,8 +7804,8 @@ begin
   end
   else if NameKind = NameLoad then
   begin
-    { TP 5.5 F3, SUB or SUB\ names a directory: list it with the default
-      mask (tests/list-keys, subaftermask and slash). DOS gives no
+    { F3, SUB or SUB\ names a directory: list it with the default
+      mask. DOS gives no
       attributes for a name ending in a backslash. }
     if NameText[Length(NameText)] = chr(92) then Attr := 16
     else begin Assign(F, NameText); Attr := FileAttributes(F) end;
@@ -7822,7 +7816,7 @@ begin
     end
     else
     begin
-      { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
+      { F3, LONG -> LONG.PAS. }
       LeafName(NameText, L);
       I := 1; HasExtension := false;
       while I <= Length(L) do
@@ -8045,7 +8039,7 @@ begin
   end
   else if K = KeyPgDn then
   begin
-    { MINT06 27, 28: 21 lines, the cursor keeps its view row }
+    { 21 lines, the cursor keeps its view row }
     if EdTop + ViewRows - 1 <= DocLines then
     begin
       EdTop := EdTop + ViewRows - 1;
@@ -8137,7 +8131,7 @@ begin
               (K = KeyF9) or (K = KeyAltF9) or (K = KeyCtrlF9) or (K = KeyAltF5)
 end;
 
-{ Show a compiler error (MINT06 07, 34): the message replaces the info
+{ Show a compiler error: the message replaces the info
   row and the cursor goes to the token; Col is the source byte column,
   shown through the tabs. A line off screen is placed on view row 11. }
 procedure IdeError(Line, Col: integer; var Msg: string);
@@ -8163,7 +8157,7 @@ begin
   if (UiMode = ModeCompile) or (UiMode = ModeUser) then UiMode := ModeEditor
   else if (UiMode = ModeEditor) and ErrLineShown then
   begin
-    { the next key restores the info row (MINT06 08); Esc does no more }
+    { the next key restores the info row; Esc does no more }
     ErrLineShown := false;
     if K <> KeyEsc then
     begin
@@ -8257,7 +8251,7 @@ begin
     else if (K = ord('n')) or (K = ord('N')) then VerifyDone(false)
     else if K = KeyEsc then
     begin
-      { a cancelled Alt-X leaves the bar on File (MINT06 57) }
+      { a cancelled Alt-X leaves the bar on File }
       if VerifyKind = VerifyQuit then
       begin
         MenuSel := MenuFile;
@@ -8269,7 +8263,7 @@ begin
   end
 end;
 
-{ The state after start (MINT06 02_editor): an empty NONAME.PAS, the menu
+{ The state after start: an empty NONAME.PAS, the menu
   bar active on File, the cursor hidden. }
 function FreeSibling(var Base, Ext: string): boolean;
 var Path: string;
@@ -8311,7 +8305,8 @@ end;
 { BEGIN IDE product }
 { Product integration: compiler + editor, one TURBO.COM. Compile commands
   use the actual compiler record, not a diagnostic-file parser. Geometry
-  is TP5.5 MINT06 07/08/13c/34/35. All services use public DOS calls. }
+  follows the editor's error line and compile box. All services use
+  public DOS calls. }
 var
   DisplayPage, UserPage: array[1..4002] of char;
   BuildRequest: integer;
@@ -8450,7 +8445,7 @@ begin
   end
 end;
 
-{ MINT07: Halt(0) and Halt(7) both return directly to the editor. The
+{ Halt(0) and Halt(7) both return directly to the editor. The
   program page survives until Alt-F5, then any key restores the editor. }
 procedure RunProgram;
 var Code, Status: integer;
@@ -8585,7 +8580,7 @@ begin
   CompilerInputSafe := Safe
 end;
 
-{ TP 5.5 TPC reports the source and the compile totals. Sizes describe
+{ The command line reports the source and the compile totals. Sizes describe
   the emitted InitechMZ module and its global variables. }
 procedure ReportCompile();
 var ReportName: string;

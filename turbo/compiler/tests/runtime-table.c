@@ -10,7 +10,7 @@ int main(int argc, char **argv) {
     if (!f) return 2;
     size_t n = fread(data, 1, sizeof data, f);
     if (ferror(f) || !feof(f) || fclose(f) || n != 1553) return 2;
-    puts("{ BEGIN NASM RUNTIME TABLE -- tests/runtime-table.c; do not edit. }");
+    puts("{ BEGIN RUNTIME TABLE -- generated from the runtime library; do not edit. }");
     printf("procedure %s();\nbegin\n", argv[2]);
     for (size_t i=0; i<n;) {
         const char *expr = NULL;
@@ -31,6 +31,6 @@ int main(int argc, char **argv) {
         }
     }
     puts("  while Native[2] < 1568 do NativeByte(144)\nend;");
-    puts("{ END NASM RUNTIME TABLE }");
+    puts("{ END RUNTIME TABLE }");
     return 0;
 }

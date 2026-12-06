@@ -1,7 +1,5 @@
 { editor.pas -- the Turbo Initech IDE: chrome, menus, prompts and editing.
 
-  Layout, attributes and behaviour follow the TP 5.5 captures named in
-  turbo/README.md "IDE" (turbopascal-decomp MINT06, cited by shot number).
   Keys arrive as DOS reports them through AH=07h: a character code, or
   256 + scan code for an extended key. }
 const
@@ -22,7 +20,7 @@ const
   VerifyNew = 1; VerifyLoad = 2; VerifyQuit = 3;
   ViewRows = 22;
   ListCols = 4; ListPage = 36;
-  ListLimit = 247; ListWidth = 14;   { TP 5.5 capacity (tests/list-keys) }
+  ListLimit = 247; ListWidth = 14;   { list capacity }
 
 var
   EdLine, EdCol, EdTop, EdLeft: integer;
@@ -39,7 +37,7 @@ var
   ResumeKind: integer;
   VerifyBar: boolean;
   NameFresh: boolean;
-  ErrCode, ErrReturn: integer;       { Error box (MINT06 51, 54) }
+  ErrCode, ErrReturn: integer;       { Error box }
   ErrLineShown: boolean;             { compiler error on the info row (07) }
   ErrLineText: string;
   RequestedCommand, CompileLines, CompileMemory: integer;
@@ -47,7 +45,7 @@ var
   PrivateBase: string;
   Tx: string;
 
-{ ---- line geometry: tabs at 8-column stops (MINT06 36, 34) ---- }
+{ ---- line geometry: tabs at 8-column stops ---- }
 
 function DispLen(var S: string): integer;
 var I, C: integer;
@@ -103,7 +101,7 @@ begin
   if EdCol - EdLeft > 78 then EdLeft := EdCol - 78
 end;
 
-{ A jump far away puts the line on view row 11 (MINT06 34) without
+{ A jump far away puts the line on view row 11 without
   scrolling past the last line (33). }
 procedure JumpTo;
 begin
@@ -160,7 +158,7 @@ var N: string;
 begin
   if ErrLineShown then
   begin
-    { MINT06 07: the error replaces the info row, 0x4E across it }
+    { the error replaces the info row, 0x4E across it }
     ScrFill(1, 0, 79, ' ', AtError);
     ScrText(1, 0, ErrLineText, AtError)
   end
@@ -266,8 +264,8 @@ begin
   end
 end;
 
-{ Pulldown frames as captured: File (3,1)-(18,..) MINT06 19, Run (19,1)
-  20, Compile (26,1) 21; absent items are removed, the rest keep order. }
+{ Pulldown frames: File (3,1)-(18,..), Run (19,1), Compile (26,1);
+  absent items are removed, the rest keep order. }
 function MenuLeft(Menu: integer): integer;
 begin
   if Menu = MenuFile then MenuLeft := 3
@@ -338,7 +336,7 @@ begin
 end;
 
 { The List path stays relative to the DOS working directory when typed that
-  way. The caption shows its full path, as in the real TP 5.5 Load capture. }
+  way. The caption shows its full path, as in the Load box. }
 procedure ListCaption(var Caption: string);
 var Part, C: string;
     I, J, Parent: integer;
@@ -391,7 +389,7 @@ begin
   Caption := Caption + ListMask
 end;
 
-{ TP 5.5 Load list, 29 November IDE audit and tests/file-list. }
+{ The Load list. }
 procedure DrawList;
 var I, R, C, Attr: integer;
     S, Ch: string;
@@ -438,7 +436,7 @@ end;
 
 procedure LeafName(var S, L: string); forward;
 
-{ Overwrite prompt (MINT06 49): a Verify box where the name box was. }
+{ Overwrite prompt: a Verify box where the name box was. }
 procedure DrawOverwrite;
 var L: string;
     W: integer;
@@ -452,7 +450,7 @@ begin
   ScrTitle(NameRow, NameCol, NameCol + W - 1, Tx, AtVerify)
 end;
 
-{ Error box (MINT06 51, 54): DOS 3 and 5 as captured; others not captured. }
+{ Error box: DOS errors 2, 3 and 5 are named; others show the number. }
 procedure DrawError;
 var W: integer;
     N: string;
@@ -477,8 +475,8 @@ begin
   ScrTitle(10, 20, 20 + W - 1, N, AtErrText)
 end;
 
-{ MINT06 13c: the disk compile box. Values describe this compilation and
-  DOS's actual largest free conventional block, rather than TP's machine. }
+{ The disk compile box. Values describe this compilation and DOS's
+  actual largest free conventional block. }
 procedure DrawCompile;
 var N: string;
     R: integer;
@@ -588,8 +586,8 @@ begin
   UiMode := ModeError
 end;
 
-{ A missing file opens as a new, empty buffer of that name (TP 5.5 F3;
-  not in the captures). Other errors leave the buffer as it was. }
+{ A missing file opens as a new, empty buffer of that name (F3).
+  Other errors leave the buffer as it was. }
 function WorkFileName(var Path: string): boolean; forward;
 
 procedure DoLoad(var Name: string);
@@ -665,9 +663,9 @@ begin
 end;
 
 { Write aside, close and check, then use only DOS renames to publish.
-  MINT06 54 refuses a read-only source; 49 confirms overwrites. The
-  operator's save ruling permits the residual double rename failure:
-  leave both the backup and stage intact if rollback also fails. }
+  A read-only source is refused; overwrites are confirmed. Should the
+  rollback rename also fail, both the backup and the stage are left
+  intact for recovery. }
 function SaveAs(var Path: string; Existing: boolean): integer;
 var Temp, Bak, Ext: string;
     Code, I, Attr: integer;
@@ -857,7 +855,7 @@ begin
   end
 end;
 
-{ TP 5.5 keeps a full list browsable and says "Too many files". Past
+{ A full list stays browsable and says "Too many files". Past
   Cap the group keeps its smallest names, whatever the directory order. }
 function ListScan(var Mask: string; Directories: boolean; Cap: integer): integer;
 var Entry, Last: string;
@@ -1017,7 +1015,7 @@ begin
     else if K = KeyEnd then Next := ListCount
     else if (K = KeyPgDn) or (K = KeyPgUp) then
     begin
-      { TP 5.5 (tests/list-keys): the selection moves up to a page of rows
+      { The selection moves up to a page of rows
         in its column; the window moves a page when an entry starts it. }
       Moved := 0;
       if K = KeyPgDn then
@@ -1057,7 +1055,7 @@ begin
     FilePath := Path;
     EdOnDisk := true;
     EdModified := false;
-    { after the Rename box TP shows the file from its start (MINT06 06) }
+    { after the Rename box the file shows from its start }
     if NameKind = NameRename then CursorHome();
     UiMode := ModeEditor;
     if ResumeKind <> 0 then
@@ -1094,8 +1092,8 @@ begin
   end
   else if NameKind = NameLoad then
   begin
-    { TP 5.5 F3, SUB or SUB\ names a directory: list it with the default
-      mask (tests/list-keys, subaftermask and slash). DOS gives no
+    { F3, SUB or SUB\ names a directory: list it with the default
+      mask. DOS gives no
       attributes for a name ending in a backslash. }
     if NameText[Length(NameText)] = chr(92) then Attr := 16
     else begin Assign(F, NameText); Attr := FileAttributes(F) end;
@@ -1106,7 +1104,7 @@ begin
     end
     else
     begin
-      { TP 5.5 F3, LONG -> LONG.PAS (29 November IDE audit). }
+      { F3, LONG -> LONG.PAS. }
       LeafName(NameText, L);
       I := 1; HasExtension := false;
       while I <= Length(L) do
@@ -1329,7 +1327,7 @@ begin
   end
   else if K = KeyPgDn then
   begin
-    { MINT06 27, 28: 21 lines, the cursor keeps its view row }
+    { 21 lines, the cursor keeps its view row }
     if EdTop + ViewRows - 1 <= DocLines then
     begin
       EdTop := EdTop + ViewRows - 1;
@@ -1421,7 +1419,7 @@ begin
               (K = KeyF9) or (K = KeyAltF9) or (K = KeyCtrlF9) or (K = KeyAltF5)
 end;
 
-{ Show a compiler error (MINT06 07, 34): the message replaces the info
+{ Show a compiler error: the message replaces the info
   row and the cursor goes to the token; Col is the source byte column,
   shown through the tabs. A line off screen is placed on view row 11. }
 procedure IdeError(Line, Col: integer; var Msg: string);
@@ -1447,7 +1445,7 @@ begin
   if (UiMode = ModeCompile) or (UiMode = ModeUser) then UiMode := ModeEditor
   else if (UiMode = ModeEditor) and ErrLineShown then
   begin
-    { the next key restores the info row (MINT06 08); Esc does no more }
+    { the next key restores the info row; Esc does no more }
     ErrLineShown := false;
     if K <> KeyEsc then
     begin
@@ -1541,7 +1539,7 @@ begin
     else if (K = ord('n')) or (K = ord('N')) then VerifyDone(false)
     else if K = KeyEsc then
     begin
-      { a cancelled Alt-X leaves the bar on File (MINT06 57) }
+      { a cancelled Alt-X leaves the bar on File }
       if VerifyKind = VerifyQuit then
       begin
         MenuSel := MenuFile;
@@ -1553,7 +1551,7 @@ begin
   end
 end;
 
-{ The state after start (MINT06 02_editor): an empty NONAME.PAS, the menu
+{ The state after start: an empty NONAME.PAS, the menu
   bar active on File, the cursor hidden. }
 function FreeSibling(var Base, Ext: string): boolean;
 var Path: string;
