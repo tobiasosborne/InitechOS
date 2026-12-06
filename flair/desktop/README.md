@@ -209,8 +209,9 @@ assertion detects a lost title even if renderer-to-renderer comparisons agree.
 
 Still parked tests: finder_demo (reference tenants), film_scene (InitechCalc
 face harness), egg_jtc (unclaimed authored-data packer/fixture), finder_icon_art
-and finder_icon_oracles (additional art matrices), menubar_clock (extra NFNT
-fixture), menu_handlers (legacy kernel composite). Their future owner is the
+and finder_icon_oracles (additional art matrices), menu_handlers (legacy
+kernel composite). test_menubar_clock runs in make test against the capture
+s8_desktop_menubar.png and the original Chicago 12 NFNT 5478. Their future owner is the
 desktop import. make smoke delegates to the product's QEMU+Bochs smoke.
 The unconverted rows in tests/MUTANTS-TODO.md remain coverage limits; the
 registered mutation set covers the power notice, full icon names, wide-name

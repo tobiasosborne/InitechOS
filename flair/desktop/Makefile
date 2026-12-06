@@ -31,6 +31,7 @@ HOST_TESTS += test_finder_volumes
 HOST_TESTS += test_volume_persist
 HOST_TESTS += test_volume_db_disk
 HOST_TESTS += test_finder_fs_volumes
+HOST_TESTS += test_menubar_clock
 $(foreach t,$(HOST_TESTS),$(eval $(t)_SRCS := tests/$(t).c))
 $(foreach t,$(HOST_TESTS),$(eval $(t)_DEPS := $(OUT)/libdesktop-host.a))
 $(foreach t,$(HOST_TESTS),$(eval $(t)_LIBS := $(OUT)/libdesktop-host.a -lpng))
@@ -51,6 +52,10 @@ test_finder_storage_ENV := sh tests/finder-storage.sh
 test_frame_desktop_ARGS := data/DESKTOP.DB
 test_apple_menu_ARGS := $(SYSTEM7_DECOMP)
 test_desk_icons_ARGS := $(SYSTEM7_DECOMP)/goldens/captures
+# The menu bar clock against the Mac OS 8 capture's "12:56 am" and the
+# original Chicago 12 NFNT 5478 (tests/menubar_clock_oracle.c).
+test_menubar_clock_SRCS += tests/menubar_clock_oracle.c
+test_menubar_clock_ARGS := $(SYSTEM7_DECOMP)/goldens/captures/s8_desktop_menubar.png $(SYSTEM7_DECOMP)/goldens/resources/NFNT_5478.bin
 test_shell_ARGS := $(OUT)/host/desktop_scene.ppm
 test_drag_ARGS := $(OUT)/host/drag_before.ppm $(OUT)/host/drag_after.ppm
 $(OUT)/host-common/%.o: %.c $(wildcard *.h) | $(OUT)
