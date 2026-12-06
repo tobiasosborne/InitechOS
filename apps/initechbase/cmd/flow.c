@@ -776,6 +776,20 @@ static int find_to_kw(const char *s, uint32_t *to_at)
     return 0;
 }
 
+/* Genuine III+ 1.1 (tests/audit-captures/initech-qdkwh): with TALK ON an
+ * assignment or STORE prints the stored value on its own line, rendered as ?
+ * renders it; STORE to several names prints it once. */
+static void fl_talk_value(xb_interp *ip, const xb_val *v)
+{
+    char line[FLOW_MAX_LINELEN + 8];
+    uint32_t pos = 2u;
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    if (!ctx->render_val || !set_get_talk(ip)) return;
+    line[0] = '\r'; line[1] = '\n';
+    ctx->render_val(line, &pos, sizeof line, v, ctx, 1);
+    xb_interp_output(ip, line, pos);
+}
+
 static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 {
     char exprbuf[FLOW_MAX_LINELEN + 1];
@@ -829,6 +843,7 @@ static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
         if (*namelist == ',') { namelist++; continue; }
         break;
     }
+    fl_talk_value(ip, &v);
     if (ec) *ec = 0;
     return INTERP_OK;
 }
@@ -1215,6 +1230,7 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
             return rc;
         rc = memvar_set(fs, name, &v);
         if (rc != INTERP_OK) return fl_memvar_fail(rc, ec);
+        fl_talk_value(ip, &v);
         return INTERP_OK;
     }
 

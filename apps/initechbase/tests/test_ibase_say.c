@@ -75,6 +75,7 @@ static void target_screens(void)
     const char *names[]={"TA","TB","TD"};
     ibase_pal_t *p=pal_host_make((struct pal_host_cfg){86,7,24,1048576});
     xb_interp *ip=xb_interp_make(p);p->paint=target_paint;p->say_screen=target_paint;register_modules(ip);
+    ibase_do(ip,"SET TALK OFF\n");   /* the capture's SETUP/CONFIG.DB has TALK=OFF */
     for(unsigned i=0;i<3;i++){
         screen_file reference;char name[256],program[8192],line[256];size_t n=0;FILE *f;
         for(unsigned j=0;j<2000;j++){target_screen.bytes[2*j]=' ';target_screen.bytes[2*j+1]=7;}

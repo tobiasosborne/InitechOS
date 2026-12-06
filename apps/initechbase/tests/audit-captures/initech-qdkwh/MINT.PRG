@@ -1,0 +1,2 @@
+SET TALK OFF
+DO CAP

@@ -369,6 +369,9 @@ static int run_plain_prog(ibase_pal_t *pal, const char *name, const char *prgpat
     if (!ip) { snprintf(what,sizeof what,"%s: xb_interp_make",name); check(0,what); return 0; }
     query_register(ip); mutate_register(ip); set_register(ip); proc_register(ip);
 
+    /* The III+ mint ran every corpus program after SET TALK OFF
+     * (legacy-final:harness/diff/dbf_diff/prog_mint.sh). */
+    (void)ibase_do(ip, "SET TALK OFF");
     cap_clear();
     rc = proc_run(ip, prg);
     (void)rc;   /* the transcript is the oracle; rc/ec are not asserted here */
@@ -430,6 +433,7 @@ static int run_query_prog(ibase_pal_t *pal, const char *prgpath, const char *gol
     wa_select(env, 1);
 
     body = skip_use_line(prg);
+    (void)ibase_do(ip, "SET TALK OFF");
     cap_clear();
     (void)proc_run(ip, body);
 

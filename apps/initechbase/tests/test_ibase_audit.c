@@ -433,7 +433,8 @@ static void undefined_variable(ibase_pal_t *pal)
     CHECK_STR_EQ(g_cap.buf,". 12  Variable not found.\n. ",
                  "kdna exact dot-prompt error transcript");
     RUN(open,"12  Variable not found.\n. ","kdna missing field/memvar with open table is #12");
-    RUN(bound,". . \r\n         7. ","kdna bound memory variable still resolves");
+    /* TALK is ON by default: STORE echoes 7 (genuine initech-qdkwh). */
+    RUN(bound,". \r\n7. \r\n         7. ","kdna bound memory variable still resolves");
     RUN(trap,"\r\n        12. ","kdna ON ERROR / ERROR() sees 12");
     CHECK(!cap_has("Internal error."),"kdna trap does not lose the catalog error");
     CHECK(!cap_has("Unrecognized command verb."),"kdna handler preserves the original error");

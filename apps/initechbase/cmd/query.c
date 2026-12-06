@@ -3276,5 +3276,6 @@ int query_register(xb_interp *ip);
 
 int query_register(xb_interp *ip)
 {
+    xb_interp_ctx(ip)->render_val = q_render_val;
     return xb_interp_add_cmd_hook(ip, query_cmd_hook, (void *)0);
 }

@@ -704,6 +704,10 @@ typedef struct xb_ctx {
     /* Using III+ U5-193: ALTERNATE records program output even CONSOLE OFF. */
     void (*mirror_output)(void *, const char *, uint32_t);
     void *mirror_user;
+    /* ? rendering of one value, installed by query_register; the TALK echo
+     * of an assignment uses it (tests/audit-captures/initech-qdkwh). */
+    void (*render_val)(char *, uint32_t *, uint32_t, const xb_val *,
+                       const struct xb_ctx *, int);
     int   set_exact;          /* 0 = OFF (III+ default); !=0 = ON */
     /* Programming III+ N5-30 (PDF 418): ERROR() reads the trapped error. */
     int   error_number;
