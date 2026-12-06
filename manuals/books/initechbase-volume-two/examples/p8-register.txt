@@ -1,6 +1,5 @@
 . USE INVOICE
 . REPORT FORM INVRPT PLAIN
-
                                INITECH SYSTEMS CORP
                               OPEN INVOICE REGISTER
 

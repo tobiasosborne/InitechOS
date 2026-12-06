@@ -1,6 +1,12 @@
 . USE INVOICE
 . DO BADTOTAL
-12  Variable not found.
-. ? MTOTAL, RECNO()
+0
+Variable not found.
+                          ?
+MTOTAL = MTOTAL + AMOUNTS
+Called from - A:BADTOTAL.prg
+Cancel, Ignore, or Suspend? (C, I, or S) Cancel
+Do cancelled
 
+. ? MTOTAL, RECNO()
          0          1

@@ -1,11 +1,24 @@
 . USE STAFF INDEX STAFFNAM, STAFFSAL
 . DO BYORDER
-
 FIRST BY NAME
-  ALBRIGHT      
-  BOLTON        
-  CHEN          
+0
+  ALBRIGHT
+          1
+Record No.      3
+  BOLTON
+          2
+Record No.     13
+  CHEN
+          3
+Record No.      9
 HIGHEST SALARIES
+0
   PORTER           112000.00
+          1
+Record No.      1
   LUMBERGH          96500.00
+          2
+Record No.     12
   PRUITT            47300.00
+          3
+Record No.      9

@@ -1,11 +1,23 @@
 . USE STAFF
 . DO NOTES
-
 LUMBERGH: Division vice president.  Reviews the TPS reports each Friday.
+Record No.      2
 GIBBONS: Date conversion project, banking client.
+Record No.      3
 BOLTON: Date conversion project, banking client.
+Record No.      4
 NAGHEENANAJAR: Date conversion project, banking client.
+Record No.      5
 WADDAMS: Collating.  Moved to storage room B, basement level.
+Record No.      6
 SMYKOWSKI: Takes the specifications from the customers to the engineers.
+Record No.      7
+Record No.      8
 ALBRIGHT: Corporate accounts payable.
+Record No.      9
+Record No.     10
+Record No.     11
+Record No.     12
 PRUITT: Month-end close and accounts receivable.
+Record No.     13
+Record No.     14

@@ -1,11 +1,18 @@
 . USE INVOICE
 . DO OPENINV
-
 OPEN INVOICES
 INVNO  CUSTOMER        AMOUNT
+0
 A1001  HARTWELL       1250.00
+          1
+Record No.      2
 A1002  BRAXTON CO      875.50
+          2
+Record No.      3
+Record No.      4
 A1004  QUINCY BK        99.99
-  3 OPEN INVOICES. ? MCOUNT
-
+          3
+Record No.      5
+  3 OPEN INVOICES
+. ? MCOUNT
          3

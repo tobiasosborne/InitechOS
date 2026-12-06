@@ -1,10 +1,19 @@
 . USE INVOICE
 . DO INVTOTAL
-
+0
+       1250.00
+Record No.      2
+       2125.50
+Record No.      3
+      16525.50
+      14400.00
+Record No.      4
+      16625.49
+Record No.      5
 ALL INVOICES      16625.49
-PAID INVOICES     14400.00. ? MTOTAL, MPAID, TYPE("MTOTAL")
-
-     16625.49      14400.00 N. GO 3
+PAID INVOICES     14400.00
+. ? MTOTAL, MPAID, TYPE("MTOTAL")
+     16625.49      14400.00 N
+. GO 3
 . ? RECNO(), INVNO, PAID
-
          3 A1003 .T.

@@ -1,7 +1,16 @@
 . USE INVOICE
 . ON ERROR STORE ERROR() TO MERR
 . DO BADTOTAL
-
-LEDGER TOTAL       0.00. ? MERR, RECNO()
-
-        12          5. ON ERROR
+0
+        12
+Record No.      2
+        12
+Record No.      3
+        12
+Record No.      4
+        12
+Record No.      5
+LEDGER TOTAL       0.00
+. ? MERR, RECNO()
+        12          5
+. ON ERROR

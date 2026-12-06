@@ -1,16 +1,80 @@
 . USE STAFF
 . DO NAMEFMT
-
+BILL
+LUMBERGH
+Bill
+Lumbergh
 Dear Bill Lumbergh,
+Record No.      2
+PETER
+GIBBONS
+Peter
+Gibbons
 Dear Peter Gibbons,
+Record No.      3
+MICHAEL
+BOLTON
+Michael
+Bolton
 Dear Michael Bolton,
+Record No.      4
+SAMIR
+NAGHEENANAJAR
+Samir
+Nagheenanajar
 Dear Samir Nagheenanajar,
+Record No.      5
+MILTON
+WADDAMS
+Milton
+Waddams
 Dear Milton Waddams,
+Record No.      6
+TOM
+SMYKOWSKI
+Tom
+Smykowski
 Dear Tom Smykowski,
+Record No.      7
+DOM
+PORTER
+Dom
+Porter
 Dear Dom Porter,
+Record No.      8
+NINA
+ALBRIGHT
+Nina
+Albright
 Dear Nina Albright,
+Record No.      9
+ANDREW
+DELGADO
+Andrew
+Delgado
 Dear Andrew Delgado,
+Record No.     10
+LAURA
+FENWICK
+Laura
+Fenwick
 Dear Laura Fenwick,
+Record No.     11
+DANIEL
+OKAFOR
+Daniel
+Okafor
 Dear Daniel Okafor,
+Record No.     12
+CAROL
+PRUITT
+Carol
+Pruitt
 Dear Carol Pruitt,
+Record No.     13
+ROBERT
+CHEN
+Robert
+Chen
 Dear Robert Chen,
+Record No.     14

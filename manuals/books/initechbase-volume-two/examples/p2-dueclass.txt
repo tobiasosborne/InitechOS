@@ -1,6 +1,14 @@
 . USE INVOICE
 . DO DUECLASS
-
+0
+          1
+Record No.      2
+          1
+Record No.      3
+          2
+Record No.      4
+          1
+Record No.      5
 UNDER 100       1
 UNDER 1000      1
 1000 OR MORE    2

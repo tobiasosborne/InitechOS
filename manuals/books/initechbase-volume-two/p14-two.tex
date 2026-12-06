@@ -28,9 +28,11 @@ program runs.  The program selects the work area of the database it wants to
 read; each work area keeps its own record pointer, so moving in one does not
 move the other.
 
-A field name always refers to the database of the selected work area.  To use
-a value of the staff roster while the departments are selected, the program
-stores it in a memory variable first.
+A field name alone refers to the database of the selected work area.  To read
+a field of the other database, put its alias and an arrow in front of the name:
+while the staff roster is selected, \texttt{DEPTS->DEPTNAME} is the department
+name of the record the departments are on, and \texttt{B->DEPTNAME} is the same
+field named by its work area.
 
 \ATEHead{Looking Up the Department}
 \file{STAFFDEP.PRG} lists every employee with the name of the department:

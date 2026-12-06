@@ -1,7 +1,8 @@
 . USE INVOICE
 . GO 2
 . DO LATEFEE
-
-A1002     875.50    17.51. ? MFEE
-
+75
+        18
+A1002     875.50    17.51
+. ? MFEE
         18

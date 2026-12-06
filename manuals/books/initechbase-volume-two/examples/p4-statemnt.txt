@@ -2,12 +2,18 @@
 . DO STATEMNT
 Customer: hartwell
 
+HARTWELL
+0
 INITECH SYSTEMS CORPORATION -- STATEMENT OF ACCOUNT
-CUSTOMER: HARTWELL  
+CUSTOMER: HARTWELL
 ----------------------------------------
 A1001   DUE 12/15/99      1250.00
+       1250.00
+Record No.      4
 ----------------------------------------
-BALANCE DUE                      1250.00. DO STATEMNT
+BALANCE DUE                      1250.00
+. DO STATEMNT
 Customer: NOBODY
 
+NOBODY
 NO INVOICES FOR NOBODY

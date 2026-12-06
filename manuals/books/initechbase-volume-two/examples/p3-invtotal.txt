@@ -1,7 +1,16 @@
 . USE INVOICE
 . DO INVTOTAL
-
+0
+       1250.00
+Record No.      2
+       2125.50
+Record No.      3
+      16525.50
+      14400.00
+Record No.      4
+      16625.49
+Record No.      5
 ALL INVOICES      16625.49
-PAID INVOICES     14400.00. ? MPAID, MTOTAL
-
+PAID INVOICES     14400.00
+. ? MPAID, MTOTAL
      14400.00      16625.49

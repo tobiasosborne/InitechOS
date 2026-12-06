@@ -3,9 +3,53 @@
 . SELECT 1
 . USE STAFF INDEX STAFFDPT
 . DO HEADCNT
-
+ADMN
+Administration
+0
+          1
+Record No.      8
+          2
+Record No.      6
 Administration             2
+Record No.      2
+SOFT
+Software Development
+0
+          1
+Record No.      2
+          2
+Record No.      3
+          3
+Record No.      4
+          4
+Record No.      9
+          5
+Record No.     11
+          6
+Record No.     14
 Software Development       6
+Record No.      3
+CUST
+Customer Relations
+0
+          1
+Record No.     10
+          2
+Record No.      5
 Customer Relations         2
+Record No.      4
+ACCT
+Accounting
+0
+          1
+Record No.     13
+Record No.      7
 Accounting                 1
+Record No.      5
+FACL
+Facilities
+0
+          1
+Record No.      1
 Facilities                 1
+Record No.      6

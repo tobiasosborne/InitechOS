@@ -1,10 +1,15 @@
 . USE INVOICE
 . DO ERRDEMO
-
+0
 ERRHAND: ERROR 12 AT RECORD 1
 
+Record No.      2
 ERRHAND: ERROR 12 AT RECORD 2
 
+Record No.      3
 ERRHAND: ERROR 12 AT RECORD 3
 
+Record No.      4
 ERRHAND: ERROR 12 AT RECORD 4
+
+Record No.      5

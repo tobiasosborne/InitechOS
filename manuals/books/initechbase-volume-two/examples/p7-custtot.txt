@@ -1,7 +1,26 @@
 . USE INVOICE INDEX INVCUST
 . DO CUSTTOT
-
+BRAXTON CO
+0
+        875.50
+          1
+Record No.      3
 BRAXTON CO   1      875.50
+DELMAR INC
+0
+      14400.00
+          1
+Record No.      1
 DELMAR INC   1    14400.00
+HARTWELL
+0
+       1250.00
+          1
+Record No.      4
 HARTWELL     1     1250.00
+QUINCY BK
+0
+         99.99
+          1
+Record No.      5
 QUINCY BK    1       99.99

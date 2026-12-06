@@ -1,19 +1,57 @@
 . USE STAFF
 . MASOF = CTOD('03/01/92')
+03/01/92
 . DO SERVICE
-
+0
+             7
 LUMBERGH      06/04/84   7
+          1
+Record No.      2
+             3
 GIBBONS       03/14/88   3
+          1
+Record No.      3
+             2
 BOLTON        09/05/89   2
+          2
+Record No.      4
+             2
 NAGHEENANAJAR 10/02/89   2
+          3
+Record No.      5
+            13
 WADDAMS       02/12/79  13
+          1
+Record No.      6
+            16
 SMYKOWSKI     08/18/75  16
+          2
+Record No.      7
+            10
 PORTER        01/11/82  10
+          3
+Record No.      8
+             1
 ALBRIGHT      05/21/90   1
+          4
+Record No.      9
+             4
 DELGADO       11/30/87   4
+          5
+Record No.     10
+             5
 FENWICK       04/07/86   5
+          2
+Record No.     11
+             1
 OKAFOR        01/14/91   1
+          6
+Record No.     12
+             8
 PRUITT        07/25/83   8
+          3
+Record No.     13
+Record No.     14
 UNDER 5 YEARS      6
 5 TO 9 YEARS       3
 10 YEARS OR MORE   3

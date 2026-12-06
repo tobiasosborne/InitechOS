@@ -1,8 +1,12 @@
 . USE STAFF
 . MBEFORE = CTOD('01/01/83')
+01/01/83
 . DO COUNTFOR
-
+0
 WADDAMS       02/12/79
+          1
 SMYKOWSKI     08/18/75
+          2
 PORTER        01/11/82
+          3
   3 EMPLOYEES HIRED BEFORE 01/01/83

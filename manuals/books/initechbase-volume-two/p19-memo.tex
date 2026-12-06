@@ -21,8 +21,10 @@ Start InitechBase with a fresh copy of the sample diskette, and type
 
 \ATEHead{Memo Text}
 In an expression, a memo field is the text of the current record's memo.
-\fn{TYPE()} reports it as M; the string functions accept it wherever they
-accept a character value:
+\fn{TYPE()} reports it as M.  \fn{TRIM()}, \fn{LEFT()}, \fn{SUBSTR()} and
+\fn{UPPER()} accept it as a character value; \fn{LEN()} does not, and raises
+\xmsg{34}{Operation with Memo field invalid.}, so measure the memo with
+\fn{LEN(TRIM(NOTES))}:
 \DotExample{examples/p19-memo}
 A record with no memo has an empty memo field.
 
@@ -41,7 +43,8 @@ Chapter~20 changes the order of the records and hides some of them.
 
 \ATEHead{Summary}
 \begin{enumerate}
-\item A memo field is used as a character value in expressions.
+\item A memo field is used as a character value by \fn{TRIM()}, \fn{LEFT()},
+  \fn{SUBSTR()} and \fn{UPPER()}; \fn{LEN()} needs \fn{TRIM()} around it.
 \item \fn{TYPE()} of a memo field is M.
 \item \fn{LEN(TRIM(NOTES))} is 0 for a record without a remark.
 \end{enumerate}

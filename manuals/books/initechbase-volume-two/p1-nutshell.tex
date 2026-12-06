@@ -67,6 +67,16 @@ not been paid:
 \DotExample{examples/p1-openinv}
 When the program ends, InitechBase shows the dot prompt again.
 
+\begin{AteNote}
+The lines \texttt{0}, \texttt{1}, \texttt{Record No.~2} and so on are not
+printed by the program.  With SET TALK ON, the setting InitechBase starts
+with, every value stored in a memory variable and every record reached by
+\cmd{SKIP} is displayed as well.  A program that should show only its own
+output begins with \cmd{SET TALK OFF}, as \file{ACCTMAIN.PRG} in Chapter~11
+does.  The examples of this manual show the sample programs as they run with
+SET TALK ON.
+\end{AteNote}
+
 \ATEHead{Reading the Program}
 \ProgramListing{OPENINV.PRG}
 \SideHead{Comments}The first lines begin with an asterisk.  They are comments:

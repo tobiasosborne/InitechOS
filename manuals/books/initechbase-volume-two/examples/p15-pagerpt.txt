@@ -1,27 +1,61 @@
 . USE STAFF
 . DO PAGERPT
-
+6
+0
+         6
+          1
 
 INITECH STAFF ROSTER                    PAGE  1
 NO.   NAME                      EXT
+0
 1001  LUMBERGH      BILL        1401
+          1
+Record No.      2
 1002  GIBBONS       PETER       1417
+          2
+Record No.      3
 1003  BOLTON        MICHAEL     1418
+          3
+Record No.      4
 1004  NAGHEENANAJAR SAMIR       1419
+          4
+Record No.      5
 1005  WADDAMS       MILTON      1402
+          5
+Record No.      6
 1006  SMYKOWSKI     TOM         1425
+          6
+Record No.      7
+          2
 
 INITECH STAFF ROSTER                    PAGE  2
 NO.   NAME                      EXT
+0
 1007  PORTER        DOM         1400
+          1
+Record No.      8
 1008  ALBRIGHT      NINA        1403
+          2
+Record No.      9
 1009  DELGADO       ANDREW      1420
+          3
+Record No.     10
 1010  FENWICK       LAURA       1426
+          4
+Record No.     11
 1011  OKAFOR        DANIEL      1421
+          5
+Record No.     12
 1012  PRUITT        CAROL       1430
+          6
+Record No.     13
+          3
 
 INITECH STAFF ROSTER                    PAGE  3
 NO.   NAME                      EXT
+0
 1013  CHEN          ROBERT      1431
+          1
+Record No.     14
 
 *** END OF ROSTER ***

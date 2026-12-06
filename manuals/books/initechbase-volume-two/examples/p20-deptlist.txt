@@ -2,10 +2,13 @@
 . DO DEPTLIST
 Department code: acct
 
+ACCT
 Record#  LASTNAME       FIRSTNAME  EXT
      12  PRUITT         CAROL      1430
-*     13  CHEN           ROBERT     1431
+     13 *CHEN           ROBERT     1431
+
 . DO DEPTLIST
 Department code: mktg
 
+MKTG
 NO STAFF IN MKTG

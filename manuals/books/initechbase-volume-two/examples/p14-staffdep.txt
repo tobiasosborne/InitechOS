@@ -3,16 +3,64 @@
 . SELECT 1
 . USE STAFF
 . DO STAFFDEP
-
-BILL LUMBERGH             Software Development    
-PETER GIBBONS             Software Development    
-MICHAEL BOLTON            Software Development    
-SAMIR NAGHEENANAJAR       Software Development    
-MILTON WADDAMS            Facilities              
-TOM SMYKOWSKI             Customer Relations      
-DOM PORTER                Administration          
-NINA ALBRIGHT             Administration          
-ANDREW DELGADO            Software Development    
-LAURA FENWICK             Customer Relations      
-DANIEL OKAFOR             Software Development    
-CAROL PRUITT              Accounting              
+SOFT
+BILL LUMBERGH
+Software Development
+BILL LUMBERGH             Software Development
+Record No.      2
+SOFT
+PETER GIBBONS
+Software Development
+PETER GIBBONS             Software Development
+Record No.      3
+SOFT
+MICHAEL BOLTON
+Software Development
+MICHAEL BOLTON            Software Development
+Record No.      4
+SOFT
+SAMIR NAGHEENANAJAR
+Software Development
+SAMIR NAGHEENANAJAR       Software Development
+Record No.      5
+FACL
+MILTON WADDAMS
+Facilities
+MILTON WADDAMS            Facilities
+Record No.      6
+CUST
+TOM SMYKOWSKI
+Customer Relations
+TOM SMYKOWSKI             Customer Relations
+Record No.      7
+ADMN
+DOM PORTER
+Administration
+DOM PORTER                Administration
+Record No.      8
+ADMN
+NINA ALBRIGHT
+Administration
+NINA ALBRIGHT             Administration
+Record No.      9
+SOFT
+ANDREW DELGADO
+Software Development
+ANDREW DELGADO            Software Development
+Record No.     10
+CUST
+LAURA FENWICK
+Customer Relations
+LAURA FENWICK             Customer Relations
+Record No.     11
+SOFT
+DANIEL OKAFOR
+Software Development
+DANIEL OKAFOR             Software Development
+Record No.     12
+ACCT
+CAROL PRUITT
+Accounting
+CAROL PRUITT              Accounting
+Record No.     13
+Record No.     14

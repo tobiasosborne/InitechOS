@@ -1,15 +1,33 @@
 . USE INVOICE
 . RATE = 0.015
+0.015
 . SCALE = 0
+0
 . DO INTPOST
-
 INITECH SYSTEMS CORP -- ACCOUNTS RECEIVABLE
 MONTHLY FINANCE-CHARGE POSTING
 RATE:   1.50 PCT/MO
 -----------------------------------------------
 INVNO  CHARGE      POSTED      ADJUSTMENT
+0
+                 18.75000
+        19
+         -0.25000
+         -0.25000
 A1001     18.7500       19.00     -0.2500
+Record No.      2
+                 13.13250
+        13
+          0.13250
+         -0.11750
 A1002     13.1325       13.00      0.1325
+Record No.      3
+Record No.      4
+                  1.49985
+         1
+          0.49985
+          0.38235
 A1004      1.4998        1.00      0.4998
+Record No.      5
 -----------------------------------------------
 BOLTON SUSPENSE ACCOUNT:         0.38

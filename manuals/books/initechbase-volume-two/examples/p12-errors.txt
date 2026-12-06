@@ -1,7 +1,16 @@
 . USE INVOICE
 . ? AMOUNT + 'DOLLARS'
-9  Data type mismatch.
+Data type mismatch.
+                     ?
+? AMOUNT + 'DOLLARS'
+Do you want some help? (Y/N) No
 . ? ERRORVAR
-12  Variable not found.
+Variable not found.
+           ?
+? ERRORVAR
+Do you want some help? (Y/N) No
 . ? SUBSTR(CUST, 0, 3)
-62  SUBSTR() : Start point out of range.
+SUBSTR() : Start point out of range.
+                     ?
+? SUBSTR(CUST, 0, 3)
+Do you want some help? (Y/N) No
