@@ -221,6 +221,7 @@ void kernel_graphical_environment(void)
                     g_finder_shell->desktop_selection = 0u;
             }
             FlairApp *ten_prev_fg = ten_plist.head;
+            WindowPtr front_before = ctx.wm->front;
             flair_app_dispatch(&ten_plist, ctx.wm, &ev);
             flair_live_finish_tenant_switch(&ctx, &b, &ten_plist,
                                             ten_prev_fg, &ten_barport);
@@ -284,6 +285,14 @@ void kernel_graphical_environment(void)
                         flair_live_do_finder_content(&ctx, &b, &ev, fslot);
                 }
                 flair_live_sync_foreground(&ctx, &b, &ev);
+                /* A click in a background window of the same program brings
+                 * it forward at once (Inside Macintosh I, Window Manager,
+                 * SelectWindow): flair_app_dispatch selected it and consumed
+                 * the click, but only a program switch presented the
+                 * result, so the old window stayed drawn in front until the
+                 * next key (initech-b5lzh). */
+                if (ctx.wm->front != front_before)
+                    flair_live_repaint_present(&ctx, &b);
             }
             flair_live_tenant_service(&ctx, &b);
         }
