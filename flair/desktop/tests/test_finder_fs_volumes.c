@@ -15,6 +15,7 @@
 #include "finder_actions.h"
 #include "fileio_fat.h"
 #include "finder_ops.h"
+#include "finder_ops_private.h"
 #include "volume_db.h"
 #include "desktop_db.h"
 extern const finder_fs_t g_finder_fs_binding;
@@ -315,6 +316,14 @@ static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
     CHECK(from >= 0 && finder_ops_drop(sh, croot, from, &to, 0, 0, &move) == FINDER_WIN_COPY_READY &&
           move.op == FINDER_OP_COPY && move.is_dir == 1u && move.to_dir == asub,
           "a folder dropped on the other disk prepares a folder copy");
+    /* So does a folder in a dragged group (initech-fwbru): Apple Macintosh
+     * System Software User's Guide V6.0 pp. 59, 85, a selected group
+     * moves or copies as the single icon would. */
+    finder_win_meta_t meta;
+    CHECK(from >= 0 && finder_ops_prepare_drop(sh, croot, from, &to, 2u, &meta, &move) ==
+              FINDER_WIN_COPY_READY &&
+          move.op == FINDER_OP_COPY && move.is_dir == 1u && move.to_dir == asub,
+          "a folder in a group dropped on the other disk prepares a folder copy");
 }
 
 static int has_payload(const finder_fs_t *fs, finder_dir_id_t dir,

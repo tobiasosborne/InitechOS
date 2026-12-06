@@ -10,6 +10,8 @@ fail() { echo "FAIL Finder group drop: $* ($out)" >&2; exit 1; }
 printf 'Alpha source\r\n' > "$out/ALPHA.TXT"
 printf 'Beta source\r\n' > "$out/BETA.TXT"
 printf 'Previous Beta\r\n' > "$out/previous"
+printf 'Gamma source\r\n' > "$out/GAMMA.TXT"
+printf 'Delta source\r\n' > "$out/DELTA.TXT"
 markers=/dev/null
 
 run() {
@@ -48,7 +50,7 @@ exit_flair() {
     inject kret
 }
 
-if [ "$#" -eq 0 ]; then set -- trash copy folder conflict locked copy-conflict; fi
+if [ "$#" -eq 0 ]; then set -- trash copy folder conflict locked copy-conflict copy-folder; fi
 for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
  for mode in "$@"; do
   name=$emulator-$mode
@@ -65,6 +67,13 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
     conflict) mcopy -i "$data" "$out/previous" ::TARGET/BETA.TXT ;;
     copy-conflict) mcopy -i "$boot@@32256" "$out/previous" ::BETA.TXT ;;
     locked) mattrib -i "$data" +r ::BETA.TXT ;;
+    copy-folder)
+      # A folder in the group copies whole, subfolder included
+      # (initech-fwbru).
+      mmd -i "$data" ::DOCS ::DOCS/SUB
+      mcopy -i "$data" "$out/GAMMA.TXT" ::DOCS/
+      mcopy -i "$data" "$out/DELTA.TXT" ::DOCS/SUB/
+      ;;
   esac
   trace=$(
     enter_flair
@@ -75,6 +84,7 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
         inject ka; await_marker 'name=ALPHA.TXT count=1'
         inject kshift-right; await_marker 'name=BETA.TXT count=2'
         ;;
+      copy-folder) inject kctrl-a; await_marker 'FINDER-SELECT-ALL win=0 n=3' ;;
       *) inject kctrl-a; await_marker 'FINDER-SELECT-ALL win=0 n=2' ;;
     esac
     # Drive A's first sprite is centered near (90,82).
@@ -82,12 +92,15 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
     inject l1
     case $mode in
       trash|locked) move_by 510 338; inject l0 ;;
-      copy|copy-conflict) move_by 510 -38; inject l0 ;;
+      copy|copy-conflict|copy-folder) move_by 510 -38; inject l0 ;;
       folder|conflict) move_by 0 52; inject l0 ;;
     esac
     case $mode in
       trash) await_marker 'FINDER-TRASH name=ALPHA.TXT'; move_by -488 -318 ;;
       copy) await_marker 'FINDER-COPY name=ALPHA.TXT'; move_by -488 58 ;;
+      copy-folder)
+        await_marker 'FINDER-COPY-FOLDER name=SUB'
+        await_marker 'FINDER-COPY name=DOCS'; move_by -488 58 ;;
       folder) await_marker 'FINDER-MOVE name=ALPHA.TXT'; move_by 22 -32 ;;
       conflict) await_marker 'FINDER-ALERT reason=group-drop'; inject kret; move_by 22 -32 ;;
       locked) await_marker 'FINDER-ALERT reason=group-drop'; inject kret; move_by -488 -318 ;;
@@ -99,7 +112,7 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
   for file in ALPHA.TXT BETA.TXT; do
     case $mode in
       trash) read_back "$data" "TRASH/$file" "$out/$file"; absent "$data" "$file" ;;
-      copy) read_back "$boot@@32256" "$file" "$out/$file"; read_back "$data" "$file" "$out/$file" ;;
+      copy|copy-folder) read_back "$boot@@32256" "$file" "$out/$file"; read_back "$data" "$file" "$out/$file" ;;
       folder) read_back "$data" "TARGET/$file" "$out/$file"; absent "$data" "$file" ;;
       conflict|locked|copy-conflict) read_back "$data" "$file" "$out/$file" ;;
     esac
@@ -107,6 +120,11 @@ for emulator in ${FINDER_GROUP_EMULATORS:-qemu bochs}; do
   if [ "$mode" = conflict ]; then
     absent "$data" TARGET/ALPHA.TXT
     read_back "$data" TARGET/BETA.TXT "$out/previous"
+  fi
+  if [ "$mode" = copy-folder ]; then
+    read_back "$boot@@32256" DOCS/GAMMA.TXT "$out/GAMMA.TXT"
+    read_back "$boot@@32256" DOCS/SUB/DELTA.TXT "$out/DELTA.TXT"
+    read_back "$data" DOCS/SUB/DELTA.TXT "$out/DELTA.TXT"
   fi
   if [ "$mode" = copy-conflict ]; then
     absent "$boot@@32256" ALPHA.TXT

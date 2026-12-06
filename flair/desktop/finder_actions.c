@@ -691,6 +691,29 @@ static int32_t finder_tree_copy(flair_live_ctx_t *ctx, const boot_info_t *bi,
     return r;
 }
 
+/* Copy the folder `move` names and everything in it. A refused, failed or
+ * cancelled copy removes what it made; when that removal fails too the
+ * result is FINDER_WIN_ERR_MOVE_UNCERTAIN. */
+static int32_t finder_copy_tree_undoable(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                         const finder_move_result_t *move, int *canceled)
+{
+    finder_shell_t *sh = g_finder_shell;
+    int32_t rc = finder_tree_copy(ctx, bi, move->from_dir, move->to_dir,
+                                  move->name, 0, canceled);
+    if (rc < 0 || *canceled) {
+        finder_dir_id_t made = 0u;
+        int any = 0, undo = FINDER_WIN_OK;
+        (void)finder_tree_find(sh, move->to_dir, move->name, &made, &any);
+        if (any) undo = finder_tree_remove(sh, move->to_dir, move->name, 0);
+        serial_puts("FINDER-COPY-FOLDER-UNDONE rc=");
+        serial_puti((int32_t)undo);
+        serial_putc('\n');
+        if (undo != FINDER_WIN_OK) return FINDER_WIN_ERR_MOVE_UNCERTAIN;
+        if (rc >= 0) rc = FINDER_WIN_ERR_MOVE;
+    }
+    return rc;
+}
+
 static int finder_copy_folder_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
                                    finder_move_result_t *move)
 {
@@ -711,14 +734,8 @@ static int finder_copy_folder_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         (void)flair_live_alert_run(ctx, bi);
         return 1;
     }
-    rc = finder_tree_copy(ctx, bi, move->from_dir, move->to_dir, move->name, 0, &canceled);
-    if (rc < 0 || canceled) {
-        int undo = finder_tree_remove(sh, move->to_dir, move->name, 0);
-        serial_puts("FINDER-COPY-FOLDER-UNDONE rc=");
-        serial_puti((int32_t)undo);
-        serial_putc('\n');
-        if (!canceled) (void)finder_notice(ctx, bi, (finder_win_status_t)rc, move->name);
-    }
+    rc = finder_copy_tree_undoable(ctx, bi, move, &canceled);
+    if (rc < 0 && !canceled) (void)finder_notice(ctx, bi, (finder_win_status_t)rc, move->name);
     finder_refresh_copy(finder_win_find(sh, move->to_dir));
     finder_desk_repaint(ctx, bi);
     if (rc >= 0 && !canceled) finder_report_move(move);
@@ -768,7 +785,19 @@ static finder_win_status_t finder_write_group_item(flair_live_ctx_t *ctx,
         /* A batch may undo new copies by unlinking them. It cannot
          * replace an existing destination using that rollback. */
         if (!sh->fs.unlink) return FINDER_WIN_ERR_MOVE;
-        int32_t rc = finder_copy_one(ctx, bi, move, 0, canceled);
+        int32_t rc;
+        if (move->is_dir) {
+            /* A folder in the group copies whole (initech-fwbru); like a
+             * file, it never replaces an item of that name. */
+            finder_dir_id_t old = 0u;
+            int any = 0;
+            if (!sh->fs.mkdir || !sh->fs.rmdir) return FINDER_WIN_ERR_MOVE;
+            (void)finder_tree_find(sh, move->to_dir, move->name, &old, &any);
+            if (any) return FINDER_WIN_ERR_COPY_EXISTS;
+            rc = finder_copy_tree_undoable(ctx, bi, move, canceled);
+        } else {
+            rc = finder_copy_one(ctx, bi, move, 0, canceled);
+        }
         return rc < 0 ? (finder_win_status_t)rc : FINDER_WIN_OK;
     }
     if (status != FINDER_WIN_OK) return status;
@@ -829,7 +858,8 @@ static void finder_group_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
         for (int i = done - 1; i >= 0; i--) {
             finder_move_result_t *r = &items[i].move;
             int rc = r->op == FINDER_OP_COPY ?
-                sh->fs.unlink(sh->fs.user, r->name, r->to_dir) :
+                (r->is_dir ? finder_tree_remove(sh, r->to_dir, r->name, 0) :
+                             sh->fs.unlink(sh->fs.user, r->name, r->to_dir)) :
                 sh->fs.move(sh->fs.user, r->as, r->to_dir, r->name, r->from_dir);
             if (rc != FINDER_WIN_OK) undo_failed = 1;
             if (rc == FINDER_WIN_ERR_MOVE_UNCERTAIN) uncertain = 1;

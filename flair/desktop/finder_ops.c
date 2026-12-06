@@ -463,12 +463,10 @@ finder_win_status_t finder_ops_prepare_drop(finder_shell_t *sh, int src_slot,
     if (finder_dir_drive(out->from_dir, sh->volume_drive) !=
         finder_dir_drive(dst, sh->volume_drive)) {
         out->op = FINDER_OP_COPY;
-        if ((probe.meta.attribute & FINDER_ATTR_DIRECTORY) != 0u) {
-            /* A folder copies with its contents (initech-gxrz9); the shell
-             * copies the tree one dragged folder at a time. */
-            if (count != 1u) return fo_refuse(out, FINDER_WIN_ERR_MOVE);
+        /* A folder copies with its contents, alone (initech-gxrz9) or in
+         * a group (initech-fwbru); the shell copies the tree. */
+        if ((probe.meta.attribute & FINDER_ATTR_DIRECTORY) != 0u)
             out->is_dir = 1u;
-        }
         if (count == 1u) return fo_refuse(out, FINDER_WIN_COPY_READY);
     }
 
