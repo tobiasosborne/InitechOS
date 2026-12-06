@@ -39,7 +39,11 @@ run_emulator() {
   capture desktop
   open_volume
   # Park off the independently graded volume icon, then restore trace anchor.
-  inject m-100:0; capture disk; inject m100:0
+  # The capture waits for FLAIR to report the parked cursor (it prints the
+  # line after redrawing it, flair/desktop/input.c): under load a dump right
+  # after the move caught the arrow still over the icon (2026-12-06 landing,
+  # 97 of 1578 masked pixels at (599,43)).
+  inject m-100:0; await_marker 'FLAIR-CURSOR x=500 y=44'; capture disk; inject m100:0
   inject "$open_apps"; await_marker 'FINDER-OPEN-FOLDER name=APPS'; capture apps
   inject "m22:20" # common pointer anchor (112,102): first APPS icon
   for dir in $journeys; do
