@@ -69,6 +69,46 @@
 #define ATA_POLL_LIMIT 10000000u
 #endif
 
+/* A drive may keep BSY set for up to 31 seconds (ATA-1, X3T9.2/791D,
+ * power-on and reset). The poll budget alone is about 1.5 s on QEMU, so a
+ * host slow to finish a write or a cache flush failed a save with General
+ * Failure (initech-rn1zs). With a clock bound (ata_set_clock), a wait that
+ * has spent its budget goes on while the clock runs, up to ATA_TIMEOUT_S.
+ * A clock that does not move (interrupts off at boot, host tests) leaves
+ * the budget as the only bound, as before. */
+#define ATA_TIMEOUT_S 31u
+static uint32_t (*g_ata_ticks)(void);
+static uint32_t g_ata_hz;
+
+void ata_set_clock(uint32_t (*ticks)(void), uint32_t hz)
+{
+	g_ata_ticks = ticks;
+	g_ata_hz = hz;
+}
+
+typedef struct {
+	uint32_t spins, start, last;
+} ata_wait_t;
+
+static void ata_wait_begin(ata_wait_t *w)
+{
+	w->spins = 0u;
+	w->start = w->last = g_ata_ticks ? g_ata_ticks() : 0u;
+}
+
+/* One more status read is spent; 1 when the wait is over. */
+static int ata_wait_over(ata_wait_t *w)
+{
+	uint32_t now;
+	if (++w->spins < ATA_POLL_LIMIT) return 0;
+	w->spins = 0u;
+	if (!g_ata_ticks) return 1;
+	now = g_ata_ticks();
+	if (now == w->last) return 1;      /* the clock is not running */
+	w->last = now;
+	return now - w->start >= ATA_TIMEOUT_S * g_ata_hz;
+}
+
 /* Freestanding port I/O primitives. The artifact has no libc; these are the
  * canonical x86 inb/outb/inw wrappers. Memory clobbers order the PIO buffer
  * accesses against command/data I/O under optimization (round-2 Sec 4).
@@ -127,12 +167,13 @@ static void ata_delay_400ns(uint16_t ctrl_base)
  * stale; only the new command's completion determines its success. */
 static int ata_wait_command(uint16_t io_base)
 {
-    for (uint32_t i = 0; i < ATA_POLL_LIMIT; ++i) {
+    ata_wait_t w;
+    for (ata_wait_begin(&w);;) {
         uint8_t st = inb((uint16_t)(io_base + ATA_REG_STATUS));
         if (st == ATA_FLOATING_BUS || st == 0) return ATA_ERR_NO_DRIVE;
         if (!(st & (ATA_SR_BSY | ATA_SR_DRQ)) && (st & ATA_SR_DRDY)) return 0;
+        if (ata_wait_over(&w)) return ATA_ERR_TIMEOUT;
     }
-    return ATA_ERR_TIMEOUT;
 }
 
 static int ata_lba28_valid(uint32_t lba, uint32_t count)
@@ -155,7 +196,7 @@ static int ata_lba28_valid(uint32_t lba, uint32_t count)
 static int ata_wait_drq(uint16_t io_base, uint16_t ctrl_base)
 {
 	uint8_t st;
-	uint32_t spins;
+	ata_wait_t w;
 
 	/* Floating-bus guard FIRST: an absent slave reads 0xFF forever. */
 	st = inb((uint16_t)(io_base + ATA_REG_STATUS));
@@ -164,12 +205,12 @@ static int ata_wait_drq(uint16_t io_base, uint16_t ctrl_base)
 	}
 
 	/* Bounded BSY-clear poll. */
-	for (spins = 0; spins < ATA_POLL_LIMIT; spins++) {
+	for (ata_wait_begin(&w);;) {
 		st = inb((uint16_t)(io_base + ATA_REG_STATUS));
 		if (st == ATA_FLOATING_BUS) {
 			return ATA_ERR_NO_DRIVE;
 		}
-		if (!(st & ATA_SR_BSY)) {
+		if (!(st & ATA_SR_BSY) || ata_wait_over(&w)) {
 			break;
 		}
 	}
@@ -199,19 +240,19 @@ static int ata_wait_drq(uint16_t io_base, uint16_t ctrl_base)
 static int ata_wait_ready(uint16_t io_base, uint16_t ctrl_base)
 {
 	uint8_t  st;
-	uint32_t spins;
+	ata_wait_t w;
 
 	st = inb((uint16_t)(io_base + ATA_REG_STATUS));
 	if (st == ATA_FLOATING_BUS) {
 		return ATA_ERR_NO_DRIVE;
 	}
 
-	for (spins = 0; spins < ATA_POLL_LIMIT; spins++) {
+	for (ata_wait_begin(&w);;) {
 		st = inb((uint16_t)(io_base + ATA_REG_STATUS));
 		if (st == ATA_FLOATING_BUS) {
 			return ATA_ERR_NO_DRIVE;
 		}
-		if (!(st & ATA_SR_BSY)) {
+		if (!(st & ATA_SR_BSY) || ata_wait_over(&w)) {
 			break;
 		}
 	}

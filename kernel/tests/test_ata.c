@@ -8,11 +8,14 @@
 TEST_HARNESS();
 static unsigned command, polls, words, early, writes, complete_polls;
 static int response, pre_response, flush_response, completion_response;
+static unsigned busy_reads;
+static uint32_t clock_now, clock_step;
+static uint32_t test_clock(void) { return clock_now += clock_step; }
 static ata_ctx_t ctx = {0x1f0,0x3f6,0xf0};
 static uint8_t buf[1024];
 static void reset(void)
 {
-    command=polls=words=early=writes=complete_polls=0;
+    command=polls=words=early=writes=complete_polls=busy_reads=0;
     response=0x48; pre_response=-1; flush_response=0x40; completion_response=0x40;
     for (unsigned i=0;i<512;++i) buf[i]=(uint8_t)(i/2);
 }
@@ -21,6 +24,7 @@ uint8_t ata_test_inb(uint16_t port)
     if (port != 0x1f7) return 0x40;
     if (!command) {
         ++polls;
+        if (busy_reads) { --busy_reads; return 0x80; }
         if (pre_response >= 0) return (uint8_t)pre_response;
         return polls < 3 ? 0x80 : polls < 5 ? 0x10 : 0x40;
     }
@@ -95,5 +99,18 @@ int main(void)
           ata_write_sectors(&ctx,0,0,buf)==ATA_ERR_ARG &&
           ata_read_sectors(&ctx,0,257,buf)==ATA_ERR_ARG && !writes,
           "invalid arguments issue no I/O");
+    /* initech-rn1zs: ATA-1 lets a drive hold BSY for up to 31 s. Past the
+     * poll budget (16 reads here) a running clock keeps the wait going. */
+    ata_set_clock(test_clock, 100u);
+    reset(); clock_step=100u; busy_reads=40u;      /* 1 s per budget */
+    CHECK(ata_read_sectors(&ctx,1,1,buf)==0 && words==256,
+          "busy past the poll budget but within 31 s completes");
+    reset(); clock_step=1000u; pre_response=0x80;  /* 10 s per budget */
+    CHECK(ata_read_sectors(&ctx,1,1,buf)==ATA_ERR_TIMEOUT && polls==64 && !command,
+          "busy for 31 s of clock times out");
+    reset(); clock_step=0u; pre_response=0x80;     /* the clock stands still */
+    CHECK(ata_read_sectors(&ctx,1,1,buf)==ATA_ERR_TIMEOUT && polls==16 && !command,
+          "a clock that does not run leaves the poll budget as the bound");
+    ata_set_clock(0, 0u);
     return TEST_SUMMARY("test_ata");
 }

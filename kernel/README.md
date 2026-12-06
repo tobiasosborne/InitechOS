@@ -117,6 +117,14 @@ names the drive the failed sectors belong to (`int21_set_critical_drive`),
 not the last selected drive. `make smoke-critical-desktop` checks this on
 QEMU with a DATA disk that refuses writes (initech-ypgcj).
 
+The ATA driver's status polls have a fixed iteration budget (about 1.5 s on
+QEMU). Once the PIT runs, startup binds it with `ata_set_clock`, and a drive
+still busy past the budget is given up to 31 s, the ATA-1 allowance for BSY;
+before the clock runs the budget alone bounds the wait. A host slow to finish
+a write or a cache flush had failed saves with General Failure.
+`make smoke-slow-disk` copies to a DATA disk throttled to two seconds a
+sector (initech-rn1zs).
+
 `make smoke-conpair` builds the product image and runs a focused extended-key
 regression on QEMU and Bochs at 8 MiB; `make smoke` runs this before the
 aggregate smoke. A normal disk program reads 00h, outputs a line, then reads

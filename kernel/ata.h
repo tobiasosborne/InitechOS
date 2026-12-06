@@ -161,6 +161,10 @@ void crit_blockdev_init(crit_blockdev_t *cb, const blockdev_t *inner);
  * One process-wide hook (the single-tenant DOS model). */
 void crit_blockdev_set_hook(crit_blockdev_hook_t hook);
 
+/* Bind a clock counting `hz` ticks a second. A drive that stays busy past
+ * the poll budget is then given up to 31 s of that clock (initech-rn1zs). */
+void ata_set_clock(uint32_t (*ticks)(void), uint32_t hz);
+
 /* Bind the classifier that says whether sectors [lba, lba+count) of `dev`
  * (the wrapped device) lie in a mounted volume's data area. NULL: never. */
 typedef int (*crit_blockdev_area_t)(const blockdev_t *dev, uint32_t lba,

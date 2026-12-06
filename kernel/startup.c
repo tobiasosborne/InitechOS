@@ -16,6 +16,7 @@
 #include "loader.h"
 #include "kbd.h"
 #include "pit.h"
+#include "ata.h"
 #include "rtc.h"
 #include "tsr_contract.h"
 #include "entry.h"
@@ -482,6 +483,7 @@ void startup(void)
     (void)sysinit_apply_config(system_vol, sector_buf, cfg_fat, cfg_fat_len, serial_puts);
 
  sysinit_enable_irqs(serial_puts);
+ ata_set_clock(pit_ticks, PIT_TICK_HZ); /* initech-rn1zs */
  int21_set_conin(int21_conin_get_kbd,int21_conin_poll_kbd);
  startup_disks_enable_prompts();
  int21_set_console_page(console_page_service);
