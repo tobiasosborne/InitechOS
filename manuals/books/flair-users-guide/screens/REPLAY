@@ -43,7 +43,7 @@ shutdown|96,133,450,126
 exitalert|full
 selected|520,30,120,80
 filemenu|0,0,240,120
-applemenu|0,0,240,110
+blocksmenu|0,0,240,110
 about|full
 l_readme|0,0,640,200
 # Chapter 5b

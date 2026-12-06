@@ -4,7 +4,7 @@
 % written on an icon drag, a window move or close, Restart, Shut Down and
 % Exit to InitechDOS, read at start-up); kernel/kmain.c
 % (finder_desk_load_positions; a Finder window reopens at its recorded
-% place; flair_live_apple_refresh: the Apple menu re-read each time it is
+% place; flair_live_apple_refresh: the Blocks menu re-read each time it is
 % pulled down, apple_menu_build lists the rows of spec/apple_menu_items.h
 % whose program is on the volume; the clock read from the RTC, MenuClock);
 % kernel/rtc.c rtc_set (TIME and DATE at the prompt set the computer's
@@ -22,7 +22,7 @@
 \label{ch:adapting}
 
 This chapter describes what you can arrange to suit the way you work: the
-places of the icons and windows, the accessories in the Apple menu, and the
+places of the icons and windows, the accessories in the Blocks menu, and the
 clock.  It also lists what this version of FLAIR does not let you change.
 
 \section{How FLAIR remembers your arrangement}
@@ -72,9 +72,9 @@ at the place it was moved to}
 The icons inside a Finder window are not recorded.  Each time the window
 opens, its icons are laid out in rows from the top left.
 
-\section{The accessories in the Apple menu}
-\index{Apple menu!accessories in}\index{accessories!adding and removing}
-The Apple menu lists an accessory only while its program is in the
+\section{The accessories in the Blocks menu}
+\index{Blocks menu!accessories in}\index{accessories!adding and removing}
+The Blocks menu lists an accessory only while its program is in the
 \file{APPS} folder of the startup disk.  FLAIR looks at the disk each time
 you pull the menu down, so a change shows at once.
 
@@ -82,20 +82,20 @@ you pull the menu down, so a change shows at once.
 folder: into another folder, or onto the Trash.  The Calculator's program
 is \file{CALCULAT.EXE}.
 
-\FlairScreen[scale=4, label=fig:tnoacc]{t_noacc}{The Apple menu after
+\FlairScreen[scale=4, label=fig:tnoacc]{t_noacc}{The Blocks menu after
 CALCULAT.EXE was dragged from APPS to the Trash}
 
 \SideHead{To put it back}Drag its program back into the \file{APPS}
 folder, or select it in the Trash and choose \menuitem{Put Away}.  Its
-command returns to the Apple menu.
+command returns to the Blocks menu.
 
-When no accessory is in the \file{APPS} folder, the Apple menu holds only
+When no accessory is in the \file{APPS} folder, the Blocks menu holds only
 \menuitem{About This Computer...}.
 
 \section{Control Panels}
 \index{Control Panels}
 Most of what FLAIR lets you change is set in the Control Panels, which you
-open from the Apple menu: the date and time, and whether the menu bar shows
+open from the Blocks menu: the date and time, and whether the menu bar shows
 the clock; the pattern of the desktop; the speed of the pointer and the
 double-click time; and the alert sound: Beep, Bell or Click.  A change takes effect when
 you click \texttt{OK} and is kept on the startup disk for the next time

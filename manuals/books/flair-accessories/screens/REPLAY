@@ -1,5 +1,5 @@
 # FLAIR Accessories Guide figures (manuals/screens/flair-replay.sh).
-applemenu|0,0,240,110
+blocksmenu|0,0,240,110
 about|full
 a_noacc|0,0,240,110
 a_calc|258,12,124,200

@@ -211,5 +211,20 @@ while IFS= read -r name; do
         fail "turbo-initech-library-reference has no entry for the run-time entry point $name"
 done < "$work/rtl.globals"
 
+# No other company's mark appears anywhere (CLAUDE.md, The constitution,
+# point 2): the menu at the left of FLAIR's menu bar is the Blocks menu,
+# under the Initech Building Blocks.  Read the printed text of every book,
+# in any case (the Quick Reference sets its heads in capitals).
+marked=
+for doc do
+    pdftotext "$out/$doc.pdf" "$work/mark.txt"
+    if grep -iw 'apple' "$work/mark.txt" > "$work/mark.hits"; then
+        printf 'Manuals: %s prints Apple %s times, as in: %s\n' "$doc" \
+            "$(grep -oiw apple "$work/mark.hits" | wc -l)" "$(head -1 "$work/mark.hits")" >&2
+        marked="$marked $doc"
+    fi
+done
+[ -z "$marked" ] || fail "another company's mark in:$marked"
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"

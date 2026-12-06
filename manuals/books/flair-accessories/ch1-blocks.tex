@@ -1,4 +1,4 @@
-% Chapter 1 -- The Apple Menu (What's New in System 7 "Apple Menu Items"
+% Chapter 1 -- The Blocks Menu (What's New in System 7 "Apple Menu Items"
 % topic form, apple-macintosh.md Sec 8.3).  Sources (Law 1):
 % os/flair/apple_menu.c and spec/apple_menu_items.h (About This
 % Computer..., a divider, then each accessory whose program is installed,
@@ -12,15 +12,16 @@
 % GATES: test-apple-menu test-flair-apple-menu test-flair-calcda test-pubs-flair-screens
 \Gates{test-apple-menu, test-flair-apple-menu, test-flair-calcda,
   test-flair-file-ops, test-pubs-flair-screens}
-\chapter{The Apple Menu}
-\label{ch:apple}
+\chapter{The Blocks Menu}
+\label{ch:blocks}
 
-The Apple menu, at the left end of the menu bar, is available whatever
-you are doing.  It tells you about your computer, and it lists the
+The Blocks menu, the one under the Initech Building Blocks at the left
+end of the menu bar, is available whatever you are doing.  The Initech
+Building Blocks represent People, Process and Productivity.  It tells you about your computer, and it lists the
 accessories on the startup disk, so that you can open one without going back
 to the Finder.
 
-\FlairScreen[scale=4, label=fig:applemenu]{applemenu}{The Apple menu}
+\FlairScreen[scale=4, label=fig:blocksmenu]{blocksmenu}{The Blocks menu}
 
 \section{About This Computer}
 \index{About This Computer}
@@ -45,7 +46,7 @@ Click \texttt{OK} or press \key{Enter} to put the alert away.
 
 \section{Accessories}
 \index{accessories}
-Below the line, the Apple menu lists one command for each accessory whose
+Below the line, the Blocks menu lists one command for each accessory whose
 program is in the \file{APPS} folder of the startup disk, in alphabetical
 order.  The startup disk as delivered holds four accessories: the Calculator (Chapter~\ref{ch:calculator}),
 Control Panels, Note Pad and Scrapbook (Chapter~\ref{ch:moreacc}).  Their programs are
@@ -64,18 +65,18 @@ before opening another.} appears.  Quit the other application first.
 
 \section{Removing and adding accessories}
 \index{accessories!removing}\index{accessories!adding}
-Because the menu follows the disk, you remove an accessory from the Apple
+Because the menu follows the disk, you remove an accessory from the Blocks
 menu by moving its program out of the \file{APPS} folder, and add it back
 by moving the program in again.  Nothing else needs to be changed.
 \begin{TaskSteps}
 \Step Open the \texttt{INITECH} icon, then the \file{APPS} folder.
 \Step Drag \file{CALCULAT.EXE} onto the Trash.
 \Result{The program moves to the Trash.}
-\Step Pull down the Apple menu.
+\Step Pull down the Blocks menu.
 \Result{The Calculator is no longer listed.  The other accessories are.}
 \end{TaskSteps}
 
-\FlairScreen[scale=4, label=fig:noacc]{a_noacc}{The Apple menu after
+\FlairScreen[scale=4, label=fig:noacc]{a_noacc}{The Blocks menu after
 CALCULAT.EXE was moved to the Trash}
 
 To add the Calculator again, open the Trash, select \file{CALCULAT.EXE}
@@ -84,6 +85,6 @@ returns to the menu the next time you pull the menu down.  When no
 accessory is in \file{APPS}, the line below \menuitem{About This
 Computer...} is left out too.
 
-The Apple menu lists only the accessories FLAIR knows about.  Moving
+The Blocks menu lists only the accessories FLAIR knows about.  Moving
 another application into \file{APPS} does not add it to the menu; open it
 from its icon instead.

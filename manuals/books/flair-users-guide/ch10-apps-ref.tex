@@ -3,7 +3,7 @@
 % application resident at a time, TENANT-SLOT-BUSY; a failing application
 % is closed, TENANT-CRASH, and its windows removed); os/flair/process.c
 % (the foreground application; its bar in band 2); kernel/kmain.c
-% (launch by double-click of an .EXE, flair_live_launch_app; the Apple-menu
+% (launch by double-click of an .EXE, flair_live_launch_app; the Blocks-menu
 % launch; the close box of a window made to ask; tbx_ask_quit before the
 % power commands; sf_run: the Open and Save dialog boxes, sf_name_ok, the
 % Replace question); os/flair/scrap.c / scrap.h (one desk scrap in memory,
@@ -35,7 +35,7 @@ chapter.
 \section{Opening and quitting}
 \index{applications!opening}\index{applications!quitting}
 Open an application from the disk by double-clicking its icon, or, for an
-accessory, by choosing it from the Apple menu.  One application from the
+accessory, by choosing it from the Blocks menu.  One application from the
 disk can be open at a time; while one is open, opening another shows the
 notice \texttt{Close the running application before opening another.}
 
@@ -60,7 +60,7 @@ notice says \texttt{The application could not be opened.}
 While an application is active, the menu bar shows its menus, and
 the \key{Ctrl} key combinations shown in them choose its commands.  An
 application's menus are its own: one may have only a \menuname{File} menu,
-another a full set.  Most applications from the disk also have the Apple
+another a full set.  Most applications from the disk also have the Blocks
 menu at the left of their menu bar.
 
 \section{The Clipboard}

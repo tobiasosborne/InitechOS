@@ -3,7 +3,7 @@
 % pulled-down menu, one bulleted paragraph per command with the keyboard
 % equivalent).  CP-10: every menu and every item of every shipped menu of
 % the desktop -- the upper bar (os/flair/shell_menus.h x kmain.c
-% fd_sys_titles), the Apple menu (os/flair/apple_menu.c,
+% fd_sys_titles), the Blocks menu (os/flair/apple_menu.c,
 % spec/apple_menu_items.h), the Finder (os/flair/finder_menu.c, the
 % predicate map; os/flair/finder_cmd.c and finder_windows.c for what each
 % command does), HELLO (menu_canon.h titles, kmain.c items) and NOTES
@@ -28,7 +28,7 @@
 \label{ch:menus}
 
 This chapter describes every command in the menus of the FLAIR desktop:
-the Apple menu and the Finder's menus.  The menus are described in the
+the Blocks menu and the Finder's menus.  The menus are described in the
 order they appear in the menu bar, and the commands in the order they
 appear in each menu.  For
 each command the chapter tells you what it does, when it is available, and
@@ -46,19 +46,19 @@ Guide}; Initech 123 and InitechWord are described in their own books.
 \index{menu bar}
 There is one menu bar.  It shows the menus of the active application: the
 Finder's while you work with the desktop and its windows, an
-application's while its window is in front.  The Apple menu is always at
+application's while its window is in front.  The Blocks menu is always at
 its left and the clock at its right.  A \key{Ctrl} key combination goes to
 the menus of the active application.
 
-\section{The Apple menu}
-\index{Apple menu}
-The Apple menu is at the left of the menu bar, whichever application is
+\section{The Blocks menu}
+\index{Blocks menu}
+The Blocks menu is at the left of the menu bar, whichever application is
 active.  FLAIR builds it again from the \file{APPS} folder each time you
 pull it down.
 
-\FlairScreen[scale=4, label=fig:m-apple]{applemenu}{The Apple menu}
+\FlairScreen[scale=4, label=fig:m-blocks]{blocksmenu}{The Blocks menu}
 
-\begin{MenuReference}{APPLE}{Apple}
+\begin{MenuReference}{BLOCKS}{Blocks}
 \MenuItemEntry{About This Computer...}{}{on}{Shows an alert with the
 version of InitechDOS, the amount of memory built into the computer, and
 the largest block of that memory not in use.  Click \texttt{OK} or press
