@@ -1064,13 +1064,14 @@ static IBASE_OVL_TEXT(set) int set_opt_memowidth(xb_interp *ip, set_state *ss, c
     s = s_skip_ws(s);
     if(rt_kw_word(s,"TO\0",(int *)0)!=0) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
     s = s_skip_ws(s+2);
-    if(*s=='\0') { xb_interp_ctx(ip)->memo_width1=0; return CMD_OK; }
+    if(*s=='\0') { xb_interp_ctx(ip)->memo_width1=0; xb_interp_ctx(ip)->memo_column=50u; return CMD_OK; }
     rc = xb_interp_eval(ip,s,&v,err_code);
     if(rc!=INTERP_OK) return rc;
     if(v.t!=XB_N) { if(err_code) *err_code=27; return -INTERP_ERR_EVAL; }
     d = v.u.n;
     if(d<8.0) { if(err_code) *err_code=46; return -INTERP_ERR_EVAL; }
     xb_interp_ctx(ip)->memo_width1 = (uint16_t)(((d>=4294967296.0 ? 0xFFFFFFFFu : (uint32_t)d) & 255u) + 1u);
+    xb_interp_ctx(ip)->memo_column = d>=4294967296.0 ? 0xFFFFFFFFu : (uint32_t)d;
     return CMD_OK;
 }
 

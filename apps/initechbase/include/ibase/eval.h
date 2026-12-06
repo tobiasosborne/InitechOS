@@ -689,6 +689,10 @@ typedef struct xb_ctx {
      * zeroed ctx means the default 50; the width is the low byte of the SET
      * operand (256 -> 0, 300 -> 44). Read with q_mw() in cmd/query.c. */
     uint16_t memo_width1;
+    /* The whole SET MEMOWIDTH operand: the width of a LIST memo column that
+     * another column follows (real III+ base-caps/initech-1x6x2.14-res,
+     * TO 257 wraps at 1 but places the next column 257 columns on). */
+    uint32_t memo_column;
     uint16_t screen_row, screen_col, printer_row, printer_col;
     /* Pending @...GET list and the last READ exit code (READKEY()).
      * gets[] and each xb_get.buf are PAL acquire storage, released by
