@@ -16,30 +16,29 @@ e0d16132. 84 product commits landed this shift from 24fe8164, every
 one by its own agent under the landing lock; 65 tracker rows closed.
 Nothing parked, no shift worktree left.
 
-Strict certificate on 1505432a (05:14 to 06:02 CET, 2,910 s, run while
-the second shift's fleet loaded the machine): **red on three stages**.
-clean-test, selfhost-ddc (K2 == K3 and DDC on both emulators), status,
-bigkernel and tracked-files green.
-- repro: `factory/image/tests/launch.sh` reports "run-bochs did not set
-  the period RTC". Not yet explained: either `make run-bochs` no longer
-  starts at 1992-03-01 09:00 since 2ef784cb, or the test's expectation
-  is stale. Treated as a product failure until shown otherwise; with
-  the factory line first.
-- image-smoke: one leg, `FAIL bochs forms screen field-active` in the
-  InitechBase smoke on Bochs (initech-fo85t, seen before only under
-  load; green alone). The other legs passed.
-- mutants: no survivor anywhere; two errors, both in the checks:
-  dos/more/mutants/runtime/more-cue-in-pipe.patch (missing receipt) and
-  factory/mutants/desktop-wait/stall.patch (wrong failure reason).
-Evidence: ~/w/cert-evidence/2026-12-06T041342Z-1505432a/. (A first run
-started 05:09 was terminated at 05:12 when the orchestrator's turn
-ended and proves nothing; a certificate must be started from a session
-that outlives it.)
-
-Since then: the launch test's expectation was stale (the launcher was
-right; 7b919b0f, with e3ab517d for initech-06r20) and it is green alone
-on e0d16132; fo85t ff81a4f1; more-cue-in-pipe 247e30af; desktop-wait
-stall 554137ce. A new strict run on the head follows.
+Strict certificate on d6f5e50a (STATUS over product head e0d16132;
+09:37 to 10:19 CET, 2,518 s, on a quiet machine): **red on one stage**.
+clean-test (187 s), image-smoke (157 s, every leg on QEMU and Bochs),
+repro (identical across two clean builds; launch test green),
+selfhost-ddc (K2 == K3 and DDC on both emulators), status, bigkernel
+and tracked-files green.
+- mutants: no survivor anywhere. Two sweeps stopped because their
+  unmutated baseline failed, so their mutants were never judged:
+  - dos: four `dos/command` prompt patches (cmd-mutate-for-prompt,
+    no-cwd-prompt, prompt-date, prompt-dollar). The baseline session
+    (`dos/tests/runtime/session.sh`, "live date prompt") still greps
+    for `07-06-1987`; 207fbdce changed `PROMPT $D` to the DOS 3.30
+    form. Read from the source, not rerun: a stale expectation.
+  - apps/initechbase: the target sweep's `native-forms` baseline was
+    red three times ("first difference row=23 col=0 golden=0xB3
+    actual=0xC0"), so 21 of 315 patches ran. Not explained: a stale
+    forms golden, a capture taken early under the sweep's own load, or
+    a product fault. Treated as a product failure until shown
+    otherwise; first item of the next session.
+Evidence: ~/w/cert-evidence/2026-12-06T083652Z-d6f5e50a/ (the two
+failed baselines under baseline-failures/). The three red stages of the
+05:14 run on 1505432a (launch test, fo85t, two mutation errors) are all
+green in this one.
 
 ## The golden master, item by item
 
