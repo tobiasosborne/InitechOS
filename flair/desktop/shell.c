@@ -287,9 +287,9 @@ void shell_render_with_menubar(shell_scene_t *s, const bitmap_t *dst,
         s->dlg->window.port.portBits.bm = *dst;
         s->dlg->window.port.visRgn  = (region_t *)0;
         s->dlg->window.port.clipRgn = (region_t *)0;
-        /* portRect == the dialog's bounds (its structure bbox); DrawDialog draws
-         * the dBoxProc border + items relative to portRect. */
-        s->dlg->window.port.portRect = s->dlg->window.strucRgn->bbox;
+        /* portRect is the dialog's box, set by its constructor and kept by
+         * MoveDialog. It is not the structure bbox: the live FILE COPY's
+         * structure also holds its one-pixel shadow (dialog.c). */
         DrawDialog(s->dlg);
     }
 }

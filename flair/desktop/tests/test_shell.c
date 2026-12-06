@@ -413,20 +413,21 @@ int main(int argc, char **argv)
 
     /* ======================================================================
      * 4. The FILE COPY MODAL at the still + the byte-exact canon text +
-     * the progress bar. The dialog is at the canonical bounds {150,171,480,285}
-     * (goldens/frame/geometry.tsv COPY, plus 11 rows for Cancel). The chrome is the
-     * MOVEABLE TITLED modal (movableDBoxProc; beads initech-zvo6): the exact
-     * Platinum 22-row title profile over [dt,dt+FLAIR_CHROME_TITLEBAR_H), then a
-     * PLAIN 1-px frame (idx0) around the whole box -- NOT the old dBoxProc
-     * 7-px solid border.
+     * the progress bar. The dialog is at the canonical bounds {150,171,480,274}
+     * (goldens/frame/geometry.tsv COPY). It stays a movable modal
+     * (movableDBoxProc; beads initech-zvo6) and wears the still's document
+     * chrome (initech-agzye): the exact Platinum 22-row title profile over
+     * [dt,dt+FLAIR_CHROME_TITLEBAR_H), a face header strip ruled in black, the
+     * body rails and scroll bars, a 1-px black frame and the 1-px shadow --
+     * NOT the old dBoxProc 7-px solid border.
      * ====================================================================== */
     {
-        const int dl = 150, dt = 171, dr = 480, db = 285;
+        const int dl = 150, dt = 171, dr = 480, db = 274;
         const int fr = FLAIR_CHROME_FRAME;               /* 1 px            */
 
         /* Independent frame measurement; never derived from the constructor. */
-        CHECK(region_get_bbox(S.scene.dlg->window.strucRgn).left == dl && region_get_bbox(S.scene.dlg->window.strucRgn).top == dt && region_get_bbox(S.scene.dlg->window.strucRgn).right == dr && region_get_bbox(S.scene.dlg->window.strucRgn).bottom == db,
-              "(4) FILE COPY box follows frame geometry plus 11 rows for Cancel");
+        CHECK(region_get_bbox(S.scene.dlg->window.strucRgn).left == dl && region_get_bbox(S.scene.dlg->window.strucRgn).top == dt && region_get_bbox(S.scene.dlg->window.strucRgn).right == dr + FLAIR_CHROME_SHADOW_OFFSET && region_get_bbox(S.scene.dlg->window.strucRgn).bottom == db + FLAIR_CHROME_SHADOW_OFFSET,
+              "(4) FILE COPY box is the frame geometry; its structure adds the shadow");
 
         /* Full-profile replacement for the retained bevel/stripe/shared-line
          * triplet. Ref: DEC-10 Sec 4; sys8/window-chrome.md Sec 2.1-2.2. */
@@ -442,8 +443,8 @@ int main(int argc, char **argv)
         }
 
         /* The frame is PLAIN 1-px. The content field is the still's white
-         * (colours.tsv filecopy_content) with a C0 right inset; under the OLD 7px dBoxProc
-         * border both edge probes would still be solid BLACK.
+         * (colours.tsv filecopy_content) under a face header strip; under the
+         * OLD 7px dBoxProc border the edge probes would still be solid BLACK.
          * SHELL_MUTATE_NO_MODAL / SHELL_MUTATE_MODAL_BEHIND do not affect this
          * (they are dialog-presence/z-order mutants, not chrome mutants); this
          * leg's own mutation coverage is DIALOG_MUTATE_TITLELESS_MODAL in
@@ -452,22 +453,24 @@ int main(int argc, char **argv)
               "(4) FILE COPY content just inside the LEFT frame (x=141,y=240) "
               "is white -- proves a 1px frame, not the old 7px border "
               "(initech-zvo6)");
-        CHECK(idx_at(&ctx, dr - fr - 1, 240) == CIDX_PLAT_WELL,
-              "(4) FILE COPY content just inside the RIGHT frame (x=498,y=240) "
-              "is sampled C0 inset shadow");
-        CHECK(idx_at(&ctx, dl + fr + 1, 240) == CIDX_WHITE &&
-              idx_at(&ctx, 300, 205) == CIDX_WHITE,
-              "(4) FILE COPY content body is the still's white, not the "
-              "generic dialog's E7 face");
-        CHECK(idx_at(&ctx, 320, dt + FLAIR_CHROME_TITLEBAR_H) == CIDX_WHITE &&
-              idx_at(&ctx, 320, db - 2) == CIDX_PLAT_WELL,
-              "(4) FILE COPY content carries white top / C0 bottom inset legs");
+        CHECK(idx_at(&ctx, 300, 209) == CIDX_WHITE,
+              "(4) FILE COPY content body (300,209) is the still's white, not "
+              "the generic dialog's E7 face");
+        CHECK(idx_at(&ctx, 300, 200) == CIDX_PLAT_FACE &&
+              idx_at(&ctx, 300, 206) == 0,
+              "(4) FILE COPY header strip is face (300,200), ruled black at row 206");
+        CHECK(idx_at(&ctx, dl + fr, 240) == CIDX_WHITE &&
+              idx_at(&ctx, 460, 240) != CIDX_WHITE &&
+              idx_at(&ctx, 320, 262) != CIDX_WHITE,
+              "(4) FILE COPY has its left rail and both scroll bars");
         CHECK(idx_at(&ctx, dl, 240) == 0,
               "(4) FILE COPY outer LEFT frame column (x=150,y=230) is black");
         CHECK(idx_at(&ctx, dr - 1, 240) == 0,
               "(4) FILE COPY outer RIGHT frame column (x=479,y=230) is black");
         CHECK(idx_at(&ctx, 320, db - 1) == 0,
-              "(4) FILE COPY outer BOTTOM frame row (x=320,y=284) is black");
+              "(4) FILE COPY outer BOTTOM frame row (x=320,y=273) is black");
+        CHECK(idx_at(&ctx, dr, 240) == 0 && idx_at(&ctx, 320, db) == 0,
+              "(4) FILE COPY casts the 1-px shadow at x=480 and y=274");
 
         /* The byte-EXACT canon string "Saving tables to disk..." is the dialog's
          * static text item (Law 4). Assert it on the BUILT dialog (byte-exact). */
@@ -595,7 +598,7 @@ int main(int argc, char **argv)
      * no window's repaint includes the modal (no overpaint, defect b), so the
      * modal survives from the initial shell_render. Drag window 1 (front) 260 px
      * LEFT so its OLD struct {300,120,560,360} -- which overlapped the modal
-     * {150,171,480,285} -- is vacated (the pipa erase case), then minimal-repaint
+     * {150,171,480,274} -- is vacated (the pipa erase case), then minimal-repaint
      * the damage and assert the modal is untouched. This is the FAST host proof of
      * the fix on the SHARED window.c/desktop.c spine (no emulator); the EMU oracle
      * initech-dc4v is the independent-golden screendump grade.
@@ -638,13 +641,13 @@ int main(int argc, char **argv)
             CHECK(idx_at(&ctx3, 400, 245) == 205,
                   "(7) post-drag: modal bar track (400,245) STILL #CDCDCD idx205 (not erased)");
             int teal = 0, tot = 0;
-            for (int y = 194; y < 283; y++)
+            for (int y = 194; y < 273; y++)
                 for (int x = 366; x < 478; x++) {
                     tot++;
                     if (idx_at(&ctx3, x, y) == (int)FLAIR_DESKTOP_BG_INDEX) teal++;
                 }
             CHECK(teal * 100 <= tot * 5,
-                  "(7) post-drag: modal right-half x[366,498]y[206,278] <=5% seafoam (modal survived the drag)");
+                  "(7) post-drag: modal right-half x[366,478)y[194,273) <=5% seafoam (modal survived the drag)");
             if (teal * 100 > tot * 5)
                 fprintf(stderr, "    (7) %d/%d modal-band pixels erased to seafoam "
                         "-- the overlay fold is not occluding\n", teal, tot);
@@ -678,8 +681,6 @@ int main(int argc, char **argv)
             S4.scene.dlg->window.port.portBits.bm = ctx4.fb.bm;
             S4.scene.dlg->window.port.visRgn = (region_t *)0;
             S4.scene.dlg->window.port.clipRgn = (region_t *)0;
-            S4.scene.dlg->window.port.portRect =
-                region_get_bbox(S4.scene.dlg->window.strucRgn);
             DrawDialog(S4.scene.dlg);
 
             CHECK(region_get_bbox(S4.scene.dlg->window.strucRgn).left == 0 &&
