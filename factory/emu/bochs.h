@@ -102,7 +102,7 @@ typedef struct {
     /* Pinned guest RTC (Rule 11; parallel to qemu.h rtc_base): >0 writes
      * bochsrc `clock: time0=N` and runs Bochs with TZ=UTC, because Bochs
      * 2.7 cmos.cc localtime()s a numeric time0. 0 => Bochs default (host
-     * local time), the original behavior. */
+     * local time); bochs_main.c defaults it to 1992-03-01 09:00 UTC. */
     long rtc_time0;
 
     /* `vga: extension=` value; NULL => "vbe" (the LGPL vgabios VBE path).

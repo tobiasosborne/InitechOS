@@ -51,7 +51,8 @@ static void usage(const char *argv0)
         "                     <out>/<name>.rfb.pgm (BGR233) + .rfb.ppm, then\n"
         "                     click Bochs's snapshot button for the lossless\n"
         "                     <name>.snap.bmp -> <name>.snap.ppm, then stop\n"
-        "  --rtc-time0 N      pin the guest RTC to Unix time N (UTC)\n"
+        "  --rtc-time0 N      pin the guest RTC to Unix time N (UTC; default\n"
+        "                     699440400, 1992-03-01 09:00, as qemu_harness)\n"
         "  --speaker-log      log PIT and speaker-gate port writes (speaker-events)\n"
         "  --vga-ext EXT      bochsrc vga: extension= (default vbe)\n",
         argv0, BOCHS_DEFAULT_BIOS, BOCHS_DEFAULT_VGABIOS,
@@ -62,6 +63,10 @@ int main(int argc, char **argv)
 {
     BochsConfig cfg;
     memset(&cfg, 0, sizeof(cfg));
+    /* The guest never sees the host's date (CLAUDE.md "The constitution",
+     * point 3): like qemu_harness's default --rtc-base, a run starts at
+     * 1992-03-01 09:00 UTC unless it pins its own instant (initech-06r20). */
+    cfg.rtc_time0 = 699440400;
     int serial_stdout = 0;
 
     for (int i = 1; i < argc; i++) {
