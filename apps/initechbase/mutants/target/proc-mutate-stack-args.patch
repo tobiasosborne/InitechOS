@@ -1,7 +1,7 @@
 # target: native-stack
 --- a/cmd/proc.c
 +++ b/cmd/proc.c
-@@ -922,9 +922,7 @@
+@@ -1071,9 +1071,7 @@
          if (ec) *ec=10;
          return -INTERP_ERR_SYNTAX;
      }
@@ -9,13 +9,13 @@
 -        ? (with_frame *)pal->acquire(pal,(uint32_t)sizeof *frame) : (with_frame *)0;
 -    if (!frame) { if (ec) *ec=43; return -INTERP_ERR_NOMEM; }
 +    with_frame stack_frame, *frame=&stack_frame; /* CLAUDE.md, The constitution: obsolete stack frame */
+     frame->byref = (p_byref *)0;
      int nblk = 0;
      int nargs = 0, crc, ecode;
- 
-@@ -968,7 +966,6 @@
-     crc = p_do_transfer(ip,ps,name,frame->argv,nargs,ec);
+@@ -1120,7 +1118,6 @@
  out:
      p_release_args(pal, frame->argblk, nblk);  /* every exit frees the WITH blocks */
+     if (frame->byref) pal->release(pal, frame->byref);
 -    pal->release(pal,frame);
      return crc;
  syntax:

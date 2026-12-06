@@ -1,0 +1,3 @@
+PARAMETERS V
+V = V * 2
+RETURN

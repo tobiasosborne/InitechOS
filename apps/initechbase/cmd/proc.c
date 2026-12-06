@@ -95,6 +95,19 @@
 #define P_MAX_EXPR     254   /* one expression / prompt working copy */
 #define P_MAX_NAME     11    /* dBASE memvar/procedure name: 10 + NUL */
 #define P_MAX_ARGS     16    /* DO ... WITH arg list / PARAMETERS list cap */
+#define P_REF_NAME     12    /* a memory variable name (10) and its NUL */
+
+/* DO ... WITH by reference (real III+ base-caps/initech-8pyyp): a memory
+ * variable named alone is the caller's variable, a parenthesised name or any
+ * other expression a copy. The PARAMETERS name bound to each position is
+ * written back to the caller's variable when the routine returns normally.
+ * A heap block taken only by a call that passes one (the 20-level DO WITH
+ * capture depth-with passes expressions and must keep its memory). */
+typedef struct {
+    char   ref[P_MAX_ARGS][P_REF_NAME];    /* caller's name, "" = by value */
+    char   param[P_MAX_ARGS][P_REF_NAME];  /* PARAMETERS name, "" = unbound */
+    char  *blk[P_MAX_ARGS];
+} p_byref;
 #define P_MAX_LINEIN   256   /* one cooked input line (ACCEPT/INPUT) */
 #define P_MAX_ONERR    254   /* the installed ON ERROR command text */
 /* Concurrent interpreters with proc state. Pure dimensioning knob, tied to the
@@ -170,6 +183,8 @@ typedef struct {
     xb_val     *pending_args;
     int         pending_nargs;
     int         params_seen;     /* 1 once a PARAMETERS line ran for this call */
+    p_byref    *pending_byref;   /* the next p_call's by-reference names */
+    p_byref    *binding;         /* the call PARAMETERS is binding for */
 
     /* initech-39e5 program control. */
     char        onesc[P_MAX_ONERR + 1]; /* installed ON ESCAPE command */
@@ -540,6 +555,7 @@ typedef struct {
     xb_val *args;
     int     nargs;
     int     idx;       /* next positional arg to bind */
+    p_byref *byref;    /* records each bound name, or NULL */
 } param_bind;
 
 static int p_each_param(xb_interp *ip, const char *nm, void *ud)
@@ -547,6 +563,11 @@ static int p_each_param(xb_interp *ip, const char *nm, void *ud)
     param_bind *pb = (param_bind *)ud;
     if (pb->idx < pb->nargs) {
         xb_val v = pb->args[pb->idx];
+        if (pb->byref && pb->idx < P_MAX_ARGS) {
+            unsigned k;
+            for (k = 0; nm[k] && k + 1 < P_REF_NAME; k++) pb->byref->param[pb->idx][k] = nm[k];
+            pb->byref->param[pb->idx][k] = 0;
+        }
         pb->idx++;
         return xb_interp_store_param(ip, nm, &v);
     }
@@ -780,6 +801,43 @@ static uint32_t p_body_len(const char *body)
     return (uint32_t)(p - body);
 }
 
+/* Outside p_call's frame: the 20-level DO WITH capture depth-with needs
+ * every byte of its stack (initech-8pyyp). */
+static __attribute__((noinline)) void p_byref_collect(xb_interp *ip, p_byref *byref,
+                                                     xb_val *args, int nargs, int rc)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int i;
+    /* Collect the by-reference parameters' final values before their scope
+     * goes, keeping character bytes in owned blocks. */
+    for (i = 0; i < nargs && i < P_MAX_ARGS; i++) {
+        byref->blk[i] = (char *)0;
+        if (rc != INTERP_OK || !byref->ref[i][0] || !byref->param[i][0] ||
+            xb_interp_get_memvar(ip, byref->param[i], &args[i])) {
+            byref->ref[i][0] = 0;
+            continue;
+        }
+        if (args[i].t == XB_C || args[i].t == XB_M) {
+            uint32_t n = args[i].u.c.len;
+            byref->blk[i] = (char *)pal->acquire(pal, n + 1u);
+            if (!byref->blk[i]) { byref->ref[i][0] = 0; continue; }
+            rt_memcpy(byref->blk[i], args[i].u.c.p, n);
+            args[i].u.c.p = byref->blk[i];
+        }
+    }
+}
+static __attribute__((noinline)) void p_byref_store(xb_interp *ip, p_byref *byref,
+                                                   xb_val *args, int nargs, int rc)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int i;
+    for (i = 0; i < nargs && i < P_MAX_ARGS; i++) {
+        if (byref->ref[i][0] && rc == INTERP_OK)
+            (void)xb_interp_store(ip, byref->ref[i], &args[i]);
+        if (byref->blk[i]) { pal->release(pal, byref->blk[i]); byref->blk[i] = (char *)0; }
+    }
+}
+
 /*
  * p_call: run the procedure `name` with the (already evaluated) WITH args.
  * Enters a scope, runs the body via ibase_do, leaves the scope. Maps the RETURN
@@ -794,6 +852,8 @@ static int p_call(xb_interp *ip, proc_state *ps, const char *name,
     char *disk = (char *)0;
     char saved_name[P_MAX_PRGNAME];
     int rc, scoped, depth_before = ps->do_depth, saved_master = ps->master_depth;
+    p_byref *byref = ps->pending_byref;
+    ps->pending_byref = (p_byref *)0;
     /* Using III+ U7-4 [103] + mint ibasectl NEST.TXT: at most 20 DO levels. */
     if (ps->do_depth >= P_MAX_DO_NEST
         ) {
@@ -846,8 +906,10 @@ static int p_call(xb_interp *ip, proc_state *ps, const char *name,
         int saved_n = ps->pending_nargs;
         xb_val *saved_args = ps->pending_args;
         int saved_seen = ps->params_seen;
+        p_byref *saved_binding = ps->binding;
         int body_ec = 0;
 
+        ps->binding = byref;
         ps->pending_args  = args;
         ps->pending_nargs = nargs;
         ps->params_seen   = 0;
@@ -899,12 +961,16 @@ static int p_call(xb_interp *ip, proc_state *ps, const char *name,
         ps->pending_args  = saved_args;
         ps->pending_nargs = saved_n;
         ps->params_seen   = saved_seen;
+        ps->binding       = saved_binding;
     }
+
+    if (byref) p_byref_collect(ip, byref, args, nargs, rc);
 
     /* leave the scope: release this routine's PRIVATE/PARAMETERS vars, restore
      * anything they shadowed. (Done even on an error -- the RETURN sentinel was
      * already mapped to INTERP_OK above.) */
     if (scoped) xb_interp_scope_leave(ip);
+    if (byref) p_byref_store(ip, byref, args, nargs, rc);
 
     /* Real ndx/GOLD.OUT NORMAL-AFTER / HNEST-NORMAL-RETURN: every
      * successful routine return clears ERROR(), including nested helpers. */
@@ -930,7 +996,7 @@ static void p_release_args(ibase_pal_t *pal, char **blk, int n)
  * value -- by-ref is GATED), then calls the named procedure.
  */
 static int p_do_transfer(xb_interp *ip, proc_state *ps, const char *name,
-                         xb_val *argv, int nargs, int *ec)
+                         xb_val *argv, int nargs, p_byref *byref, int *ec)
 {
     /* Argument blocks are owned before ON ERROR can reset expression scratch.
      * Complete the caller's evaluation before any callee statement can run. */
@@ -940,7 +1006,43 @@ static int p_do_transfer(xb_interp *ip, proc_state *ps, const char *name,
         return crc;
     }
 
+    ps->pending_byref = byref;
     return p_call(ip, ps, name, argv, nargs, ec);
+}
+
+/* A WITH argument that is a memory variable's name alone goes by reference
+ * (initech-8pyyp): copy the name to out, else leave out "". */
+static __attribute__((noinline)) void p_byref_name(xb_interp *ip, const char *e, char *out)
+{
+    uint32_t a = 0, b, k;
+    xb_val v;
+    out[0] = 0;
+    while (e[a] == ' ' || e[a] == '\t') a++;
+    b = a;
+    while ((e[b] >= 'A' && e[b] <= 'Z') || (e[b] >= 'a' && e[b] <= 'z') ||
+           (e[b] >= '0' && e[b] <= '9') || e[b] == '_') b++;
+    k = b;
+    while (e[k] == ' ' || e[k] == '\t') k++;
+    if (b == a || e[k] || b - a >= P_REF_NAME || (e[a] >= '0' && e[a] <= '9')) return;
+    for (k = 0; k < b - a; k++) out[k] = e[a + k];
+    out[k] = 0;
+    if (xb_interp_get_memvar(ip, out, &v)) out[0] = 0;
+}
+
+/* Note argument `at`'s by-reference name, taking the block on first use.
+ * Nonzero when the block cannot be had (#43). */
+static __attribute__((noinline)) int p_byref_note(xb_interp *ip, p_byref **byref, int at, const char *e)
+{
+    char ref[P_REF_NAME];
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    p_byref_name(ip, e, ref);
+    if (ref[0] && !*byref) {
+        *byref = (p_byref *)pal->acquire(pal, (uint32_t)sizeof **byref);
+        if (!*byref) return 1;
+        rt_memset(*byref, 0, (uint32_t)sizeof **byref);
+    }
+    if (*byref) rt_memcpy((*byref)->ref[at], ref, P_REF_NAME);
+    return 0;
 }
 
 /* DEC-03a.5, initech-jarzu: the 20-level oracle exhausted the checked
@@ -957,6 +1059,7 @@ static __attribute__((noinline)) int p_do_with(xb_interp *ip, proc_state *ps,
         xb_val argv[P_MAX_ARGS];
         char *argblk[P_MAX_ARGS];
         char ebuf[P_MAX_EXPR + 1];
+        p_byref *byref;
     } with_frame;
     /* WITH values outlive each argument's expression buffer and scratch
      * reset. Using III+ U5-111: arbitrary expressions, including literals.
@@ -970,6 +1073,7 @@ static __attribute__((noinline)) int p_do_with(xb_interp *ip, proc_state *ps,
     with_frame *frame=(pal && pal->acquire && pal->release)
         ? (with_frame *)pal->acquire(pal,(uint32_t)sizeof *frame) : (with_frame *)0;
     if (!frame) { if (ec) *ec=43; return -INTERP_ERR_NOMEM; }
+    frame->byref = (p_byref *)0;
     int nblk = 0;
     int nargs = 0, crc, ecode;
 
@@ -983,6 +1087,7 @@ static __attribute__((noinline)) int p_do_with(xb_interp *ip, proc_state *ps,
             xb_val v;
             if (rt_copy_expr(&p, ebuf, P_MAX_EXPR) < 0) { ecode = 0; goto syntax; }
             if (nargs >= P_MAX_ARGS) { ecode = P_MSG_WRONG_PARAM; goto syntax; }
+            if (p_byref_note(ip, &frame->byref, nargs, ebuf)) { ecode = 43; crc = -INTERP_ERR_NOMEM; goto fail; }
             {
                 xb_ctx *ctx = xb_interp_ctx(ip);
                 int pending = ctx->deferred_error;
@@ -1010,9 +1115,10 @@ static __attribute__((noinline)) int p_do_with(xb_interp *ip, proc_state *ps,
     }
     if (*p) { ecode = 10; goto syntax; }
 
-    crc = p_do_transfer(ip,ps,name,frame->argv,nargs,ec);
+    crc = p_do_transfer(ip,ps,name,frame->argv,nargs,frame->byref,ec);
 out:
     p_release_args(pal, frame->argblk, nblk);  /* every exit frees the WITH blocks */
+    if (frame->byref) pal->release(pal, frame->byref);
     pal->release(pal,frame);
     return crc;
 syntax:
@@ -1028,7 +1134,7 @@ static int p_do(xb_interp *ip, proc_state *ps, const char *args, int *ec)
     const char *p=p_skip_ws(args);
     int rc=p_file_word(&p,name,ec);
     if(rc!=INTERP_OK) return rc;
-    if(!*p) return p_do_transfer(ip,ps,name,(xb_val *)0,0,ec);
+    if(!*p) return p_do_transfer(ip,ps,name,(xb_val *)0,0,(p_byref *)0,ec);
     return p_do_with(ip,ps,name,p,ec);
 }
 
@@ -1107,6 +1213,7 @@ static inline __attribute__((always_inline)) int pv_parameters(xb_interp *ip, pr
     pb.args  = ps->pending_args;
     pb.nargs = ps->pending_nargs;
     pb.idx   = 0;
+    pb.byref = ps->binding;
     /* error #94 if MORE WITH args than PARAMETERS names: counted after the
      * bind by comparing idx (names consumed) against nargs. */
     rc = p_for_each_name(ip, args, p_each_param, &pb, err_code);

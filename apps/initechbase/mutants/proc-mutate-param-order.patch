@@ -1,10 +1,10 @@
 # test: test_interp_proc
 --- a/cmd/proc.c
 +++ b/cmd/proc.c
-@@ -516,6 +516,11 @@
-     param_bind *pb = (param_bind *)ud;
-     if (pb->idx < pb->nargs) {
-         xb_val v = pb->args[pb->idx];
+@@ -568,6 +568,11 @@
+             for (k = 0; nm[k] && k + 1 < P_REF_NAME; k++) pb->byref->param[pb->idx][k] = nm[k];
+             pb->byref->param[pb->idx][k] = 0;
+         }
 +        /* MUTANT (CLAUDE.md, The constitution -- mutants/proc-mutate-param-order.patch): bind the args in REVERSE
 +         * positional order. PARAMETERS is positional (control-flow-and-
 +         * procedures.md sec 8.3), so a reversed bind swaps the param values ->

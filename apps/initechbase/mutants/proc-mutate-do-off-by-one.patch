@@ -1,8 +1,8 @@
 # test: test_ibase_ctl
 --- a/cmd/proc.c
 +++ b/cmd/proc.c
-@@ -757,6 +757,7 @@
-     int rc, scoped, depth_before = ps->do_depth, saved_master = ps->master_depth;
+@@ -819,6 +819,7 @@
+     ps->pending_byref = (p_byref *)0;
      /* Using III+ U7-4 [103] + mint ibasectl NEST.TXT: at most 20 DO levels. */
      if (ps->do_depth >= P_MAX_DO_NEST
 +        + 1
