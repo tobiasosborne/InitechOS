@@ -1074,10 +1074,26 @@ begin
   end
 end;
 
-procedure NameAccept;
+{ A name with no extension gets the default extension .PAS, when a file
+  is loaded (F3, LONG -> LONG.PAS) and when NONAME is first named
+  (F2, PAY -> PAY.PAS). }
+procedure DefaultPas(var S: string);
 var L: string;
-    I, Attr: integer;
+    I: integer;
     HasExtension: boolean;
+begin
+  LeafName(S, L);
+  I := 1; HasExtension := false;
+  while I <= Length(L) do
+  begin
+    if L[I] = '.' then HasExtension := true;
+    I := I + 1
+  end;
+  if (Length(L) > 0) and (not HasExtension) then S := S + '.PAS'
+end;
+
+procedure NameAccept;
+var Attr: integer;
     F: file;
 begin
   Upper(NameText);
@@ -1104,20 +1120,13 @@ begin
     end
     else
     begin
-      { F3, LONG -> LONG.PAS. }
-      LeafName(NameText, L);
-      I := 1; HasExtension := false;
-      while I <= Length(L) do
-      begin
-        if L[I] = '.' then HasExtension := true;
-        I := I + 1
-      end;
-      if (Length(L) > 0) and (not HasExtension) then NameText := NameText + '.PAS';
+      DefaultPas(NameText);
       AcceptLoad()
     end
   end
   else
   begin
+    if NameKind = NameRename then DefaultPas(NameText);
     if FileExists(NameText) then
     begin
       PendingName := NameText;

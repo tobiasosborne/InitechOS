@@ -7,7 +7,7 @@ fpc -B -O- -v0 -Fu"$TOP/turbo/compiler" -FU"$out" -FE"$out" -o"$out/first-save" 
 scratch=$out/runs/first-save
 setup rm -rf "$scratch"
 setup mkdir -p "$scratch"
-for answer in esc no yes open; do
+for answer in esc no yes open bare; do
   setup mkdir "$scratch/$answer"
   printf OLD > "$scratch/$answer/DOC.PAS"
   cd "$scratch/$answer"

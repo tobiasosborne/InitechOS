@@ -15,6 +15,18 @@ end;
 begin
   FileMode := 0; FileDrive := 'C'; FileDir := 'C:';
   IdeStart(); UiMode := ModeEditor; TypeChar('X');
+  if ParamStr(1) = 'bare' then
+  begin
+    { initech-b029x. Real TP 5.5, F2 on NONAME, PAY, Enter: saved as
+      PAY.PAS, the status line reads C:PAY.PAS (s2day-ev/tp55-bare,
+      01_after_save.txt and 02_dir.txt). }
+    SaveCommand(); NameText := 'pay'; NameAccept();
+    Require(not EdModified, 'bare name saves');
+    Expect('PAY.PAS', 'X' + chr(26));
+    Assign(F, 'PAY'); Reset(F, 1); Require(IOResult() <> 0, 'no file PAY without extension');
+    Require(FileName = 'PAY.PAS', 'status line names PAY.PAS');
+    Writeln('PASS first save bare'); Halt(0)
+  end;
   SaveCommand(); NameText := 'DOC.PAS';
   if ParamStr(1) = 'open' then begin FaultKind := 'open'; FaultAt := 1 end;
   NameAccept(); FaultKind := '';
