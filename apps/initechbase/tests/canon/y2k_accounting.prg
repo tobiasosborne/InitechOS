@@ -45,6 +45,7 @@
 *   - ../dbase3-decomp/specs/commands/control-flow-and-procedures.md
 *       (DO WHILE / ENDDO, IF / ENDIF, IIF.)
 *-----------------------------------------------------------------------------
+SET TALK OFF
 ? 'INITECH SYSTEMS CORP -- ACCOUNTS RECEIVABLE'
 ? 'OPEN INVOICE AGING REPORT'
 ? 'RUN DATE: ' + DTOC(ASOF)

@@ -32,6 +32,7 @@
 *      test-canon-salami asserts); test_canon_salami.c set_params (the same
 *      RATE=0.015 / SCALE=0); canon/y2kacct_driver.prg (the sibling self-driver).
 *-----------------------------------------------------------------------------
+SET TALK OFF
 STORE 0.015 TO RATE
 STORE 0 TO SCALE
 ? 'INITECH SYSTEMS CORP -- ACCOUNTS RECEIVABLE'

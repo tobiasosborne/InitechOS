@@ -51,6 +51,7 @@
 *   - ../dbase3-decomp/specs/commands/control-flow-and-procedures.md
 *       (DO WHILE / ENDDO, IF / ENDIF.)
 *-----------------------------------------------------------------------------
+SET TALK OFF
 ? 'INITECH SYSTEMS CORP -- ACCOUNTS RECEIVABLE'
 ? 'MONTHLY FINANCE-CHARGE POSTING'
 ? 'RATE: ' + STR(RATE * 100, 6, 2) + ' PCT/MO'

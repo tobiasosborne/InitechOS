@@ -25,6 +25,7 @@
 * Ref: harness/diff/dbf_diff/canon/y2k_accounting.prg + .out (the golden the host
 *      gate test-canon-y2k asserts); test_canon_y2k.c set_asof (the same ASOF).
 *-----------------------------------------------------------------------------
+SET TALK OFF
 STORE CTOD('01/31/00') TO ASOF
 ? 'INITECH SYSTEMS CORP -- ACCOUNTS RECEIVABLE'
 ? 'OPEN INVOICE AGING REPORT'

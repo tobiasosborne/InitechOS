@@ -2638,6 +2638,20 @@ static int q_skip(xb_interp *ip, const char *args, int *ec)
         int rc=wa_nav_skip(env, area, n);
         if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
     }
+    /* Real III+ base-caps/initech-uu853: with TALK ON every SKIP, SKIP 0
+     * and a SKIP onto EOF or BOF included, prints the new record number on
+     * its own line, seven columns wide. */
+    if (set_get_talk(ip) && wa_is_open(env, area)) {
+        char number[12];
+        uint32_t r = wa_recno(env, area);
+        if (wa_eof(env, area)) {           /* as RECNO(): EOF is past the end */
+            r = wa_missing_recno(env, area);
+            if (!r) r = wa_nrec(env, area) + 1u;
+        }
+        dec_format((double)r, 7, 0, number);
+        xb_interp_output(ip, "\r\nRecord No.", 12);
+        xb_interp_output(ip, number, 7);
+    }
     if (ec) *ec = 0;
     return INTERP_OK;
 }
