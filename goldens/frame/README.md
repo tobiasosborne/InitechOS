@@ -131,7 +131,12 @@ the save to C:. To be fixed:
   document: its name (DRA.ICON2) is under FILE COPY and cannot be read.
 - **O12, Geneva 9 after `m`.** Live, "Fiml" and "Chemical" set as "Fim l"
   and "Chem ical". The strike's `m` advance is checked against the period
-  captures (initech-6grv) before anything changes.
+  captures (initech-6grv) before anything changes. Checked: FLAIR's `m`
+  advances 8 pixels, as real Geneva 9's does (System 7.0.1 NFNT 5415, its
+  width table; system7-decomp specs/fonts/geneva.md), so it is left as it
+  is. The space after it comes from the glyph's ink, 5 columns wide where
+  the real strike's `m` image is 7 (its location table): a question of the
+  authored glyph, for initech-6grv.
 
 ## Departures the live scene states
 
