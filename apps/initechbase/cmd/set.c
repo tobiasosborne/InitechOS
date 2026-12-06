@@ -170,6 +170,7 @@ static int history_store(xb_interp *ip, const char *line, uint32_t len, int *ec,
     if (ss->hist[ss->hist_next]) pal->release(pal, ss->hist[ss->hist_next]);
     ss->hist[ss->hist_next] = copy;
     ss->hist_next = (ss->hist_next + 1u) % ss->hist_cap;
+    if (ss->hist_count < ss->hist_cap) ss->hist_count++;
     return INTERP_OK;
 }
 int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec)
@@ -640,6 +641,7 @@ static IBASE_OVL_TEXT(set) void set_init_defaults(xb_interp *ip, set_state *ss)
      * A reused set_state address must not inherit another session's ring. */
     ss->history_on = 1; ss->dohistory = 0;
     ss->hist_cap = 20u; ss->hist_next = 0u; ss->hist = (char **)0;
+    ss->hist_saved = 20u; ss->hist_count = 0u; ss->hist_zero = 0;
 
     /* GATED options: cleared. */
     for (i = 0; i < SET_GATED_TEXT_CAP; i++) {
@@ -979,9 +981,13 @@ static IBASE_OVL_TEXT(set) int set_opt_escape(xb_interp *ip, set_state *ss, cons
  *     use or it lies past the new end; otherwise it stays and the empty slots
  *     fill in order (base-caps/initech-tvhoh-resize, set-mint/historygrow,
  *     set-mint/historyresize).
- * Not modelled (initech-tvhoh): SET HISTORY ON while already ON switches the
- * ring to an earlier size (base-caps/initech-tvhoh-set2, -set3), and the
- * dot-prompt up-arrow recall. */
+ *   - TO 0 saves the size (initially 20) unless it is already 0. ON while ON
+ *     swaps the size with the saved one. The slots stay where they are; a
+ *     shrink is as for TO; a grow puts the write slot `count` slots after the
+ *     oldest line, where `count` is the lines written since the write slot
+ *     last restarted (at most the size). A swap to a saved 0 keeps the slots
+ *     and goes on recording into them (audit-captures/initech-tvhoh-swap*).
+ * Not modelled: the dot-prompt up-arrow recall. */
 static IBASE_OVL_TEXT(set) int history_full(const set_state *ss)
 {
     uint32_t i;
@@ -989,40 +995,84 @@ static IBASE_OVL_TEXT(set) int history_full(const set_state *ss)
     for (i = 0; i < ss->hist_cap; i++) if (!ss->hist[i]) return 0;
     return 1;
 }
+/* Resize the slot table to n, keeping physical slots 0..min-1. */
+static IBASE_OVL_TEXT(set) int history_slots(ibase_pal_t *pal, set_state *ss, uint32_t n, int *err_code)
+{
+    uint32_t i;
+    if (ss->hist) {
+        char **fresh = (char **)0;
+        if (n) {
+            fresh = (char **)pal->acquire(pal, n * (uint32_t)sizeof(char *));
+            if (!fresh) { if (err_code) *err_code = 43; return -INTERP_ERR_NOMEM; }
+            for (i = 0; i < n; i++) fresh[i] = i < ss->hist_cap ? ss->hist[i] : (char *)0;
+        }
+        for (i = n; i < ss->hist_cap; i++) if (ss->hist[i]) pal->release(pal, ss->hist[i]);
+        pal->release(pal, ss->hist);
+        ss->hist = fresh;
+    }
+    ss->hist_cap = n;
+    return CMD_OK;
+}
+/* The write-slot rule shared by TO, ON and OFF: restart at 0 when every slot
+ * was in use or the slot lies past the end; the count restarts with it. */
+static IBASE_OVL_TEXT(set) void history_restart(set_state *ss, int full)
+{
+    if (full || !ss->hist_cap || ss->hist_next >= ss->hist_cap) {
+        ss->hist_next = 0u; ss->hist_count = 0u;
+    } else if (ss->hist_count > ss->hist_cap) ss->hist_count = ss->hist_cap;
+}
+/* SET HISTORY ON while already ON. */
+static IBASE_OVL_TEXT(set) int history_swap(ibase_pal_t *pal, set_state *ss, int *err_code)
+{
+    uint32_t n = ss->hist_saved, old = ss->hist_cap, head;
+    int full = history_full(ss), rc;
+    ss->hist_saved = ss->hist_zero ? 0u : old;
+    if (n == 0u) {                       /* genuine h10: the slots are kept */
+        ss->hist_zero = old != 0u;
+        history_restart(ss, full);
+        return CMD_OK;
+    }
+    ss->hist_zero = 0;
+    if (n == old) return CMD_OK;
+    if (n < old || !old) {
+        rc = history_slots(pal, ss, n, err_code);
+        if (rc != CMD_OK) return rc;
+        history_restart(ss, full);
+        return CMD_OK;
+    }
+    head = (ss->hist_next + old - ss->hist_count % old) % old;
+    rc = history_slots(pal, ss, n, err_code);
+    if (rc != CMD_OK) return rc;
+    ss->hist_next = (head + ss->hist_count) % n;
+    return CMD_OK;
+}
 static IBASE_OVL_TEXT(set) int set_opt_history(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    int on, full;
-    uint32_t n, i;
+    int on, full, rc;
+    uint32_t n;
     if (rt_kw_word(s, "TO\0", (int *)0) == 0) {
         xb_val v;
-        int rc = xb_interp_eval(ip, s_skip_ws(s + 2), &v, err_code);
         double d;
+        rc = xb_interp_eval(ip, s_skip_ws(s + 2), &v, err_code);
         if (rc != INTERP_OK) return rc;
         if (v.t != XB_N) { if (err_code) *err_code = 27; return -INTERP_ERR_EVAL; }
         d = v.u.n;
         if (d < 0.0 || d >= 16001.0) { if (err_code) *err_code = 46; return -INTERP_ERR_EVAL; }
         n = (uint32_t)d;
+        if (n == 0u && ss->hist_cap && !ss->hist_zero) ss->hist_saved = ss->hist_cap;
+        ss->hist_zero = 0;
         if (n == ss->hist_cap) return CMD_OK;
         full = history_full(ss);
-        if (ss->hist) {
-            char **fresh = (char **)0;
-            if (n) {
-                fresh = (char **)pal->acquire(pal, n * (uint32_t)sizeof(char *));
-                if (!fresh) { if (err_code) *err_code = 43; return -INTERP_ERR_NOMEM; }
-                for (i = 0; i < n; i++) fresh[i] = i < ss->hist_cap ? ss->hist[i] : (char *)0;
-            }
-            for (i = n; i < ss->hist_cap; i++) if (ss->hist[i]) pal->release(pal, ss->hist[i]);
-            pal->release(pal, ss->hist);
-            ss->hist = fresh;
-        }
-        ss->hist_next = (!full && n && ss->hist_next < n) ? ss->hist_next : 0u;
-        ss->hist_cap = n;
+        rc = history_slots(pal, ss, n, err_code);
+        if (rc != CMD_OK) return rc;
+        history_restart(ss, full);
         return CMD_OK;
     }
     if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
+    if (on && ss->history_on) return history_swap(pal, ss, err_code);
     ss->history_on = on;
-    if (history_full(ss)) ss->hist_next = 0u;
+    if (history_full(ss)) history_restart(ss, 1);
     return CMD_OK;
 }
 

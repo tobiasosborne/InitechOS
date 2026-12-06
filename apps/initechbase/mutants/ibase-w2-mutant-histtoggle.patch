@@ -1,11 +1,11 @@
 # test: test_ibase_w2
 --- a/cmd/set.c
 +++ b/cmd/set.c
-@@ -1022,7 +1022,6 @@
-     }
+@@ -1072,7 +1072,6 @@
      if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
+     if (on && ss->history_on) return history_swap(pal, ss, err_code);
      ss->history_on = on;
--    if (history_full(ss)) ss->hist_next = 0u;
+-    if (history_full(ss)) history_restart(ss, 1);
      return CMD_OK;
  }
  

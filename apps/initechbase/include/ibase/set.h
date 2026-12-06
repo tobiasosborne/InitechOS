@@ -147,6 +147,9 @@ typedef struct {
     uint32_t hist_cap;      /* SET HISTORY TO n (default 20, max 16000) */
     uint32_t hist_next;     /* next slot written */
     char **hist;            /* hist_cap slots, NULL = empty; lazily allocated */
+    uint32_t hist_saved;    /* size SET HISTORY TO 0 saved; ON while ON swaps to it */
+    uint32_t hist_count;    /* lines written since the write slot last restarted */
+    int  hist_zero;         /* ON while ON swapped to a saved 0: slots kept */
 } set_state;
 
 /* -----------------------------------------------------------------------

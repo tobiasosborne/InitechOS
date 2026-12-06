@@ -1,0 +1,12 @@
+# test: audit-captures
+--- a/cmd/set.c
++++ b/cmd/set.c
+@@ -1070,7 +1070,7 @@
+         return CMD_OK;
+     }
+     if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
+-    if (on && ss->history_on) return history_swap(pal, ss, err_code);
++    if (on && ss->history_on) return pal ? CMD_OK : history_swap(pal, ss, err_code);   /* MUTANT: ON while ON changes nothing */
+     ss->history_on = on;
+     if (history_full(ss)) history_restart(ss, 1);
+     return CMD_OK;
