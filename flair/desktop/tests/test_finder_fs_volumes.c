@@ -368,6 +368,14 @@ static void check_copy_disk(const finder_fs_t *fs, finder_dir_id_t csub,
           "a source larger than the destination's whole disk fills it and discards its stage");
 }
 
+/* Sunday 1 March 1992, 9:00:00, packed as DOS 3.30 does (Tech Ref
+ * pp.5-12/13): what DOS MD stamps on the same image. */
+static int fixed_clock(uint16_t *mtime,uint16_t *mdate)
+{
+    *mtime=(uint16_t)(9u<<11);
+    *mdate=(uint16_t)(((1992u-1980u)<<9)|(3u<<5)|1u);
+    return 1;
+}
 int main(int argc,char **argv)
 {
     const finder_fs_t *fs=&g_finder_fs_binding;
@@ -412,6 +420,7 @@ int main(int argc,char **argv)
           !strncmp((char *)buf,"A payload",9),"A:\\SUB\\FILE.TXT reads A: bytes");
     CHECK(fs->dir_ident(NULL,asub,aroot,"SUB")==0,"A:\\SUB is identified on A:");
     CHECK(fs->dir_ident(NULL,asub,0,"SUB")!=0,"a parent on another volume is stale");
+    desktop_db_set_clock(fixed_clock);   /* mtools reads the stamp back */
     CHECK(fs->mkdir(NULL,"NEWA",aroot)==0,"New Folder in the A: root");
     CHECK(fs->create(NULL,"NEW.TXT",asub,&slot)==0 &&
           fs->write_partial(NULL,asub,slot,0,(const uint8_t *)"written on A\r\n",14,&put)==0 &&

@@ -98,6 +98,16 @@ int desktop_db_recovery_alert(const char *text[3]);
 int desktop_db_volume_label(const fat12_volume_t *vol, void *sector_buf,
                             char *out, uint32_t out_len);
 
+/* The clock the desktop's own directory writes are stamped with: New Folder
+ * and TRASH get the current DOS date and time, as DOS 3.30 MD stamps them
+ * (IBM DOS 3.30 Tech Ref pp.5-12/13). The target binds int21_file_stamp at
+ * mount; a host test binds a fixed clock. Unbound, or when the clock fails,
+ * fat12's fixed deterministic stamp applies. desktop_db_stamp returns 1 and
+ * fills both words when the clock answered. */
+typedef int (*desktop_db_clock_fn)(uint16_t *mtime, uint16_t *mdate);
+void desktop_db_set_clock(desktop_db_clock_fn clock);
+int desktop_db_stamp(uint16_t *mtime, uint16_t *mdate);
+
 /* Ensure the root TRASH directory exists. fat12_mkdir has no attribute
  * parameter and fat12_set_attr deliberately rejects directory targets, so this
  * skeleton creates an ordinary directory; hidden-directory attributes remain

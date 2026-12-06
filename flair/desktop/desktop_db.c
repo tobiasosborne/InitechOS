@@ -345,11 +345,24 @@ int desktop_db_volume_label(const fat12_volume_t *vol, void *sector_buf,
 	return FAT12_OK;
 }
 
+static desktop_db_clock_fn g_desktop_db_clock;
+
+void desktop_db_set_clock(desktop_db_clock_fn clock)
+{
+	g_desktop_db_clock = clock;
+}
+
+int desktop_db_stamp(uint16_t *mtime, uint16_t *mdate)
+{
+	return g_desktop_db_clock != 0 && g_desktop_db_clock(mtime, mdate);
+}
+
 int desktop_trash_ensure(const fat12_volume_t *vol, void *fat,
 	                     uint32_t fat_len, void *sector_buf,
 	                     void *cluster_buf,
 	                     desktop_trash_state_t *out_state)
 {
+	uint16_t mtime = FAT12_FIXED_MTIME, mdate = FAT12_FIXED_MDATE;
 	dir_entry_t entry;
 	int rc;
 
@@ -362,8 +375,9 @@ int desktop_trash_ensure(const fat12_volume_t *vol, void *fat,
 	rc = fat12_find(vol, sector_buf, DESKTOP_TRASH_NAME, &entry);
 	if (rc == FAT12_ERR_NOT_FOUND) {
 		*out_state = DESKTOP_TRASH_CREATE;
-		rc = fat12_mkdir(vol, fat, fat_len, DESKTOP_TRASH_NAME, 0u,
-		                   sector_buf, cluster_buf);
+		(void)desktop_db_stamp(&mtime, &mdate);
+		rc = fat12_mkdir_timed(vol, fat, fat_len, DESKTOP_TRASH_NAME, 0u,
+		                       sector_buf, cluster_buf, mtime, mdate);
 		if (rc != FAT12_OK) return rc;
 		return fat12_hide_dir(vol, fat, fat_len, DESKTOP_TRASH_NAME, 0u,
 		                      sector_buf);

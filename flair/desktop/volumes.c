@@ -5,6 +5,7 @@
 #include "volume_binding.h"
 #include "volume_db.h"
 #include "fileio_fat.h"
+#include "int21.h"
 
 int finder_abs(int v) { return v < 0 ? -v : v; }
 
@@ -115,6 +116,7 @@ void flair_tenant_mount_volume(void)
     finder_volume_binding_t binding;
     int mount_rc=finder_bind_startup_volume(&binding);
     const fat12_volume_t *v=binding.volume;
+    desktop_db_set_clock(int21_file_stamp);  /* New Folder and TRASH dates */
     g_finder_drive=binding.drive;
     g_finder_vol=0; g_finder_fat=0; g_finder_fat_len=0;
     g_finder_secbuf=0; g_finder_vol_label[0]=0;

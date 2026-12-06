@@ -88,6 +88,13 @@ fsck.fat -n "$w/a-away.img" >/dev/null
 "$bin" "$w/c.img" "$w/a.img"
 # A: received every A: operation.
 mdir -i "$w/a.img" ::NEWA >/dev/null
+# New Folder carries the bound clock's 1 March 1992 9:00, as DOS MD would;
+# not the zero stamp DIR lists as 0-00-80 12:00a (initech-peo39).
+for e in "$(mdir -i "$w/a.img" :: | grep '^NEWA ')" \
+         "$(mdir -i "$w/a.img" ::NEWA | grep '^\. ')"; do
+ case $e in *'<DIR>'*' 1992-03-01   9:00'*) ;;
+ *) echo "FAIL New Folder stamp: $e" >&2; exit 1;; esac
+done
 mtype -i "$w/a.img" ::SUB/NEW.TXT > "$w/a.new"
 printf 'written on A\r\n' | cmp - "$w/a.new"
 mtype -i "$w/a.img" ::SUB/AONLY.TXT | cmp "$w/a-only.txt" -

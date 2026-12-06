@@ -68,8 +68,10 @@ int finder_fat_mkdir(void *fs_user, const char *name83,
     (void)fs_user;
     rc = finder_fs_write_target(parent_dir_start, &t, (int)FINDER_WIN_ERR_MKDIR);
     if (rc != (int)FINDER_WIN_OK) return rc;
-    rc = fat12_mkdir(t.vol, t.fat, t.fat_len, name83, t.cluster,
-                     g_finder_dirbuf, g_finder_clusbuf);
+    uint16_t mtime = FAT12_FIXED_MTIME, mdate = FAT12_FIXED_MDATE;
+    (void)desktop_db_stamp(&mtime, &mdate);   /* New Folder: DOS MD's stamp */
+    rc = fat12_mkdir_timed(t.vol, t.fat, t.fat_len, name83, t.cluster,
+                           g_finder_dirbuf, g_finder_clusbuf, mtime, mdate);
     if (rc == FAT12_OK)             return (int)FINDER_WIN_OK;
     if (rc == FAT12_ERR_DIR_FULL)   return (int)FINDER_WIN_ERR_DIRFULL;
     if (rc == FAT12_ERR_NO_SPACE)   return (int)FINDER_WIN_ERR_DISKFULL;
