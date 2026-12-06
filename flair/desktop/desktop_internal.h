@@ -71,10 +71,10 @@ typedef struct sf_geom {
 } sf_geom_t;
 typedef struct sf_walk {
     const char *want;
-    uint16_t dir;
+    finder_dir_id_t dir;
     FlairSFEntry *out;
     int16_t n, max;
-    uint16_t at;
+    finder_dir_id_t at;
 } sf_walk_t;
 typedef struct sf_ui {
     int put, sel, l, t;

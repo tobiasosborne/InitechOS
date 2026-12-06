@@ -98,6 +98,12 @@ and FILE COPY; start.c startup, binding, the cooperative pump and returning exit
 Function bodies preserve the legacy ordering. The mount reuses the volume DOS
 already mounted. Controller replies are polled with interrupts masked. The heap
 descriptor is static, because callbacks retain it after scene construction.
+
+Standard File opens on the startup disk. Its Desktop button, or the folder
+pop-up at a disk's top, shows the Desktop level: the disks on the desktop
+(System 7 Standard File). Opening DATA roots the dialog on A:, and its
+replies carry the "A:\" prefix the gate accepts; replies on the startup disk
+stay relative, as before (initech-yr9w3).
 Exit removes IRQ hooks, restores the pre-FLAIR INT81 gate, clears pump references,
 returns keyboard ownership to DOS and calls desktop_console_restore.
 

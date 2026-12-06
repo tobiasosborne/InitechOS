@@ -219,6 +219,60 @@ int sf_walk_cb(const finder_dirent_t *d, void *user)
     return 0;
 }
 
+/* The Desktop level (initech-yr9w3). Macintosh System 7 Standard File: the
+ * Desktop button lists the mounted disks, and opening one shows its top
+ * level. FlairStandardFile keeps one "/"-rooted path; the disk it is rooted
+ * on lives here: g_sf_root is the disk's top directory identity, g_sf_drive
+ * the DOS prefix of every reply on it ("" for the startup disk, whose
+ * replies stay relative as before, "A:\" for DATA). While g_sf_desk is set
+ * the root lists the disks on the desktop, in desktop order. */
+static int g_sf_desk;
+static finder_dir_id_t g_sf_root;
+static char g_sf_drive[4];
+static char g_sf_label[FINDER_ICON_NAME_MAX];
+static struct { char name[FINDER_ICON_NAME_MAX]; finder_dir_id_t dir; } g_sf_vols[FINDER_VOLUME_SLOTS];
+static int g_sf_nvols;
+
+static void sf_copy(char *to, const char *from, int max)
+{
+    int i = 0;
+    for (; from[i] != '\0' && i < max - 1; i++) to[i] = from[i];
+    to[i] = '\0';
+}
+
+static int sf_list_volumes(FlairSFEntry *out, int16_t max)
+{
+    g_sf_nvols = 0;
+    if (g_finder_desk == (finder_desk_t *)0) return 0;
+    for (unsigned i = 0u; i < g_finder_desk->n &&
+                          g_sf_nvols < (int)FINDER_VOLUME_SLOTS; i++) {
+        const finder_desk_icon_t *ic = &g_finder_desk->icons[i];
+        if (ic->kind != (uint8_t)FINDER_ICON_VOLUME) continue;
+        sf_copy(g_sf_vols[g_sf_nvols].name, ic->name, FINDER_ICON_NAME_MAX);
+        g_sf_vols[g_sf_nvols].dir = ic->dir_start;
+        if (g_sf_nvols < max) {
+            FlairSFEntry *e = &out[g_sf_nvols];
+            sf_copy(e->name, ic->name, FLAIR_SF_NAME_MAX);
+            e->is_dir = 1u;
+            e->size = 0u;
+        }
+        g_sf_nvols++;
+    }
+    return g_sf_nvols;
+}
+
+static void sf_on_volume(finder_dir_id_t root, const char *label)
+{
+    g_sf_desk = 0;
+    g_sf_root = root;
+    g_sf_drive[0] = '\0';
+    if ((root >> 16) != 0u) {
+        g_sf_drive[0] = (char)('A' + finder_dir_drive(root, g_finder_drive));
+        g_sf_drive[1] = ':'; g_sf_drive[2] = '\\'; g_sf_drive[3] = '\0';
+    }
+    sf_copy(g_sf_label, label, FINDER_ICON_NAME_MAX);
+}
+
 int sf_provider(const char *path, FlairSFEntry *out, int16_t max, void *user)
 {
     sf_walk_t w;
@@ -226,7 +280,11 @@ int sf_provider(const char *path, FlairSFEntry *out, int16_t max, void *user)
     const char *p = path;
     int rc;
     (void)user;
-    w.dir = 0u;
+    if (g_sf_desk) {
+        int n = sf_list_volumes(out, max);
+        return n > max ? (int)max + 1 : n;
+    }
+    w.dir = g_sf_root;
     while (*p == '/') p++;
     while (*p != '\0') {
         int n = 0;
@@ -270,17 +328,19 @@ void sf_text(flair_live_ctx_t *ctx, int x, int y, const char *s,
 int sf_dos_path(const char *name, char *out)
 {
     const char *p = g_sf.path;
-    unsigned dir_len = 0, name_len = 0, k = 0;
+    unsigned dir_len = 0, name_len = 0, k = 0, drive_len = 0;
     while (*p == '/') p++;
     while (p[dir_len] != '\0') dir_len++;
     while (name[name_len] != '\0') name_len++;
+    while (g_sf_drive[drive_len] != '\0') drive_len++;
     /* Toolbox Gate §13: the good reply holds the complete DOS path and NUL. */
-    if (dir_len + (dir_len != 0) + name_len >= TBX_SF_REPLY_BYTES)
+    if (drive_len + dir_len + (dir_len != 0) + name_len >= TBX_SF_REPLY_BYTES)
         return FLAIR_SF_ERR_PATH;
 
+    for (; k < drive_len; k++) out[k] = g_sf_drive[k];
     for (; *p != '\0'; p++)
         out[k++] = (*p == '/') ? '\\' : *p;
-    if (k > 0) out[k++] = '\\';
+    if (k > drive_len) out[k++] = '\\';
     for (; *name != '\0'; name++) out[k++] = (char)sf_upper(*name);
     out[k] = '\0';
     return FLAIR_SF_OK;
@@ -288,6 +348,8 @@ int sf_dos_path(const char *name, char *out)
 
 const char *sf_vol(void)
 {
+    if (g_sf_desk) return "Desktop";
+    if (g_sf_label[0] != '\0') return g_sf_label;
     return g_finder_vol_label[0] ? g_finder_vol_label : "INITECH";
 }
 
@@ -466,7 +528,11 @@ void sf_report(const char *what, const sf_ui_t *u)
     serial_puts("TENANT-SF ");
     serial_puts(what);
     serial_puts(" dir=");
-    serial_puts(g_sf.path);
+    if (g_sf_desk) serial_puts("Desktop");
+    else {
+        if (g_sf_drive[0] != '\0') { serial_putc(g_sf_drive[0]); serial_putc(':'); }
+        serial_puts(g_sf.path);
+    }
     serial_puts(" n=");
     serial_puti((int32_t)g_sf.count);
     if (u->put) { serial_puts(" name="); serial_puts(u->name.edit.text); }
@@ -576,6 +642,19 @@ static void sf_track_name(flair_live_ctx_t *ctx, const boot_info_t *bi,
     }
 }
 
+/* Show the Desktop level, or the top of the disk sf_on_volume chose. */
+static int sf_reopen(sf_ui_t *u)
+{
+    Cell cs;
+    int rc;
+    cs.h = 218; cs.v = 18;
+    rc = FlairSF_open(&g_sf, sf_provider, (void *)0, cs,
+                      fta_rect(0, 0, 218, 18 * u->g->rows));
+    if (rc == FLAIR_SF_OK) sf_reset_view(u);
+    sf_report(g_sf_desk ? "desktop" : "volume", u);
+    return rc;
+}
+
 int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                   char *out)
 {
@@ -665,8 +744,13 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
                     }
                 } else if (ev.where.h >= u->l + g->pop_l && ev.where.h < u->l + g->pop_r &&
                            ev.where.v >= u->t + 12 && ev.where.v < u->t + 31) {
-                    directory_error = FlairSF_up(&g_sf);
-                    if (directory_error == FLAIR_SF_OK) sf_reset_view(u);
+                    if (g_sf.path[1] == '\0' && !g_sf_desk) {
+                        g_sf_desk = 1;              /* above a disk's top */
+                        directory_error = sf_reopen(u);
+                    } else {
+                        directory_error = FlairSF_up(&g_sf);
+                        if (directory_error == FLAIR_SF_OK) sf_reset_view(u);
+                    }
                 } else if (DialogHandleEvent(&g_sf_dr, &ev, (dialog_filter_fn)0, &hit)) {
                     act = (int)hit;
                 }
@@ -679,15 +763,16 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
         }
         if (act == 2) break;
         if (act == 3) {
-            const int was_root = g_sf.path[1] == '\0';
-            while (g_sf.path[1] != '\0') {
-                directory_error = FlairSF_up(&g_sf);
-                if (directory_error != FLAIR_SF_OK) break;
-                sf_reset_view(u);
-            }
-            if (was_root) sf_reset_view(u);
+            g_sf_desk = 1;
+            directory_error = sf_reopen(u);
         } else if (act == 1) {
-            if (u->sel >= 0 && g_sf.entries[u->sel].is_dir) {
+            if (g_sf_desk) {
+                /* Only a disk opens here; nothing is saved on the Desktop. */
+                if (u->sel >= 0 && u->sel < g_sf_nvols) {
+                    sf_on_volume(g_sf_vols[u->sel].dir, g_sf_vols[u->sel].name);
+                    directory_error = sf_reopen(u);
+                }
+            } else if (u->sel >= 0 && g_sf.entries[u->sel].is_dir) {
                 directory_error = FlairSF_navigate(&g_sf, (int16_t)u->sel);
                 if (directory_error == FLAIR_SF_OK)
                     sf_reset_view(u);
@@ -746,6 +831,7 @@ void flair_live_tenant_sf(flair_live_ctx_t *ctx, const boot_info_t *bi)
     out[0] = '\0';
     cs.h = 218; cs.v = 18;
     rv = fta_rect(0, 0, 218, 18 * u.g->rows);
+    sf_on_volume(0u, "");                     /* every dialog opens on C: */
     rc = FlairSF_open(&g_sf, sf_provider, (void *)0, cs, rv);
     if (rc != FLAIR_SF_OK) {
         serial_puts("TENANT-SF fail open\n");
