@@ -54,7 +54,7 @@
 enum { K_UP = 0x148, K_DOWN = 0x150, K_LEFT = 0x14B, K_RIGHT = 0x14D,
        K_HOME = 0x147, K_END = 0x14F, K_PGUP = 0x149, K_PGDN = 0x151,
        K_INS = 0x152, K_DEL = 0x153, K_CEND = 0x175, K_F1 = 0x13B,
-       K_CPGUP = 0x184 };
+       K_CPGUP = 0x184, K_CLEFT = 0x173, K_CRIGHT = 0x174 };
 
 typedef struct {
     xb_interp *ip;
@@ -276,12 +276,14 @@ static void ed_word_right(ed_t *e)
 static void ed_word_left(ed_t *e)
 {
     uint32_t end, s, c = e->col;
-    if (c == 0) {
+    if (c == 0) {                      /* to the previous line's end (cmd-m16) */
         if (!e->line) return;
         e->line--;
         s = ed_span(e, e->line, &end);
-        c = end - s > 79 ? 79 : end - s;
-    } else s = ed_span(e, e->line, &end);
+        e->col = end - s > 79 ? 79 : end - s;
+        return;
+    }
+    s = ed_span(e, e->line, &end);
     while (c && ed_space(e, s, c - 1)) c--;
     while (c && !ed_space(e, s, c - 1)) c--;
     e->col = c;
@@ -475,6 +477,32 @@ static void ed_find(ed_t *e, uint32_t from)
     e->line = line;
     e->col = i - start > 79 ? 79 : i - start;
 }
+/* The WordStar letters are the cursor keys (cmd-m15): ^S ^D ^E ^X move,
+ * ^A ^F go a word, ^G deletes, ^R ^C page. */
+static int ed_wordstar(int k)
+{
+    switch (k) {
+    case 19: return K_LEFT;
+    case 4: return K_RIGHT;
+    case 5: return K_UP;
+    case 24: return K_DOWN;
+    case 1: return K_HOME;
+    case 6: return K_END;
+    case 7: return K_DEL;
+    case 18: return K_PGUP;
+    case 3: return K_PGDN;
+    }
+    return k;
+}
+/* Tab stops every four columns (cmd-m15): overtype moves the cursor,
+ * insert mode fills with spaces. */
+static void ed_tab(ed_t *e)
+{
+    uint32_t to = (e->col + 4) & ~3u, n = ed_len(e, e->line);
+    if (to > 79) to = 79;
+    if (!e->insert) { e->col = to > n ? n : to; return; }
+    if (to > e->col && !ed_insert(e, ed_at(e), "    ", to - e->col)) e->col = to;
+}
 static int ed_session(ed_t *e)
 {
     int k, more = 0;
@@ -500,6 +528,7 @@ static int ed_session(ed_t *e)
         ed_cursor(e);
         k = ed_key(e);
         if (k < 0) return -1;
+        k = ed_wordstar(k);
         if (k == 11) {                    /* ^K and its letter */
             int c = ed_key(e);
             if (c >= 'a' && c <= 'z') c -= 32;
@@ -541,6 +570,9 @@ static int ed_session(ed_t *e)
             if (e->col < ed_len(e, e->line) && e->col < 79) e->col++;
             else if (e->col >= ed_len(e, e->line) && e->line + 1 < ed_lines(e)) { e->line++; e->col = 0; }
             break;
+        case K_CLEFT: e->col = 0; break;
+        case K_CRIGHT: e->col = ed_len(e, e->line); ed_fit(e); break;
+        case 9: ed_tab(e); break;
         case K_HOME: ed_word_left(e); break;
         case K_END: ed_word_right(e); break;
         case K_PGDN: ed_page(e, 1); break;

@@ -159,7 +159,11 @@ cursor and word keys, PgUp/PgDn, overtype and Ins, Del, Backspace, ^T, ^Y,
 ^N, Enter, word wrap with a soft return (8Dh 0Ah), ^W/^End/Ctrl-PgUp save,
 Esc and "Abort editing? (Y/N)", ^KR and ^KW, the .BAK, the final 1Ah, the
 "Enter file name:" prompt, ^KF find and ^KL refind, and the 5000-byte
-buffer with "File too large, some data may be lost." above 4980 bytes.
+buffer with "File too large, some data may be lost." above 4980 bytes,
+Ctrl-Left/Ctrl-Right to the line's start and end, Tab (stops every four
+columns: overtype moves, insert fills with spaces), the WordStar letters
+^S ^D ^E ^X ^A ^F ^G ^R ^C, and Home/^A at column 0 going to the end of
+the line above.
 ^KB reformat is captured only on lines ended by hard returns, where it
 moves to column 0; reflowing soft-wrapped paragraphs is not written. Known
 differences are `differs` lines in `tests/forms_replay.cases`.

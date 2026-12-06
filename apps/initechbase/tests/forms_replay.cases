@@ -152,6 +152,8 @@ case cmd-m12-kfile
 case cmd-m13-limit
 case cmd-m13b-limit
 case cmd-m14-edges
+case cmd-m15-keys
+case cmd-m16-words
 case forms-l01-create
 case forms-l02-options
 case forms-l03-sizes
