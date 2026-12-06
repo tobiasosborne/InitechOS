@@ -28,7 +28,11 @@ for pass in 1 2; do
  rc=0
  probe "$scratch/build/image/boot.img" "$scratch/build/image/data.img" "$work/stall-$pass" || rc=$?
  [ "$rc" -eq 1 ] || error "stall exit $rc"
- grep -q 'no meaningful serial/input progress for 10000ms' "$work/stall-$pass/bochs-sessions/1/bochs.report" || error 'wrong failure reason'
+ # The halted guest fails an idle wait, never the overall deadline: the
+ # first pointer packet after FLAIR-LIVE-READY waits for the guest cursor
+ # (d6363688), or a W wait if the trace waits first.
+ grep -Eq 'no meaningful serial/input progress for 10000ms|guest cursor at \(320,240\), replay wants \(639,479\): no progress for 100[0-9][0-9]ms' \
+  "$work/stall-$pass/bochs-sessions/1/bochs.report" || error 'wrong failure reason'
  grep -Fx FLAIR-LIVE-READY "$work/stall-$pass/bochs-sessions/1/bochs.serial" >/dev/null || error 'stalled product never booted'
  grep -F 'rfb_unblocked=1 timed_out=0' "$work/stall-$pass/bochs-sessions/1/bochs.report" >/dev/null || error transport
  grep -Fx '[bochs] triple_fault=0' "$work/stall-$pass/bochs-sessions/1/bochs.report" >/dev/null || error fault
