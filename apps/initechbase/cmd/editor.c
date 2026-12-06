@@ -299,13 +299,11 @@ static uint32_t ed_at(const ed_t *e)
 
 /* ---- editing ---- */
 
-/* Typing past column 79 wraps the last word with a soft return (m08). At
- * the end of a line the margin is WordStar's (cmd-m17, m18, m19): a space
- * typed at column 64 or later ends the line after itself, and anything
- * else typed at column 66 or later takes its word down with it, or breaks
- * the line right there when the line has no space. The space stays before
- * the 8Dh 0Ah. */
-#define ED_MARGIN 64u
+/* Word wrap (cmd-m08, m17 to m22): once a typed character leaves the
+ * cursor at column 66 or later, the line breaks after its last space
+ * before the cursor, or at the cursor when there is none. The space stays
+ * before the soft return (8Dh 0Ah), and the words after it go down. */
+#define ED_WRAP 66u
 static void ed_wrap(ed_t *e, uint32_t lim)
 {
     uint32_t end, s = ed_span(e, e->line, &end), b = lim;
@@ -319,24 +317,17 @@ static void ed_wrap(ed_t *e, uint32_t lim)
 static void ed_type(ed_t *e, char ch)
 {
     uint32_t end, s = ed_span(e, e->line, &end), at = s + e->col;
-    int tail = at >= end;
-    if (tail && ch != ' ' && e->col >= ED_MARGIN + 2) {
-        ed_wrap(e, e->col);
-        s = ed_span(e, e->line, &end);
-        at = s + e->col;
-    }
     if (!e->insert && at < end) { e->buf[at] = ch; e->changed = 1; }
     else if (ed_insert(e, at, &ch, 1)) return;
     e->col++;
-    if (tail && ch == ' ' && e->col > ED_MARGIN) ed_wrap(e, e->col);
-    else if (e->col >= 80) ed_wrap(e, 80);
+    if (e->col >= ED_WRAP) ed_wrap(e, e->col);
 }
-/* ^KB (cmd-m11, cmd-m17): from the cursor's line to the paragraph's hard
+/* ^KB (cmd-m11, m17, m22): from the cursor's line to the paragraph's hard
  * return, the soft returns come out and the text is wrapped again as
  * typing wraps it. The cursor goes to column 0 of the same line. */
 static void ed_reflow(ed_t *e)
 {
-    uint32_t end, term, s, ls, i, last = 0;
+    uint32_t end, term, s, ls, i, b;
     int hard;
     for (;;) {
         (void)ed_line(e, e->line, &end, &term, &hard);
@@ -345,14 +336,11 @@ static void ed_reflow(ed_t *e)
     }
     s = ed_line(e, e->line, &end, &term, &hard);
     for (ls = i = s; i < end; i++) {
-        uint32_t b;
-        if (e->buf[i] == ' ') {
-            if (i - ls < ED_MARGIN) { last = i + 1; continue; }
-            b = i + 1;
-        } else if (i - ls >= ED_MARGIN + 2) b = last ? last : i;
-        else continue;
+        if (i + 1 - ls < ED_WRAP) continue;
+        for (b = i + 1; b > ls && e->buf[b-1] != ' '; b--) {}
+        if (b == ls) b = i + 1;
         if (ed_insert(e, b, "\x8D\n", 2)) break;
-        end += 2; i += 2; ls = b + 2; last = 0;
+        end += 2; i += 2; ls = b + 2;
     }
     e->col = 0;
 }
@@ -536,13 +524,18 @@ static int ed_wordstar(int k)
     return k;
 }
 /* Tab stops every four columns (cmd-m15): overtype moves the cursor,
- * insert mode fills with spaces. */
+ * insert mode types spaces up to the stop, wrapping as typing does; a wrap
+ * leaves the cursor at column 0, which is a stop (cmd-m21). */
 static void ed_tab(ed_t *e)
 {
     uint32_t to = (e->col + 4) & ~3u, n = ed_len(e, e->line);
     if (to > 79) to = 79;
     if (!e->insert) { e->col = to > n ? n : to; return; }
-    if (to > e->col && !ed_insert(e, ed_at(e), "    ", to - e->col)) e->col = to;
+    do {
+        uint32_t len = e->len;
+        ed_type(e, ' ');
+        if (e->len == len) break;
+    } while (e->col & 3u);
 }
 static int ed_loop(ed_t *e);
 static int ed_session(ed_t *e)

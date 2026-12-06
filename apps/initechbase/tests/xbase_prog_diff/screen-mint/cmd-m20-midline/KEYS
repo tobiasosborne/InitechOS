@@ -1,0 +1,49 @@
+# Inside the 98-character line: a space typed at column 64 in overtype,
+# a space inserted at column 68, then ^KB on that hard-return line.
+WAIT 90
+TEXT MODIFY COMMAND PROG
+KEY ENTER
+WAIT 36
+KEY DOWN
+KEY DOWN
+KEY DOWN
+KEY DOWN
+KEY DOWN
+WAIT 4
+KEY TAB
+KEY TAB
+KEY TAB
+KEY TAB
+WAIT 4
+KEY TAB
+KEY TAB
+KEY TAB
+KEY TAB
+WAIT 4
+KEY TAB
+KEY TAB
+KEY TAB
+KEY TAB
+WAIT 4
+KEY TAB
+KEY TAB
+KEY TAB
+KEY TAB
+WAIT 4
+TEXT  
+WAIT 9
+DUMP overspace
+KEY INSERT
+KEY TAB
+TEXT  
+WAIT 9
+DUMP insspace
+KEY CTRL-K
+TEXT B
+WAIT 9
+DUMP reflow
+KEY CTRL-W
+WAIT 9
+DUMP saved
+TEXT QUIT
+KEY ENTER
