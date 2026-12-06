@@ -910,10 +910,11 @@ int wa_resolve(void *user, const char *name, uint16_t len, xb_val *out)
         case 'M': *out = xb_m(wa->memo_buf, 0u);   break;  /* empty memo */
         case 'C':
         default:
-            /* C21: an old index points at a removed physical record. The
-             * captured EOF field keeps its declared width, filled with spaces.
-             * Other empty-table/EOF conventions are unchanged here. */
-            if(wa->eof_recno && f){
+            /* The phantom record is blank: a character field keeps its
+             * declared width in spaces at EOF (real III+ base-caps/
+             * initech-ikb7j, r5-probes/wide 'WREL BBB     ') and where an
+             * old index points at a removed physical record (C21). */
+            if(f && wa->rec_bytes && f->field_len<=wa->rec_bytes_len){
                 rt_memset(wa->rec_bytes,' ',f->field_len);wa->cache_recno=0;
                 *out=xb_c(wa->rec_bytes,f->field_len);
             }else *out = xb_c(wa->rec_bytes, 0u);
