@@ -37,6 +37,10 @@ any nonzero exit before the harness stopped it). Only 1 is product evidence.
 A QEMU QMP session that failed on the harness's own channel (socket,
 send, capture, screendump) is incomplete too; only a W or quit-after marker
 the guest never printed is a verdict (qmp_infra; tests/qemu-trace.c).
+Likewise a Bochs RFB failure (a send, the server's protocol, Bochs's own
+scan codes, the acknowledgement log) is incomplete; only the guest's
+consumption of a key it was given (port 60h read wrong or never) is a
+verdict (rfb_infra; tests/emu-cli.sh, tests/test_bochs_keys.c).
 tests/emu-cli.sh links the real qemu_main.c and bochs_main.c to a scripted
 run (tests/emu-cli-stub.c) and grades each ending (review F2).
 

@@ -31,4 +31,7 @@ done
 # (transport, send, capture, screendump) after partial output is no verdict;
 # a missing marker ('stopped' above) still is.
 case_ "$1" qemu qmpfail 3 1
+# initech-9ee2m: the same for Bochs when an RFB send or the server's
+# protocol fails after partial output.
+case_ "$2" bochs rfbfail 3 1
 summary

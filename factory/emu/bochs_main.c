@@ -182,8 +182,11 @@ int main(int argc, char **argv)
      * run. A spontaneous nonzero exit is Bochs's own failure (a panic). */
     int bad_exit = !res.harness_stopped && res.term_signal == 0 && res.exit_code != 0;
     int abnormal = emu_ended_abnormally(!res.reaped, res.term_signal, res.harness_stopped, bad_exit) ||
-                   res.text_capture_failed;
-    if (abnormal)
+                   res.text_capture_failed || res.rfb_infra;
+    if (res.rfb_infra)
+        fprintf(stderr, "[bochs] INCOMPLETE: the RFB session failed on the harness's own transport (%s)\n",
+                res.rfb_error);
+    else if (abnormal)
         fprintf(stderr, "[bochs] INCOMPLETE: bochs ended abnormally (exit=%d signal=%d harness_stopped=%d reaped=%d)\n",
                 res.exit_code, res.term_signal, res.harness_stopped, res.reaped);
     int rc = emu_run_status(res.ok, res.launched, res.timed_out, res.serial_len, res.triple_fault, abnormal);

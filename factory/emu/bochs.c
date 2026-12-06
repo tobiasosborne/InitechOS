@@ -316,6 +316,7 @@ typedef struct {
     unsigned char *fb;           /* w*h BGR233 codes                          */
     unsigned long full_frames;   /* raw rects covering the whole window       */
     bool closed;
+    bool guest_err;              /* err is guest evidence (initech-9ee2m)    */
     char err[160];
 } RfbShadow;
 
@@ -329,6 +330,16 @@ static unsigned long be32(const unsigned char *p)
 static void rfb_fail(RfbShadow *r, const char *why)
 {
     if (!r->err[0]) snprintf(r->err, sizeof(r->err), "%s", why);
+}
+
+/* initech-9ee2m: every RFB failure is the harness's own transport (a send,
+ * the server's protocol, Bochs's own scan code generation, the log), so the
+ * run is incomplete (exit 3), except the guest's consumption of the keys it
+ * was given: a hung or wrong guest stops reading port 60h, a verdict. */
+static void rfb_guest_fail(RfbShadow *r, const char *why)
+{
+    if (!r->err[0]) r->guest_err = true;
+    rfb_fail(r, why);
 }
 
 /* Parse ONE complete message at p[0..n); returns bytes consumed, 0 if more
@@ -551,7 +562,7 @@ static bool rfb_input_wait(RfbShadow *r, unsigned key, bool down)
             } else if((p=strstr(line,"READ(60) = ")) && events &&
                       sscanf(p,"READ(60) = %x",&value)==1) {
                 if(read>=generated || value!=expected[read++]) {
-                    rfb_fail(r,"wrong or duplicated keyboard consumption");return false;
+                    rfb_guest_fail(r,"wrong or duplicated keyboard consumption");return false;
                 }
             }
         }
@@ -560,7 +571,7 @@ static bool rfb_input_wait(RfbShadow *r, unsigned key, bool down)
         rfb_pump(r);
         sleep_ms(2);
     } while(mono_ms()<until);
-    rfb_fail(r,"keyboard consumption acknowledgement missing");return false;
+    rfb_guest_fail(r,"keyboard consumption acknowledgement missing");return false;
 }
 
 static bool rfb_key_event(RfbShadow *r, unsigned key, bool down)
@@ -1357,6 +1368,7 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
     out->rfb_height = rfb.h;
     out->rfb_full_frames = rfb.full_frames;
     snprintf(out->rfb_error, sizeof(out->rfb_error), "%s", rfb.err);
+    out->rfb_infra = rfb.err[0] && !rfb.guest_err;
     free(rfb.rx);
     free(rfb.fb);
 
@@ -1449,6 +1461,7 @@ int bochs_run(const BochsConfig *cfg, BochsResult *out)
     (void)rfb_input_quiet(&rfb);
     if(rfb.input_log)fclose(rfb.input_log);
     snprintf(out->rfb_error, sizeof(out->rfb_error), "%s", rfb.err);
+    out->rfb_infra = rfb.err[0] && !rfb.guest_err;
     out->ok = bochs_verdict(cfg, out, !key_next && !rfb.err[0]);
     return 0;
 }

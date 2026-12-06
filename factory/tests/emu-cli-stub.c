@@ -52,6 +52,13 @@ static void script(RESULT *out)
     } else if (!strcmp(k, "stopped")) {           /* our own stop, no READY */
         out->harness_stopped = true; out->exit_code = -1; out->term_signal = SIGTERM;
     }
+#ifdef EMU_CLI_BOCHS
+    else if (!strcmp(k, "rfbfail")) {     /* an RFB send failed; we stopped it */
+        out->harness_stopped = true; out->exit_code = -1; out->term_signal = SIGTERM;
+        strcpy(out->rfb_error, "cannot send KeyEvent");
+        out->rfb_infra = true;
+    }
+#endif
 #ifndef EMU_CLI_BOCHS
     else if (!strcmp(k, "qmpfail")) {     /* QMP channel died; we stopped it */
         out->harness_stopped = true; out->exit_code = -1; out->term_signal = SIGTERM;

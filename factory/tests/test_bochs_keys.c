@@ -81,6 +81,7 @@ int main(void)
     broken = 1;
     check(!rfb_key_event(&r,115,true) && strstr(r.err,"cannot send KeyEvent"),
           "transport failure is loud");
+    check(!r.guest_err, "a failed send is the harness's transport, not a guest verdict");
     puts(">>> test-bochs-keys: green (RFC KeyEvent bytes, both edges, partial writes, EINTR, broken transport)");
     return 0;
 }

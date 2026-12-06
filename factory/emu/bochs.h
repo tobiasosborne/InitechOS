@@ -150,6 +150,9 @@ typedef struct {
     unsigned rfb_width, rfb_height;    /* ServerInit window geometry.        */
     unsigned long rfb_full_frames;     /* full-window raw rects received.     */
     char rfb_error[160];       /* first RFB protocol violation, or "".       */
+    bool rfb_infra;            /* rfb_error is the harness's own transport
+                                  (a send, the server's protocol, the
+                                  acknowledgement log), not guest evidence. */
     char rfb_pgm_path[BOCHS_PATH_MAX];
     char rfb_ppm_path[BOCHS_PATH_MAX];
     /* Lossless twin of the RFB frame: Bochs's own header-bar "snapshot"
