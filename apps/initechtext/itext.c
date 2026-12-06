@@ -38,9 +38,10 @@
  *   Close == Quit (the V1 gate has one window per tenant and no
  *   DISPOSEWINDOW: closing SimpleText's last window leaves it running, here it
  *   ends the application); the caret does not blink (no idle events reach a
- *   tenant); files are saved with CR
- *   line ends (the Mac TEXT convention) and an opened file's CR LF / LF ends
- *   become CR.
+ *   tenant); the document holds CR line ends (the Mac TEXT convention) and
+ *   an opened file's CR LF / LF ends become CR, but the file is saved with
+ *   CR LF, because it lives on a DOS disk: TYPE, EDLIN and FIND read a line
+ *   as ending in CR LF (MS-DOS 3.3 User's Reference, EDLIN; initech-dx9z7).
  *
  */
 #include "tbx.h"
@@ -112,7 +113,10 @@ static int     g_after;                    /* what follows a save / Don't Save *
 static int     g_sf_kind;                  /* the pending Standard File ask  */
 static char    g_path[TBX_SF_REPLY_BYTES]; /* the document's DOS path, or "" */
 static char    g_reply[TBX_SF_REPLY_BYTES];
-static char    g_io[FLAIR_TE_TEXT_MAX + 1];
+/* Twice the text: a saved line end is CR LF, so a full document can take
+ * up to twice its TEXT length on disk, and must open again. */
+#define ITEXT_FILE_MAX (2 * FLAIR_TE_TEXT_MAX)
+static char    g_io[ITEXT_FILE_MAX + 1];
 static char    g_clip[8192];
 static char    g_run[84] TBX_IN_IMAGE;     /* a TEXTDRAW run (image-resident) */
 static char    g_title[16] TBX_IN_IMAGE;
@@ -383,10 +387,11 @@ static int doc_load(const char *path)
      * FILE_SEEK/READ/CLOSE: toolbox_gate.h Sec 10. A positive short read
      * makes progress. Completion also requires EOF after the measured bytes:
      * a source that grows during the read must never publish a prefix. The
-     * existing raw-byte capacity still applies before TEXT normalization. */
+     * raw-byte capacity (twice the TEXT capacity, for CR LF) applies before
+     * TEXT normalization and the TEXT capacity after it. */
     n = tbx_file_seek(h, 0, TBX_FILE_FROM_END);
     start = n < 0 ? n : tbx_file_seek(h, 0, TBX_FILE_FROM_START);
-    if (n >= 0 && n <= FLAIR_TE_TEXT_MAX && start == 0) {
+    if (n >= 0 && n <= ITEXT_FILE_MAX && start == 0) {
         while (pos < (uint32_t)n) {
             rc = tbx_file_read(h, g_io + pos, (uint32_t)n - pos);
             if (rc <= 0 || (uint32_t)rc > (uint32_t)n - pos) break;
@@ -398,11 +403,11 @@ static int doc_load(const char *path)
     }
     closed = tbx_file_close(h);
     if (n < 0 || start != 0 || closed < 0 || tail != 0 ||
-        (n <= FLAIR_TE_TEXT_MAX && pos != (uint32_t)n)) {
+        (n <= ITEXT_FILE_MAX && pos != (uint32_t)n)) {
         say("The document could not be opened.", (const char *)0);
         return 0;
     }
-    if (n > FLAIR_TE_TEXT_MAX) {
+    if (n > ITEXT_FILE_MAX) {
         say("This document is too large to be", "opened by InitechText.");
         return 0;
     }
@@ -420,7 +425,7 @@ static int doc_load(const char *path)
             if (!skip) g_io[k++] = (c == '\n') ? '\r' : c;
         }
     }
-    if (!FlairTECanReplace(&g_te, 0, g_te.teLength, g_io, (int16_t)k)) {
+    if (k > FLAIR_TE_TEXT_MAX || !FlairTECanReplace(&g_te, 0, g_te.teLength, g_io, (int16_t)k)) {
         say("This document is too large to be", "opened by InitechText.");
         return 0;
     }
@@ -441,6 +446,7 @@ static int doc_write(void)
     int32_t n = g_te.teLength, i, k = 0;
     for (i = 0; i < n; i++) {
         g_io[k++] = g_te.text[i];
+        if (g_te.text[i] == '\r') g_io[k++] = '\n';   /* a DOS line end */
     }
     /* initech-mcep (audit 2026-10-23-das L003): the atomic save -- a write
      * that does not fit leaves the old file exactly as it was. */

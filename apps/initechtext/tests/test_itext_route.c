@@ -521,7 +521,9 @@ int main(void)
     sf_answer("MEMO.TXT");
     {
         mfile_t *f = mfind("MEMO.TXT");
-        CHECK(f && f->size == 18 && memcmp(f->data, "LOAD LETTER\rtables", 18) == 0, R_SAVE,
+        /* A DOS text file ends its lines with CR LF (MS-DOS 3.3 User's Reference, EDLIN;
+         * TYPE and FIND read lines the same way): initech-dx9z7. */
+        CHECK(f && f->size == 19 && memcmp(f->data, "LOAD LETTER\r\ntables", 19) == 0, R_SAVE,
               "MEMO.TXT bytes (len %d)", f ? (int)f->size : -1);
     }
     CHECK(!g_dirty && strcmp(m_title, "MEMO.TXT") == 0, R_SAVE, "saved: clean, titled");
@@ -568,7 +570,7 @@ int main(void)
     alert_answer(TBX_ALERT_DEFAULT);
     {
         mfile_t *f = mfind("APPS\\NOTE.TXT");
-        CHECK(f && f->size == 6 && memcmp(f->data, "!x\ry\rz", 6) == 0, R_SAVE, "Save from the alert (the caret opens at 0)");
+        CHECK(f && f->size == 8 && memcmp(f->data, "!x\r\ny\r\nz", 8) == 0, R_SAVE, "Save from the alert (the caret opens at 0)");
     }
     CHECK(m_exits == 1, R_QUIT, "then quits");
     /* Cancel in Save As keeps the document open */
@@ -603,12 +605,12 @@ int main(void)
      * a lone CR stays; every line END read is kept, so the line COUNT is
      * preserved. Expected strings are written out, not derived from itext.c. */
     {
-        static const struct { const char *in; int n; const char *want; } lf[] = {
-            { "ONE\n\nTHREE\n",      11, "ONE\r\rTHREE\r" },       /* the audit file */
-            { "ONE\r\n\r\nTHREE\r\n", 14, "ONE\r\rTHREE\r" },    /* CRLF control */
-            { "a\n\n\nb",            5, "a\r\r\rb" },
-            { "a\r\rb",              4, "a\r\rb" },                 /* lone CRs stay */
-            { "a\r\n\nb",           5, "a\r\rb" },                 /* CRLF then LF */
+        static const struct { const char *in; int n; const char *want, *saved; } lf[] = {
+            { "ONE\n\nTHREE\n",      11, "ONE\r\rTHREE\r", "ONE\r\n\r\nTHREE\r\n" },  /* the audit file */
+            { "ONE\r\n\r\nTHREE\r\n", 14, "ONE\r\rTHREE\r", "ONE\r\n\r\nTHREE\r\n" },  /* CRLF control */
+            { "a\n\n\nb",            5, "a\r\r\rb", "a\r\n\r\n\r\nb" },
+            { "a\r\rb",              4, "a\r\rb", "a\r\n\r\nb" },             /* lone CRs stay */
+            { "a\r\n\nb",           5, "a\r\rb", "a\r\n\r\nb" },             /* CRLF then LF */
         };
         for (int i = 0; i < 5; i++) {
             mfile_t *f = mplant("LF.TXT", lf[i].in, lf[i].n);
@@ -618,7 +620,7 @@ int main(void)
             CHECK(doc_is(lf[i].want), R_LF, "case %d: LF/CRLF open gave %d bytes", i, g_te.teLength);
             menu_hit(MENU_FILE, F_SAVE);
             f = mfind("LF.TXT");
-            CHECK(f && f->size == strlen(lf[i].want) && memcmp(f->data, lf[i].want, (size_t)f->size) == 0,
+            CHECK(f && f->size == strlen(lf[i].saved) && memcmp(f->data, lf[i].saved, (size_t)f->size) == 0,
                   R_LF, "case %d: Save of an opened LF file lost line ends", i);
         }
     }
@@ -676,7 +678,7 @@ int main(void)
         sf_answer("UNDO.TXT");
         {
             mfile_t *f = mfind("UNDO.TXT");
-            CHECK(f && f->size == 36 && memcmp(f->data, doc, 36) == 0, R_UNDO, "UNDO.TXT bytes (len %d)", f ? (int)f->size : -1);
+            CHECK(f && f->size == 37 && memcmp(f->data, "Saving tables to disk\r\nPC LOAD LETTER", 37) == 0, R_UNDO, "UNDO.TXT bytes (len %d)", f ? (int)f->size : -1);
         }
         CHECK(!g_dirty, R_SAVE, "saved clean");
 

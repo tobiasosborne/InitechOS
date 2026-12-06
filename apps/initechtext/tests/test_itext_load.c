@@ -172,8 +172,11 @@ static void launch(void)
     g_undo_ok = 0; g_undo_run = 0;
     CHECK(tbx_app_main() == 0, "launch");
 }
+/* `saved` is the file Save must write: a DOS text file ends each line with
+ * CR LF (MS-DOS 3.3 User's Reference, EDLIN), initech-dx9z7. Literal bytes. */
 static void success(const char *name, const unsigned char *input, size_t n,
-                    const unsigned char *expected, size_t want, unsigned cap)
+                    const unsigned char *expected, size_t want,
+                    const unsigned char *saved, size_t saved_n, unsigned cap)
 {
     scenario = name;
     plant("CASE.TXT", input, n);
@@ -186,7 +189,7 @@ static void success(const char *name, const unsigned char *input, size_t n,
     CHECK(opened == closed, "load closes its handle");
     configure(0, NORMAL);
     event(TBX_EVT_MENU, TBX_MENU_WORD(129, 5));
-    CHECK(disk_is("CASE.TXT", expected, want), "stdio reads exact saved bytes by original name");
+    CHECK(disk_is("CASE.TXT", saved, saved_n), "stdio reads exact saved bytes by original name");
     open_named("CASE.TXT");
     CHECK(g_te.teLength == (int)want && !memcmp(g_te.text, expected, want),
           "saved file reopens completely");
@@ -195,7 +198,8 @@ static void success(const char *name, const unsigned char *input, size_t n,
 static void refusal(const char *name, const unsigned char *input, size_t n,
                     unsigned cap, int error)
 {
-    static const char prior[] = "prior\rwork", edited[] = "Zprior\rwork";
+    static const char prior[] = "prior\rwork", edited[] = "Zprior\rwork",
+                      edited_saved[] = "Zprior\r\nwork";   /* CR LF on disk */
     FlairTE before;
     int dirty, undo_len, undo_ok, undo_dirty, scroll;
     char undo[4096];
@@ -241,7 +245,7 @@ static void refusal(const char *name, const unsigned char *input, size_t n,
     event(TBX_EVT_ALERT, TBX_ALERT_DEFAULT);
     event(TBX_EVT_MENU, TBX_MENU_WORD(129, 5));
     CHECK(disk_is("CASE.TXT", expected, disk_n), "Save after failed Open never overwrites the refused file");
-    CHECK(disk_is("PRIOR.TXT", edited, sizeof edited - 1), "Save retains the previous document's name");
+    CHECK(disk_is("PRIOR.TXT", edited_saved, sizeof edited_saved - 1), "Save retains the previous document's name");
     open_named("PRIOR.TXT");
     CHECK(g_te.teLength == (int)sizeof edited - 1 &&
           !memcmp(g_te.text, edited, sizeof edited - 1), "previous file still reopens under its own name");
@@ -253,6 +257,11 @@ int main(int argc, char **argv)
     size_t sizes[5];
     char work[] = "/tmp/initechtext-load-XXXXXX";
     static const unsigned char normalized[] = "alpha\rbravo\r\rcharlie\r";
+    static const unsigned char t01_saved[] = "alpha\r\nbravo\r\n\r\ncharlie\r\n";
+    static const unsigned char t04_saved[] = "KEEP-FIRST\r\nKEEP-LAST";
+    /* 99 lines of 39 x and CR LF, then 39 x: 4,098 bytes on disk, 3,999 as
+     * TEXT. A full document saved with CR LF must open again. */
+    static unsigned char dos[4098], dos_text[3999];
     unsigned char growing[4096];
     if (argc != 2) return 2;
     for (int i = 0; i < 5; i++) {
@@ -263,13 +272,21 @@ int main(int argc, char **argv)
         if (ferror(f) || !feof(f) || fclose(f)) return 2;
     }
     if (!mkdtemp(work) || chdir(work)) return 2;
-    success("T04 normal control", fixture[3], sizes[3], fixture[3], sizes[3], 0);
-    success("T04 four-byte reads", fixture[3], sizes[3], fixture[3], sizes[3], 4);
-    success("T04 one-byte reads", fixture[3], sizes[3], fixture[3], sizes[3], 1);
-    success("T04 three-byte reads and final remainder", fixture[3], sizes[3], fixture[3], sizes[3], 3);
-    success("T01 CRLF across reads", fixture[0], sizes[0], normalized, sizeof normalized - 1, 1);
-    success("T02 full capacity", fixture[1], sizes[1], fixture[1], sizes[1], 4);
-    success("empty file", fixture[3], 0, fixture[3], 0, 4);
+    for (int i = 0, d = 0, t = 0; i < 100; i++) {
+        memset(dos + d, 'x', 39); memset(dos_text + t, 'x', 39); d += 39; t += 39;
+        if (i < 99) { dos[d++] = '\r'; dos[d++] = '\n'; dos_text[t++] = '\r'; }
+    }
+    success("T04 normal control", fixture[3], sizes[3], fixture[3], sizes[3], t04_saved, sizeof t04_saved - 1, 0);
+    success("T04 four-byte reads", fixture[3], sizes[3], fixture[3], sizes[3], t04_saved, sizeof t04_saved - 1, 4);
+    success("T04 one-byte reads", fixture[3], sizes[3], fixture[3], sizes[3], t04_saved, sizeof t04_saved - 1, 1);
+    success("T04 three-byte reads and final remainder", fixture[3], sizes[3], fixture[3], sizes[3],
+            t04_saved, sizeof t04_saved - 1, 3);
+    success("T01 CRLF across reads", fixture[0], sizes[0], normalized, sizeof normalized - 1,
+            t01_saved, sizeof t01_saved - 1, 1);
+    success("T02 full capacity", fixture[1], sizes[1], fixture[1], sizes[1], fixture[1], sizes[1], 4);
+    success("empty file", fixture[3], 0, fixture[3], 0, fixture[3], 0, 4);
+    success("CR LF text over 4096 bytes on disk", dos, sizeof dos, dos_text, sizeof dos_text,
+            dos, sizeof dos, 4);
     refusal("open error", fixture[3], sizes[3], 4, OPEN_ERROR);
     refusal("seek-end error", fixture[3], sizes[3], 4, SEEK_END_ERROR);
     refusal("rewind error", fixture[3], sizes[3], 4, SEEK_START_ERROR);

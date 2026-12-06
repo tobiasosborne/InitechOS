@@ -10,8 +10,10 @@ host tests, removed when FLAIR publishes its hosted TextEdit library.
 Frozen legacy-final inventory: New/Open/Close/Save/Save As/Quit, unsaved-work
 and replace guards, typing/backspace/arrows, selection/drag, wrapping,
 scrolling, Cut/Copy/Paste/Clear/Select All and single-level Undo with typing
-runs. Up to 4,096 bytes; opening normalizes LF/CRLF to CR, saving preserves
-single-byte TEXT. Close exits the app. No caret blinking.
+runs. Up to 4,096 bytes of text; opening normalizes LF/CRLF to CR, and saving
+writes each CR as CR LF, the DOS text line end that TYPE, EDLIN and FIND read
+(MS-DOS 3.3 User's Reference, EDLIN; initech-dx9z7). A file may take twice
+the text capacity on disk. Close exits the app. No caret blinking.
 Frozen omissions (approved phase-2 GM4 split): File Page Setup..., Print...
 (Cmd-P), Print One Copy. Their rows/shortcut and redundant divider are absent;
 there is no printer backend. File retains New/Open/Close/Save/Save As/Quit
