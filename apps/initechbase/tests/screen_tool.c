@@ -64,7 +64,9 @@ static unsigned key(const char *s)
         {"CTRL-A",0x1e01}, {"CTRL-C",0x2e03}, {"CTRL-D",0x2004},
         {"CTRL-E",0x1205}, {"CTRL-F",0x2106}, {"CTRL-G",0x2207},
         {"CTRL-Q",0x1011}, {"CTRL-R",0x1312}, {"CTRL-S",0x1f13},
-        {"CTRL-V",0x2f16}, {"CTRL-W",0x1117}, {"CTRL-X",0x2d18}
+        {"CTRL-V",0x2f16}, {"CTRL-W",0x1117}, {"CTRL-X",0x2d18},
+        /* The structure editor's chords: insert and delete a field. */
+        {"CTRL-N",0x310e}, {"CTRL-U",0x1615}
     };
     for (unsigned i=0; i<sizeof keys/sizeof keys[0]; i++)
         if (!strcmp(s,keys[i].name)) return keys[i].value;
