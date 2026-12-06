@@ -2,12 +2,12 @@
 # session: auto
 --- a/command/command.c
 +++ b/command/command.c
-@@ -2628,8 +2628,6 @@
- 
-     dos_setdta(&g_shell_dta);
-     dos_print("\r\n$");
+@@ -2679,8 +2679,6 @@
+         while (n < 11u) label[n++] = ' ';
+         label[11] = 0;
+     }
 -    print_volume_identity(disp[0], label);
--    dos_print(wide ? "\r\n$" : "\r\n\r\n$");
+-    dos_print("\r\n$");
      dos_puts_raw(MSG_DOS_0023);
-     if (wide) dos_write(" ",1u);
+     dos_write(" ",1u);
      dos_puts_raw(disp);

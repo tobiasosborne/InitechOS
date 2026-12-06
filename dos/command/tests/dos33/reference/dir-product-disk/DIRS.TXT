@@ -1,0 +1,13 @@
+
+ Volume in drive C is INITECH    
+ Directory of  C:\SAMPLES
+
+.            <DIR>      1-01-80
+..           <DIR>      1-01-80
+CLIENTS  DBF      223   1-01-80
+INVOICE  DBF      334   1-01-80
+PARTS    DBF      170   1-01-80
+TPS      DBF      940   1-01-80
+TPSPARM  DAT       93   1-01-80
+Y2KACCT  PRG      731   1-01-80
+        8 File(s)   6746112 bytes free

@@ -338,8 +338,11 @@ int cmd_format_dir_line(const char *fname, uint32_t fsize, uint8_t attr,
     i=0;
     if (ext) while (ext[i] && i<3) out[pos++]=ext[i++];
     while (pos<13) out[pos++]=' ';
+    /* Genuine DOS 3.30 on this product's own C: (tests/dos33/reference/
+     * dir-product-disk): <DIR> at column 13, and a zero time word leaves the
+     * time off, the row ending after the date. */
     if (attr & DIR_ATTR_DIRECTORY) {
-        put_text(out,&pos,"   " MSG_DOS_0026);
+        put_text(out,&pos,MSG_DOS_0026 "   ");
     } else {
         put_u_field(out, &pos, fsize, 8);
     }
@@ -347,11 +350,13 @@ int cmd_format_dir_line(const char *fname, uint32_t fsize, uint8_t attr,
     put_u_field(out,&pos,(fdate>>5)&15u,2);
     out[pos++]='-'; put_two(out,&pos,fdate&31u);
     out[pos++]='-'; put_two(out,&pos,(1980u+(fdate>>9))%100u);
-    put_text(out,&pos,"  ");
-    unsigned hour=(ftime>>11)&31u;
-    put_u_field(out,&pos,hour%12u ? hour%12u : 12u,2);
-    out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
-    out[pos++]=hour>=12u ? 'p' : 'a';
+    if (ftime) {
+        put_text(out,&pos,"  ");
+        unsigned hour=(ftime>>11)&31u;
+        put_u_field(out,&pos,hour%12u ? hour%12u : 12u,2);
+        out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
+        out[pos++]=hour>=12u ? 'p' : 'a';
+    }
     out[pos++] = '\r';
     out[pos++] = '\n';
     out[pos]   = '\0';
@@ -2594,7 +2599,9 @@ static void builtin_dir(const char *arg)
     char label[12], disp[3 + INT21_CWD_MAX + 4];
     uint32_t ax=0x3600u, bx, cx, dx=0u;
     char spec[CMD_LINE_MAX], parent[CMD_LINE_MAX];
-    int wide = 0, page = 0, len = 0, rows = 6, column = 0;
+    /* DIR /P pauses after 23 entries, the header scrolled away (genuine
+     * DOS 3.30, tests/dos33/reference/dir-product-disk PAUSE.TXT). */
+    int wide = 0, page = 0, len = 0, rows = 0, column = 0;
     while (*arg) {
         if (is_space(*arg)) { arg++; continue; }
         if (*arg == '/') {
@@ -2660,12 +2667,22 @@ static void builtin_dir(const char *arg)
     }
     uint32_t free_bytes=(ax&0xFFFFu)*(bx&0xFFFFu)*(cx&0xFFFFu);
 
+    /* Genuine DOS 3.30 (tests/dos33/reference/dir-product-disk DIRS.TXT,
+     * dir-redirection LIST.DOC): a blank line, the volume line with the
+     * label padded to its 11 characters, "Directory of" and two spaces,
+     * a blank line; /W and the plain listing alike. */
     dos_setdta(&g_shell_dta);
     dos_print("\r\n$");
+    if (label[0]) {
+        unsigned n = 0;
+        while (label[n]) n++;
+        while (n < 11u) label[n++] = ' ';
+        label[11] = 0;
+    }
     print_volume_identity(disp[0], label);
-    dos_print(wide ? "\r\n$" : "\r\n\r\n$");
+    dos_print("\r\n$");
     dos_puts_raw(MSG_DOS_0023);
-    if (wide) dos_write(" ",1u);
+    dos_write(" ",1u);
     dos_puts_raw(disp);
     dos_print("\r\n\r\n$");
 
@@ -2677,7 +2694,7 @@ static void builtin_dir(const char *arg)
     }
     do {
         if (page && rows >= 23) {
-            dos_print(MSG_DOS_0016 "$" );
+            dos_print("Strike a key when ready . . .$");
             (void)dos_conin();
             /* User's Guide p.159 / PDF244: ^C aborts the current command,
              * rather than satisfying DIR /P's request for the next page. */
@@ -2701,7 +2718,6 @@ static void builtin_dir(const char *arg)
 
     if (wide && column) dos_print("\r\n$");
 
-    if (!wide) dos_print("\r\n$");
     n=cmd_format_dir_footer(files,free_bytes,g_out);
     dos_write(g_out,(uint32_t)n);
 }

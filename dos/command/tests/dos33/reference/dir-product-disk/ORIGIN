@@ -1,0 +1,9 @@
+Independent Packard Bell OEM MS-DOS 3.30, QEMU 486, 8 MiB, booted from A:.
+Media sha256 3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+The fixed disk is a copy of the product's build/image/boot.img (C:, files
+dated 1-01-80 with a zero time word), on 2026-12-06 at commit b9183a20.
+AUTOEXEC.BAT (here) ran DIR C:\SAMPLES > C:\DIRS.TXT, DIR C:\SAMPLES and
+DIR C:\ /P; DIRS.TXT is the file read back with mtools, PAUSE.TXT the 80x25
+text screen at the first /P pause (goldens/dataloss/drive.c, steps
+"wait  key ", "shot pause"; Return then continued the listing on the next
+line). Recipe: capture.sh beside this file. initech-qypj7.

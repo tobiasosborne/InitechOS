@@ -1,0 +1,25 @@
+                                                                                
+ANSI     SYS       91   1-01-80                                                 
+APPS         <DIR>      1-01-80                                                 
+ATTRIB   COM     2560   1-01-80                                                 
+AUTOEXEC BAT       70   1-01-80                                                 
+CHKDSK   COM     7665   1-01-80                                                 
+COMMAND  COM       52   1-01-80                                                 
+CONFIG   SYS       49   1-01-80                                                 
+DISKCOMP COM    11233   1-01-80                                                 
+DISKCOPY COM    11233   1-01-80                                                 
+EDLIN    COM     8209   1-01-80                                                 
+FDISK    COM     6001   1-01-80                                                 
+FIND     COM     1530   1-01-80                                                 
+FORMAT   COM    11233   1-01-80                                                 
+HELLO    TXT       24   1-01-80                                                 
+LABEL    COM     4384   1-01-80                                                 
+MORE     COM      366   1-01-80                                                 
+README   TXT     1481   1-01-80                                                 
+SAMPLES      <DIR>      1-01-80                                                 
+SORT     COM      997   1-01-80                                                 
+SYS      COM    11233   1-01-80                                                 
+TPSREP   COM     7928   1-01-80                                                 
+TREE     COM     8880   1-01-80                                                 
+TURBO        <DIR>      1-01-80                                                 
+Strike a key when ready . . .                                                   

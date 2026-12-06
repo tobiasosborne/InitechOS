@@ -13,13 +13,13 @@ End of input file
 A:\>DIR PHONE.*
 
  Volume in drive A is INITECH
-
- Directory of A:\
+ Directory of  A:\
 
 PHONE    BAK      263   3-02-92   8:51a
 PHONE    TXT      212   3-02-92   9:30a
-
         2 File(s)   1408512 bytes free
 
 A:\>
+
+
 

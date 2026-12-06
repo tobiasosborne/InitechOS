@@ -1,3 +1,4 @@
+
 A:\>XCOPY *.TXT BACKUP\
 
 Reading source file(s)...
@@ -11,15 +12,14 @@ A:\>CD BACKUP
 A:\BACKUP>DIR
 
  Volume in drive A is INITECH
+ Directory of  A:\BACKUP
 
- Directory of A:\BACKUP
-
-.               <DIR>   3-02-92   9:30a
-..              <DIR>   3-02-92   9:30a
+.            <DIR>      3-02-92   9:30a
+..           <DIR>      3-02-92   9:30a
 README   TXT      395   2-17-92   4:05p
 MEMO     TXT      258   2-28-92  11:42a
 PHONE    TXT      263   3-02-92   8:51a
-
         5 File(s)   1406976 bytes free
 
 A:\BACKUP>
+

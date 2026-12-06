@@ -513,3 +513,8 @@ d75e2d490be0726c5e18db03965faba2fef675a1b3c9ce90390f6b2bea170702  ./shell-framin
 3edc7d62fafb2e1b8dbc1b58e26d33129df8d725157a56f6293913b4f9ffefd7  ./shell-framing/s5.txt
 274c04d8439998b713a6b93992a4747275f2efe650bc9ff9e0599ba421c47aa7  ./shell-framing/s6.txt
 26ba059a04fcbc5fb40fc4f5b46ffb75cc340bc786e004a6b6343f8cd848c1d9  ./shell-framing/s7.txt
+c96ee6e60a5dfa55591a5f56a6e1aac9cfde36b7d69dd4f644263c78dbb25d98  ./dir-product-disk/AUTOEXEC.BAT
+d5ed4fe10544da4166ae5b1afac5d2cc5b0de7246aa0a671c8ca767e4dbe3f12  ./dir-product-disk/DIRS.TXT
+6d73b8488da3f2eb230f7f65d9ed12b6f2a0742ffb0db49b3e90701042a38222  ./dir-product-disk/ORIGIN
+8d259d35c044befa74e2643be13a3b1c2bcaa8ad6a92554b760da1a51818b32a  ./dir-product-disk/PAUSE.TXT
+356faf6da5109607a2c423402bf64dcd989ac9a9cf9698593f7a23ddfbf9537a  ./dir-product-disk/capture.sh

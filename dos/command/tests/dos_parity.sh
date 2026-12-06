@@ -169,7 +169,7 @@ stamp)
 dir)
     block DRIVE | grep -qx 'Invalid drive specification' || fail 'DIR B: ignored its drive'
     ! block DRIVE | grep -q 'Directory of A:' || fail 'invalid drive listed A'
-    block DIR | grep -qF ' Directory of A:\SUB' || fail 'qualified directory header'
+    block DIR | grep -qF ' Directory of  A:\SUB' || fail 'qualified directory header'
     block DIR | grep -q '^PICK     TXT' || fail 'qualified wildcard missing'
     ! block DIR | grep -qE '^OTHER |^PICK     BIN' || fail 'wildcard leaked files'
     block NAME | grep -q '^PICK     BIN' || fail 'filename.* shorthand'
@@ -186,7 +186,7 @@ dir)
     cmp -s "$out/actual.names" "$out/reference.names" || fail 'qualified selection differs from mdir'
     ;;
 page)
-    [ "$(grep -cF 'Press any key to continue . . .' "$out/text")" = 1 ] || fail '/P did not pause at a screen'
+    [ "$(grep -cF 'Strike a key when ready . . .' "$out/text")" = 1 ] || fail '/P did not pause at a screen'
     grep -qx PAGE-DONE "$out/text" || fail '/P did not resume'
     grep -q '^P19 ' "$out/text" || fail '/P lost final file'
     ;;

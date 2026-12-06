@@ -136,6 +136,12 @@ smoke-callredir:
 	+$(MAKE) -C $(TOP) image
 	sh tests/runtime/callredir.sh "$(TOP)" "$(TOP)/build/image/boot.img" "$(OUT)" "$(OUT)/smoke-callredir"
 
+.PHONY: smoke-dir-genuine
+smoke: smoke-dir-genuine
+smoke-dir-genuine:
+	+$(MAKE) -C $(TOP) image
+	sh tests/runtime/dir-genuine.sh "$(TOP)" "$(OUT)/smoke-dir-genuine"
+
 .PHONY: smoke-fat16
 smoke: smoke-fat16
 smoke-fat16:

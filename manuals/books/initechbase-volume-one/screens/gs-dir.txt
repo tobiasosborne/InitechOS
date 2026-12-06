@@ -4,17 +4,17 @@ C:\>CD \SAMPLES
 C:\SAMPLES>DIR *.DBF
 
  Volume in drive C is INITECH
+ Directory of  C:\SAMPLES
 
- Directory of C:\SAMPLES
-
-CLIENTS  DBF      223   1-01-80  12:00a
-INVOICE  DBF      334   1-01-80  12:00a
-PARTS    DBF      170   1-01-80  12:00a
-TPS      DBF      940   1-01-80  12:00a
-
-        4 File(s)   6774784 bytes free
+CLIENTS  DBF      223   1-01-80
+INVOICE  DBF      334   1-01-80
+PARTS    DBF      170   1-01-80
+TPS      DBF      940   1-01-80
+        4 File(s)   6733824 bytes free
 
 C:\SAMPLES>
+
+
 
 
 

@@ -2,9 +2,9 @@
 # session: dirbreak
 --- a/command/command.c
 +++ b/command/command.c
-@@ -2620,9 +2620,6 @@
+@@ -2696,9 +2696,6 @@
          if (page && rows >= 23) {
-             dos_print(MSG_DOS_0016 "$" );
+             dos_print("Strike a key when ready . . .$");
              (void)dos_conin();
 -            /* User's Guide p.159 / PDF244: ^C aborts the current command,
 -             * rather than satisfying DIR /P's request for the next page. */

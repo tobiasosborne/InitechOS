@@ -12,12 +12,12 @@ counted() {
 }
 counted batch-capacity "$HOST_TEST_OUTPUT/batch-capacity"
 counted fdisk-session "$HOST_TEST_OUTPUT/fdisk-session" dos/fdisk/tests/compat33-restart/RESTART.TXT
-counted dir-look build/test_dir_look dos/command/tests/dos33_dir.golden
+counted dir-look build/test_dir_look dos/command/tests/dos33_dir.golden dos/command/tests/dos33/reference/dir-product-disk/DIRS.TXT
 counted tokenizer build/test_cmdline_fuzz --seed 1 --ops 320
 counted IF-EXIST sh dos/tests/gates/test-if-exist-compat33.sh
 # Real independent-reference failure: the DIR oracle must not claim a kill.
 rc=0
-build/test_dir_look build/summary-controls/no-such-golden > build/summary-controls/missing.log 2>&1 || rc=$?
+build/test_dir_look build/summary-controls/no-such-golden dos/command/tests/dos33/reference/dir-product-disk/DIRS.TXT > build/summary-controls/missing.log 2>&1 || rc=$?
 check 'missing DIR reference remains setup exit 2' test "$rc" = 2
 if grep '^ *FAIL' build/summary-controls/missing.log; then fail 'missing DIR reference emitted assertion'; fi
 checks=$((checks+1))

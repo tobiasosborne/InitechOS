@@ -2,7 +2,7 @@
 # test: test-dir-look
 --- a/command/command.c
 +++ b/command/command.c
-@@ -287,11 +287,6 @@
+@@ -314,11 +314,6 @@
      while (*s) out[(*pos)++] = *s++;
  }
  
@@ -14,7 +14,7 @@
  
  /* Manual p.28 / PDF 41, measured zero-based columns documented in the
   * independent dos33_dir.golden. Tech Ref pp.5-12..13 / PDF 119..120
-@@ -316,16 +311,8 @@
+@@ -346,17 +341,7 @@
      } else {
          put_u_field(out, &pos, fsize, 8);
      }
@@ -22,13 +22,14 @@
 -    put_u_field(out,&pos,(fdate>>5)&15u,2);
 -    out[pos++]='-'; put_two(out,&pos,fdate&31u);
 -    out[pos++]='-'; put_two(out,&pos,(1980u+(fdate>>9))%100u);
--    put_text(out,&pos,"  ");
--    unsigned hour=(ftime>>11)&31u;
--    put_u_field(out,&pos,hour%12u ? hour%12u : 12u,2);
--    out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
--    out[pos++]=hour>=12u ? 'p' : 'a';
+-    if (ftime) {
+-        put_text(out,&pos,"  ");
+-        unsigned hour=(ftime>>11)&31u;
+-        put_u_field(out,&pos,hour%12u ? hour%12u : 12u,2);
+-        out[pos++]=':'; put_two(out,&pos,(ftime>>5)&63u);
+-        out[pos++]=hour>=12u ? 'p' : 'a';
+-    }
 +    (void)fdate; (void)ftime;
      out[pos++] = '\r';
      out[pos++] = '\n';
      out[pos]   = '\0';
-     return pos;

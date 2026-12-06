@@ -9,7 +9,7 @@ COMMAND  COM    CONFIG   SYS    DISKCOMP COM    DISKCOPY COM    EDLIN    COM
 FDISK    COM    FIND     COM    FORMAT   COM    HELLO    TXT    LABEL    COM
 MORE     COM    README   TXT    SAMPLES         SORT     COM    SYS      COM
 TPSREP   COM    TREE     COM    TURBO           XCOPY    COM
-       24 File(s)   6774784 bytes free
+       24 File(s)   6733824 bytes free
 
 C:\>
 
