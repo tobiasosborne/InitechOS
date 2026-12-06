@@ -390,8 +390,11 @@ static void line_from(const iw_doc_t *d, uint32_t start, uint32_t col0, const fm
     w = (c > col0 ? c - col0 : 0u) * IW_WP5_WPU_PER_COL;
     ln->x0 = (uint16_t)(lf.lm + IW_WP5_WPU_PER_COL * col0);
 
-    if (lf.just == IW_WP5_JUST_CENTER && lf.rm >= lf.lm + w) ln->x0 = (uint16_t)(lf.lm + (lf.rm - lf.lm - w) / 2u);
-    else if (lf.just == IW_WP5_JUST_RIGHT && lf.rm >= lf.lm + w) ln->x0 = (uint16_t)(lf.rm - w);
+    ln->sx0 = ln->x0;
+    if (lf.just == IW_WP5_JUST_CENTER && lf.rm >= lf.lm + w) {
+        ln->x0 = (uint16_t)(lf.lm + (lf.rm - lf.lm - w) / 2u);
+        ln->sx0 = (uint16_t)(IW_WP5_WPU_PER_COL * IW_CENTER_COL(lf.lm, lf.rm, w / IW_WP5_WPU_PER_COL));
+    } else if (lf.just == IW_WP5_JUST_RIGHT && lf.rm >= lf.lm + w) ln->sx0 = ln->x0 = (uint16_t)(lf.rm - w);
     *fout = run;
 }
 
@@ -512,6 +515,7 @@ void iw_ed_where(const iw_ed_t *e, iw_where_t *wh)
     wh->page_line = w.page_line;
     wh->y = w.y;
     wh->x = IW_LINE_X(&w.ln, wh->col);
+    wh->sx = IW_LINE_SX(&w.ln, wh->col);
     wh->lm = w.ln.lm;
     wh->rm = w.ln.rm;
     {
@@ -563,7 +567,7 @@ uint32_t iw_ed_pos_at(const iw_ed_t *e, uint32_t line, uint32_t col)
  * same column. A tab's cells belong to the tab. */
 void iw_ed_click(iw_ed_t *e, const iw_line_t *ln, uint32_t screen_col)
 {
-    uint32_t left = IW_SCREEN_COL(ln->x0);
+    uint32_t left = IW_SCREEN_COL(ln->sx0);
     uint32_t col = ln->col0 + (screen_col > left ? screen_col - left : 0u);
     uint32_t pos = pos_in_line(&e->doc, ln, col);
     while (pos < ln->text_end) {
@@ -1269,7 +1273,7 @@ static int lead_payloads(iw_ed_t *e, const walk_t *w)
             x = w->ln.lm;
             if (run == IW_WP5_JUST_CENTER && wd <= room) x = w->ln.lm + (room - wd) / 2u;
             else if (run == IW_WP5_JUST_RIGHT && wd <= room) x = w->ln.rm - wd;
-            u16put(g, x / IW_WP5_WPU_PER_COL);
+            u16put(g, run == IW_WP5_JUST_CENTER && wd <= room ? IW_CENTER_COL(w->ln.lm, w->ln.rm, c) : x / IW_WP5_WPU_PER_COL);
             u16put(g + 2, x);
             rc = put_bytes(d, p + IW_WP5_VAR_HDR, g, 4u);
             if (rc != IW_OK) return rc;

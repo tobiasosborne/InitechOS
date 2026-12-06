@@ -163,6 +163,9 @@ typedef struct iw_line {
     uint16_t rm;         /* the right margin position 10200 - R (WPU)      */
     uint16_t x0;         /* where column col0 is on the paper (WPU): lm +
                           * 120 col0, or the centered / right-justified start */
+    uint16_t sx0;        /* where column col0 is DRAWN (WPU, a whole column):
+                          * x0, but WP's own column for a centered line
+                          * (IW_CENTER_COL; initech-avzot)                 */
     uint8_t  just;       /* IW_WP5_JUST_* of the line                      */
     uint8_t  fset;       /* a margin code is in effect (else `width` rules) */
     uint16_t sp;         /* the line spacing at its end, 8.8 fixed: how far
@@ -170,6 +173,15 @@ typedef struct iw_line {
 } iw_line_t;
 /* The paper position (WPU) of relative column `col` on line `ln`. */
 #define IW_LINE_X(ln, col) ((uint32_t)(ln)->x0 + 120u * ((uint32_t)(col) - (uint32_t)(ln)->col0))
+/* The drawn position (WPU) of relative column `col` on line `ln`. */
+#define IW_LINE_SX(ln, col) ((uint32_t)(ln)->sx0 + 120u * ((uint32_t)(col) - (uint32_t)(ln)->col0))
+/* WP's column (D4/05 t, and where the screen draws it) of a centered stretch
+ * of n characters between lm and the right margin position rm: the middle's
+ * column less half the characters, each rounded down (phase 5 audit wp-WRAP:
+ * 25 for 41 characters at 2"/1.5", x 2940; MINT22: 28 for 28 at 1"/1", x
+ * 3420). It is not x / 120: x sits half a column left of it when the middle
+ * is on a column and n is odd. */
+#define IW_CENTER_COL(lm, rm, n) (((uint32_t)(lm) + (uint32_t)(rm)) / 240u - (uint32_t)(n) / 2u)
 /* The screen column of paper position x: column 0 is 1" (rounded down). */
 #define IW_SCREEN_COL(x) ((x) >= 1200u ? ((x) - 1200u) / 120u : 0u)
 /* The line that starts at `start`. Every document has at least one line;
@@ -206,6 +218,7 @@ typedef struct iw_where {
     uint32_t page, page_line;   /* 1-based, IW_WP5_LINES_PER_PAGE per page */
     /* slice 3: the cursor on the paper and the format in effect there */
     uint32_t x;                 /* WPU from the paper's edge (Pos = x / 12) */
+    uint32_t sx;                /* where the cursor is drawn (iw_line_t sx0) */
     uint32_t lm, rm;            /* the line's margins (WPU, iw_line_t)      */
     uint32_t just;              /* IW_WP5_JUST_* at the cursor              */
     uint32_t y;                 /* the line down its page, 1/256ths of a

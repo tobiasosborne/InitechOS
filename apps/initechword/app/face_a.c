@@ -626,7 +626,7 @@ static int delete_word(void)
  * position, screen column 0 at 1"). */
 static uint32_t scol(const iw_line_t *ln, uint32_t c)
 {
-    return IW_SCREEN_COL(IW_LINE_X(ln, c));
+    return IW_SCREEN_COL(IW_LINE_SX(ln, c));
 }
 
 static void row_text(const iw_line_t *ln, uint32_t *state, row_t *r, uint32_t bs, uint32_t bt)
@@ -1004,7 +1004,7 @@ static void paint_doc(const iw_where_t *w, uint32_t rows)
     got = iw_ed_lines(&g_ed, g_top, rows + 1u, lines);
     if (got) state = iw_attr_state(&g_ed.doc, lines[0].start);
     if (g_ed.blk != IW_NO_BLOCK) iw_ed_block_span(&g_ed, &bs, &bt);
-    ccol = (int)(IW_SCREEN_COL(w->x) < SCR_COLS ? IW_SCREEN_COL(w->x) : SCR_COLS - 1u);
+    ccol = (int)(IW_SCREEN_COL(w->sx) < SCR_COLS ? IW_SCREEN_COL(w->sx) : SCR_COLS - 1u);
     for (li = 0; li < got && i < rows; li++) {
         uint32_t bar, n = iw_line_rows(&lines[li], li + 1u == got && got < rows + 1u, &bar), k;
         row_text(&lines[li], &state, &r, bs, bt);

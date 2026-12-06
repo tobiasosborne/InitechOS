@@ -796,7 +796,10 @@ static void fixed(void)
  *                   Center / Right, one after each [Just:] whose old or new
  *                   value is, no other (MINT22, MINT24A); x = Center L +
  *                   (10200 - R - L - w) / 2, Right 10200 - R - w, else L; t =
- *                   x / 120 (MINT22 28/3420, MINT24A 11/1320);
+ *                   x / 120 (MINT22 28/3420, MINT24A 11/1320), but a
+ *                   centered line's t is (L + 10200 - R) / 240 - c / 2 for
+ *                   c characters (phase 5 audit wp-WRAP: 25/2940 for 41
+ *                   characters at 2"/1.5"; MINT22 28/3420 for 28);
  *   F5 TABS         a tab / indent stores the next stop after the cursor's
  *                   column counted from the left margin, every 5 columns:
  *                   a = L + 120 s, t = a / 120 (MINT21 @0x1CF, MINT23 @0x1AE);
@@ -915,7 +918,7 @@ static int r_check(const uint8_t *b, uint32_t n, uint32_t cur, uint32_t width0, 
             } else if (r_lead(b, q)) { if (verbose) printf("      F4 a stray D4/05 at %u\n", q); return 1; }
             if (r_lead(b, q)) {
                 /* its x: the text up to the next one or the line's end */
-                uint32_t w = 0, z = q + u, cc = 0, x, room = (10200u - lR) > lL ? 10200u - lR - lL : 0u;
+                uint32_t w = 0, z = q + u, cc = 0, x, t, room = (10200u - lR) > lL ? 10200u - lR - lL : 0u;
                 while (z < n && !r_term(b[z]) && !r_lead(b, z)) {
                     if (R_TEXT(b[z])) cc++;
                     else if (r_tab(b, z)) cc = (cc / 5u + 1u) * 5u;
@@ -925,8 +928,10 @@ static int r_check(const uint8_t *b, uint32_t n, uint32_t cur, uint32_t width0, 
                 x = lL;
                 if (run == 2 && w <= room) x = lL + (room - w) / 2u;
                 else if (run == 3 && w <= room) x = 10200u - lR - w;
-                if (rd16(b, q + 4) != x / 120u || rd16(b, q + 6) != x) {
-                    if (verbose) printf("      F4 the D4/05 at %u holds %u/%u, the reference %u/%u\n", q, rd16(b, q + 4), rd16(b, q + 6), x / 120u, x);
+                t = x / 120u;
+                if (run == 2 && w <= room) t = (lL + 10200u - lR) / 240u - cc / 2u;
+                if (rd16(b, q + 4) != t || rd16(b, q + 6) != x) {
+                    if (verbose) printf("      F4 the D4/05 at %u holds %u/%u, the reference %u/%u\n", q, rd16(b, q + 4), rd16(b, q + 6), t, x);
                     return 1;
                 }
             }

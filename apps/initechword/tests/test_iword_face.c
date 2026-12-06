@@ -670,8 +670,9 @@ static void t_margin_retry(void)
  * wp-WRAP (wrapped.txt): only Full justification lets a character start
  * on the right margin position; Left, Center and Right lines end at it.
  * 1"/1" holds 65 characters under Left; 2"/1.5" holds 51 under Full and
- * 50 under Left, Center and Right. The odd-width centered line's column
- * is initech-avzot, filed separately; only its wrap is checked. */
+ * 50 under Left, Center and Right. initech-avzot: the 41-character
+ * centered line starts at screen column 15 in wrapped.txt (WP's D4/05
+ * column 25, x 2940), half a column right of its paper position. */
 static void t_wrap_just(void)
 {
     static const char *const s =
@@ -696,7 +697,7 @@ static void t_wrap_just(void)
           row_is(2, "          Centered double spaced text with wider margins that") &&
           row_is(3, "          should wrap onto a second line here.") &&
           row_is(4, "            Centered double spaced text with wider margins") &&
-          strstr(m_scr[5], "that should wrap onto a second line here.") &&
+          row_is(5, "               that should wrap onto a second line here.") &&
           row_is(6, "              Centered double spaced text with wider margins") &&
           row_is(7, "                   that should wrap onto a second line here."),
           "wrap", "only Full holds 51 characters at 2\"/1.5\" (wp-WRAP)");
