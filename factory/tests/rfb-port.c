@@ -13,9 +13,10 @@ int main(void)
        check("000000i[RFB   ] listening for connections on port 5901\n",0) ||
        check("000000i[RFB   ] Trying port 5900\n"
              "[initech-rfb] bound loopback port 38417\n",38417) ||
+       check("Bochs RFB server waiting for client: 30[initech-rfb] bound loopback port 40489\n",40489) ||
        check("[OTHER ] listening for connections on port 5900\n",0) ||
        check("[initech-rfb] bound loopback port 65536\n",0) ||
        check("[initech-rfb] bound loopback port 38417",0) ||
        check("[initech-rfb] bound loopback port 0\n",0))return 1;
-    puts("ok RFB port: adapter publication accepted; Bochs guesses, partial and invalid lines rejected");return 0;
+    puts("ok RFB port: adapter publication accepted, also after the countdown; Bochs guesses, partial and invalid lines rejected");return 0;
 }
