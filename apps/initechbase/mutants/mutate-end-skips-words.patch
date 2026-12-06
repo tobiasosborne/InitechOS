@@ -2,12 +2,12 @@
 # End goes straight to the end of the content, not to the next word (forms-f21a).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1716,7 +1716,7 @@
-                 int p2=pos;
-                 while(p2<g->width&&g->buf[p2]!=' ')p2++;
-                 while(p2<g->width&&g->buf[p2]==' ')p2++;
--                if(p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
-+                if(0&&p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;} /* MUTANT */
-             }
-             if(pos<epos){pos=epos;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
-             {
+@@ -1914,7 +1914,7 @@
+         int p2=pos;
+         while(p2<g->width&&g->buf[p2]!=' ')p2++;
+         while(p2<g->width&&g->buf[p2]==' ')p2++;
+-        if(p2<g->width)pos=p2;
++        if(0&&p2<g->width)pos=p2; /* MUTANT */
+         else if(pos<epos)pos=epos;
+         else return IBASE_GET_OTHER;
+         st->pos=pos;q_get_edit_cursor(ip,g,(unsigned)pos);

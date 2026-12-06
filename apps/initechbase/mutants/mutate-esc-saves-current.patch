@@ -2,9 +2,9 @@
 # Esc saves the current GET instead of discarding it.
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1647,7 +1647,7 @@
+@@ -2128,7 +2128,7 @@
          if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
-         if(k==0)continue;
+         if(k==0||k>=QK_F1)continue; /* F1, ^Home, ^Left, ^Right: no READ meaning */
          /* Exit keys shared by empty and active READs (F01/F03). */
 -        if(k==QK_ESC||k==17) { code=12;save_cur=0;done=1;break; }
 +        if(k==QK_ESC||k==17) { code=12;save_cur=1;done=1;break; } /* MUTANT: Esc saves the current field. */

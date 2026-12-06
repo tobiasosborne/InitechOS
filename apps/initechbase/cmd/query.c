@@ -87,6 +87,7 @@
 #include "ibase/pal.h"
 #include "ibase/set.h"
 #include "ibase/ovl.h"
+#include "ibase/forms.h"
 
 /* ===================================================================== */
 /* Tunables (bounded -- CLAUDE.md, The constitution fail-loud on overflow, never UB)            */
@@ -1794,7 +1795,7 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
      * N=-12.5 and forms-f20l (01 typed over 01/01/02 keeps 2002). */
     if(!g->changed)return 1;
     if(!q_get_parse(ip,g,&v))return -1;
-    if(g->kind==2)return 1; /* its work area was closed: forms-f20k */
+    if(g->kind>=2)return 1; /* its work area was closed (forms-f20k), or unbound */
     if(g->kind==0&&g->type==XB_L&&g->buf[0]==' ')return 1; /* forms-f20m M: blank keeps the value */
     if(g->kind==0) {
         char tmp[256];
@@ -1829,23 +1830,25 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
  * README freeze. READ never reports success without consuming its exit
  * key: an exhausted input source fails loud with #29 instead of hanging
  * or silently ending the edit. */
-#define QK_ENTER 1001
-#define QK_ESC   1002
-#define QK_UP    1003
-#define QK_DOWN  1004
-#define QK_LEFT  1005
-#define QK_RIGHT 1006
-#define QK_HOME  1007
-#define QK_END   1008
-#define QK_PGUP  1009
-#define QK_PGDN  1010
-#define QK_INS   1011
-#define QK_DEL   1012
-#define QK_BS    1013
-#define QK_CTRLEND 1014
-#define QK_TAB   1015
-#define QK_SHTAB 1016
-static int q_read_key(ibase_pal_t *pal)
+#define QK_ENTER IBASE_KEY_ENTER
+#define QK_ESC   IBASE_KEY_ESC
+#define QK_UP    IBASE_KEY_UP
+#define QK_DOWN  IBASE_KEY_DOWN
+#define QK_LEFT  IBASE_KEY_LEFT
+#define QK_RIGHT IBASE_KEY_RIGHT
+#define QK_HOME  IBASE_KEY_HOME
+#define QK_END   IBASE_KEY_END
+#define QK_PGUP  IBASE_KEY_PGUP
+#define QK_PGDN  IBASE_KEY_PGDN
+#define QK_INS   IBASE_KEY_INS
+#define QK_DEL   IBASE_KEY_DEL
+#define QK_BS    IBASE_KEY_BS
+#define QK_CTRLEND IBASE_KEY_CTRLEND
+#define QK_TAB   IBASE_KEY_TAB
+#define QK_SHTAB IBASE_KEY_SHTAB
+#define QK_F1    IBASE_KEY_F1
+#define QK_CTRLHOME IBASE_KEY_CTRLHOME
+int ibase_get_read_key(ibase_pal_t *pal)
 {
     int32_t c;
     if(!pal||!pal->conin_char)return -1;
@@ -1861,6 +1864,8 @@ static int q_read_key(ibase_pal_t *pal)
         case 0x49:return QK_PGUP; case 0x51:return QK_PGDN;
         case 0x52:return QK_INS; case 0x53:return QK_DEL;
         case 0x75:return QK_CTRLEND; case 0x0F:return QK_SHTAB;
+        case 0x3B:return QK_F1; case 0x77:return QK_CTRLHOME;
+        case 0x73:return IBASE_KEY_CTRLLEFT; case 0x74:return IBASE_KEY_CTRLRIGHT;
         default:return 0;
         }
     }
@@ -1870,13 +1875,222 @@ static int q_read_key(ibase_pal_t *pal)
     if(c==9)return QK_TAB;
     return (int)c; /* printable or Ctrl-letter byte (1..26) */
 }
+/* READ's per-key body for one GET (include/ibase/forms.h): the record
+ * editors and the structure form apply their keys through it, so every
+ * full-screen cell edits as READ does. The facts are the captures named at
+ * each key; READ adds only the moves between GETs and the exits. */
+int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
+{
+    const set_state *ss=set_get_state(ip);
+    int confirm=ss?ss->confirm:0,pos=st->pos,insert=st->insert,result=IBASE_GET_DONE;
+    char before[256],paintref[256];
+    if(!g||!g->buf)return IBASE_GET_OTHER;
+    rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);
+    if(k==QK_HOME||k==1) {
+        /* Home and Ctrl-A move a word left: to the start of the word
+         * the cursor is in, else to the previous word's start (real
+         * III+ forms-f21a: "AB CD EF" from cell 7 to 6, then to 3).
+         * At the field start the key belongs to the caller (READ's Home
+         * chain, F02/F02c/F18a). */
+        if(pos<=0)return IBASE_GET_OTHER;
+        if(g->buf[pos]!=' '&&g->buf[pos-1]!=' ') { while(pos>0&&g->buf[pos-1]!=' ')pos--; }
+        else {
+            int p2=pos-1;
+            while(p2>0&&g->buf[p2]==' ')p2--;
+            while(p2>0&&g->buf[p2-1]!=' ')p2--;
+            pos=p2>0?p2:0;
+        }
+        st->pos=pos;q_get_edit_cursor(ip,g,(unsigned)pos);
+        return IBASE_GET_DONE;
+    }
+    if(k==QK_END||k==6) {
+        /* End and Ctrl-F move a word right: to the next word's start,
+         * and from the last word to the end of the content (real III+
+         * forms-f21a: "AB CD EF" from 0 to 3, 6, then 7). At the end of
+         * the content the key belongs to the caller (READ's End chain,
+         * F02d/F18c). */
+        int e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
+        int epos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
+        int p2=pos;
+        while(p2<g->width&&g->buf[p2]!=' ')p2++;
+        while(p2<g->width&&g->buf[p2]==' ')p2++;
+        if(p2<g->width)pos=p2;
+        else if(pos<epos)pos=epos;
+        else return IBASE_GET_OTHER;
+        st->pos=pos;q_get_edit_cursor(ip,g,(unsigned)pos);
+        return IBASE_GET_DONE;
+    }
+    if(k==QK_LEFT||k==19) { if(pos>0)pos--; }
+    else if(k==QK_RIGHT||k==4) { if(pos<g->width-1)pos++; }
+    else if(k==QK_INS||k==22) { insert=!insert; }
+    else if(k==QK_DEL||k==7) {
+        if(g->pic[0]) { if(q_pic_ismask(g,pos))g->buf[pos]=' '; }
+        else if(g->type==XB_C) { int i;for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }
+    }
+    else if(k==QK_BS) {
+        if(g->pic[0]) {
+            int i=pos-1;while(i>=0&&!q_pic_ismask(g,i))i--;
+            if(i>=0){g->buf[i]=' ';pos=i;}
+        }
+        else if(pos>0) { int i;pos--;if(g->type==XB_C){for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' ';}else g->buf[pos]=' '; }
+    }
+    else if(k==25) { /* Ctrl-Y: clear from cursor to end (F04) */
+        int i;
+        if(g->pic[0]) {
+            for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i))g->buf[i]=' ';
+            if(g->type==XB_N)g->started=1;
+        } else {
+            /* A date keeps its separator cells (F08 c-blanked "  /  /  "). */
+            for(i=pos;i<g->width;i++)
+                if(!(g->type==XB_D&&(g->buf[i]=='/'||g->buf[i]=='-'||g->buf[i]=='.')))g->buf[i]=' ';
+        }
+    }
+    else if(k>=32&&k<127) {
+        int accepted=0;
+        if(g->type==XB_L) {
+            char u=q_up1((char)k);
+            int tl;const char *tp=q_pic_template(g->pic,&tl);
+            int yform=g->pic[0]&&tl==1&&tp[0]=='Y';
+            /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
+            if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
+            else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
+        } else if(g->pic[0]&&g->type==XB_N) {
+            int tl,ti,off=q_pic_off(g),dot=-1;const char *tp=q_pic_template(g->pic,&tl);
+            for(ti=0;ti<tl;ti++)if(tp[ti]=='.')dot=off+ti;
+            if((k>='0'&&k<='9')||k=='-'||k=='+'||k=='.') {
+                /* The first entry key clears the buffer from the cursor
+                 * to the end but repaints only what it types: real III+
+                 * forms-f22i R=12.34 under "999.99" shows 512.34 after 5
+                 * and stores 5.00; S=1234 shows 1934 after Right x7 and 9
+                 * and stores 19; forms-f22a N=0 shows "12       0". */
+                if(!g->started) {
+                    int i;for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)){g->buf[i]=' ';paintref[i]=' ';}
+                    g->started=1;
+                }
+                accepted=1;
+                if(k=='.') {
+                    /* The point right-justifies the integer part and
+                     * repaints it (forms-f22i Q: 5 then . shows 5.34 with
+                     * the old 34 still on screen; forms-f07 -12.345). With
+                     * no decimal places it does nothing (forms-f07 N4). */
+                    if(dot>=0) {
+                        char ch[64];int nc=0,i,np;
+                        for(i=0;i<dot;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' '&&nc<63)ch[nc++]=g->buf[i];
+                        for(i=dot-1;i>=0;i--)if(q_pic_ismask(g,i))g->buf[i]=nc>0?ch[--nc]:' ';
+                        for(i=0;i<=dot;i++)paintref[i]=(char)(g->buf[i]^0x7f);
+                        np=q_pic_next_mask(g,dot+1);if(np>=0)pos=np;
+                    }
+                } else {
+                    int mp=q_pic_next_mask(g,pos),np;
+                    if(mp<0)mp=pos;
+                    g->buf[mp]=(char)k;
+                    /* Past the last slot a key overwrites it (forms-f22a
+                     * 1234567890 then 12 shows 1234567892; forms-f20f
+                     * decimals); a full integer part continues past the
+                     * point (forms-f20f 1234567890.15). */
+                    np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;
+                    /* CONFIRM OFF: a full numeric GET goes on to the
+                     * next one (forms-f22a K1 1234567890, K2 78). */
+                    if(np<0&&!confirm)result=IBASE_GET_FULL;
+                }
+            }
+        } else if(g->pic[0]) { /* pictured character entry (F10) */
+            int mp=q_pic_next_mask(g,pos);
+            if(mp<0&&confirm) { int i;for(i=g->width-1;i>=0;i--)if(q_pic_ismask(g,i)){mp=i;break;} }
+            if(mp>=0) {
+                int tl,ti=mp-q_pic_off(g);const char *tp=q_pic_template(g->pic,&tl);char tc=tl?tp[ti]:'X';
+                char u=q_up1((char)k);int ok=0;
+                if(tc=='X'||tc=='!')ok=1;
+                else if(tc=='A')ok=(u>='A'&&u<='Z')||k==' ';
+                else if(tc=='N')ok=(u>='A'&&u<='Z')||(k>='0'&&k<='9');
+                else if(tc=='9')ok=(k>='0'&&k<='9');
+                else if(tc=='#')ok=(k>='0'&&k<='9')||k==' ';
+                /* The cursor stays on a full mask's last cell under
+                 * CONFIRM ON (forms-f10 M1 CURSOR 05 13, M2 05 16). */
+                if(ok){int np;g->buf[mp]=(tc=='!'||q_pic_upper(g))?u:(char)k;np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;accepted=1;}
+            }
+        } else if(g->type==XB_L) {
+            char u=q_up1((char)k);
+            int tl;const char *tp=q_pic_template(g->pic,&tl);
+            int yform=g->pic[0]&&tl==1&&tp[0]=='Y';
+            /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
+            if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
+            else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
+        } else if(g->type==XB_D) {
+            if(k>='0'&&k<='9') {
+                while(pos<g->width&&(g->buf[pos]=='/'||g->buf[pos]=='-'||g->buf[pos]=='.'))pos++;
+                if(pos<g->width){g->buf[pos]=(char)k;accepted=1;if(pos<g->width-1)pos++;}
+                /* The cursor passes a separator straight after a digit:
+                 * forms-f20l 01 over 01/01/02 leaves it on cell 3,
+                 * forms-f20b 0202 on cell 6. */
+                while(pos<g->width-1&&(g->buf[pos]=='/'||g->buf[pos]=='-'||g->buf[pos]=='.'))pos++;
+            }
+        } else { /* XB_C */
+            if(insert) { int i;for(i=g->width-1;i>pos;i--)g->buf[i]=g->buf[i-1]; }
+            g->buf[pos]=(char)k;accepted=1;
+            if(pos<g->width-1)pos++;
+            /* Full field auto-advances under CONFIRM OFF (F05a). */
+            else if(!confirm)result=IBASE_GET_FULL;
+        }
+        if(!accepted)q_bell(ip); /* refused key: forms-f07 X, forms-f14 */
+    }
+    else return IBASE_GET_OTHER;
+    /* A GET is changed when a key altered its buffer, not merely when a
+     * key was accepted: real III+ forms-f20l typing AB over ABCD and 01
+     * over 01/01/02 leaves READKEY 15, X then Left A over ABCD gives 271. */
+    if(rt_memcmp(before,g->buf,g->width))g->changed=1;
+    q_get_paint_changed(ip,g,paintref);
+    if(result==IBASE_GET_DONE)q_get_edit_cursor(ip,g,(unsigned)pos);
+    st->pos=pos;st->insert=insert;
+    return result;
+}
+/* An unbound GET (include/ibase/forms.h): no field or memory variable
+ * behind it; the caller reads the buffer back with ibase_get_value. */
+int ibase_get_init(xb_interp *ip,xb_get *g,int row,int col,int type,int width,int dec,const char *text)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);uint32_t i,n;
+    if(!g||!pal||(type!=XB_C&&type!=XB_N)||width<1||width>254||row<0||row>24||col<0||col>79||
+       dec<0||(type==XB_N&&dec&&dec+2>width))return -INTERP_ERR_SYNTAX;
+    rt_memset(g,0,sizeof *g);
+    g->row=(uint8_t)row;g->col=(uint8_t)col;g->width=(uint16_t)width;g->srcwidth=(uint16_t)width;
+    g->type=(uint8_t)type;g->kind=3;g->field=-1;g->dec=(int16_t)(type==XB_N?dec:0);
+    if(type==XB_N&&(uint32_t)width<sizeof g->pic) {
+        /* The picture of its own width, as a numeric field GET (forms-f20d). */
+        uint32_t dot=dec?(uint32_t)(width-dec-1):(uint32_t)width;
+        for(i=0;i<(uint32_t)width;i++)g->pic[i]=i==dot?'.':'9';
+        g->pic[width]=0;g->implicit=1;
+    }
+    g->buf=(char *)pal->acquire(pal,(uint32_t)width+1u);
+    if(!g->buf)return -INTERP_ERR_NOMEM;
+    rt_memset(g->buf,' ',(uint32_t)width);g->buf[width]=0;g->buflen=(uint32_t)width;
+    n=text?(uint32_t)rt_strlen(text):0u;
+    if(n>(uint32_t)width)n=(uint32_t)width;
+    if(n)rt_memcpy(g->buf,text,n);
+    q_get_paint(ip,g);
+    return INTERP_OK;
+}
+int ibase_get_value(xb_interp *ip,const xb_get *g,xb_val *out)
+{
+    return g&&g->buf?q_get_parse(ip,g,out):0;
+}
+void ibase_get_paint(xb_interp *ip,const xb_get *g)
+{
+    if(g&&g->buf)q_get_paint(ip,g);
+}
+void ibase_get_cursor(xb_interp *ip,const xb_get *g,int pos)
+{
+    if(g&&pos>=0)q_get_edit_cursor(ip,g,(unsigned)pos);
+}
+void ibase_get_free(xb_interp *ip,xb_get *g)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    if(g&&g->buf&&pal)pal->release(pal,g->buf);
+    if(g)g->buf=(char *)0;
+}
 static int q_read_run(xb_interp *ip,const char *args,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
-    const set_state *ss=set_get_state(ip);
-    int confirm=ss?ss->confirm:0;
     uint32_t cur=0;int pos=0,insert=0,any_change=0,code=15,done=0,save_cur=1;
-    char before[256],paintref[256];
     const char *t=q_skip_ws(args);
     if(*t) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; } /* READ SAVE: frozen omission */
     /* A field GET whose work area is at end of file stops READ before any
@@ -1909,10 +2123,10 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
     { uint32_t i;for(i=0;i<ctx->ngets;i++)ctx->gets[i].started=0; }
     if(ctx->ngets) { xb_get *g0=&ctx->gets[0];q_get_cursor(ip,g0->row,g0->col); }
     while(!done) {
-        int k=q_read_key(pal);
+        int k=ibase_get_read_key(pal);
         xb_get *g=ctx->ngets?&ctx->gets[cur]:(xb_get *)0;
         if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
-        if(k==0)continue;
+        if(k==0||k>=QK_F1)continue; /* F1, ^Home, ^Left, ^Right: no READ meaning */
         /* Exit keys shared by empty and active READs (F01/F03). */
         if(k==QK_ESC||k==17) { code=12;save_cur=0;done=1;break; }
         if(g&&(k==QK_PGUP||k==18||k==QK_PGDN||k==3||k==QK_CTRLEND||k==23)) {
@@ -1937,7 +2151,6 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
             else code=15; /* Enter (forms-f12) and X (forms-f21c RK4) */
             done=1;break;
         }
-        rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);
         if(k==QK_ENTER||k==QK_DOWN||k==24) {
             int w=q_get_write(ip,g,ec);
             if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;} /* invalid date stays, cursor home (F08b) */
@@ -1962,198 +2175,51 @@ static int q_read_run(xb_interp *ip,const char *args,int *ec)
             cur--;g=&ctx->gets[cur];if(pos>g->width-1)pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
-        if(k==QK_HOME||k==1) {
-            /* Home chain (F02/F02c/F18a): to the field start; at the start
-             * of a later field to the previous field; at the very start of
-             * the first GET it exits READ with READKEY 2. */
-            /* Home and Ctrl-A move a word left: to the start of the word
-             * the cursor is in, else to the previous word's start (real
-             * III+ forms-f21a: "AB CD EF" from cell 7 to 6, then to 3). */
-            if(pos>0) {
-                if(g->buf[pos]!=' '&&g->buf[pos-1]!=' ') { while(pos>0&&g->buf[pos-1]!=' ')pos--; }
-                else {
-                    int p2=pos-1;
-                    while(p2>0&&g->buf[p2]==' ')p2--;
-                    while(p2>0&&g->buf[p2-1]!=' ')p2--;
-                    pos=p2>0?p2:0;
-                }
-                q_get_edit_cursor(ip,g,(unsigned)pos);continue;
-            }
-            {
+        {
+            ibase_get_edit st;int r;
+            st.pos=pos;st.insert=insert;
+            r=ibase_get_key(ip,g,&st,k);
+            pos=st.pos;insert=st.insert;
+            if(r<0)return r;
+            if(g->changed)any_change=1;
+            if(r==IBASE_GET_DONE)continue;
+            if(r==IBASE_GET_FULL) {
+                /* CONFIRM OFF: a full GET goes on to the next one, the
+                 * last ends READ (forms-f05a, forms-f22a K1 and K2). */
                 int w=q_get_write(ip,g,ec);
-                if(w==-1){q_bell(ip);continue;}
-                if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
-                if(cur==0){code=2;done=1;break;}
-                /* Previous field, at its last cell even when blank
-                 * (F19 h2 CURSOR 05 13 on a SPACE(4) field). */
-                cur--;g=&ctx->gets[cur];pos=g->width-1;
+                if(w==-2)return -INTERP_ERR_EVAL;
+                if(w==-1){q_bell(ip);pos=0;}
+                else if(cur+1>=ctx->ngets){code=15;done=1;break;}
+                else {cur++;pos=0;g=&ctx->gets[cur];}
                 q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
+        }
+        if(k==QK_HOME||k==1) {
+            /* Home chain (F02/F02c/F18a): at the start of a later field to
+             * the previous field; at the very start of the first GET it
+             * exits READ with READKEY 2. */
+            int w=q_get_write(ip,g,ec);
+            if(w==-1){q_bell(ip);continue;}
+            if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
+            if(cur==0){code=2;done=1;break;}
+            /* Previous field, at its last cell even when blank
+             * (F19 h2 CURSOR 05 13 on a SPACE(4) field). */
+            cur--;g=&ctx->gets[cur];pos=g->width-1;
+            q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_END||k==6) {
-            /* End chain (F02d/F18c): to the end of the field's content; at
-             * the end of the last GET it exits READ with READKEY 3. */
-            int e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
-            int epos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
-            /* End and Ctrl-F move a word right: to the next word's start,
-             * and from the last word to the end of the content (real III+
-             * forms-f21a: "AB CD EF" from 0 to 3, 6, then 7). */
-            {
-                int p2=pos;
-                while(p2<g->width&&g->buf[p2]!=' ')p2++;
-                while(p2<g->width&&g->buf[p2]==' ')p2++;
-                if(p2<g->width){pos=p2;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
-            }
-            if(pos<epos){pos=epos;q_get_edit_cursor(ip,g,(unsigned)pos);continue;}
-            {
-                int w=q_get_write(ip,g,ec);
-                if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
-                if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
-                if(cur+1>=ctx->ngets){code=3;done=1;break;}
-                cur++;g=&ctx->gets[cur];
-                e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
-                pos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
-                q_get_edit_cursor(ip,g,(unsigned)pos);continue;
-            }
+            /* End chain (F02d/F18c): at the end of the field's content to
+             * the next field; at the end of the last GET it exits READ
+             * with READKEY 3. */
+            int e,w=q_get_write(ip,g,ec);
+            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
+            if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
+            if(cur+1>=ctx->ngets){code=3;done=1;break;}
+            cur++;g=&ctx->gets[cur];
+            e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
+            pos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
+            q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
-        if(k==QK_LEFT||k==19) { if(pos>0)pos--; }
-        else if(k==QK_RIGHT||k==4) { if(pos<g->width-1)pos++; }
-        else if(k==QK_INS||k==22) { insert=!insert; }
-        else if(k==QK_DEL||k==7) {
-            if(g->pic[0]) { if(q_pic_ismask(g,pos))g->buf[pos]=' '; }
-            else if(g->type==XB_C) { int i;for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }
-        }
-        else if(k==QK_BS) {
-            if(g->pic[0]) {
-                int i=pos-1;while(i>=0&&!q_pic_ismask(g,i))i--;
-                if(i>=0){g->buf[i]=' ';pos=i;}
-            }
-            else if(pos>0) { int i;pos--;if(g->type==XB_C){for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' ';}else g->buf[pos]=' '; }
-        }
-        else if(k==25) { /* Ctrl-Y: clear from cursor to end (F04) */
-            int i;
-            if(g->pic[0]) {
-                for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i))g->buf[i]=' ';
-                if(g->type==XB_N)g->started=1;
-            } else {
-                /* A date keeps its separator cells (F08 c-blanked "  /  /  "). */
-                for(i=pos;i<g->width;i++)
-                    if(!(g->type==XB_D&&(g->buf[i]=='/'||g->buf[i]=='-'||g->buf[i]=='.')))g->buf[i]=' ';
-            }
-        }
-        else if(k>=32&&k<127) {
-            int accepted=0;
-            if(g->type==XB_L) {
-                char u=q_up1((char)k);
-                int tl;const char *tp=q_pic_template(g->pic,&tl);
-                int yform=g->pic[0]&&tl==1&&tp[0]=='Y';
-                /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
-                if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
-                else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
-            } else if(g->pic[0]&&g->type==XB_N) {
-                int tl,ti,off=q_pic_off(g),dot=-1;const char *tp=q_pic_template(g->pic,&tl);
-                for(ti=0;ti<tl;ti++)if(tp[ti]=='.')dot=off+ti;
-                if((k>='0'&&k<='9')||k=='-'||k=='+'||k=='.') {
-                    /* The first entry key clears the buffer from the cursor
-                     * to the end but repaints only what it types: real III+
-                     * forms-f22i R=12.34 under "999.99" shows 512.34 after 5
-                     * and stores 5.00; S=1234 shows 1934 after Right x7 and 9
-                     * and stores 19; forms-f22a N=0 shows "12       0". */
-                    if(!g->started) {
-                        int i;for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)){g->buf[i]=' ';paintref[i]=' ';}
-                        g->started=1;
-                    }
-                    accepted=1;
-                    if(k=='.') {
-                        /* The point right-justifies the integer part and
-                         * repaints it (forms-f22i Q: 5 then . shows 5.34 with
-                         * the old 34 still on screen; forms-f07 -12.345). With
-                         * no decimal places it does nothing (forms-f07 N4). */
-                        if(dot>=0) {
-                            char ch[64];int nc=0,i,np;
-                            for(i=0;i<dot;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' '&&nc<63)ch[nc++]=g->buf[i];
-                            for(i=dot-1;i>=0;i--)if(q_pic_ismask(g,i))g->buf[i]=nc>0?ch[--nc]:' ';
-                            for(i=0;i<=dot;i++)paintref[i]=(char)(g->buf[i]^0x7f);
-                            np=q_pic_next_mask(g,dot+1);if(np>=0)pos=np;
-                        }
-                    } else {
-                        int mp=q_pic_next_mask(g,pos),np;
-                        if(mp<0)mp=pos;
-                        g->buf[mp]=(char)k;
-                        /* Past the last slot a key overwrites it (forms-f22a
-                         * 1234567890 then 12 shows 1234567892; forms-f20f
-                         * decimals); a full integer part continues past the
-                         * point (forms-f20f 1234567890.15). */
-                        np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;
-                        if(np<0&&!confirm) {
-                            /* CONFIRM OFF: a full numeric GET goes on to the
-                             * next one (forms-f22a K1 1234567890, K2 78). */
-                            int w;
-                            if(rt_memcmp(before,g->buf,g->width)){g->changed=1;any_change=1;}
-                            q_get_paint_changed(ip,g,paintref);
-                            w=q_get_write(ip,g,ec);
-                            if(w==-2)return -INTERP_ERR_EVAL;
-                            if(w==-1){q_bell(ip);pos=0;}
-                            else if(cur+1>=ctx->ngets){code=15;done=1;break;}
-                            else {cur++;pos=0;g=&ctx->gets[cur];rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);}
-                        }
-                    }
-                }
-            } else if(g->pic[0]) { /* pictured character entry (F10) */
-                int mp=q_pic_next_mask(g,pos);
-                if(mp<0&&confirm) { int i;for(i=g->width-1;i>=0;i--)if(q_pic_ismask(g,i)){mp=i;break;} }
-                if(mp>=0) {
-                    int tl,ti=mp-q_pic_off(g);const char *tp=q_pic_template(g->pic,&tl);char tc=tl?tp[ti]:'X';
-                    char u=q_up1((char)k);int ok=0;
-                    if(tc=='X'||tc=='!')ok=1;
-                    else if(tc=='A')ok=(u>='A'&&u<='Z')||k==' ';
-                    else if(tc=='N')ok=(u>='A'&&u<='Z')||(k>='0'&&k<='9');
-                    else if(tc=='9')ok=(k>='0'&&k<='9');
-                    else if(tc=='#')ok=(k>='0'&&k<='9')||k==' ';
-                    /* The cursor stays on a full mask's last cell under
-                     * CONFIRM ON (forms-f10 M1 CURSOR 05 13, M2 05 16). */
-                    if(ok){int np;g->buf[mp]=(tc=='!'||q_pic_upper(g))?u:(char)k;np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;accepted=1;}
-                }
-            } else if(g->type==XB_L) {
-                char u=q_up1((char)k);
-                int tl;const char *tp=q_pic_template(g->pic,&tl);
-                int yform=g->pic[0]&&tl==1&&tp[0]=='Y';
-                /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
-                if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
-                else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
-            } else if(g->type==XB_D) {
-                if(k>='0'&&k<='9') {
-                    while(pos<g->width&&(g->buf[pos]=='/'||g->buf[pos]=='-'||g->buf[pos]=='.'))pos++;
-                    if(pos<g->width){g->buf[pos]=(char)k;accepted=1;if(pos<g->width-1)pos++;}
-                    /* The cursor passes a separator straight after a digit:
-                     * forms-f20l 01 over 01/01/02 leaves it on cell 3,
-                     * forms-f20b 0202 on cell 6. */
-                    while(pos<g->width-1&&(g->buf[pos]=='/'||g->buf[pos]=='-'||g->buf[pos]=='.'))pos++;
-                }
-            } else { /* XB_C */
-                if(insert) { int i;for(i=g->width-1;i>pos;i--)g->buf[i]=g->buf[i-1]; }
-                g->buf[pos]=(char)k;accepted=1;
-                if(pos<g->width-1)pos++;
-                else if(!confirm) {
-                    /* Full field auto-advances under CONFIRM OFF (F05a). */
-                    int w;
-                    if(rt_memcmp(before,g->buf,g->width)){g->changed=1;any_change=1;}
-                    q_get_paint_changed(ip,g,paintref);
-                    w=q_get_write(ip,g,ec);
-                    if(w==-2)return -INTERP_ERR_EVAL;
-                    if(w==-1){ /* cannot happen for C */ }
-                    else if(cur+1>=ctx->ngets){code=15;done=1;break;}
-                    else {cur++;pos=0;g=&ctx->gets[cur];rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);}
-                }
-            }
-            if(!accepted)q_bell(ip); /* refused key: forms-f07 X, forms-f14 */
-        }
-        /* A GET is changed when a key altered its buffer, not merely when a
-         * key was accepted: real III+ forms-f20l typing AB over ABCD and 01
-         * over 01/01/02 leaves READKEY 15, X then Left A over ABCD gives 271. */
-        if(rt_memcmp(before,g->buf,g->width))g->changed=1;
-        if(g->changed)any_change=1;
-        q_get_paint_changed(ip,g,paintref);
         q_get_edit_cursor(ip,g,(unsigned)pos);
     }
     if(ctx->ngets&&save_cur) {

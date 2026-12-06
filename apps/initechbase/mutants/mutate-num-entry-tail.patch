@@ -2,12 +2,12 @@
 # A full numeric GET drops further digits instead of overwriting its last slot (initech-1ffs3, forms-f22a).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1812,7 +1812,7 @@
-                     } else {
-                         int mp=q_pic_next_mask(g,pos),np;
-                         if(mp<0)mp=pos;
--                        g->buf[mp]=(char)k;
-+                        if(!(mp==pos&&g->buf[mp]>='0'&&g->buf[mp]<='9'&&q_pic_next_mask(g,mp+1)<0))g->buf[mp]=(char)k; /* MUTANT */
-                         /* Past the last slot a key overwrites it (forms-f22a
-                          * 1234567890 then 12 shows 1234567892; forms-f20f
-                          * decimals); a full integer part continues past the
+@@ -1983,7 +1983,7 @@
+                 } else {
+                     int mp=q_pic_next_mask(g,pos),np;
+                     if(mp<0)mp=pos;
+-                    g->buf[mp]=(char)k;
++                    if(!(mp==pos&&g->buf[mp]>='0'&&g->buf[mp]<='9'&&q_pic_next_mask(g,mp+1)<0))g->buf[mp]=(char)k; /* MUTANT */
+                     /* Past the last slot a key overwrites it (forms-f22a
+                      * 1234567890 then 12 shows 1234567892; forms-f20f
+                      * decimals); a full integer part continues past the
