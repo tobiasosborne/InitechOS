@@ -1,14 +1,13 @@
 % ADR-0009 Amendment DEC-03a (RATIFIED 2026-11-06), initech-ayj36: global 8 MB floor.
 % Chapter 5 -- Troubleshooting (Mac OS 8 Installation Ch. 6 form; AN-14:
 % bold symptom, then Cause / Solution).  The real messages, quoted from the
-% source: os/boot/stage2.asm (the Non-System disk message, then a halt);
-% kernel/kmain.c (FLAIR-FAT-MOUNT-FAIL: the desktop starts without the
-% data disk -- the disk icon has no name, the clock reads 12:00 am because
-% the clock is read through InitechDOS; the PC LOAD LETTER lines "FLAIR
-% heap exhausted" and "FLAIR needs a 640x480 framebuffer"; MSG-DOS-0014
-% after a failed Exit to InitechDOS); kernel/panic.c (PC LOAD LETTER
-% (exception 0xhh), then the system halts); spec/dos_messages.json
-% MSG-DOS-0014 / 0015; os/flair/event.c (one mouse button).
+% source: boot/stage2.asm (the Non-System disk and memory messages);
+% flair/desktop/volumes.c (a missing A: omits its icon);
+% flair/desktop/start.c (the 640x480 refusal at the prompt);
+% kernel/include/panic_screen.h (PC LOAD LETTER, then the status line:
+% FLAIR HEAP EXHAUSTED or ERROR nn -- SEE OPERATOR); kernel/sysinit.c
+% (MSG-DOS-0014 when the SHELL line is unusable); flair/event.c (one
+% mouse button).
 % GATES: test-flair-desktop test-flair-heap test-boot-system test-flair-exit-to-dos test-dosmsg test-pubs-flair-screens
 \Gates{test-flair-desktop, test-flair-heap, test-boot-system,
   test-flair-exit-to-dos, test-dosmsg, test-pubs-flair-screens}
@@ -23,49 +22,57 @@ and turned on, and that its brightness is turned up.
 \Solution FLAIR needs a VGA adapter with the VESA BIOS Extensions,
 Version~2.0 (Chapter~2).
 
+\Symptom{The screen shows ``Insufficient extended memory''}
+The full message is:
+\begin{TypeIn}
+Insufficient extended memory: 8 MB required
+\end{TypeIn}
+\Cause The computer has less memory than InitechOS needs.
+\Solution InitechOS needs 8~MB of memory.  Have more memory installed.
+
+\Symptom{Typing FLAIR shows ``FLAIR requires 640x480 VESA graphics.''}
+\Cause The display adapter cannot give FLAIR a screen of 640 by 480 dots.
+InitechDOS stays at its prompt.
+\Solution Use a display adapter with the VESA BIOS Extensions,
+Version~2.0.
+
 \Symptom{The screen shows ``Non-System disk or disk error''}
 The full message is:
 \begin{TypeIn}
 Non-System disk or disk error
 Replace and strike any key when ready
 \end{TypeIn}
-\Cause The disk in the first drive is not the startup disk, or the startup
-disk is damaged.
-\Solution Put the startup disk in the first drive and restart the computer
+\Cause The disk set as the primary master is not the startup disk, or the
+startup disk is damaged.
+\Solution Set the startup disk as the primary master and restart the computer
 with its reset button or by turning it off and on.  Pressing a key does not
 restart it.  If the message appears again, use your other copy of the
 startup disk.
 
-\Symptom{The disk icon has no name, and the clock reads 12:00 am}
-\Cause FLAIR started without the data disk.  The \texttt{INITECH} icon
-stands for the second drive, but there is no disk to show; and FLAIR reads
-the time through InitechDOS, which has no disk to work with.
+\Symptom{The DATA icon is not on the desktop}
+\Cause The computer was started without the data disk.  FLAIR shows only
+the \texttt{INITECH} icon.  Everything else works, but the files you keep
+on drive A cannot be reached.
 
 \FlairScreen[scale=4, label=fig:gs-nodisk]{g_nodisk}{FLAIR started without
 its data disk}
-\Operation{FLAIR-FAT-MOUNT-FAIL}
 
-\Solution Shut down, put the data disk in the second drive, and start the
+\Solution Shut down, set the data disk as the primary slave, and start the
 computer again.
 
 \Symptom{The screen shows ``PC LOAD LETTER''}
 InitechOS has stopped because of a problem it cannot work around.  The
-words in parentheses tell you which:
+words \texttt{PC LOAD LETTER} fill the middle of a black screen, and the
+line below them tells you which problem it is.
 \begin{TypeIn}
-PC LOAD LETTER  (Insufficient memory)
+FLAIR HEAP EXHAUSTED
 \end{TypeIn}
-\Cause The computer has less memory than FLAIR needs.
-\Solution FLAIR needs 8~MB of memory.  Have more memory
-installed.
-\begin{TypeIn}
-PC LOAD LETTER  (FLAIR needs a 640x480 framebuffer)
-\end{TypeIn}
-\Cause The display adapter cannot give FLAIR a screen of 640 by 480 dots.
-\Solution Use a display adapter with the VESA BIOS Extensions,
-Version~2.0.
-\par\noindent\hspace*{1.5em}\texttt{PC LOAD LETTER\ \ (exception 0x\textit{nn})}\par
+\Cause FLAIR has run out of the memory it keeps for windows and
+applications.
+\Solution Restart the computer, and keep fewer windows open.
+\par\noindent\hspace*{1.5em}\texttt{ERROR \textit{nn} -- SEE OPERATOR}\par
 \Cause A program has failed in a way the computer cannot recover from.  The
-two characters after \texttt{0x} name the kind of failure.
+two digits name the kind of failure.
 \Solution Write down the whole message and restart the computer.  If the
 message appears again when you repeat what you were doing, call the
 Initech Help Desk (extension 2504) with the message you wrote down.
@@ -80,10 +87,12 @@ and turn the computer on again.
 \Solution FLAIR uses the left button only.
 
 \Symptom{The screen shows ``Bad or missing Command Interpreter''}
-\Cause You chose \menuitem{Exit to InitechDOS}, and InitechDOS could not
-load its command processor from the startup disk.
-\Solution Restart the computer.  If it happens again, make a new copy of
-the startup disk from the original.
+\Cause When the computer started, InitechDOS could not use the
+\texttt{SHELL} command in \file{CONFIG.SYS}, or could not read the startup
+disk.
+\Solution Correct or remove the \texttt{SHELL} line in \file{CONFIG.SYS}
+and restart the computer.  If the message appears again, make a new copy
+of the startup disk from the original.
 
 \Symptom{Other problems}
 The \doctitle{FLAIR User's Guide}, Chapter~19, describes the problems you

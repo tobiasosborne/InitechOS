@@ -53,3 +53,8 @@ in the image build. Validation uses 8 MiB with ACPI disabled in QEMU and
 alone and with an attached A: data volume. Startup text and the current
 InitechBase directory figure follow the default selection. The original
 practice-volume and CHKDSK captures are retained for comparison.
+
+The FLAIR books' figures are captured from the shipped desktop by
+`screens/flair-replay.sh`, one boot per figure, from each book's
+`screens/REPLAY` list and `.trace` files; `make smoke` replays the books in
+FLAIR_REPLAYED and compares every grey listing byte for byte.

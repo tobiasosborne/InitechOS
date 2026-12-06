@@ -1,0 +1,9 @@
+# Open TEXT.EXE from APPS and type two lines.
+@open_volume
+@open_apps
+@launch TEXT.EXE
+w1500
+@type Memo to all staff.
+kret
+@type The new cover sheets go on all TPS reports.
+kret

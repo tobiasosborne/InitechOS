@@ -1,9 +1,9 @@
 % Chapter 1 -- Welcome to FLAIR (Mac OS 8 Installation Ch. 1 form).
 % Sources (Law 1): ADR-0004 (FLAIR, the Toolbox over InitechDOS; the
 % Platinum desktop); kernel/kmain.c (the flagship start: InitechDOS
-% loads, FLAIR starts with no command, the INITECH data volume mounted as
-% drive A, the Finder, HELLO and NOTES); legacy-final:harness/fixture_volumes.mk
-% FLAIR_FIXTURES (the applications on the data disk); the DS table of
+% loads, FLAIR typed at the C: prompt, the INITECH system disk as drive C
+% and the optional DATA disk as drive A, the Finder); factory/image/build.sh
+% and system/*-volume.list (what each disk holds); the DS table of
 % PUB-REF-0001 Sec 12 (the FLAIR books and their part numbers).
 % GATES: test-flair-desktop test-flair-data-volume test-pubs-flair-screens
 \Gates{test-flair-desktop, test-flair-data-volume, test-pubs-flair-screens}
@@ -20,11 +20,14 @@ FLAIR at any time for the InitechDOS command prompt.
 \section{What comes with FLAIR}
 \index{package}
 \begin{itemize}
-\item The \term{startup disk}, which holds InitechDOS and FLAIR.  The
-  computer starts from it.
-\item The \term{data disk}, labelled INITECH, which holds the applications
-  and your documents.  On the desktop it appears as the \texttt{INITECH}
-  icon.
+\item The \term{startup disk}, labelled INITECH, which holds InitechDOS,
+  FLAIR, the applications and your documents.  The computer starts from
+  it, and InitechDOS calls it drive C.  On the desktop it appears as the
+  \texttt{INITECH} icon.
+\item The \term{data disk}, labelled DATA, which holds a copy of the
+  InitechCalc ledger and has room for your own documents.  You may leave
+  it out.  InitechDOS calls it drive A, and on the
+  desktop it appears as the \texttt{DATA} icon.
 \item This book, the \doctitle{FLAIR User's Guide}, the \doctitle{FLAIR
   Accessories Guide} and the \doctitle{FLAIR Quick Reference} card.
 \end{itemize}
@@ -33,10 +36,10 @@ PK-12/PK-13 plan and are not yet produced}
 
 \section{What you can do with FLAIR}
 \begin{itemize}
-\item Look at the files on the data disk, organize them in folders, and
+\item Look at the files on the disks, organize them in folders, and
   throw away the ones you no longer need.
 \item Open applications from the disk: InitechText for memos, InitechCalc
   for the quarterly ledger, the Calculator, Initech 123 and InitechWord.
-\item Leave FLAIR for the InitechDOS command prompt to run the InitechDOS
-  utility programs and the TPS Report Generator.
+\item Run the InitechDOS utility programs and the TPS Report Generator,
+  from the desktop or at the InitechDOS command prompt.
 \end{itemize}

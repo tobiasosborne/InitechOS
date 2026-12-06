@@ -1,0 +1,10 @@
+# Open INITECH, then APPS (the pointer ends at 90,82); click the APPS
+# window's zoom box at (372,70); park the pointer.
+@open_volume
+@open_apps
+m282:-12
+w300
+l1
+l0
+w800
+m100:300

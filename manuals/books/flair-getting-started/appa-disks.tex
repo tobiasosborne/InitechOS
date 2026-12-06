@@ -1,34 +1,29 @@
-% Appendix A -- What Is on the Disks.  Sources (Law 1): the boot-system
-% image (os/boot, the boot-system tool: IO.SYS and INITDOS.SYS on the
-% startup disk, FLAIR in INITDOS.SYS, the transient COMMAND.COM in the
-% system area); legacy-final:harness/fixture_volumes.mk FLAIR_FIXTURES (the data disk;
-% each file is registered and described in the FLAIR User's Guide,
-% Appendix A).
+% Appendix A -- What Is on the Disks.  Sources: factory/image/build.sh,
+% system/working-volume.list (the INITECH C: disk) and
+% system/data-volume.list (the DATA A: disk).
 % GATES: test-boot-system test-flair-data-volume
 \Gates{test-boot-system, test-flair-data-volume}
 \chapter{What Is on the Disks}
 
 \section{The startup disk}
-The startup disk holds InitechDOS Version~3.30 and FLAIR.  Its two system
-files, \file{IO.SYS} and \file{INITDOS.SYS}, are loaded when the computer
-starts; FLAIR is part of \file{INITDOS.SYS}.  The startup disk also holds
-the InitechDOS command processor that takes over when you leave FLAIR with
-\menuitem{Exit to InitechDOS}.  Do not use the startup disk for your own
-files.
-
-\section{The data disk}
-The data disk, labelled INITECH, holds:
+The startup disk, labelled INITECH, is drive C.  It holds InitechDOS
+Version~3.30, FLAIR, the applications and your documents:
 \begin{itemize}
-\item at its top level, the files \file{README.TXT}, \file{AUTOEXEC.BAT}
-  and \file{CONFIG.SYS}, the InitechDOS commands, and the TPS Report
-  Generator, \file{TPSREP.COM};
+\item at its top level, the two system files \file{IO.SYS} and
+  \file{INITDOS.SYS}, which are loaded when the computer starts (FLAIR is
+  part of \file{INITDOS.SYS}); the command processor, \file{COMMAND.COM};
+  \file{CONFIG.SYS}, \file{AUTOEXEC.BAT} and \file{ANSI.SYS};
+  \file{README.TXT} and \file{HELLO.TXT}; the InitechDOS commands; and
+  the TPS Report Generator, \file{TPSREP.COM};
 \item in \file{APPS}, the applications that open on the desktop ---
   \file{TEXT.EXE} (InitechText), \file{CALC.EXE} (InitechCalc),
   \file{CALCULAT.EXE} (the Calculator), \file{CPANELS.EXE} (Control Panels),
   \file{NOTEPAD.EXE} (Note Pad), \file{SCRAPBK.EXE} (Scrapbook),
   \file{PAINT.EXE} (InitechPaint),
-  \file{123.EXE} (Initech 123), \file{WORD.EXE} (InitechWord) and
-  \file{INITBASE.EXE} (InitechBase) with \file{INITBASE.OVL};
+  \file{123.EXE} (Initech 123) with \file{123.MNU}, \file{WORD.EXE}
+  (InitechWord) and \file{INITBASE.EXE} (InitechBase) with
+  \file{INITBASE.OVL} --- and InitechCalc's \file{LEDGER.TXT} and
+  \file{MICHAEL.CFG};
 \item in \file{SAMPLES}, the example databases and the TPS Report
   Generator's parameter record, \file{TPSPARM.DAT};
 \item in \file{TURBO}, the Turbo Initech editor and compiler,
@@ -37,3 +32,8 @@ The data disk, labelled INITECH, holds:
 FLAIR adds the Trash folder and the file \file{DESKTOP.DB} the first time it
 starts.  Appendix~A of the \doctitle{FLAIR User's Guide} describes every
 file.
+
+\section{The data disk}
+The data disk, labelled DATA, is drive A.  It holds a copy of InitechCalc's
+ledger, \file{LEDGER.TXT}, and of its setting file, \file{MICHAEL.CFG}.  You may also
+keep your own documents on it.

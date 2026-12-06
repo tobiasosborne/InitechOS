@@ -126,6 +126,8 @@ repro: all
 # Books whose screens have been replayed on the release candidate
 # (initech-ipu5); the others are added as each is replayed.
 REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator
+# The FLAIR books' figures, captured from the shipped desktop.
+FLAIR_REPLAYED := flair-getting-started
 
 # The Turbo Initech books' programs, listings and messages are replayed
 # through the shipped compiler source and run on the shipped image.
@@ -134,6 +136,7 @@ smoke: all
 	+$(MAKE) -C $(TOP)/turbo/compiler all
 	cd $(TOP) && sh manuals/tests/screens.sh "$(BUILD)/smoke" $(REPLAYED)
 	cd $(TOP) && sh manuals/tests/turbo.sh "$(BUILD)" "$(BUILD)/smoke/turbo"
+	cd $(TOP) && sh manuals/tests/flair-screens.sh "$(BUILD)/smoke-flair" $(FLAIR_REPLAYED)
 
 mutants:
 	@printf '%s\n' 'The manuals mutation sweep is not implemented.' >&2

@@ -1,31 +1,33 @@
 % Chapter 3 -- After Starting FLAIR (Mac OS 8 Installation Ch. 3 form): a
 % first session in AN-14 task steps.  Sources (Law 1): as the FLAIR User's
-% Guide Chapters 1-5 (kmain.c finder_surface_open, the Finder windows,
-% tbx_launch; os/apps/itext/itext.c; finder_power / finder_shutdown_screen).
+% Guide Chapters 1-5 (flair/desktop: the Finder windows, the launch;
+% apps/initechtext/itext.c; the shut-down screen), each figure replayed on
+% the shipped image (screens/REPLAY).
 % GATES: test-flair-disk-windows test-flair-app-launch test-flair-itext test-flair-shutdown test-pubs-flair-screens
 \Gates{test-flair-disk-windows, test-flair-itext,
   test-flair-shutdown, test-pubs-flair-screens}
 \chapter{After Starting FLAIR}
 
 This chapter takes you through a first session with FLAIR: looking at the
-data disk, opening an application, typing a few lines, and shutting the
+startup disk, opening an application, typing a few lines, and shutting the
 computer down.  It takes about ten minutes.  The \doctitle{FLAIR User's
 Guide} teaches each of these skills in full.
 
-\section{Looking at the data disk}
+\section{Looking at the startup disk}
 \Operation{FINDER-OPEN-VOLUME}
 \begin{TaskSteps}
 \Step Move the mouse until the pointer is on the \texttt{INITECH} icon, at
 the top right of the screen.
 \Step Press and release the mouse button twice, quickly, without moving
 the mouse.
-\Result{This is called double-clicking.  A window titled \texttt{Drive A
-Files} opens. It shows the top level of the working disk, including
-\file{README.TXT} and the \file{APPS}, \file{SAMPLES} and \file{TURBO}
-folders.}
+\Result{This is called double-clicking.  A window titled \texttt{Drive C
+Files} opens. It shows the top level of the startup disk: the InitechDOS
+system files and commands, \file{README.TXT}, and the \file{APPS},
+\file{SAMPLES} and \file{TURBO} folders.  Use the scroll bar at the right
+of the window to see the rest.}
 \end{TaskSteps}
 
-\FlairScreen[label=fig:gs-rootwin]{g_rootwin}{The Drive A Files window}
+\FlairScreen[label=fig:gs-rootwin]{g_rootwin}{The Drive C Files window}
 
 \section{Opening the APPS folder}
 \Operation{FINDER-OPEN-FOLDER}
@@ -34,8 +36,8 @@ folders.}
 \Result{The \texttt{APPS} window opens in front.}
 \Step Click the zoom box, the first of the two small boxes at the right end
 of the window's title bar.
-\Result{The window fills the screen. The diamonds are applications;
-the pages are other files.}
+\Result{The window fills the screen below the menu bar. The diamonds are
+applications; the pages are other files.}
 \end{TaskSteps}
 
 \FlairScreen[label=fig:gs-apps]{g_apps}{The APPS folder, zoomed}
@@ -44,7 +46,8 @@ the pages are other files.}
 \Operation{TENANT-LOAD}
 \begin{TaskSteps}
 \Step Double-click \file{TEXT.EXE}.
-\Result{InitechText, the text editor, opens with an empty document.}
+\Result{InitechText, the text editor, opens with an empty document titled
+\texttt{untitled}.  The menu bar now shows InitechText's menus.}
 \Step Type a few lines.  Press \key{Enter} at the end of each paragraph.
 \end{TaskSteps}
 
@@ -53,7 +56,8 @@ the pages are other files.}
 \begin{TaskSteps}[resume]
 \Step Hold down \key{Ctrl} and press \key{Q}.
 \Result{InitechText asks whether to save your changes.  For this practice,
-click \texttt{Don't Save}.  InitechText quits.  To keep a document, click
+click \texttt{Don't Save}.  InitechText quits, and the menu bar shows the
+Finder's menus again.  To keep a document, click
 \texttt{Save} and give it a name; the \doctitle{FLAIR User's Guide},
 Chapter~5, shows you how.}
 \end{TaskSteps}
@@ -61,12 +65,13 @@ Chapter~5, shows you how.}
 \section{Shutting down}
 \Operation{FLAIR-SHUTDOWN-SAFE}
 \begin{TaskSteps}
-\Step Click a bare part of the desktop.
-\Result{The lower menu bar shows the menus of the Finder.}
-\Step Point at \menuname{Special} in the lower menu bar, hold down the
+\Step Make sure the menu bar shows the Finder's menus: \menuname{File},
+\menuname{Edit}, \menuname{View} and \menuname{Special}.
+\Step Point at \menuname{Special} in the menu bar, hold down the
 mouse button, move down to \menuitem{Shut Down}, and release the button.
 \Result{FLAIR saves the arrangement of your desktop.  The screen goes black
-and a message tells you that it is safe to switch off the computer.}
+and a message tells you that it is safe to switch off the computer.  To
+go on working instead, click \texttt{Restart}.}
 \end{TaskSteps}
 
 \FlairScreen[label=fig:gs-shutdown]{g_shutdown}{It is safe to switch off}

@@ -3,11 +3,10 @@
 % chapter of this book, so it opens with the slogan, operator directive
 % 2026-10-17).  Sources (Law 1): spec/hardware.json and spec/memory_map.h
 % INITECH_MIN_EXT_KB (7168 KiB above 1 MiB; the requirements, as the FLAIR User's Guide Appendix B);
-% kernel/kmain.c (the startup disk: IO.SYS and INITDOS.SYS, FLAIR started
-% with no command; the data disk on the IDE primary slave mounted as drive
-% A, label INITECH; TRASH-CREATE and DESKTOP-DB-CREATE on a disk that has
-% neither); harness/emu/qemu.c (--disk the startup disk, --disk2 the data
-% disk: the first and second drives).
+% system/install-inputs.sh (AUTOEXEC.BAT ends at the prompt; FLAIR is typed);
+% factory/image/build.sh (the INITECH C: master, the optional DATA A:
+% slave); flair/desktop/volumes.c (TRASH-CREATE and DESKTOP-DB-CREATE on
+% the system disk at the first start, nothing written on A:).
 % GATES: test-hardware-spec test-flair-desktop test-flair-data-volume test-desktop-db test-boot-system test-pubs-flair-screens
 \Gates{test-hardware-spec, test-flair-desktop, test-flair-data-volume,
   test-desktop-db, test-boot-system, test-pubs-flair-screens}
@@ -28,8 +27,9 @@ To use FLAIR you need:
 \item A VGA display adapter with the VESA BIOS Extensions, Version~2.0,
   able to show 640 by 480 dots in 256 colours, and a VGA monitor.
 \item A keyboard and a mouse.
-\item A startup disk and a working disk on the primary AT-compatible
-  (ATA) controller.
+\item A hard disk on the primary AT-compatible (ATA) controller for the
+  startup disk, and a second drive on the same controller if you use the
+  data disk.
 \end{itemize}
 A math coprocessor is not needed for FLAIR; Initech 123 needs one.
 
@@ -52,31 +52,36 @@ file is deleted by mistake, you can make a new copy from the original.
 
 \section{Putting the disks in place}
 \begin{TaskSteps}
-\Step Set the startup disk as the primary master.
-\Step Set the working disk, labelled INITECH, as the primary slave.
-\Result{The system uses the working disk as drive A. FLAIR shows it on
-the desktop as the \texttt{INITECH} icon.}
+\Step Set the startup disk, labelled INITECH, as the primary master.
+\Result{InitechDOS uses it as drive C. FLAIR shows it on the desktop as
+the \texttt{INITECH} icon.}
+\Step If you use the data disk, labelled DATA, set it as the primary
+slave.
+\Result{InitechDOS uses it as drive A. FLAIR shows it on the desktop as
+the \texttt{DATA} icon, below the \texttt{INITECH} icon.}
 \end{TaskSteps}
-Leave both disks in place while you use FLAIR.
+Leave the disks in place while you use FLAIR.
 
 \section{Starting FLAIR for the first time}
 \index{starting FLAIR}
 \begin{TaskSteps}
 \Step Turn on the display, then the computer.
 \Result{The computer checks its memory and loads InitechDOS from the
-startup disk. The working disk's \file{AUTOEXEC.BAT} starts FLAIR.}
+startup disk. InitechDOS carries out \file{AUTOEXEC.BAT} and shows its
+prompt, \texttt{C:\textbackslash>}.}
+\Step Type \type{FLAIR} and press \key{Enter}.
+\Result{The FLAIR desktop fills the screen.}
 \end{TaskSteps}
 
-If you have already left FLAIR for the InitechDOS prompt, type
-\type{FLAIR} and press \key{Enter} to return to the desktop.
+Each time you leave FLAIR for the InitechDOS prompt, type \type{FLAIR} and
+press \key{Enter} to return to the desktop.
 
 \FlairScreen[label=fig:gs-start]{g_desktop}{FLAIR, ready for work}
 
-The first time FLAIR starts with a data disk, it adds two items to the
-disk: the folder in which it keeps the Trash, and the file
-\file{DESKTOP.DB}, in which it records the arrangement of your desktop.  You
-do not see either of them in the disk's window, and you should leave them
-alone.
+The first time FLAIR starts, it adds two items to the startup disk: the
+folder in which it keeps the Trash, and the file \file{DESKTOP.DB}, in
+which it records the arrangement of your desktop.  You do not see either
+of them in the disk's window, and you should leave them alone.
 
 If the desktop does not appear, or looks different from
 Figure~\ref{fig:gs-start}, turn to Chapter~5.
