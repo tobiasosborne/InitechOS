@@ -113,6 +113,7 @@ start:
     int 0x21
     jc .open_failed
     mov [source], eax
+    mov byte [named], 1
     mov edx, heading
     mov ecx, heading_len
     call out_write
@@ -228,7 +229,10 @@ scan_source:
 .finish:
     test byte [flags], F_C
     jz .done
-    cmp dword [source], 0
+    ; A named file counts as "name: n". Its handle may be 0 when the caller
+    ; closed standard input, so the handle cannot say which (initech-2rkoj;
+    ; tests/compat33/expected/FILECNT.OUT).
+    cmp byte [named], 0
     je .emit_count
     mov ecx, 2
     mov edx, colon_space
@@ -387,6 +391,7 @@ msg_read:  db 'Error reading file', 0x0D, 0x0A, '$'
 msg_write: db MSG_DOS_0005, 0x0D, 0x0A, '$'
 
 flags:        db 0
+named:        db 0
 source:       dd 0
 tail_cursor:  dd 0
 tail_end:     dd 0

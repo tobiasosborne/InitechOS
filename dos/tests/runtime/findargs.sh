@@ -18,14 +18,16 @@ find_fixture
 find_batches product
 printf 'apple\r\nApple\r\n' > "$out/IMIX.TXT"
 nasm -f bin dos/tests/runtime/done.asm -o "$out/DONE.COM"
-mcopy -i "$out/data.img" "$out/DONE.COM" "$programs/FIND.COM" "$out/IMIX.TXT" ::
+nasm -f bin dos/find/tests/closed_stdin.asm -o "$out/CLOSEIN.EXE"
+mcopy -i "$out/data.img" "$out/DONE.COM" "$out/CLOSEIN.EXE" "$programs/FIND.COM" "$out/IMIX.TXT" ::
 {
     printf '%s\r\n' '@echo off'
     call_find_batches
     if [ -z "${FIND_CASE:-}" ]; then
         printf '%s\r\n' 'ECHO FIND-I-BEGIN' 'FIND /I "APPLE" <IMIX.TXT >CASE.OUT' \
             'IF ERRORLEVEL 1 ECHO FIND-PROBE-FAIL' 'ECHO FIND-I-END' \
-            'FIND "apple" words.txt <OTHER.TXT >SHELL.OUT'
+            'FIND "apple" words.txt <OTHER.TXT >SHELL.OUT' \
+            'CLOSEIN >CLOSED.OUT' 'IF ERRORLEVEL 1 ECHO FIND-PROBE-FAIL'
     fi
     printf '%s\r\n' DONE
 } > "$out/AUTOEXEC.BAT"
@@ -71,6 +73,9 @@ if [ -z "${FIND_CASE:-}" ]; then
     sed -n '/^FIND-I-BEGIN$/,/^FIND-I-END$/p' "$out/console" > "$out/find-i-console"
     require 'FIND /I reports the DOS 3.30 refusal' grep -Fx 'FIND: Invalid Parameter I' "$out/find-i-console"
     compare SHELL.OUT "$case_dir/expected/NAMED.OUT" 'FIND shell passes named operand'
+    # A caller with standard input closed: the named files open as handle
+    # 0, and the counts still read "name: n" (initech-2rkoj).
+    compare CLOSED.OUT "$case_dir/expected/FILECNT.OUT" 'FIND /C names a file opened as handle 0'
 fi
 [ -z "$first_failure" ] || semantic "$first_failure"
 echo 'GREEN FIND stdout, stderr and status'
