@@ -32,15 +32,14 @@ The legacy publications design reference is at
 drafts until the final-image captures and transcripts are checked under
 initech-ipu5.
 
-The legacy route for that check was claimed from the attic and is not
-built yet: `screens/` holds the practice-diskette files and the QEMU
-capture scripts, `tests/legacy/` the screen and transcript replays and
-the shipped-surface inventories, `tests/denylist.txt` and
-`tests/pubs_inconsistencies.json` the vocabulary denylist and the
-register of tolerated inconsistencies, and `tools/mint_invoice_dbf.c`
-the INVOICE.DBF minter. They still name legacy paths and codenames
-inside; porting each onto `factory/emu` and the shipped image is
-initech-ipu5's work, and `make smoke` stays red until it is done.
+`make smoke` builds the product image and replays the console screens of
+the books named in the Makefile's REPLAYED list on it
+(`screens/replay.sh`: QEMU, the installed C: disk, the practice diskette
+minted from `screens/disk` as drive A, the console read back exactly),
+then compares each capture byte for byte with the screen the book prints.
+A book joins the list when its replay under initech-ipu5 is done.
+`tests/legacy/` still holds the legacy transcript replays and inventories
+not yet ported.
 
 The current startup instructions are for the default distribution checked
 in the image build. Validation uses 8 MiB with ACPI disabled in QEMU and

@@ -29,11 +29,12 @@ commands.
 
 \SideHead{XCOPY}Copies groups of files and whole directories.
 
-To run a utility program, InitechDOS must be able to find its file.  Either
-put \file{A:\bs APPS} in the search path, as the practice diskette's
-\file{AUTOEXEC.BAT} does (Chapter~6), and then type the name of the program
-from any directory; or type the path in front of the name, as in
-\type{\bs APPS\bs CHKDSK}.  This chapter introduces each program; the
+To run a utility program, InitechDOS must be able to find its file.  The
+utility programs are in the root directory of the startup disk, drive~C,
+and the startup disk's \file{AUTOEXEC.BAT} puts \file{C:\bs} in the search
+path (Chapter~6), so you can type the name of a program from any directory.
+You can also type the path in front of the name, as in
+\type{C:\bs CHKDSK}.  This chapter introduces each program; the
 \doctitle{InitechDOS Reference} describes all of their parameters.
 
 \section{Protecting a File with ATTRIB}
@@ -122,7 +123,4 @@ date.
 
 \SideHead{/V}Checks each copy against its original.
 
-\draft{see bead initech-ktqk: run from a subdirectory, the shipped XCOPY looks for a
-relative source name in the root directory; DOS 3.3 uses the current
-directory}
 A source name without a path refers to the current directory.

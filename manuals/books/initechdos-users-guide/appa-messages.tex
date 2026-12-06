@@ -14,8 +14,10 @@ message and the action to take, and lists the messages that individual
 commands display.
 
 When InitechDOS cannot read or write a disk, it asks
-\texttt{Abort, Retry, Fail?}  Press \type{R} to try again after correcting
+\texttt{Abort, Retry, Fail?}, or \texttt{Abort, Retry, Ignore, Fail?} when
+the error can be passed over.  Press \type{R} to try again after correcting
 the problem (for example, closing the drive door), \type{A} to end the
-program, or \type{F} to let the program continue.
+program, \type{I} to go on as if the error had not happened, or \type{F} to
+let the program continue and deal with the error itself.
 
 \input{dos_messages}

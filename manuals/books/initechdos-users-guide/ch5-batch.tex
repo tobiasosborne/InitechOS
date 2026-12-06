@@ -37,23 +37,26 @@ change a line already entered, type the whole file again.
 \section{The AUTOEXEC.BAT File}
 \index{AUTOEXEC.BAT@\texttt{AUTOEXEC.BAT}}
 One batch file is special.  When InitechDOS starts, the command processor
-looks for a file named \file{AUTOEXEC.BAT} in the root directory of drive~A
-and, if it is there, carries it out before it displays the first prompt.
-Put in it the commands you want carried out every time you start the
-system.  The practice diskette has one:
+looks for a file named \file{AUTOEXEC.BAT} in the root directory of the
+startup disk, drive~C, and, if it is there, carries it out before it
+displays the first prompt.  Put in it the commands you want carried out
+every time you start the system.  The startup disk has one:
 \begin{Steps}
 \item Type \type{CLS} and press \key{Enter}.
-\item Type \type{TYPE AUTOEXEC.BAT} and press \key{Enter}.
+\item Type \type{TYPE C:\bs AUTOEXEC.BAT} and press \key{Enter}.
 \item Type \type{SET} and press \key{Enter}.
 \end{Steps}
 
-\Screen[rows=9, label=fig:autoexec]{screens/autoexec.txt}{The practice diskette's AUTOEXEC.BAT}
+\Screen[rows=11, label=fig:autoexec]{screens/autoexec.txt}{The startup disk's AUTOEXEC.BAT}
 
 The first line, \texttt{@ECHO OFF}, stops InitechDOS from displaying the
 commands of the batch file as it carries them out.  The second puts the
-directory \file{A:\bs APPS} in the \texttt{PATH} environment variable, so
-that InitechDOS can find the utility programs from any directory.
-\cmd{SET} shows the result (Chapter~6).
+root directory of drive~C, which holds the utility programs, and the
+directory \file{C:\bs APPS}, which holds the applications, in the
+\texttt{PATH} environment variable, so that InitechDOS can find them from
+any directory.  The third tells InitechDOS where the command processor is,
+and the fourth sets the standard prompt.  \cmd{SET} shows the result
+(Chapter~6).
 
 \section{Replaceable Parameters}
 \index{replaceable parameters@\Slip{VO30-09}{Replaceable parameters}}

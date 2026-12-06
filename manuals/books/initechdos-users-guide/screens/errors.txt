@@ -3,7 +3,7 @@ Invalid drive specification
 A:\>DIRECTORY
 Bad command or file name
 A:\>TYPE
-Required parameter missing
+Invalid number of parameters
 A:\>
 
 

@@ -123,9 +123,13 @@ repro: all
 	done; \
 	printf '%s\n' 'Manual PDF reproduction passed'
 
+# Books whose screens have been replayed on the release candidate
+# (initech-ipu5); the others are added as each is replayed.
+REPLAYED := initechdos-users-guide
+
 smoke:
-	@printf '%s\n' 'Release-candidate capture replay is pending (initech-ipu5).' >&2
-	@false
+	+$(MAKE) -C $(TOP) image
+	cd $(TOP) && sh manuals/tests/screens.sh "$(BUILD)/smoke" $(REPLAYED)
 
 mutants:
 	@printf '%s\n' 'The manuals mutation sweep is not implemented.' >&2
