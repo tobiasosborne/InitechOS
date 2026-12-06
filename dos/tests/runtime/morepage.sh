@@ -59,6 +59,28 @@ utility_session "$boot" "$out/data.img" "$out" \
     error 'MORE console transport failed'
 utility_transport "$out/report"
 
+# The redirected and refused runs finish in AUTOEXEC before any key is
+# injected, so their bytes do not depend on console timing. Grade them
+# first: a mutant of the redirected path then fails here on every pass,
+# whatever a loaded host does to the console captures below.
+for name in COPY PIPE; do
+    mcopy -o -i "$out/data.img" "::$name.OUT" "$out/$name.OUT" || error "missing $name output"
+    require "MORE $name output is byte-exact" cmp "$out/PAGES.TXT" "$out/$name.OUT"
+done
+# DOS 3.30 MOREOUT and MORETAB establish Ctrl-Z as text EOF.
+mtype -i "$out/data.img" ::EOF.OUT > "$out/eof-output" || error 'MORE EOF output missing'
+require 'MORE redirected output retains the earlier line' grep -F 'MORE-BEFORE-EOF' "$out/eof-output"
+forbid 'MORE redirected output stops at Ctrl-Z' grep -F 'MORE-AFTER-EOF' "$out/eof-output"
+tr -d '\r' < "$out/morepage.serial" | sed -n '/^MORE-EOF-BEGIN$/,/^MORE-EOF-END$/p' > "$out/eof-console"
+require 'MORE console retains the earlier line' grep -Fx 'MORE-BEFORE-EOF' "$out/eof-console"
+forbid 'MORE console stops at Ctrl-Z' grep -F 'MORE-AFTER-EOF' "$out/eof-console"
+# DOS 3.30 MOREZ ignores /Z. GOLDEN-MASTER item 2 calls
+# for an explicit refusal.
+mtype -i "$out/data.img" ::BAD.OUT > "$out/refusal" || error 'MORE switch output missing'
+printf 'Invalid parameter\r\n' > "$out/refusal-expected"
+require 'MORE explicitly refuses unsupported switches' cmp "$out/refusal-expected" "$out/refusal"
+require 'MORE rejects /Z with nonzero exit' grep -F 'MORE-REFUSED' "$out/morepage.serial"
+
 for name in first still second after cancel-wait cancelled; do
     case $cpu in qemu) screen=$out/$name.ppm.screen;; bochs) screen=$out/$name.screen;; esac
     [ -s "$screen" ] || error "no $name console capture"
@@ -88,21 +110,4 @@ require 'MORE shows the cue before Ctrl-C' cmp "$case_dir/expected/cancel-wait.t
 require 'MORE Ctrl-C returns to the prompt without publishing further lines' \
     cmp "$out/expected-cancelled" "$out/actual-cancelled"
 
-for name in COPY PIPE; do
-    mcopy -o -i "$out/data.img" "::$name.OUT" "$out/$name.OUT" || error "missing $name output"
-    require "MORE $name output is byte-exact" cmp "$out/PAGES.TXT" "$out/$name.OUT"
-done
-# DOS 3.30 MOREOUT and MORETAB establish Ctrl-Z as text EOF.
-mtype -i "$out/data.img" ::EOF.OUT > "$out/eof-output" || error 'MORE EOF output missing'
-require 'MORE redirected output retains the earlier line' grep -F 'MORE-BEFORE-EOF' "$out/eof-output"
-forbid 'MORE redirected output stops at Ctrl-Z' grep -F 'MORE-AFTER-EOF' "$out/eof-output"
-tr -d '\r' < "$out/morepage.serial" | sed -n '/^MORE-EOF-BEGIN$/,/^MORE-EOF-END$/p' > "$out/eof-console"
-require 'MORE console retains the earlier line' grep -Fx 'MORE-BEFORE-EOF' "$out/eof-console"
-forbid 'MORE console stops at Ctrl-Z' grep -F 'MORE-AFTER-EOF' "$out/eof-console"
-# DOS 3.30 MOREZ ignores /Z. GOLDEN-MASTER item 2 calls
-# for an explicit refusal.
-mtype -i "$out/data.img" ::BAD.OUT > "$out/refusal" || error 'MORE switch output missing'
-printf 'Invalid parameter\r\n' > "$out/refusal-expected"
-require 'MORE explicitly refuses unsupported switches' cmp "$out/refusal-expected" "$out/refusal"
-require 'MORE rejects /Z with nonzero exit' grep -F 'MORE-REFUSED' "$out/morepage.serial"
 echo 'GREEN MORE waits, continuation, Ctrl-C and byte-exact file and pipe output'
