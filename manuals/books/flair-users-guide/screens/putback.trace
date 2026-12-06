@@ -1,4 +1,4 @@
-# As trashwin; select MICHAEL.CFG by typing M; Put Away (Ctrl-Y);
+# As trashwin; select LEDGER.TXT by typing L; Put Away (Ctrl-Y);
 # close the Trash window (Ctrl-W).
 @open_volume
 m0:64
@@ -23,7 +23,7 @@ l0
 l1
 l0
 w1500
-km
+kl
 w800
 kctrl-y
 w1500
