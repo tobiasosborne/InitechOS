@@ -40,6 +40,13 @@ for path in seed hosted; do
   fi
  done
 done
+# Division by zero: Turbo Pascal 5.5 runs DIVZ.PAS to "Runtime error 200 at
+# 0000:0045." (tpc DIVZ.PAS, DIVZ.EXE > DIVZ.RUN; initech-9o3up). The
+# address is each program's own, so it is masked on both sides.
+setup mkdir -p "$out/hosted-divz"
+setup cp turbo/tests/ide/runtime/divz.pas "$out/hosted-divz/INPUT.PAS"
+setup sh -c 'cd "$1" && "$2" INPUT.PAS > build.log' sh "$out/hosted-divz" "$root/build/turbo/compiler/turbo_fpc"
+setup sed -E 's/ at [0-9A-F]{4}:[0-9A-F]{4}[.]$/ at SSSS:OOOO./' turbo/tests/ide/runtime/divz.tp55 > "$out/divz.expected"
 for emulator in ${*:-qemu bochs}; do
  dir=$out/$emulator
  setup mkdir -p "$dir"
@@ -58,6 +65,8 @@ for emulator in ${*:-qemu bochs}; do
    printf 'echo begin-%s-%s\r\n%s alpha "two words" omega\r\necho end-%s-%s\r\n' "$path" "$prog" "$leaf" "$path" "$prog" >> "$dir/RUN.BAT"
   done
  done
+ setup mcopy -i "$disk" "$out/hosted-divz/TURBOOUT.EXE" ::TP55/HDIVZ.COM
+ printf 'echo begin-divz\r\nhdivz\r\necho end-divz\r\n' >> "$dir/RUN.BAT"
  printf 'echo turbo-runtime-complete\r\n' >> "$dir/RUN.BAT"
  setup mcopy -i "$disk" "$dir/RUN.BAT" ::
  printf 'run\n' | build/factory/keys > "$dir/keys"
@@ -81,5 +90,8 @@ for emulator in ${*:-qemu bochs}; do
    assert "$emulator:$path:$prog real DOS values" diff -u "$dir/$path-$prog.expected" "$dir/$path-$prog.actual"
   done
  done
+ setup sed -n '/^begin-divz$/,/^end-divz$/p' "$dir/serial.txt" > "$dir/bracket"
+ setup sed -E '1d;$d;s/ at [0-9A-F]{4}:[0-9A-F]{4}[.]$/ at SSSS:OOOO./' "$dir/bracket" > "$dir/divz.actual"
+ assert "$emulator:division by zero ends as in TP 5.5" diff -u "$out/divz.expected" "$dir/divz.actual"
 done
 finish

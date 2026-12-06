@@ -858,6 +858,7 @@ begin
     else if Text = 'rtl_dos_memory' then N := 1255
     else if Text = 'rtl_getdir' then N := 1295
     else if Text = 'rtl_find_file' then N := 1410
+    else if Text = 'rtl_div_zero' then N := 1553
     else if Text = 'str_bool_true' then N := Native[3] + 20
     else if Text = 'str_bool_false' then N := Native[3] + 25
     else if Text[1] = 'v' then
@@ -1192,9 +1193,16 @@ begin
   ;
   GenText := '0000CD21C60700721C31C98A440F2E84C0740A88440F014183F90C72EE880F0FB67725EB050FB7F0F7DE89DAB8001A00'; NativeHex(GenText)
   ;
-  GenText := '00CD2189F081C4000100005F5E5B5DC3'; NativeHex(GenText)
+  GenText := '00CD2189F081C4000100005F5E5B5DC35B83EB0581EB'; NativeHex(GenText)
   ;
-  while Native[2] < 1568 do NativeByte(144)
+  NativeAbsolute(0);
+  GenText := 'E8000000005E83C65A8A0684C07408E802FAFFFF46EBF2B908000000C1C30488D8240F04303C3976020407E8E6F9FFFF'; NativeHex(GenText)
+  ;
+  GenText := '83F9057507B03AE8DAF9FFFF4975DDB02EE8D0F9FFFFB00DE8C9F9FFFFB00AE8C2F9FFFFB8C84C0000CD21FAF4EBFD52'; NativeHex(GenText)
+  ;
+  GenText := '756E74696D65206572726F72203230302061742000'; NativeHex(GenText)
+  ;
+  while Native[2] < 1680 do NativeByte(144)
 end;
 { END RUNTIME TABLE }
 { BEGIN RUNTIME TABLE -- generated from the runtime library; do not edit. }
@@ -1274,9 +1282,16 @@ begin
   ;
   GenText := '0000CD21C60700721C31C98A440F2E84C0740A88440F014183F90C72EE880F0FB67725EB050FB7F0F7DE89DAB8001A00'; NativeHex(GenText)
   ;
-  GenText := '00CD2189F081C4000100005F5E5B5DC3'; NativeHex(GenText)
+  GenText := '00CD2189F081C4000100005F5E5B5DC35B83EB0581EB'; NativeHex(GenText)
   ;
-  while Native[2] < 1568 do NativeByte(144)
+  NativeAbsolute(0);
+  GenText := 'E8000000005E83C65A8A0684C07408E802FAFFFF46EBF2B908000000C1C30488D8240F04303C3976020407E8E6F9FFFF'; NativeHex(GenText)
+  ;
+  GenText := '83F9057507B03AE8DAF9FFFF4975DDB02EE8D0F9FFFFB00DE8C9F9FFFFB00AE8C2F9FFFFB8C84C0000CD21FAF4EBFD52'; NativeHex(GenText)
+  ;
+  GenText := '756E74696D65206572726F72203230302061742000'; NativeHex(GenText)
+  ;
+  while Native[2] < 1680 do NativeByte(144)
 end;
 { END RUNTIME TABLE }
 
@@ -3231,18 +3246,27 @@ end;
   IDIV would raise #DE even for mod. Both operands are already
   evaluated. }
 procedure GenDivMod();
-var LabelNumber: integer;
+var LabelNumber, ZeroLabel: integer;
 begin
   LabelNumber := GenNewLabel();
+  ZeroLabel := GenNewLabel();
   begin GenText := '    cmp ecx, -1'; GenLine(GenText) end;
   begin GenText := '    jz near '; GenPut(GenText) end;
   begin GenText := '.Ldiv_neg_'; GenPut(GenText); GenInt(LabelNumber) end;
+  GenChar(Chr(10));
+  begin GenText := '    test ecx, ecx'; GenLine(GenText) end;
+  begin GenText := '    jz near '; GenPut(GenText) end;
+  begin GenText := '.Ldiv_zero_'; GenPut(GenText); GenInt(ZeroLabel) end;
   GenChar(Chr(10));
   begin GenText := '    cdq'; GenLine(GenText) end;
   begin GenText := '    idiv ecx'; GenLine(GenText) end;
   begin GenText := '    jmp near '; GenPut(GenText) end;
   begin GenText := '.Ldiv_end_'; GenPut(GenText); GenInt(LabelNumber) end;
   GenChar(Chr(10));
+  { A zero divisor ends the program with run-time error 200. }
+  begin GenText := '.Ldiv_zero_'; GenPut(GenText); GenInt(ZeroLabel) end;
+  begin GenText := ':'; GenLine(GenText) end;
+  begin GenText := '    call rtl_div_zero'; GenLine(GenText) end;
   begin GenText := '.Ldiv_neg_'; GenPut(GenText); GenInt(LabelNumber) end;
   begin GenText := ':'; GenLine(GenText) end;
   begin GenText := '    neg eax'; GenLine(GenText) end;
@@ -5926,6 +5950,7 @@ begin
   begin GenText := 'extern serial_putc'; GenLine(GenText) end;
   begin GenText := 'extern serial_puts'; GenLine(GenText) end;
   begin GenText := 'extern serial_put_int'; GenLine(GenText) end;
+  begin GenText := 'extern rtl_div_zero'; GenLine(GenText) end;
   begin GenText := ''; GenLine(GenText) end;
   GenSetSection(1);
   begin GenText := 'str_bool_true: db 84,82,85,69,0'; GenLine(GenText) end;

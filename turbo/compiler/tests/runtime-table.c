@@ -9,7 +9,7 @@ int main(int argc, char **argv) {
     FILE *f = fopen(argv[1], "rb");
     if (!f) return 2;
     size_t n = fread(data, 1, sizeof data, f);
-    if (ferror(f) || !feof(f) || fclose(f) || n != 1553) return 2;
+    if (ferror(f) || !feof(f) || fclose(f) || n != 1680) return 2;
     puts("{ BEGIN RUNTIME TABLE -- generated from the runtime library; do not edit. }");
     printf("procedure %s();\nbegin\n", argv[2]);
     for (size_t i=0; i<n;) {
@@ -18,19 +18,20 @@ int main(int argc, char **argv) {
         if (i==7) expr="Native[5]";
         if (i==35) expr="Native[6] - 39";
         if (i==717) expr="Native[3]";
+        if (i==1559) expr="0";
         if (expr) {
             printf("  %s(%s);\n", i==35 ? "NativeWord" : "NativeAbsolute", expr); i+=4;
         } else {
             printf("  GenText := '");
             size_t end = i+48;
-            while(i<n && i<end && i!=2 && i!=7 && i!=35 && i!=717)
+            while(i<n && i<end && i!=2 && i!=7 && i!=35 && i!=717 && i!=1559)
                 printf("%02X", data[i++]);
             puts("'; NativeHex(GenText)");
             /* Pascal requires separators between all calls. */
             puts("  ;");
         }
     }
-    puts("  while Native[2] < 1568 do NativeByte(144)\nend;");
+    puts("  while Native[2] < 1680 do NativeByte(144)\nend;");
     puts("{ END RUNTIME TABLE }");
     return 0;
 }

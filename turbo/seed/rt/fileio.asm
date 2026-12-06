@@ -35,6 +35,7 @@ bits 32
 extern serial_putc
 extern serial_puts
 extern serial_put_int
+extern _start
 
 section .text
 
@@ -705,3 +706,58 @@ rtl_find_file:
     pop ebx
     pop ebp
     ret
+
+; Division by zero ends the program with run-time error 200, as Turbo
+; Pascal 5.5 does: "Runtime error 200 at 0000:0045." then exit code 200
+; (capture: TPC 5.5 DIVZ.PAS, initech-9o3up). Generated code calls this
+; instead of dividing when the divisor is zero. The address is that of the
+; call, relative to the start of the program image, as segment:offset
+; (high and low word). serial_putc writes stdout and keeps all registers.
+global rtl_div_zero
+rtl_div_zero:
+    pop ebx
+    sub ebx, 5
+    sub ebx, _start
+    call .here
+.here:
+    pop esi
+    add esi, .text - .here
+.text_loop:
+    mov al, [esi]
+    test al, al
+    jz .address
+    call serial_putc
+    inc esi
+    jmp .text_loop
+.address:
+    mov ecx, 8
+.digit:
+    rol ebx, 4
+    mov al, bl
+    and al, 15
+    add al, '0'
+    cmp al, '9'
+    jbe .put
+    add al, 'A' - '0' - 10
+.put:
+    call serial_putc
+    cmp ecx, 5
+    jne .next
+    mov al, ':'
+    call serial_putc
+.next:
+    dec ecx
+    jnz .digit
+    mov al, '.'
+    call serial_putc
+    mov al, 13
+    call serial_putc
+    mov al, 10
+    call serial_putc
+    mov eax, 0x4cc8
+    int 0x21
+    cli
+    hlt
+    jmp $-1
+.text:
+    db 'Runtime error 200 at ', 0
