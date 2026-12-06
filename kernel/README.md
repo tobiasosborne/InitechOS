@@ -101,6 +101,13 @@ in the system/ composition. desktop_console_restore restores the original
 framebuffer console and indexed palette after that implementation returns.
 The kernel has no Toolbox include or link dependency.
 
+A divide error (#DE) in a running program's own code goes to the program's
+INT 0 handler when it set one with AH=25h; otherwise startup.c's
+program-fault hook prints DOS 3.30's `Divide overflow` and ends the program
+with code 0 through the ordinary terminate path. A fault in resident code,
+or any other exception, still halts. `make smoke-divide` checks both cases
+on QEMU and Bochs against `tests/fixtures/divide33` (initech-ui9gw).
+
 `make smoke-conpair` builds the product image and runs a focused extended-key
 regression on QEMU and Bochs at 8 MiB; `make smoke` runs this before the
 aggregate smoke. A normal disk program reads 00h, outputs a line, then reads

@@ -1,0 +1,9 @@
+A:\>divz
+BEFORE
+
+Divide overflow
+
+A:\>echo survived
+survived
+
+A:\>

@@ -5400,6 +5400,25 @@ static void int23_dispatch_body(int_frame_t *frame)
     do_terminate(frame, 0u);
 }
 
+/* The default INT 0 handler (initech-ui9gw): a divide fault in a program that
+ * has not set INT 0 itself. Genuine DOS 3.30 writes CR LF, "Divide overflow",
+ * CR LF to the console and ends the program with code 0, closing its files;
+ * a batch file goes on with its next line, with no "Terminate batch job"
+ * question (tests/fixtures/divide33/prompt.txt and batch.txt). DOS 3.30's
+ * AH=4Dh reports type 1 here (exec.txt), but COMMAND.COM asks that question
+ * after any type 1 child, so the type stays 0 until the shell stops inferring
+ * the question from the type (initech-gct80). The caller has
+ * checked that the fault is the running program's; this does not return. */
+void int21_divide_overflow(void)
+{
+    int_frame_t f;
+    for (unsigned i = 0; i < sizeof f; i++) {
+        ((uint8_t *)&f)[i] = 0u;
+    }
+    con_puts("\r\n" MSG_DOS_0072 "\r\n");
+    do_terminate(&f, 0u);
+}
+
 /* INT 24h CRITICAL ERROR (vector 0x24). Present MSG-DOS-0001 to CON, read ONE
  * operator key (blocking, honoring the 0Bh pushback), and decide the action via
  * crit_error_action. On an invalid key, re-present + re-read (the -1 re-prompt

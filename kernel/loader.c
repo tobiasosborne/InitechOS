@@ -520,6 +520,13 @@ static void loader_exit_hook(uint8_t code)
     __builtin_unreachable();
 }
 
+/* Nonzero while an EXEC'd program runs: its frame is bound until its
+ * terminate path unwinds (initech-ui9gw; startup.c's program-fault hook). */
+int loader_program_running(void)
+{
+    return g_load.return_frame != 0;
+}
+
 /* Active conventional EXEC frames each get a paragraph-aligned slot in the
  * retired staging window. Extended programs keep their existing low control
  * block. All slots are representable in PSP:2Ch and outside the flat CRT's

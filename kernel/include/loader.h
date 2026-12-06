@@ -85,6 +85,8 @@ typedef struct loader_state {
 loader_status_t loader_nest_enter(loader_state_t *active, loader_state_t *saved,
                                   uintptr_t psp, void *return_frame);
 void loader_nest_leave(loader_state_t *active, const loader_state_t *saved);
+/* Kernel build only: nonzero while an EXEC'd program runs (initech-ui9gw). */
+int loader_program_running(void);
 
 /* loader_plan_t -- the fully-computed, deterministic load layout. loader_prepare
  * fills this from the (image, image_len, cmd_tail) inputs and the LOCKED

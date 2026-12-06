@@ -163,4 +163,10 @@ void KERNEL_ASM_ABI isr_dispatch_c(int_frame_t *frame);
  * (a disk tenant's own fault, routed to FlairProcess_kill). NULL = none. */
 void panic_set_fault_hook(void (*hook)(uint32_t vector, uint32_t eip));
 
+/* Install the program-fault hook (panic.c; initech-ui9gw). It runs after the
+ * triage hook above, with the same contract: it returns for a fault it does
+ * not own and never returns for one it does (a DOS program's divide fault,
+ * which the loader ends as DOS 3.30's default INT 0 handler does). */
+void panic_set_program_fault_hook(void (*hook)(uint32_t vector, uint32_t eip));
+
 #endif /* INITECH_IDT_H */

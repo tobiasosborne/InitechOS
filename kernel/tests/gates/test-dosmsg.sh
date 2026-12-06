@@ -47,4 +47,9 @@ writing=$(sed -n '2{s/\r$//;s/C$/%c/;p;}' kernel/tests/fixtures/critical33/write
 grep -Fx "#define MSG_DOS_0071 \"$writing\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null \
  || fail "test-dosmsg: captured DOS 3.30 write cause wording is absent or changed"
 ok
+# The default INT 0 handler's wording, from the divide capture (initech-ui9gw).
+divide=$(sed -n '4{s/\r$//;p;}' kernel/tests/fixtures/divide33/prompt.txt)
+grep -Fx "#define MSG_DOS_0072 \"$divide\"" "${SOURCE_ROOT}/build/kernel/dos_messages.h" >/dev/null \
+ || fail "test-dosmsg: captured DOS 3.30 divide overflow wording is absent or changed"
+ok
 summary

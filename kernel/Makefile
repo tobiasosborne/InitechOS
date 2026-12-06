@@ -20,7 +20,8 @@ $(OUT)/INITDOS$(if $(BIG_KERNEL),-big).SYS: $(OUT)/kernel$(if $(BIG_KERNEL),-big
 	objcopy -O binary $< $@
 	@echo "InitechDOS loaded bytes: $$(wc -c < $@)"
 KERNEL_SMOKE_LEGS := smoke-startup smoke-shell-config smoke-redirected-input \
-                     smoke-ctrl-break smoke-conpair smoke-oem smoke-alias smoke-console-grid
+                     smoke-ctrl-break smoke-conpair smoke-oem smoke-alias smoke-console-grid \
+                     smoke-divide
 .PHONY: smoke smoke-on-image smoke-image $(KERNEL_SMOKE_LEGS)
 smoke:
 	+$(MAKE) -C $(TOP) smoke
@@ -91,3 +92,12 @@ $(OUT)/smoke/console-grid/GRID.COM: tests/programs/console-grid.asm
 $(OUT)/smoke/console-grid/check: tests/console-grid-ppm.c
 	@mkdir -p $(@D)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+
+smoke-divide: $(OUT)/smoke/divide/DIVZ.COM $(OUT)/smoke/divide/HOOK.COM
+	sh tests/smoke/divide.sh "$(TOP)" "$(OUT)/smoke/divide"
+$(OUT)/smoke/divide/DIVZ.COM: tests/programs/divide_program.asm
+	@mkdir -p $(@D)
+	$(NASM) -f bin $< -o $@
+$(OUT)/smoke/divide/HOOK.COM: tests/programs/divide_program.asm
+	@mkdir -p $(@D)
+	$(NASM) -f bin -DHOOK $< -o $@

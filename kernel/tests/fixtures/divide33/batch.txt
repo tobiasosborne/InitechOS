@@ -1,0 +1,15 @@
+A:\>d
+
+A:\>DIVZ
+BEFORE
+
+Divide overflow
+
+A:\>ECHO AFTER-DIVZ
+AFTER-DIVZ
+
+A:\>
+A:\>echo survived
+survived
+
+A:\>

@@ -998,6 +998,12 @@ void KERNEL_ASM_ABI int21_dispatch(int_frame_t *frame);
  * docs/research/psp-loader-ground-truth.md Sec 2.1 / Sec 4.4. */
 void KERNEL_ASM_ABI int20_dispatch(int_frame_t *frame);
 
+/* The default INT 0 handler (initech-ui9gw): print DOS 3.30's "Divide
+ * overflow" and end the running program with code 0 through the ordinary
+ * terminate path. Called by the loader's fault hook only for a divide fault
+ * raised by a running program's own code; does not return. */
+void int21_divide_overflow(void);
+
 /* ==== TERMINATE-AND-STAY-RESIDENT (bead initech-6fdt; spec/tsr_contract.h) ====
  * AH=31h KEEP keeps [PSP, PSP + max(DX, TSR_KEEP_MIN_PARAS)*16) resident and,
  * per IBM DOS 3.30 TR pp. 6-105/106, closes no files and frees no other block

@@ -62,6 +62,17 @@ static void (*g_fault_hook)(uint32_t vector, uint32_t eip) = 0;
  * unwinds is not a panic and never sets it. */
 volatile uint8_t g_panic_active;
 
+/* The program-fault hook (initech-ui9gw), bound by the loader while a DOS
+ * program runs: a divide fault in that program's own code ends the program
+ * as DOS 3.30 does instead of halting the machine. NULL = none. */
+static void (*g_program_fault_hook)(uint32_t vector, uint32_t eip) = 0;
+
+void panic_set_program_fault_hook(void (*hook)(uint32_t vector, uint32_t eip))
+{
+    g_program_fault_hook = hook;
+    __asm__ __volatile__("" ::: "memory");
+}
+
 void panic_set_fault_hook(void (*hook)(uint32_t vector, uint32_t eip))
 {
     g_fault_hook = hook;
@@ -195,6 +206,11 @@ void KERNEL_ASM_ABI isr_dispatch_c(int_frame_t *frame)
      * tenant's own, in which case it unwinds and never comes back here. */
     if (g_fault_hook != 0) {
         g_fault_hook(frame->vector, frame->eip);
+    }
+    /* A DOS program's own divide fault ends that program (initech-ui9gw);
+     * returns for every other fault. */
+    if (g_program_fault_hook != 0) {
+        g_program_fault_hook(frame->vector, frame->eip);
     }
 
     /* From here the exception is terminal (a tenant crash unwound inside the

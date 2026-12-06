@@ -19,6 +19,7 @@
 #include "rtc.h"
 #include "tsr_contract.h"
 #include "entry.h"
+#include "idt.h"
 #define COM1_LSR 0x3fdu
 #define COM1_THR 0x3f8u
 #define LSR_THRE 0x20u
@@ -82,6 +83,29 @@ extern void isr_selftest(void);
 
 extern uint8_t _kernel_start[];
 extern uint8_t _kernel_end[];
+extern uint8_t _kernel_image_end[];
+
+/* The program-fault hook (initech-ui9gw). A divide error (#DE, vector 0) the
+ * CPU raises in a running program's own code arrives here only when the
+ * program has not set INT 0 itself: AH=25h writes its handler into the IDT
+ * gate, so the CPU calls that directly, as on DOS 3.30. The program then ends
+ * as under DOS 3.30's default handler. Resident code (kernel, COMMAND and
+ * FLAIR share kernel.ld's [_kernel_start, _kernel_image_end), system/Makefile),
+ * any other exception, and a fault with no program running all return, and
+ * the machine halts as before. The exception gate cleared IF; the exit path
+ * resumes the loader's caller, which runs with interrupts on after AH=4Ch. */
+static void program_fault(uint32_t vector, uint32_t eip)
+{
+    if (vector != 0u || !loader_program_running()) {
+        return;
+    }
+    if (eip >= (uint32_t)(uintptr_t)_kernel_start &&
+        eip <  (uint32_t)(uintptr_t)_kernel_image_end) {
+        return;
+    }
+    __asm__ __volatile__("sti" ::: "memory");
+    int21_divide_overflow();
+}
 
 extern void int21_entry(void);
 
@@ -450,6 +474,7 @@ void startup(void)
     serial_puts("ANSI-WIRED\n");
 
     int21_set_vectortable(int21_setvect_idt, int21_getvect_idt);
+    panic_set_program_fault_hook(program_fault);
     serial_puts("VECT-LIVE\n");
 
     uint32_t cfg_fat_len = 0;
