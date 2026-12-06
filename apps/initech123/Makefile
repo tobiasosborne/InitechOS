@@ -72,9 +72,9 @@ smoke:
 	+$(MAKE) -C $(TOP) image
 	+@set -e; evidence=$$(mktemp -d "$(OUT)/smoke.XXXXXX"); \
 	DESKTOP_SMOKE_OUT="$$evidence" sh "$(TOP)/factory/smoke-desktop.sh"; \
-	for emulator in qemu bochs; do \
-	  sh tests/smoke/menu-resource.sh "$$evidence/$$emulator-system.fat" "$$evidence/$$emulator-initech123"; \
-	done; \
+	bochs_fat=$$(awk '$$1 == "apps/initech123/tests/smoke" { print $$2 }' "$$evidence/journey-fat.list"); \
+	sh tests/smoke/menu-resource.sh "$$evidence/qemu-system.fat" "$$evidence/qemu-initech123"; \
+	sh tests/smoke/menu-resource.sh "$$bochs_fat" "$$evidence/bochs-initech123"; \
 	echo "Initech 123 smoke: both booted menu resources green ($$evidence)"
 
 .PHONY: smoke-session-drive
