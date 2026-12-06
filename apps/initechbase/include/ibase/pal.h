@@ -298,6 +298,12 @@ struct ibase_pal {
      * conin_poll and conin_char.
      * PAL_KEY_QUERY reports whether an interactive console is attached. */
     int (*program_key)(ibase_pal_t *, int escape);
+    /* Optional: with STATUS ON, paint n cells on the message row 23 at col
+     * in attr and park the cursor at (23,cursor); n == 0 blanks row 23 and
+     * returns the cursor to the viewport (core/screen.c
+     * ibase_screen_message). */
+    void (*message)(ibase_pal_t *, uint8_t col, uint8_t attr,
+                    const char *text, uint32_t n, uint8_t cursor);
 };
 
 static inline int pal_console_attached(ibase_pal_t *pal)

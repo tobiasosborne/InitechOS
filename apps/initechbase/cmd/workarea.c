@@ -1788,7 +1788,9 @@ static void status_refresh(xb_interp *ip,int repaint)
     wa_env *env;dbf_table *tbl;int area;
     if(!ip || !ip->pal->status) return;
     env=ip->env;area=wa_selected(env);tbl=wa_table(env,area);
-    int mode=ip->ctx.dot_command?IBASE_STATUS_DOT:IBASE_STATUS_PROGRAM;
+    /* Real III+ forms-susp suspended: the nested prompt reads Suspended. */
+    int mode=!ip->ctx.dot_command?IBASE_STATUS_PROGRAM:
+             ip->ctx.suspended?IBASE_STATUS_SUSPENDED:IBASE_STATUS_DOT;
     if(!ip->ctx.set_status)mode=IBASE_STATUS_OFF;
     ip->pal->status(ip->pal,mode|repaint,tbl?dbf_name(tbl):"",
                     wa_recno(env,area),wa_nrec(env,area));

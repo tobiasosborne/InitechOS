@@ -641,7 +641,10 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
  * the program state intact; the program resumes as a program afterwards. */
 static int repl_suspend(xb_interp *ip)
 {
-    int rc = repl_loop(xb_interp_pal(ip), ip, 1);
+    int rc;
+    xb_interp_ctx(ip)->suspended++;
+    rc = repl_loop(xb_interp_pal(ip), ip, 1);
+    xb_interp_ctx(ip)->suspended--;
     xb_interp_ctx(ip)->dot_command = 0;
     /* Real III+ forms-susp: after RESUME the bar reads Command again. */
     ibase_status_refresh(ip);

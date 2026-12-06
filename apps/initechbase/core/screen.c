@@ -42,7 +42,10 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
     if(!mode || !s->draw)return;
 
     rt_memset(row,' ',sizeof row);
-    put(row,0,16,mode==IBASE_STATUS_DOT?"Command Line":"Command");
+    /* Real III+ forms-susp suspended: a suspended program's nested dot
+     * prompt reads Suspended. */
+    put(row,0,16,mode==IBASE_STATUS_DOT?"Command Line":
+                 mode==IBASE_STATUS_SUSPENDED?"Suspended":"Command");
     row[16]=row[21]=row[45]=row[65]=row[72]=(char)0xba;
     row[17]='<';row[18]=drive;row[19]=':';row[20]='>';
     put(row,22,45,db);
@@ -159,4 +162,25 @@ void ibase_screen_at(ibase_screen *s,uint8_t row,uint8_t col,const char *text,ui
         }
     }
     if(s->active && s->row>21)s->row=21;
+}
+
+/* Real III+ forms-susp error and base-caps/kfe45-status-on: with STATUS ON
+ * the recovery prompt is painted on row 23 (col 19, attribute 0F) with the
+ * cursor parked at (23,cursor); after the key row 23 is blank and the
+ * cursor is back in the viewport. n == 0 clears and restores. */
+void ibase_screen_message(ibase_screen *s,uint8_t col,uint8_t attr,const char *text,uint32_t n,uint8_t cursor)
+{
+    if(n) {
+        if(col>=80 || n>80u-col) return;
+        if(!s->message_on) { s->message_row=s->row;s->message_col=s->col; }
+        s->message_on=1;
+        rt_memcpy(s->text[23]+col,text,n);
+        if(s->draw) s->draw(s->user,23,col,attr,text,n);
+        s->row=23;s->col=cursor<80?cursor:79;
+        return;
+    }
+    rt_memset(s->text[23],' ',80);
+    if(s->draw) s->draw(s->user,23,0,0x07,s->text[23],80);
+    if(s->message_on) { s->row=s->message_row;s->col=s->message_col; }
+    s->message_on=0;
 }

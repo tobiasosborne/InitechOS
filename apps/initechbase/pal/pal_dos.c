@@ -739,6 +739,13 @@ static void dos_status(ibase_pal_t *p,int on,const char *path,uint32_t rec,uint3
         dos_cursor(p,screen->row,screen->col);
     }
 }
+static void dos_message(ibase_pal_t *p,uint8_t col,uint8_t attr,const char *text,uint32_t n,uint8_t cursor)
+{
+    ibase_screen *screen=&state_of(p)->screen;
+    if(!dos_is_console(1) || !dos_is_console(0)) return;
+    ibase_screen_message(screen,col,attr,text,n,cursor);
+    dos_cursor(p,screen->row,screen->col);
+}
 static int32_t dos_conin_char(ibase_pal_t *p);
 static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
 {
@@ -1385,6 +1392,7 @@ ibase_pal_t *pal_dos_make(void)
     st->vtable.prompt=dos_prompt;
     st->vtable.conin_command=dos_conin_command;
     st->vtable.status=dos_status;
+    st->vtable.message=dos_message;
     st->vtable.conin_line_noecho=dos_conin_line_noecho;
     st->input.pos=st->input.len=0;
     st->input.skip_lf=0;

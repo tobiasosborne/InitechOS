@@ -90,6 +90,13 @@ static int     null_diskspace(ibase_pal_t *p, uint32_t *bytes)
 static int32_t null_conin_poll(ibase_pal_t *p)
 { (void)p; return -1; }                      /* no keyboard FIFO: empty */
 
+/* No screen: nothing to paint on the message row. */
+static void null_message(ibase_pal_t *p, uint8_t col, uint8_t attr,
+                         const char *text, uint32_t n, uint8_t cursor)
+{
+    (void)p; (void)col; (void)attr; (void)text; (void)n; (void)cursor;
+}
+
 static int null_program_key(ibase_pal_t *p, int escape)
 { (void)p; (void)escape; return PAL_KEY_NONE; }
 
@@ -117,7 +124,7 @@ static int     null_paint(ibase_pal_t *p, uint8_t row, uint8_t col,
  * Designated initializers do not warn on an omitted slot, so completeness is
  * pinned by the slot count below: a member added to pal.h fails this build
  * until it is bound here AND counted (CLAUDE.md, The constitution: fail at compile time). */
-#define IBASE_PAL_SLOTS 34u
+#define IBASE_PAL_SLOTS 35u
 _Static_assert(sizeof(ibase_pal_t) == IBASE_PAL_SLOTS * sizeof(void (*)(void)),
                "ibase_pal gained or lost a slot: bind it in ibase_pal_null and update IBASE_PAL_SLOTS");
 
@@ -155,5 +162,6 @@ ibase_pal_t ibase_pal_null = {
 	.paint             = null_paint,
 	.prompt            = null_prompt,
 	.conin_command     = null_conin_line,
-	.program_key       = null_program_key
+	.program_key       = null_program_key,
+	.message           = null_message
 };

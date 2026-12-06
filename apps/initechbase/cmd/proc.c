@@ -1266,47 +1266,69 @@ static void p_out(xb_interp *ip, const char *s)
 }
 
 /* One line per active DO level, innermost first, each naming that level's
- * program as typed (review capture call-trace: INNER, CAP, then START). */
-static void p_call_trace(xb_interp *ip, proc_state *ps)
+ * program as typed (review capture call-trace: INNER, CAP, then START).
+ * `pending` leaves the last line's CR/LF to the next output, as real III+
+ * does under the STATUS ON prompt (base-caps/kfe45-status-on). */
+static void p_call_trace(xb_interp *ip, proc_state *ps, int pending)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    int lvl;
+    int lvl, first = 1;
 
     for (lvl = ps->do_depth; lvl > 0 && lvl <= P_MAX_DO_NEST + 1; lvl--) {
         const char *name = ps->frame[lvl - 1];
         char d[3];
         if (!name[0]) continue;
         int drv = (pal && pal->curdrive) ? pal->curdrive(pal) : -1;
+        if (!first) p_out(ip, "\r\n");
+        first = 0;
         p_out(ip, "Called from - ");
         if (drv >= 'A' && drv <= 'Z') {
             d[0] = (char)drv; d[1] = ':'; d[2] = '\0';
             p_out(ip, d);
         }
         p_out(ip, name);
-        p_out(ip, ".prg\r\n");
+        p_out(ip, ".prg");
     }
+    if (!first && !pending) p_out(ip, "\r\n");
+}
+
+/* Real III+ forms-susp and base-caps/kfe45-status-on: with STATUS ON a
+ * program error asks on row 23 instead of in the viewport. */
+static int p_row23(xb_interp *ip)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    return xb_interp_ctx(ip)->set_status && pal && pal->message &&
+           pal_console_attached(pal);
 }
 
 /* `ignore` is the echo of I: mint ibasectl ESC.TXT ends the Escape dialog's
  * line there, while review capture guard-ignore continues a program error
  * with the next output's own line break. */
-static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore)
+static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore, int row23)
 {
+    static const char ask[] = "Cancel, Ignore, or Suspend? (C, I, or S) ";
     ibase_pal_t *pal = xb_interp_pal(ip);
-    p_out(ip, "Cancel, Ignore, or Suspend? (C, I, or S) ");
+    /* STATUS ON (forms-susp error, kfe45-status-on): row 23 from col 19 in
+     * attribute 0F, cursor at col 62; after the key row 23 is blank and no
+     * answer word is echoed. C then prints Do cancelled on its own line;
+     * I and S print nothing. */
+    if (row23) pal->message(pal, 19, 0x0F, ask, (uint32_t)sizeof ask - 1u, 62);
+    else p_out(ip, ask);
     for (;;) {
         int32_t k = (pal && pal->conin_char) ? pal->conin_char(pal) : -1;
         char c = (char)p_up1((char)k);
+        if (row23 && (k < 0 || c == 'C' || c == 'I' || c == 'S'))
+            pal->message(pal, 0, 0, "", 0u, 0);
         if (k < 0 || c == 'C') {
-            p_out(ip, "Cancel\r\nDo cancelled\r\n");
+            p_out(ip, row23 ? "\r\nDo cancelled\r\n" : "Cancel\r\nDo cancelled\r\n");
             return INTERP_RC_CANCEL;
         }
         if (c == 'I') {
-            p_out(ip, ignore);
+            if (!row23) p_out(ip, ignore);
             return INTERP_OK;
         }
         if (c == 'S') {
-            p_out(ip, "Suspend\r\nDo suspended\r\n");
+            if (!row23) p_out(ip, "Suspend\r\nDo suspended\r\n");
             if (!ps->suspend)
                 return INTERP_OK;
             return ps->suspend(ip);
@@ -1346,8 +1368,8 @@ static int proc_escape(void *vip)
         return INTERP_OK;                   /* the trap ran; resume */
     }
     p_out(ip, "*** INTERRUPTED ***\r\n");
-    p_call_trace(ip, ps);
-    return p_recover(ip, ps, "Ignore\r\n");
+    p_call_trace(ip, ps, 0);
+    return p_recover(ip, ps, "Ignore\r\n", 0);
 }
 
 /* Phase 4 III+ DO BAD capture. Pause while the command and its active
@@ -1370,8 +1392,11 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
     p_out(ip, message);
     p_out(ip, "\r\n");
     if (line) xb_interp_show_command(ip, line, 1u);
-    p_call_trace(ip, ps);
-    return p_recover(ip, ps, "Ignore");
+    {
+        int row23 = p_row23(ip);
+        p_call_trace(ip, ps, row23);
+        return p_recover(ip, ps, "Ignore", row23);
+    }
 }
 
 /* HELP.DBS ON KEY and the phase 4 capture: the trigger remains in the
