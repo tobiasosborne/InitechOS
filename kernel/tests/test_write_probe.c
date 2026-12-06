@@ -63,8 +63,9 @@ int main(int argc,char **argv)
         if(!sigsetjmp(escaped,1))((void (*)(void))((uint8_t *)mem+0x100))();
         int ok=wrote && (mode ? exit_code==1 && !strstr(output,"WRITE-READBACK-OK")
                                             : exit_code==0 && strstr(output,"WRITE-READBACK-OK"));
-        printf("%s WRITE probe fault=%d exit=%d persisted=%d output=%s\n",ok?"GREEN":"RED",mode,exit_code,wrote,output);
+        printf("%s WRITE probe fault=%d exit=%d persisted=%d output=%s\n",ok?"GREEN":"FAIL",mode,exit_code,wrote,output);
         if(!ok)failed++;
     }
+    printf("INITECH_CHECKS 5 failures=%u\n",failed);
     return failed?1:0;
 }

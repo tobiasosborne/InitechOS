@@ -4,17 +4,3 @@
 # the test print INITECH_CHECKS (or a counted summary); any other test
 # without one fails make test. The file is deleted when it is empty.
 apps/initech123 test_i123_transfer_baseline initech-u5jow
-kernel test-ansi-bridge initech-73hml
-kernel test-config-fuzz initech-73hml
-kernel test-dosmsg initech-73hml
-kernel test-drive-letters initech-73hml
-kernel test-fat-corrupt-fuzz initech-73hml
-kernel test-fat-fuzz initech-73hml
-kernel test-fat-partition initech-73hml
-kernel test-fat-spc initech-73hml
-kernel test-fat-truncate-host initech-73hml
-kernel test-int21-dpb initech-73hml
-kernel test-native initech-73hml
-kernel test-partition-spec initech-73hml
-kernel test-qekc-oracle initech-73hml
-kernel write-probe initech-73hml
