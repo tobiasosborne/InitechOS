@@ -1,6 +1,7 @@
 set-history host
 set-dohistory host
 set-historyresize host
+set-historygrow host
 set-historyslots host
 set-fixed host
 set-margin host

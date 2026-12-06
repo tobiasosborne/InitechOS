@@ -973,16 +973,26 @@ static IBASE_OVL_TEXT(set) int set_opt_escape(xb_interp *ip, set_state *ss, cons
  * probes hx2-hx8, build only). Rules fitted to those captures:
  *   - TO n: n is an integer 0..16000 (fraction truncated); a character operand
  *     is #27, a negative or too large one #46, a bad toggle #10.
- *   - A shrink keeps physical slots 0..n-1 and wraps the write slot modulo n;
- *     a grow keeps every slot and restarts the write slot at 0; the same size
- *     changes nothing; n = 0 drops everything.
- *   - ON and OFF restart the write slot at 0 (LIST then starts at slot 0).
- * Not modelled (see bead): SET HISTORY ON while already ON also grew the ring
- * in the real program (hx7 P2), and the dot-prompt up-arrow recall. */
+ *   - A shrink keeps physical slots 0..n-1, a grow keeps every slot; the same
+ *     size changes nothing; n = 0 drops everything.
+ *   - After TO, ON or OFF the write slot restarts at 0 when every slot was in
+ *     use or it lies past the new end; otherwise it stays and the empty slots
+ *     fill in order (base-caps/initech-tvhoh-resize, set-mint/historygrow,
+ *     set-mint/historyresize).
+ * Not modelled (initech-tvhoh): SET HISTORY ON while already ON switches the
+ * ring to an earlier size (base-caps/initech-tvhoh-set2, -set3), and the
+ * dot-prompt up-arrow recall. */
+static IBASE_OVL_TEXT(set) int history_full(const set_state *ss)
+{
+    uint32_t i;
+    if (!ss->hist || !ss->hist_cap) return 0;
+    for (i = 0; i < ss->hist_cap; i++) if (!ss->hist[i]) return 0;
+    return 1;
+}
 static IBASE_OVL_TEXT(set) int set_opt_history(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    int on;
+    int on, full;
     uint32_t n, i;
     if (rt_kw_word(s, "TO\0", (int *)0) == 0) {
         xb_val v;
@@ -994,6 +1004,7 @@ static IBASE_OVL_TEXT(set) int set_opt_history(xb_interp *ip, set_state *ss, con
         if (d < 0.0 || d >= 16001.0) { if (err_code) *err_code = 46; return -INTERP_ERR_EVAL; }
         n = (uint32_t)d;
         if (n == ss->hist_cap) return CMD_OK;
+        full = history_full(ss);
         if (ss->hist) {
             char **fresh = (char **)0;
             if (n) {
@@ -1005,13 +1016,13 @@ static IBASE_OVL_TEXT(set) int set_opt_history(xb_interp *ip, set_state *ss, con
             pal->release(pal, ss->hist);
             ss->hist = fresh;
         }
-        ss->hist_next = (n && n < ss->hist_cap) ? ss->hist_next % n : 0u;
+        ss->hist_next = (!full && n && ss->hist_next < n) ? ss->hist_next : 0u;
         ss->hist_cap = n;
         return CMD_OK;
     }
     if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
     ss->history_on = on;
-    ss->hist_next = 0u;
+    if (history_full(ss)) ss->hist_next = 0u;
     return CMD_OK;
 }
 

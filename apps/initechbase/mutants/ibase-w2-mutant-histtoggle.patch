@@ -1,5 +1,11 @@
 # test: test_ibase_w2
 --- a/cmd/set.c
 +++ b/cmd/set.c
-@@ -890 +889,0 @@
--    ss->hist_next = 0u;
+@@ -1022,7 +1022,6 @@
+     }
+     if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
+     ss->history_on = on;
+-    if (history_full(ss)) ss->hist_next = 0u;
+     return CMD_OK;
+ }
+ 

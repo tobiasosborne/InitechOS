@@ -1,6 +1,12 @@
 # test: test_ibase_w2
 --- a/cmd/set.c
 +++ b/cmd/set.c
-@@ -884 +884 @@
--        ss->hist_next = (n && n < ss->hist_cap) ? ss->hist_next % n : 0u;
-+        ss->hist_next = n ? ss->hist_next % n : 0u;   /* MUTANT: a grow keeps the write slot */
+@@ -1016,7 +1016,7 @@
+             pal->release(pal, ss->hist);
+             ss->hist = fresh;
+         }
+-        ss->hist_next = (!full && n && ss->hist_next < n) ? ss->hist_next : 0u;
++        (void)full; ss->hist_next = n ? ss->hist_next % n : 0u;   /* MUTANT: a grow keeps the write slot */
+         ss->hist_cap = n;
+         return CMD_OK;
+     }
