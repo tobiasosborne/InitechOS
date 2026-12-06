@@ -102,7 +102,10 @@ done
 if [ "${DOS_INTERACTIVE:-1}" = 1 ]; then
 require 'FOR at prompt' grep -Fx FOR-PROMPT "$out/text" >/dev/null
 require 'CWD/literal dollar prompt' grep -F 'A:\SUB>$' "$out/text" >/dev/null
-require 'live date prompt' grep -F '07-06-1987' "$out/text" >/dev/null
+# Genuine DOS 3.30 renders $D as the day name, a space and the date with
+# its month padded by a space: "Mon  3-02-1992" (dos/command/tests/dos33/
+# reference/prompt, combined.txt). The guest clock here is Monday 6 July 1987.
+require 'live date prompt' grep -F 'A:\SUB>$Mon  7-06-1987' "$out/text" >/dev/null
 fi
 extract() {
  if mtype -i "$img" "::$1" > "$out/got" 2>/dev/null; then :;else
