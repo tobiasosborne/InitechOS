@@ -67,10 +67,15 @@ PROMPT $P$G$$$D
 ECHO SESSION-READY
 DONE
 BAT
+# Keys typed while AUTOEXEC runs wait in the 32-byte kernel ring and the rest
+# are dropped (initech-d9hax), so a session typed at the prompt starts typing
+# when the batch has printed its last line.
+keys_after=SHELL-READY
 if [ "${DOS_INTERACTIVE:-1}" = 1 ] ||
    { [ "${DOS_SESSION_EMULATOR:-qemu}" = bochs ] && [ "${DOS_EXIT_CONTROL:-0}" = 0 ]; }; then
  sed '$d' "$out/autoexec" > "$out/interactive-bat"
  mv "$out/interactive-bat" "$out/autoexec"
+ keys_after=SESSION-READY
 fi
 mcopy -i "$img" "$out/autoexec" ::AUTOEXEC.BAT
 printf "\n\n\ncd sub\n" | "$root/build/factory/keys" > "$out/keys"
@@ -84,10 +89,11 @@ if [ "${DOS_EXIT_CONTROL:-0}" = 1 ]; then
  sed '$d' "$out/autoexec" > "$out/exit-bat"
  printf 'COMMAND /C EXIT\n' >> "$out/exit-bat"
  mcopy -o -i "$img" "$out/exit-bat" ::AUTOEXEC.BAT
- marker=SHELL-EXIT
+ marker=SHELL-EXIT keys_after=SHELL-READY
  if [ "${DOS_SESSION_EMULATOR:-qemu}" = bochs ]; then keys=''; fi
 fi
-DOS_SESSION_RTC=1987-07-06T13:30:58 sh "$root/dos/tests/runtime/execute.sh" \
+DOS_SESSION_RTC=1987-07-06T13:30:58 DOS_SESSION_KEYS_AFTER=$keys_after \
+ sh "$root/dos/tests/runtime/execute.sh" \
  "$root" "$boot" "$out" "$keys" "$marker" || error 'session did not finish'
 mdir -i "$img" :: > "$out/volume-after" || error 'cannot read result volume'
 for s in AUTOEXEC-RAN IF-BODY 'SRC\ONE.TXT' RESTORED PERMANENT-SURVIVED 'A:\' 'Invalid drive specification'; do
