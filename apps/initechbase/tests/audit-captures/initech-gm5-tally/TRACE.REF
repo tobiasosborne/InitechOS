@@ -1,0 +1,240 @@
+
+B1
+B2
+        49
+B3
+     49 records 
+B4
+     26 records 
+B5
+     32 records 
+        32
+B6
+      5 records 
+         7 .F.
+B7
+     47 records 
+        50
+B8
+No records 
+B9
+      1 record 
+C1
+     49 records summed
+         COST
+     76026.00
+C2
+     49 records summed
+         COST
+     76026.00
+C3
+     49 records summed
+         COST          COST*2
+     76026.00       152052.00
+     76026.00     152052.00
+C4
+     26 records summed
+         COST
+     36283.00
+     36283.00
+C5
+ERR         27 Not a numeric expression.
+C6
+ERR         10 Syntax error.
+C7
+     49 records averaged
+      COST
+   1551.55
+C8
+     49 records averaged
+      COST
+   1551.55
+C9
+     49 records averaged
+      COST
+   1551.55
+      1551.55
+D1
+No records averaged
+      COST
+      0.00
+D2
+No records averaged
+      COST
+      0.00
+         0.00
+D3
+      4 records summed
+     QTY
+     700
+D4
+      4 records averaged
+  QTY     QTY/3
+  175     58.33
+D5
+D6
+       175
+D7
+ERR         36 Unrecognized phrase/keyword in command.
+D8
+ERR         10 Syntax error.
+NA1
+      3 records summed
+    N3          N8             N12      N52               N154                   N191
+  1001       12353         1000104    97.74             5.1417                   17.8
+NA2
+      3 records averaged
+ N3       N8          N12   N52            N154                N191
+334     4118       333368 32.58          1.7139                 5.9
+NA3
+      3 records summed
+    N3     N3*2       N3/3       N52*N3    1    1.5          -N8
+  1001     2002     333.67     -3987.70    3    4.5       -12353
+NA4
+      3 records averaged
+ N3  N3*2    N3/3    N52*N3 1 1.5       -N8
+334   667  111.22  -1329.23 1 1.5     -4118
+NB1
+      1001
+     12353
+   1000104
+        97.74
+         5.1417
+        17.8
+      1001      12353    1000104         97.74          5.1417         17.8
+NB2
+       334
+      4118
+    333368
+        32.58
+         1.7139
+         5.9
+NB3
+         7
+         1.25
+   14    2.33      8.75
+NB4
+      1001
+         0
+NB5
+      1001         97.74
+       334         32.58
+      3 records summed
+    N3      N52
+  1001    97.74
+      3 records averaged
+ N3   N52
+334 32.58
+NB6
+      3 records summed
+       N3      N52
+  1001.00    97.74
+      3 records averaged
+    N3   N52
+333.67 32.58
+NC1
+ERR         27 Not a numeric expression.
+NC2
+ERR         27 Not a numeric expression.
+NC3
+ERR         27 Not a numeric expression.
+NC4
+No records averaged
+ N3
+  0
+NC5
+No records summed
+    N3
+     0
+         4
+NC6
+      3 records summed
+    N3          N8             N12      N52               N154                   N191     N3          N8             N12      N52               N154                   N191
+  1001       12353         1000104    97.74             5.1417                   17.8   1001       12353         1000104    97.74             5.1417                   17.8
+NC7
+      3 records summed
+  1001
+NC8
+      3 records summed
+         N8*1000000
+        12353000000
+NC9
+      3 records summed
+    N3
+  1001
+ND1
+No records summed
+    N3
+     0
+ND2
+No records 
+ND3
+      3 records 
+No records deleted
+      2 records 
+      2 records summed
+    N3
+  1006
+      3 records 
+PB1
+      3 records summed
+    n3*2    n3 + 0    n3+n3+n3+n3+n3+n3
+    2002      1001                 6006
+PB2
+      3 records averaged
+ n3*2 n3 + 0 n3+n3+n3+n3+n3+n3
+  667    334              2002
+PB3
+ERR         36 Unrecognized phrase/keyword in command.
+PB4
+ERR         36 Unrecognized phrase/keyword in command.
+PB5
+ERR         10 Syntax error.
+PB6
+ERR         36 Unrecognized phrase/keyword in command.
+PB7
+ERR         36 Unrecognized phrase/keyword in command.
+PB8
+      2 records summed
+    N3          N8             N12      N52               N154                   N191
+  1006       12352             104    -2.25             3.1417                   17.5
+      1006      12352        104         -2.25          3.1417         17.5
+PB9
+No records 
+         0          4
+PC1
+      3 records summed
+    N3    (N3)     LEN(NAME)    VAL("12.5")                   N191*1000000000000
+  1001    1001            24          37.50                     17800000000000.0
+PC2
+      1 record summed
+    N3
+    -5
+PC3
+      1 record deleted
+      2 records summed
+    N3
+  1006
+      1 record 
+      1 record 
+No records recalled
+PC4
+      1 record 
+         4 .T.
+PC5
+      3 records summed
+    N3
+  1001
+         4 .T.
+PC6
+      1 record summed
+    N3
+    -5
+PC7
+      3 records summed
+    -N3      -N52    N3-N3     N3*0
+  -1001    -97.74        0        0
+PC8
+      3 records 
+ERR         10 Syntax error.
+END

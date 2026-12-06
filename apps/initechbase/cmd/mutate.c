@@ -1790,6 +1790,233 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
     return rc?d_fail(ec,rc):INTERP_OK;
 }
 
+/* ===================================================================== */
+/* COUNT, SUM, AVERAGE (GOLDEN-MASTER item 5, operator 2026-12-06)        */
+/* ===================================================================== */
+/* Genuine dBASE III PLUS 1.1 on DOS 3.30 (audit-captures/initech-s3-tally
+ * and its README): clauses come in any order; the default scope is ALL and
+ * a WHILE without a scope is REST; NEXT n leaves the pointer on its nth row.
+ * REST and NEXT take the current record even when SET DELETED hides it, and
+ * later rows only when visible. TALK prints "<n> records [summed|averaged]";
+ * SUM and AVERAGE then print one heading (unless HEADING is OFF) and one row
+ * of values, each column as wide as the larger of the expression's width
+ * and its typed text, plus three for SUM, columns one blank apart. */
+#define D_TALLY_MAX 32
+typedef struct { const char *at[8], *end[8]; const char *head, *head_end; int stray; } d_clause;
+/* Split args at top-level clause keywords (outside literals and parentheses,
+ * each preceded by a blank). The first of each keyword counts; its text runs
+ * to the next keyword. A scope keyword (index >= scope) owns only its count
+ * (NEXT 5, RECORD 3); text after it is the head when the head is still empty
+ * (SUM ALL N3), else stray. */
+static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,int scope,d_clause *c)
+{
+    const char *s=m_skip_ws(args),*p=s,*orphan=0;char quote=0,prev=' ';int depth=0,last=-1;
+    for(int i=0;i<8;i++)c->at[i]=c->end[i]=0;
+    c->head=s;c->head_end=0;c->stray=0;
+    for(;;prev=*p,p++) {
+        int len=0,k=-1;
+        if(*p && rt_literal_byte(*p,&quote))continue;
+        if(*p=='(')depth++;
+        else if(*p==')' && depth)depth--;
+        if(*p && (depth || !m_isspace(prev) || (k=rt_kw_word(p,kws,&len))<0 || c->at[k]))continue;
+        if(orphan) {
+            if(m_skip_ws(orphan)<p) {
+                if(c->head_end==c->head && c->head==s) { c->head=m_skip_ws(orphan);c->head_end=p; }
+                else c->stray=1;
+            }
+            orphan=0;
+        } else if(last>=0)c->end[last]=p;
+        else c->head_end=p;
+        if(!*p)break;
+        c->at[k]=m_skip_ws(p+len);last=k;
+        if(k>=scope) {
+            const char *e=c->at[k];
+            if(k>=scope+2)while(*e && !m_isspace(*e))e++;
+            c->end[k]=e;orphan=e;last=-1;
+        }
+        p+=len-1;
+    }
+}
+/* A clause's text, trailing blanks dropped; *ok=0 when it does not fit. */
+static IBASE_OVL_TEXT(file) int d_span(char *dst,const char *from,const char *to)
+{ return rt_copy_span(dst,M_MAX_EXPR,from,to); }
+static IBASE_OVL_TEXT(file) int d_ident(const char *s,unsigned n)
+{
+    if(!n || n>10)return 0;
+    for(unsigned i=0;i<n;i++) {
+        char c=m_up1(s[i]);
+        if(!((c>='A'&&c<='Z')||c=='_'||(i&&c>='0'&&c<='9')))return 0;
+    }
+    return 1;
+}
+/* Walk the scope; call visit on each matching record. */
+enum { D_CL_FOR, D_CL_WHILE, D_CL_TO, D_CL_ALL, D_CL_REST, D_CL_NEXT, D_CL_RECORD };
+#define D_TALLY_KWS "FOR\0WHILE\0TO\0ALL\0REST\0NEXT\0RECORD\0"
+typedef int (*d_visit_fn)(xb_interp *ip,void *user,int match,int *ec);
+static IBASE_OVL_TEXT(file) int d_walk(xb_interp *ip,const d_clause *c,d_visit_fn visit,void *user,int *ec)
+{
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc,first=1;
+    char forc[M_MAX_EXPR+1],whilec[M_MAX_EXPR+1];
+    int has_for=0,has_while=0,kind=D_CL_ALL;uint32_t n=0,visited=0;
+    if(c->at[D_CL_FOR] && (has_for=d_span(forc,c->at[D_CL_FOR],c->end[D_CL_FOR]))<=0)return d_fail(ec,has_for<0?18:10);
+    if(c->at[D_CL_WHILE] && (has_while=d_span(whilec,c->at[D_CL_WHILE],c->end[D_CL_WHILE]))<=0)return d_fail(ec,has_while<0?18:10);
+    if(has_while)kind=D_CL_REST;
+    for(int k=D_CL_ALL;k<=D_CL_RECORD;k++)if(c->at[k]) {
+        const char *q=c->at[k];
+        kind=k;
+        if(k>=D_CL_NEXT) {
+            xb_val v;char e[M_MAX_EXPR+1];
+            if(d_span(e,q,c->end[k])<=0)return d_fail(ec,10);
+            rc=xb_interp_eval(ip,e,&v,ec);if(rc!=INTERP_OK)return rc;
+            if(v.t!=XB_N)return d_fail(ec,27);
+            n=v.u.n<1.0?0u:(uint32_t)v.u.n;
+        } else if(q!=c->end[k])return d_fail(ec,36);
+        break;
+    }
+    if(kind==D_CL_RECORD) {
+        if(!n || n>wa_nrec(env,area))return d_fail(ec,5);
+        rc=wa_nav_goto(env,area,n);if(rc!=NAV_OK)return d_fail(ec,5);
+        n=1;kind=D_CL_NEXT;
+    } else if(kind==D_CL_ALL) {
+        if(wa_nav_go_top(env,area)!=NAV_OK)return d_fail(ec,wa_view_error(env)?wa_view_error(env):29);
+        first=0;
+    }
+    if(kind==D_CL_NEXT && !n)return INTERP_OK;
+    while(!wa_eof(env,area)) {
+        int t=1;
+        if(!first) {
+            rc=wa_visible(env,area);
+            if(rc<0)return d_fail(ec,wa_view_error(env));
+            if(!rc) { if(wa_nav_skip(env,area,1)!=NAV_OK)return d_fail(ec,wa_view_error(env));continue; }
+        }
+        first=0;visited++;
+        if(has_while) { rc=xb_interp_cond(ip,whilec,&t,ec);if(rc!=INTERP_OK)return rc;if(!t)break; }
+        if(has_for) { rc=xb_interp_cond(ip,forc,&t,ec);if(rc!=INTERP_OK)return rc; }
+        if((rc=visit(ip,user,t,ec))!=INTERP_OK)return rc;
+        if(kind==D_CL_NEXT && visited>=n)break;
+        if(wa_nav_skip(env,area,1)!=NAV_OK)return d_fail(ec,wa_view_error(env));
+    }
+    return INTERP_OK;
+}
+typedef struct {
+    int n,kind,probed;uint32_t count;
+    char text[D_TALLY_MAX][M_MAX_EXPR+1];
+    uint16_t width[D_TALLY_MAX],dec[D_TALLY_MAX];
+    double sum[D_TALLY_MAX];
+} d_tally;
+/* Each expression's type and picture, taken on the first record the scope
+ * visits (a field at end of file has no descriptor picture), else here. */
+static IBASE_OVL_TEXT(file) int d_tally_probe(xb_interp *ip,d_tally *t,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    for(int i=0;i<t->n;i++) {
+        xb_val v;unsigned w,len=rt_strlen(t->text[i]);
+        int rc=xb_interp_eval(ip,t->text[i],&v,ec);if(rc!=INTERP_OK)return rc;
+        if(v.t!=XB_N)return d_fail(ec,27);
+        xb_fixed_picture(ctx,&v);
+        w=v.num_width?v.num_width:10;if(len>w)w=len;
+        t->width[i]=(uint16_t)(w+(t->kind==1?3u:0u));t->dec[i]=v.num_dec;
+    }
+    t->probed=1;
+    return INTERP_OK;
+}
+static IBASE_OVL_TEXT(file) int d_tally_visit(xb_interp *ip,void *user,int match,int *ec)
+{
+    d_tally *t=user;
+    if(!t->probed) { int rc=d_tally_probe(ip,t,ec);if(rc!=INTERP_OK)return rc; }
+    if(!match)return INTERP_OK;
+    for(int i=0;i<t->n;i++) {
+        xb_val v;int rc=xb_interp_eval(ip,t->text[i],&v,ec);
+        if(rc!=INTERP_OK)return rc;
+        if(v.t!=XB_N)return d_fail(ec,27);
+        t->sum[i]+=v.u.n;
+    }
+    t->count++;
+    return INTERP_OK;
+}
+/* kind: 0 COUNT, 1 SUM, 2 AVERAGE */
+static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *args,int *ec)
+{
+    static d_tally t;
+    d_clause c;char names[D_TALLY_MAX][12];int nnames=0,rc;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env);
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    d_clauses(args,D_TALLY_KWS,D_CL_ALL,&c);
+    if(c.stray)return d_fail(ec,36);
+    t.n=0;t.count=0;t.kind=kind;t.probed=0;
+    for(int i=0;i<D_TALLY_MAX;i++)t.sum[i]=0.0;
+    if(kind==0) {
+        if(c.head!=c.head_end)return d_fail(ec,36);
+    } else if(c.head!=c.head_end) {
+        const char *p=c.head;char list[M_MAX_EXPR+1];
+        if(d_span(list,c.head,c.head_end)<0)return d_fail(ec,18);
+        p=list;
+        while(*p) {
+            if(t.n>=D_TALLY_MAX)return d_fail(ec,10);
+            if(rt_copy_expr(&p,t.text[t.n],M_MAX_EXPR)<0)return d_fail(ec,18);
+            { char *d=t.text[t.n];const char *b=m_skip_ws(d);while(b!=d && (*d++=*b++)!=0) {} }
+            if(!t.text[t.n][0])return d_fail(ec,10);
+            t.n++;
+            if(*p==',' && !*++p)return d_fail(ec,10);
+        }
+    } else {
+        dbf_table *tbl=wa_table(env,area);
+        for(int i=0;tbl && i<dbf_nfields(tbl);i++) {
+            const dbf_field_t *f=dbf_field(tbl,i);
+            if(f->type!='N' || t.n>=D_TALLY_MAX)continue;
+            rt_memcpy(t.text[t.n],f->name,rt_strlen(f->name)+1);t.n++;
+        }
+    }
+    if(c.at[D_CL_TO]) {
+        const char *p=c.at[D_CL_TO];
+        if(p==c.end[D_CL_TO])return d_fail(ec,kind?10:36);
+        for(;;) {
+            const char *b=m_skip_ws(p),*e=b;unsigned len;
+            while(e<c.end[D_CL_TO] && *e!=',' && !m_isspace(*e))e++;
+            len=(unsigned)(e-b);
+            if(!d_ident(b,len))return d_fail(ec,10);
+            p=m_skip_ws(e);
+            if(p<c.end[D_CL_TO] && *p!=',')return d_fail(ec,36);
+            if(nnames>=D_TALLY_MAX)return d_fail(ec,10);
+            rt_memcpy(names[nnames],b,len);names[nnames++][len]=0;
+            if(p>=c.end[D_CL_TO])break;
+            p++;
+        }
+        if(kind==0 ? nnames!=1 : nnames!=t.n)return d_fail(ec,kind?10:36);
+    }
+    rc=d_walk(ip,&c,d_tally_visit,&t,ec);if(rc!=INTERP_OK)return rc;
+    if(!t.probed) {
+        /* Genuine III+ takes a field's picture from its descriptor even at
+         * end of file (NC5: "No records summed", N3 six wide); the phantom
+         * record here has none, so probe on record 1 and return to EOF. */
+        if(wa_eof(env,area) && wa_nrec(env,area) && wa_nav_goto(env,area,1u)==NAV_OK) {
+            rc=d_tally_probe(ip,&t,ec);
+            if(wa_nav_go_bottom(env,area)==NAV_OK && !wa_eof(env,area))wa_nav_skip(env,area,1);
+        } else rc=d_tally_probe(ip,&t,ec);
+        if(rc!=INTERP_OK)return rc;
+    }
+    m_talk_count(ip,t.count,kind==0?"":kind==1?"summed":"averaged");
+    for(int i=0;i<t.n;i++)if(kind==2)t.sum[i]=t.count?t.sum[i]/(double)t.count:0.0;
+    if(kind && set_get_talk(ip)) {
+        char cell[256];
+        for(int row=ctx->set_heading?0:1;row<2;row++) {
+            xb_interp_output(ip,"\r\n",2);
+            for(int i=0;i<t.n;i++) {
+                unsigned w=t.width[i],len=row?(unsigned)dec_format_display(t.sum[i],(int)(w>255?255:w),t.dec[i],cell):rt_strlen(t.text[i]);
+                if(i)xb_interp_output(ip," ",1);
+                for(unsigned k=len;k<w;k++)xb_interp_output(ip," ",1);
+                xb_interp_output(ip,row?cell:t.text[i],len);
+            }
+        }
+    }
+    if(c.at[D_CL_TO]) for(int i=0;i<nnames;i++) {
+        xb_val v=xb_n(kind?t.sum[i]:(double)t.count);
+        v.num_dec=kind?t.dec[i]:0;
+        if(xb_interp_store(ip,names[i],&v)!=INTERP_OK)return d_fail(ec,21);
+    }
+    return INTERP_OK;
+}
+
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
  * real DML-11..14: TYPE stops at DOS EOF, COPY FILE preserves every byte. */
 /* kind: 0 TYPE, 1 RENAME, 2 ERASE, 3 COPY (mutate_cmd_hook's table order). */
@@ -1913,7 +2140,8 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
 enum { MUT_OP_TYPE = 0, MUT_OP_RENAME = 1, MUT_OP_ERASE = 2, MUT_OP_COPY = 3,
        MUT_OP_RUN = 4, MUT_OP_BANG = 5, MUT_OP_SORT = 6, MUT_OP_TOTAL = 7,
        MUT_OP_INDEX = 8, MUT_OP_REINDEX = 9, MUT_OP_APPEND_FROM = 11,
-       MUT_OP_PACK = 14, MUT_OP_ZAP = 15 };
+       MUT_OP_PACK = 14, MUT_OP_ZAP = 15,
+       MUT_OP_COUNT = 16, MUT_OP_SUM = 17, MUT_OP_AVERAGE = 18 };
 static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     int rc;
@@ -1929,6 +2157,8 @@ static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const cha
     case MUT_OP_APPEND_FROM: rc = d_append_from(ip,args,ec); break;   /* APPEND FROM */
     case MUT_OP_PACK: rc = m_pack(ip, ec); break;
     case MUT_OP_ZAP: rc = m_zap(ip, ec); break;
+    case MUT_OP_COUNT: case MUT_OP_SUM: case MUT_OP_AVERAGE:
+        rc = d_tally_run(ip, k - MUT_OP_COUNT, args, ec); break;
     default: return CMD_UNKNOWN;
     }
     return (rc == INTERP_OK) ? CMD_OK : rc;
@@ -1990,6 +2220,17 @@ static int mv_pack(xb_interp *ip, const char *args, int *ec)
     if (rc <= 0) return rc;
     return mutate_cold(ip, args, ec, MUT_OP_PACK);
 }
+
+/* COUNT, SUM, AVERAGE ask for a table first, as genuine III+ does. */
+static int mv_tally(xb_interp *ip, const char *args, int *ec, int op)
+{
+    int rc = xb_interp_ensure_table(ip, ec);
+    if (rc <= 0) return rc;
+    return mutate_cold(ip, args, ec, op);
+}
+static int mv_count(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_COUNT); }
+static int mv_sum(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_SUM); }
+static int mv_average(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_AVERAGE); }
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {

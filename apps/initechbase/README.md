@@ -66,18 +66,23 @@ This is the present subset, not a promise of complete III+ compatibility.
 Sources: cmd/*_verbs.def, cmd/set_options.def, core/fn_builtins.c:fn_names,
 the accepted host capture lists, and attic/triage/triage.md's Base findings.
 
-55 dispatch spellings (including aliases and punctuation):
+58 dispatch spellings (including aliases and punctuation):
 
 - Query: LIST, DISPLAY, ?, ??, LOCATE, CONTINUE, SEEK, FIND, GO, GOTO, SKIP,
   @ (SAY/GET), EJECT, CLEAR, READ.
 - Files/data: TYPE, RENAME, ERASE, COPY (FILE), RUN, !, SORT, TOTAL, INDEX,
-  REINDEX, REPLACE, APPEND (BLANK/FROM), DELETE, RECALL, PACK, ZAP.
+  REINDEX, REPLACE, APPEND (BLANK/FROM), DELETE, RECALL, PACK, ZAP, COUNT,
+  SUM, AVERAGE.
 - Variables/areas: SAVE, RESTORE, STORE, SELECT, RELEASE; USE, CLOSE.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
+COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
+clauses in any order, TO memory variables, TALK counts and one heading and
+value row whose columns are as wide as the larger of each expression's width
+and its typed text (plus three for SUM).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
@@ -120,8 +125,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, AVERAGE, BROWSE, CHANGE, COUNT, CREATE (every form), DIR, EDIT,
-  HELP, INSERT, JOIN, MODIFY (every form), SUM, SUSPEND, TEXT, UPDATE: #16,
+- ASSIST, BROWSE, CHANGE, CREATE (every form), DIR, EDIT,
+  HELP, INSERT, JOIN, MODIFY (every form), SUSPEND, TEXT, UPDATE: #16,
   `*** Unrecognized command verb.`
 - COPY TO and COPY STRUCTURE (any COPY other than COPY FILE) and DISPLAY or
   LIST FILES: #36, `Unrecognized phrase/keyword in

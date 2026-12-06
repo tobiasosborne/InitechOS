@@ -1,13 +1,9 @@
 
 ASSIST
         16 *** Unrecognized command verb.
-AVERAGE QTY
-        16 *** Unrecognized command verb.
 BROWSE
         16 *** Unrecognized command verb.
 CHANGE
-        16 *** Unrecognized command verb.
-COUNT
         16 *** Unrecognized command verb.
 CREATE AUDIT
         16 *** Unrecognized command verb.
@@ -26,8 +22,6 @@ JOIN WITH X TO Y FOR .T.
 MODIFY COMMAND X
         16 *** Unrecognized command verb.
 MODIFY STRUCTURE
-        16 *** Unrecognized command verb.
-SUM QTY
         16 *** Unrecognized command verb.
 SUSPEND
         16 *** Unrecognized command verb.
