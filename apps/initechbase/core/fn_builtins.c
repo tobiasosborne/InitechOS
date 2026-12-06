@@ -2558,6 +2558,10 @@ int xb_call_builtin(const char *name, uint16_t namelen,
             return fn_fail(err_code, XBEE_INVALID_ARG);
         for (i = 0; i < (unsigned)nargs; i++) {
             char t = fn_signature[k].types[i];
+            /* Genuine III+ 1.1 gives #34 for a memo argument to every
+             * function (audit-captures/initech-lx2zs-memo: TRIM, LEFT, LEN,
+             * UPPER, AT, STUFF, VAL, TRANSFORM ...). */
+            if (args[i].t == XB_M) return fn_fail(err_code, XBEE_MEMO_EXPR);
             if ((t == 'C' && !is_char(&args[i])) ||
                 (t == 'c' && args[i].t != XB_C) ||
                 (t == 'N' && args[i].t != XB_N) ||
@@ -2565,6 +2569,10 @@ int xb_call_builtin(const char *name, uint16_t namelen,
                 (t == 'X' && args[i].t != XB_N && !is_char(&args[i])))
                 return fn_fail(err_code, XBEE_MISMATCH);
         }
+    } else if (k >= 0) {
+        int i;
+        for (i = 0; i < nargs; i++)
+            if (args[i].t == XB_M) return fn_fail(err_code, XBEE_MEMO_EXPR);
     }
 
     switch (k) {

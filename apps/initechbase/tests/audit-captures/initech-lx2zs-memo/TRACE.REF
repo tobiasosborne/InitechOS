@@ -1,0 +1,62 @@
+
+F01
+ERR         34 Operation with Memo field invalid.
+F02
+ERR         34 Operation with Memo field invalid.
+F03
+ERR         34 Operation with Memo field invalid.
+F04
+ERR         34 Operation with Memo field invalid.
+F05
+ERR         34 Operation with Memo field invalid.
+F06
+ERR         34 Operation with Memo field invalid.
+F07
+ERR         34 Operation with Memo field invalid.
+F08
+ERR         34 Operation with Memo field invalid.
+F09
+ERR         34 Operation with Memo field invalid.
+F10
+ERR         34 Operation with Memo field invalid.
+F11
+ERR         34 Operation with Memo field invalid.
+F12
+ERR         34 Operation with Memo field invalid.
+F13
+ERR         34 Operation with Memo field invalid.
+F14
+ERR         34 Operation with Memo field invalid.
+F15
+ERR         34 Operation with Memo field invalid.
+F16
+ERR         34 Operation with Memo field invalid.
+F17
+ERR         34 Operation with Memo field invalid.
+F18
+ERR         34 Operation with Memo field invalid.
+F19
+ERR         34 Operation with Memo field invalid.
+F20
+ERR         34 Operation with Memo field invalid.
+F21
+ERR         34 Operation with Memo field invalid.
+F22
+ERR         34 Operation with Memo field invalid.
+F23
+M
+F24
+         7
+G01
+                                                  
+Payment arrangement made by Rick Trutna,          
+supervisor of national sales operations.          
+G02
+ERR         34 Operation with Memo field invalid.
+Record#  LASTNAME             NOTES
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+      3  Bicksby                                                                
+
+F99
