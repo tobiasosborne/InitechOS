@@ -103,6 +103,37 @@ static void test_memo(ibase_pal_t *p)
                 "MEMO_POINTER: appended text survives independent reopen");dbt_close(m);}
     snapshot(dbfpath,"build/core-memo.dbf");snapshot(dbtpath,"build/core-memo.dbt");
 }
+/* dbf_memo_append and dbf_memo_point, the halves of an M replacement: a
+ * memo saved before its record exists keeps its block (real III+
+ * forms-append-memo). Pointers are ten right-justified decimal bytes and a
+ * blank slot is ten spaces (dbt.md ss4). */
+static void test_memo_split(ibase_pal_t *p)
+{
+    static const char *sdbf="build/split.dbf", *sdbt="build/split.dbt";
+    dbf_field_spec schema[]={{"NOTE",'M',10,0},{"TAIL",'C',2,0}};
+    dbf_table *t=NULL;dbt_file *m=NULL;uint8_t b[128],*text=NULL;uint32_t len=0,b1=0,b2=0;FILE *f;
+    CHECK(dbt_create(p,sdbt,&m)==0,"MEMO_SPLIT: create companion");
+    if(m) dbt_close(m);
+    CHECK(dbf_create(p,sdbf,schema,2,&t)==0,"MEMO_SPLIT: create table");
+    if(!t) return;
+    CHECK(dbf_append_blank(t)==0,"MEMO_SPLIT: append record");
+    CHECK(dbf_memo_append(t,(const uint8_t *)"hello",5,&b1)==0 && b1==1,"MEMO_SPLIT: first memo takes block 1");
+    CHECK(dbf_memo_append(t,(const uint8_t *)"world",5,&b2)==0 && b2==2,"MEMO_SPLIT: second memo takes block 2");
+    CHECK(dbf_flush(t)==0,"MEMO_SPLIT: flush");
+    f=fopen(sdbf,"rb");
+    if(f){memset(b,0,sizeof(b));CHECK(fread(b,1,sizeof(b),f) > 0,"fixture bytes read");fclose(f);}
+    CHECK(f && !memcmp(b+98,"          ",10),"MEMO_SPLIT: appending changes no record");
+    CHECK(dbf_memo_point(t,1,0,b2)==0,"MEMO_SPLIT: point record 1 at block 2");
+    CHECK(dbf_memo_point(t,1,1,b2)==-DBF_ERR_MISMATCH,"MEMO_SPLIT: a C field takes no pointer");
+    CHECK(dbf_memo_point(t,2,0,b2)==-DBF_ERR_BAD_RECNO,"MEMO_SPLIT: no record 2");
+    CHECK(dbf_flush(t)==0,"MEMO_SPLIT: flush pointer");dbf_close(t);
+    f=fopen(sdbf,"rb");
+    if(f){memset(b,0,sizeof(b));CHECK(fread(b,1,sizeof(b),f) > 0,"fixture bytes read");fclose(f);}
+    CHECK(f && !memcmp(b+98,"         2",10),"MEMO_SPLIT: right-justified decimal pointer");
+    CHECK(dbt_open(p,sdbt,0,&m)==0,"MEMO_SPLIT: reopen companion");
+    if(m){CHECK(dbt_read(m,1,&text,&len)==0 && len==5 && !memcmp(text,"hello",5),"MEMO_SPLIT: unpointed memo stays in block 1");
+        CHECK(dbt_read(m,2,&text,&len)==0 && len==5 && !memcmp(text,"world",5),"MEMO_SPLIT: pointed memo in block 2");dbt_close(m);}
+}
 static void test_dbt_span(ibase_pal_t *p)
 {
     uint8_t b[1536],*out=NULL;uint32_t len=0;dbt_file *m=NULL;
@@ -237,7 +268,7 @@ int main(int argc,char **argv)
     }
     ibase_pal_t *p=pal_host_make((struct pal_host_cfg){86,3,14,8u*1024u*1024u});
     CHECK(p!=NULL,"PAL allocated");if(!p)return 1;
-    test_dbf_size(p);test_date(p);test_memo(p);test_dbt_span(p);
+    test_dbf_size(p);test_date(p);test_memo(p);test_memo_split(p);test_dbt_span(p);
     test_ndx_bounds(p);test_stale_separator(p);test_duplicates(p);test_eval(p);
     pal_host_free(p);return TEST_SUMMARY("ibase-core");
 }

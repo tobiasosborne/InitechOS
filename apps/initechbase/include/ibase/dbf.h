@@ -685,6 +685,16 @@ int dbf_append_blank_commit(dbf_table *tbl);
  * pointers with them); record recno becomes blank and live; the caller
  * flushes. DBF_OK or -DBF_ERR_* as dbf_append_blank. */
 int dbf_insert_blank(dbf_table *tbl, uint32_t recno);
+/* The two halves of dbf_replace on an M field, for a memo saved before its
+ * record exists (owner B; real III+ forms-append-memo).
+ * dbf_memo_append: append `len` bytes of text to the table's companion .DBT
+ * and return its first block in *block; no record changes.
+ * dbf_memo_point: write `block` as the ten-byte pointer of M field `field`
+ * in record `recno`; the caller flushes. -DBF_ERR_MISMATCH if the field is
+ * not M, -DBF_ERR_BAD_RECLEN if its slot is not ten bytes, else as
+ * dbf_replace. */
+int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block);
+int dbf_memo_point(dbf_table *tbl, uint32_t recno, int field, uint32_t block);
 const char *dbf_name(const dbf_table *tbl);
 
 /*

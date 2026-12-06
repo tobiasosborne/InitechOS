@@ -1840,6 +1840,58 @@ int dbf_replace_bytes(dbf_table *tbl, uint32_t recno, int field, const xb_val *v
     return DBF_OK;
 }
 
+int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block)
+{
+    char path[sizeof(tbl->name)];
+    uint32_t n, base, dot;
+    dbt_file *memo = (dbt_file *)0;
+    int rc, close_rc;
+
+    if (!tbl || !block || (!text && len))
+        return -DBF_ERR_IO;
+    if (!tbl->writable)
+        return -DBF_ERR_IO;
+    n = rt_strlen(tbl->name); base = n; dot = n;
+    while (base > 0u && tbl->name[base-1u] != '/' &&
+           tbl->name[base-1u] != '\\' && tbl->name[base-1u] != ':') base--;
+    for (n = base; tbl->name[n]; n++) if (tbl->name[n] == '.') dot = n;
+    if (dot + 5u > sizeof(path)) return -DBF_ERR_IO;
+    rt_memcpy(path, tbl->name, dot);
+    /* Use the table extension's case for case-sensitive host PALs. */
+    rt_memcpy(path + dot, dot < n && tbl->name[dot+1u] == 'D' ? ".DBT" : ".dbt", 5u);
+    rc = dbt_open_rw(tbl->pal, path, &memo);
+    if (rc != DBT_OK) return -DBF_ERR_IO;
+    rc = dbt_append(memo, text, len, block);
+    close_rc = dbt_close(memo);
+    if (rc != DBT_OK || close_rc != DBT_OK) return -DBF_ERR_IO;
+    return DBF_OK;
+}
+
+int dbf_memo_point(dbf_table *tbl, uint32_t recno, int field, uint32_t block)
+{
+    const dbf_field_t *f;
+    uint8_t pointer[10];
+
+    if (!tbl)
+        return -DBF_ERR_IO;
+    if (!tbl->writable)
+        return -DBF_ERR_IO;
+    if (recno < 1u || recno > tbl->nrec)
+        return -DBF_ERR_BAD_RECNO;
+    if (field < 0 || (uint32_t)field >= (uint32_t)tbl->nfields)
+        return -DBF_ERR_BAD_RECNO;
+    f = &tbl->fields[field];
+    if (f->type != 'M')
+        return -DBF_ERR_MISMATCH;
+    /* III+ M slots are ten ASCII decimal bytes (dbt.md ss4, TRAVEL
+     * record 1: "         1"). Never overwrite malformed short slots. */
+    if (f->field_len != 10u)
+        return -DBF_ERR_BAD_RECLEN;
+    (void)dec_format((double)block, 10, 0, (char *)pointer);
+    rt_memcpy(rec_ptr(tbl, recno) + field_offset_in_rec(tbl, field), pointer, 10u);
+    return DBF_OK;
+}
+
 int dbf_replace(dbf_table *tbl, uint32_t recno, int field, const xb_val *v)
 {
     uint8_t  *rec;
@@ -1866,31 +1918,14 @@ int dbf_replace(dbf_table *tbl, uint32_t recno, int field, const xb_val *v)
     dst  = rec + foff;
 
     if (f->type == 'M') {
-        char path[sizeof(tbl->name)];
-        uint32_t n = rt_strlen(tbl->name), base = n, dot = n, block;
-        dbt_file *memo = (dbt_file *)0;
-        uint8_t pointer[10];
-        int rc, close_rc;
+        uint32_t block;
+        int rc;
         if (v->t != XB_C) return -DBF_ERR_MISMATCH;
-        /* III+ M slots are ten ASCII decimal bytes (dbt.md ss4, TRAVEL
-         * record 1: "         1"). Never overwrite malformed short slots. */
         if (f->field_len != 10u) return -DBF_ERR_BAD_RECLEN;
-        while (base > 0u && tbl->name[base-1u] != '/' &&
-               tbl->name[base-1u] != '\\' && tbl->name[base-1u] != ':') base--;
-        for (n = base; tbl->name[n]; n++) if (tbl->name[n] == '.') dot = n;
-        if (dot + 5u > sizeof(path)) return -DBF_ERR_IO;
-        rt_memcpy(path, tbl->name, dot);
-        /* Use the table extension's case for case-sensitive host PALs. */
-        rt_memcpy(path + dot, dot < n && tbl->name[dot+1u] == 'D' ? ".DBT" : ".dbt", 5u);
-        rc = dbt_open_rw(tbl->pal, path, &memo);
-        if (rc != DBT_OK) return -DBF_ERR_IO; /* pointer untouched */
-        rc = dbt_append(memo, (const uint8_t *)v->u.c.p, v->u.c.len, &block);
-        close_rc = dbt_close(memo);
-        if (rc != DBT_OK || close_rc != DBT_OK) return -DBF_ERR_IO;
+        rc = dbf_memo_append(tbl, (const uint8_t *)v->u.c.p, v->u.c.len, &block);
+        if (rc != DBF_OK) return rc; /* pointer untouched */
         /* Publish only after the append and companion close succeeded. */
-        (void)dec_format((double)block, 10, 0, (char *)pointer);
-        rt_memcpy(dst, pointer, 10u);
-        return DBF_OK;
+        return dbf_memo_point(tbl, recno, field, block);
     }
 
     /* Apply assignment coercion and write the formatted bytes.
