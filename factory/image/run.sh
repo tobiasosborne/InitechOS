@@ -18,6 +18,8 @@ if [ ! -e user-disks ] && [ ! -L user-disks ]; then
     "$make_cmd" image
 fi
 export INITECH_MASTERS="$PWD/build/image" INITECH_HOME="$PWD"
+# From the source files, the guest's serial trace goes to the terminal.
+export INITECH_SERIAL="${INITECH_SERIAL:-stdio}"
 case "$launcher" in
     run)
         mkdir -p build

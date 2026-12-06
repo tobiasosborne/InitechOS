@@ -34,7 +34,7 @@ boot_once() {
   bochs) set -- bochs 'display_library: rfb, options="timeout=0"' "com1: enabled=1, mode=file, dev=$serial";;
  esac
  if [ "$emulator" = qemu ]; then
-  (cd "$dir" && exec setsid sh start.sh "$@" > "$serial" 2> "$out/$name.err" < /dev/null) &
+  (cd "$dir" && INITECH_SERIAL=stdio exec setsid sh start.sh "$@" > "$serial" 2> "$out/$name.err" < /dev/null) &
  else
   (cd "$dir" && LD_PRELOAD=$rfb exec setsid sh start.sh "$@" > "$out/$name.out" 2> "$out/$name.err" < /dev/null) &
  fi
@@ -61,6 +61,14 @@ printf '%s\n' 'ECHO cold start>>C:\STARTS.TXT' 'ECHO cold start>>A:\STARTS.TXT' 
 sed 's/$/\r/' "$out/autoexec" > "$out/AUTOEXEC.BAT"
 mcopy -o -i "$c" "$out/AUTOEXEC.BAT" ::AUTOEXEC.BAT
 boot_once bochs-2 bochs
+# The guest clock runs at wall speed under Bochs (initech-ijtrq): the boot
+# began at 09:00 on 1 March 1992, so the file the boot just wrote carries
+# a time within the boot's wall-clock minutes of it.
+stamp=$(mdir -i "$c" ::STARTS.TXT | awk '$1 == "STARTS" { print $4, $5 }')
+case $stamp in 1992-03-01\ 9:*) ;; *) fail "bochs-2: C:\\STARTS.TXT is stamped $stamp";; esac
+minutes=${stamp#* 9:}; minutes=${minutes#0}
+[ "$minutes" -le $((waited / 60 + 1)) ] || fail "bochs-2: the guest clock ran $minutes minutes in a ${waited}s boot"
+echo "ok dist start: bochs-2 wrote C:\\STARTS.TXT at $stamp after ${waited}s"
 boot_once qemu-3 qemu
 printf 'cold start\r\ncold start\r\n' > "$out/want"
 for drive in c a; do

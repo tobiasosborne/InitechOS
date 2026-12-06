@@ -26,7 +26,11 @@ STUB
 cat > "$work/bin/qemu-system-i386" <<'STUB'
 #!/bin/sh
 set -eu
+prev=
 for arg do
+ # A guest prints its trace on COM1; with -serial stdio that is the terminal.
+ [ "$prev $arg" != '-serial stdio' ] || echo 'S1 JMP2 VBE-MODE s="A1: 4242"'
+ prev=$arg
  case $arg in
   file=*,format=raw,index=0) boot=${arg#file=}; boot=${boot%,format=raw,index=0};;
   file=*,format=raw,index=1) data=${arg#file=}; data=${data%,format=raw,index=1};;
@@ -46,7 +50,7 @@ rc=$2
 [ "$3" = -rc ] && [ "$(cat "$4")" = c ]
 boot=$(sed -n 's/^ata0-master: .*path="\([^"]*\)".*cylinders=2,.*/\1/p' "$rc")
 data=$(sed -n 's/^ata0-slave: .*path="\([^"]*\)".*cylinders=1,.*/\1/p' "$rc")
-sed -n 's/^clock: .*time0=\([0-9]*\)$/\1/p' "$rc" > "$DIST_TEST/rtc"
+sed -n 's/^clock: .*time0=\([0-9]*\).*/\1/p' "$rc" > "$DIST_TEST/rtc"
 grep -qx 'megs: 8' "$rc"
 printf '%s\n%s\n' "$boot" "$data" > "$DIST_TEST/disks"
 cat "$boot" "$data" | sha256sum > "$DIST_TEST/seen"
@@ -67,7 +71,12 @@ unpack fresh
 grep -E '^sh start\.sh( |$)' "$dir/README.md" | sed 's/[[:space:]]*#.*//' > "$work/commands"
 qemu_command=$(grep -xE 'sh start\.sh' "$work/commands") || fail "README gives no QEMU start command"
 bochs_command=$(grep -xE 'sh start\.sh bochs' "$work/commands") || fail "README gives no Bochs start command"
-start() { rm -f "$work/disks" "$work/seen" "$work/rtc"; (cd "$1" && eval "$2") || fail "$2 in $1"; }
+start() {
+ rm -f "$work/disks" "$work/seen" "$work/rtc"
+ (cd "$1" && eval "$2") > "$work/terminal" || fail "$2 in $1"
+ # The launcher prints nothing of the guest's in the user's terminal.
+ [ ! -s "$work/terminal" ] || fail "$2 printed: $(head -c 80 "$work/terminal")"
+}
 expect_pair() {
  [ "$(cat "$work/disks")" = "$(printf '%s\n%s' "$1/user-disks/boot.img" "$1/user-disks/data.img")" ] ||
   fail "$2: the emulator was not given the working pair: $(cat "$work/disks")"

@@ -17,6 +17,9 @@ emulator=${1:-qemu}
 masters=${INITECH_MASTERS:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 home=${INITECH_HOME:-$masters}
 disks=$home/user-disks
+# The workstation's COM1 is not connected. To see what the system writes
+# there, name a QEMU character device in INITECH_SERIAL, such as stdio.
+serial=${INITECH_SERIAL:-null}
 # The guest clock starts on 1 March 1992, 09:00 UTC.
 rtc_start=1992-03-01T09:00:00
 rtc_time0=699440400
@@ -60,7 +63,7 @@ case $emulator in
     qemu)
         qemu-system-i386 -m 8 -machine acpi=off -cpu 486 \
             -drive "file=$boot,format=raw,index=0" -drive "file=$data,format=raw,index=1" \
-            -rtc "base=$rtc_start,clock=vm" -serial stdio -no-reboot "$@"
+            -rtc "base=$rtc_start,clock=vm" -serial "$serial" -no-reboot "$@"
         ;;
     bochs)
         # Bochs addresses both disks with 2 heads and 32 sectors per track.
@@ -83,12 +86,15 @@ cpu: model=pentium, ips=50000000
 ata0-master: type=disk, path="$boot", mode=flat, cylinders=$boot_cylinders, heads=2, spt=32
 ata0-slave: type=disk, path="$data", mode=flat, cylinders=$data_cylinders, heads=2, spt=32
 boot: disk
-clock: sync=realtime, time0=$rtc_time0
+clock: sync=realtime, time0=$rtc_time0, rtc_sync=1
 mouse: type=ps2, enabled=0
 sound: driver=dummy
 EOF
         # Builds with the internal debugger stop at its prompt; continue.
         echo c > "$config/continue"
-        bochs -q -f "$config/bochsrc" -rc "$config/continue" "$@"
+        # Bochs reads time0 as local time and converts a time the guest
+        # sets with mktime(); a zone that is UTC both summer and winter keeps
+        # both at the 09:00 UTC that QEMU is given.
+        TZ=UTC0UTD0,M3.5.0,M10.5.0 bochs -q -f "$config/bochsrc" -rc "$config/continue" "$@"
         ;;
 esac
