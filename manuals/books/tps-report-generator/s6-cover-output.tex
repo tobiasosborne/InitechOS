@@ -75,8 +75,9 @@ written, and \rpt\ and \file{TPSREPT.BAK} are left as they were.
 When the answer is \type{Y}, the program keeps one previous report and
 writes the new one:
 \begin{enumerate}
-\item It deletes \file{TPSREPT.BAK}, if there is one.
-\item It renames \rpt, if there is one, to \file{TPSREPT.BAK}.
+\item If there is a \rpt, it deletes \file{TPSREPT.BAK}, if there is one,
+  and renames \rpt\ to \file{TPSREPT.BAK}.  If there is no \rpt, an
+  existing \file{TPSREPT.BAK} is left as it is.
 \item It creates \rpt\ and writes the report to it, displaying each line on
   the screen as it is written: the cover sheet, the detail pages and the
   totals (Session~1).
@@ -111,7 +112,8 @@ TPSREPT.BAK.}  It ends with return code 0.
   previous report) in \file{\bs SAMPLES}; \form{1} through \form{5};
   Checklists TPS-C-1 and TPS-C-2.}
 \ProcNote{The program keeps one previous report only.  The report that was
-  in \file{TPSREPT.BAK} is deleted by the next run (Checklist TPS-C-1).}
+  in \file{TPSREPT.BAK} is deleted by the next run that finds a \rpt\
+  (Checklist TPS-C-1).}
 \end{Procedure}
 
 \begin{CalloutLegend}

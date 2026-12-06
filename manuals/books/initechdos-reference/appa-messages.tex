@@ -126,7 +126,7 @@ key to see the next screen of the listing.}
 name, that you did not give.}{Type the command again with the missing
 parameter.  The Format line of the command shows what is needed.}
 \MessageDetail{MSG-DOS-0010}{The command was given more parameters than it
-uses, or (\cmd{DIR}, \cmd{VOL}) a switch it does not have.}{Type the command again with only the parameters shown in its Format
+uses.}{Type the command again with only the parameters shown in its Format
 line.}
 \MessageDetail{MSG-DOS-0017}{\cmd{MD} could not create the directory: a file
 or directory of that name already exists, a directory in the path does not
@@ -177,7 +177,7 @@ times without ending.}{Reduce the nesting of \cmd{CALL} subcommands and
 command lists.}
 \MessageDetail{MSG-DOS-0038}{The command has too many or too few
 parameters.  \cmd{ATTRIB}, \cmd{LABEL}, \cmd{TREE} and \cmd{XCOPY} display
-it, and \cmd{COMMAND} displays it when typed without \kw{/C}.}{Check the
+it.}{Check the
 Format line of the command and type it again.}
 \MessageDetail{MSG-DOS-0039}{The file or directory you named does not
 exist, or a directory was named where a file was expected.  \cmd{ATTRIB},
@@ -264,7 +264,8 @@ was running.}{Type \type{Y} to end the batch job, including files nested
 with \cmd{CALL}, or \type{N} to continue with the next command.  You need
 not press \key{Enter}.  Any other key repeats the question.}
 \MessageDetail{MSG-DOS-0064}{The command was given an invalid switch or
-parameter. FORMAT, SYS, DISKCOPY and DISKCOMP also use this message.}{Check
+parameter. DIR and VOL display it for a switch they do not have; FORMAT,
+SYS, DISKCOPY and DISKCOMP also use this message.}{Check
 its Format line and type the command again.}
 \MessageDetail{MSG-DOS-0065}{A batch command has an invalid expression or
 syntax.}{Correct the line in the batch file, then run the file again.}

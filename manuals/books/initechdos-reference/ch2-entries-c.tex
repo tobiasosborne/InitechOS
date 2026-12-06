@@ -49,11 +49,12 @@ To display one variable, remove it, and look for it again:
 \Gates{test-sort-filter, test-sort-filter-mutant, test-dos-folder}
 \begin{DosEntry}{SORT}{}{external}
 \Purpose Sorts input lines and displays them in order.
-\Format \SyntaxLine{\kw{SORT} \opt{\kw{/R}} \kw{<} \ph{filename}}
+\Format \SyntaxLine{\kw{SORT} \opt{\kw{/R}} \opt{\kw{/+}\ph{n}} \kw{<} \ph{filename}}
 \Type{External}
 \Remarks
 Input may come from a file or a pipe. Letters are sorted without regard
-to capital or small letters. \Param{/R} reverses the order. Use \type{>}
+to capital or small letters. \Param{/R} reverses the order.
+\Param{/+n} sorts by the characters from column \textit{n} of each line. Use \type{>}
 and a file name to save the sorted output.
 \Example
 To save sorted lines, type \type{SORT < PHONE.TXT > SORTED.TXT}.
@@ -94,7 +95,7 @@ To transfer the system to the disk in drive~D, type \type{SYS D:}.
 % test-command.
 \begin{DosEntry}{TIME}{}{internal}
 \Purpose Sets or displays the system time.
-\Format \SyntaxLine{\kw{TIME} \opt{\ph{hh}\kw{:}\ph{mm}\opt{\kw{:}\ph{ss}}}}
+\Format \SyntaxLine{\kw{TIME} \opt{\ph{hh}\opt{\kw{:}\ph{mm}\opt{\kw{:}\ph{ss}\opt{\kw{.}\ph{cc}}}}}}
 \Type{Internal}
 \Remarks
 \Param{hh} is the hour, 0 through 23, on the 24-hour clock.
@@ -102,7 +103,9 @@ To transfer the system to the disk in drive~D, type \type{SYS D:}.
 \Param{mm} is the minutes, 0 through 59.
 
 \Param{ss} is the seconds, 0 through 59.  If you leave them out, the
-seconds are set to 0.
+seconds are set to 0.  The minutes may be left out as well, as in
+\type{TIME 14}, and hundredths of a second may follow the seconds.  A
+period may separate the parts in place of a colon: \type{TIME 14.30.15.25}.
 
 With a valid time, \cmd{TIME} sets the system clock and displays nothing.
 With no parameter it displays the current time,
@@ -168,7 +171,7 @@ files only; a program file contains codes that are not meant to be
 displayed.
 
 If the file does not exist, \cmd{TYPE} displays \texttt{File not found}.
-With no file name it displays \texttt{Required parameter missing}.
+With no file name it displays \texttt{Invalid number of parameters}.
 \Example
 To display the telephone list:
 \Shot{type}
@@ -196,12 +199,14 @@ operating system.  Parameters are ignored.
 \Format \SyntaxLine{\kw{VOL} \opt{\ph{d}\kw{:}}}
 \Type{Internal}
 \Remarks
-\cmd{VOL} displays \texttt{Volume in drive A is} and the label, or
-\texttt{Volume in drive A has no label}.  Create or change the label with
+\cmd{VOL} displays \texttt{Volume in drive} \ph{d} \texttt{is} and the
+label, or \texttt{Volume in drive} \ph{d} \texttt{has no label}, for the
+current drive or the drive you name.  Create or change the label with
 \cmd{LABEL}.
 
-A drive other than A displays \texttt{Invalid drive specification}.
-Anything after the drive displays \texttt{Too many parameters}.  If the disk
+A drive letter that is not in use displays \texttt{Invalid drive
+specification}.  A switch displays \texttt{Invalid parameter}, and anything
+else after the drive \texttt{Too many parameters}.  If the disk
 cannot be read, \cmd{VOL} displays \texttt{Access denied}.
 \Example
 \Shot{vol}
@@ -251,7 +256,7 @@ attribute of each source file copied.  Use \kw{/M} to copy only the files
 that have changed since the last copy.
 
 \Param{/D:date} copies only files changed on or after \ph{date}, given as
-for the \cmd{DATE} command.
+\ph{mm}\kw{-}\ph{dd}\kw{-}\ph{yy} or with slashes, for a year up to 2079.
 
 \Param{/S} also copies the files in every subdirectory of the source,
 creating the matching directories in the target.  Directories that hold no
@@ -266,8 +271,8 @@ to skip it.
 
 \Param{/V} reads back each copy and compares it with the source.
 
-\Param{/W} displays \texttt{Press any key when ready to start copying
-files} and waits, so that you can change diskettes first.
+\Param{/W} displays \texttt{Press any key when ready to start} and, on the
+next line, \texttt{copying files}, and waits, so that you can change diskettes first.
 
 \cmd{XCOPY} will not copy a directory into one of its own subdirectories:
 it displays \texttt{Cannot perform a cyclic copy}.  A file copied onto

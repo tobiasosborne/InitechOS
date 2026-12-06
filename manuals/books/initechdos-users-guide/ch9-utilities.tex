@@ -10,9 +10,9 @@
 
 \section{Running a Utility Program}
 \index{utility programs}
-Six utility programs come with InitechDOS.  They are external commands:
-program files kept in the directory \file{\bs APPS} of the InitechDOS
-diskette.
+This chapter introduces six of the utility programs that come with
+InitechDOS.  They are external commands: program files on the startup
+disk.
 
 \SideHead{ATTRIB}Makes files read-only, or read-write, and displays their
 attributes.
@@ -64,8 +64,8 @@ Two parameters change what it does:
 \SideHead{/V}Lists the full path of every file as it is checked.
 
 \SideHead{/F}Corrects the errors \cmd{CHKDSK} finds.  Without \kw{/F},
-\cmd{CHKDSK} only reports them and displays \texttt{Corrections will not be
-written to disk}.
+\cmd{CHKDSK} only reports them and, when it has found any, displays
+\texttt{Corrections will not be written to disk}.
 
 The commonest error is \term{lost allocation units}: space on the disk
 marked as in use that belongs to no file, left behind when a program stopped
@@ -90,13 +90,14 @@ volume label}.
 \section{Displaying the Directories with TREE}
 \index{TREE@\texttt{TREE}}
 Chapter~3 showed \cmd{TREE} displaying the directories of the practice
-diskette.  Add \kw{/F} to list the files in each directory as well, and give
-a path to start from a directory other than the root:
-\type{TREE \bs SAMPLES /F}.
+diskette.  Add \kw{/F} to list the files in each directory as well.
+\cmd{TREE} always starts at the root directory; to choose another drive,
+give its letter: \type{TREE A: /F}.
 
 \section{Copying Files and Directories with XCOPY}
 \index{XCOPY@\texttt{XCOPY}}
-\cmd{COPY} copies one file at a time; \cmd{XCOPY} copies many.  Name the
+\cmd{COPY} copies files from one directory; \cmd{XCOPY} also copies the
+directories below it.  Name the
 files to copy, with wildcards or as a directory, and where to put them.  If
 the target does not exist and does not end with a backslash, \cmd{XCOPY}
 asks whether it is a file or a directory.  In this exercise you copy the

@@ -13,7 +13,8 @@
 \Param{message} is the text to display.  It is displayed exactly as you
 type it, in capital and small letters.
 
-Typed with no message, \cmd{ECHO} displays \texttt{ECHO is on}.
+Typed with no message, \cmd{ECHO} displays \texttt{ECHO is on} or
+\texttt{ECHO is off}.
 
 In a batch file, \cmd{ECHO ON} and \cmd{ECHO OFF} control whether the
 command lines of the batch file are displayed as they are carried out.  See
@@ -146,8 +147,8 @@ partitions and logical drives cannot be deleted in this version.
 second fixed disk.
 
 When a partition has been changed, \cmd{FDISK} displays
-\texttt{System will now restart} and asks you to insert the DOS diskette and
-press a key.  The disk that holds the files you are using is never changed:
+\texttt{System will now restart} and \texttt{Press any key when ready . . .};
+press a key to restart.  The disk that holds the files you are using is never changed:
 \cmd{FDISK} ends at once if it is selected.
 \Example
 Type \type{FDISK} and press \key{Enter}.  Type \type{4} and press
@@ -160,13 +161,15 @@ to the command prompt.
 \Gates{test-find-filter, test-find-filter-mutant, test-dos-folder}
 \begin{DosEntry}{FIND}{}{external}
 \Purpose Displays input lines that contain a string.
-\Format \SyntaxLine{\kw{FIND} \opt{\kw{/V}} \opt{\kw{/C}} \opt{\kw{/N}} \kw{"}\ph{string}\kw{"} \kw{<} \ph{filename}}
+\Format \SyntaxLine{\kw{FIND} \opt{\kw{/V}} \opt{\kw{/C}} \opt{\kw{/N}} \kw{"}\ph{string}\kw{"} \opt{\ph{filename} \ph{...}}}
 \Type{External}
 \Remarks
 Enclose the string in quotation marks. Capital and small letters are
 compared exactly. \Param{/V} displays lines that do not contain the string;
 \Param{/C} displays the count; \Param{/N} precedes each line with its number.
-Input may also come from a pipe. Use redirection to read a file.
+Each file named is searched in turn, after a line of hyphens and its name.
+With no file name, \cmd{FIND} reads its standard input: a pipe or a
+redirected file.
 \Example
 To display lines containing Help, type \type{FIND "Help" < PHONE.TXT}.
 \end{DosEntry}
@@ -207,7 +210,7 @@ sector per cluster}.
 \Param{/S} copies the system files and \file{COMMAND.COM} from drive~C to
 the new disk and displays \texttt{System transferred}; the disk can then
 start the system.  If drive~C lacks a required file, \cmd{FORMAT} displays
-\texttt{Insert DOS diskette in drive C:}, then
+\texttt{Insert DOS volume in drive C:}, then
 \texttt{and strike ENTER when ready}.  Supply the system disk and press
 \key{Enter} to try again, or press \key{Ctrl-C} to cancel.  The destination
 is not changed while \cmd{FORMAT} waits for the source files.
@@ -320,8 +323,8 @@ list it:
 \Format \SyntaxLine{\kw{MORE} \kw{<} \ph{filename}}
 \Type{External}
 \Remarks
-Input may come from a file or a pipe. When the display fills, press
-\key{Enter} to continue. Redirect output to a file to save all the input.
+Input may come from a file or a pipe. When the display fills, \cmd{MORE}
+displays \texttt{-- More --}; press any key to continue. Redirect output to a file to save all the input.
 \Example
 To read a file one screen at a time, type \type{MORE < README.TXT}.
 \end{DosEntry}
@@ -379,6 +382,9 @@ the following:
 \kw{\$N} & The current drive letter\\
 \kw{\$T} & The time, as \texttt{hh:mm:ss.cc}\\
 \kw{\$\_} & Starts a new line\\
+\kw{\$V} & The version of InitechDOS\\
+\kw{\$E} & The escape character\\
+\kw{\$H} & A backspace, which erases the character before it\\
 \end{tabular}
 \par\medskip
 A dollar sign followed by any other character displays that character.

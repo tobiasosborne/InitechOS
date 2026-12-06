@@ -84,7 +84,9 @@ before the program is run (\proc{01}).
 
 \SideHead{Remarks}\ph{table}\texttt{.DBF} is the name of the TPS table in
 the current directory.  On the shipped volume the table is \file{TPS.DBF}.
-The name is given as a file name only, without a drive or a path.  If no
+The name may have a drive letter, as in \type{TPSREP A:TPS.DBF}, but not
+a path; the parameter record and the report are always in the current
+directory.  If no
 table is named, or the named table cannot be opened, the program displays
 \TpsLine{TPS-007}{1} and ends with return code 7.
 

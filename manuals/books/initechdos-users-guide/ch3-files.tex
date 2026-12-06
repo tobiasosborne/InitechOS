@@ -32,7 +32,7 @@ name for the same command.  Name the file first and the new name second.
 
 The file keeps \Slip{VO30-06}{it's} size, date and directory; only the name changes.  If a
 file with the new name already exists, or the file you named does not,
-\cmd{REN} displays \texttt{Bad command or file name} and nothing is
+\cmd{REN} displays \texttt{Duplicate file name} and nothing is
 changed.  To put the old name back, type \type{REN MEMO.OLD MEMO.TXT}.
 
 \section{Naming Groups of Files}
@@ -48,8 +48,8 @@ whatever its extension; \file{*.*} means every file.
 \SideHead{? (question mark)}Stands for any one character in its position.
 \file{MEMO.?AK} matches \file{MEMO.BAK} but not \file{MEMO.TXT}.
 
-The commands that accept wildcards are \cmd{DEL}, \cmd{ATTRIB},
-\cmd{CHKDSK} and \cmd{XCOPY}; the \doctitle{InitechDOS Reference} states it
+The commands that accept wildcards include \cmd{DIR}, \cmd{COPY},
+\cmd{REN}, \cmd{DEL}, \cmd{ATTRIB}, \cmd{CHKDSK} and \cmd{XCOPY}; the \doctitle{InitechDOS Reference} states it
 for each command.  To see which files a wildcard name matches, give it to
 \cmd{ATTRIB}, which lists every match:
 \begin{Steps}

@@ -101,7 +101,8 @@ When the called file ends, InitechDOS continues with the line after the
 nested too deeply, InitechDOS displays \texttt{Insufficient memory}.  If
 the file is not found, it displays \texttt{Bad command or file name}.
 
-\cmd{CALL} is used only in batch files.
+Typed at the command prompt, \cmd{CALL} runs the batch file and then
+displays the prompt again.
 \Example
 \file{COVER.BAT} calls \file{GREET.BAT}; a key was pressed at the
 \cmd{PAUSE} message:
@@ -145,7 +146,8 @@ parameters:
 a batch file, one percent sign (\texttt{\%}\ph{c}) when you type \cmd{FOR}
 at the command prompt.
 
-\Param{set} is a list of items separated by spaces or commas.  An item
+\Param{set} is a list of items separated by spaces, commas, semicolons or
+equal signs.  An item
 that contains the wildcard characters \texttt{*} or \texttt{?} stands for
 every matching file name, in the order \cmd{DIR} lists them; any other item
 is used exactly as written.
@@ -244,8 +246,8 @@ Terminate batch job (Y/N)? N
 \Purpose Puts a remark in a batch file.
 \Format \SyntaxLine{\kw{REM} \opt{\ph{remark}}}
 \Remarks
-\Param{remark} is any text.  InitechDOS does not carry out or display a
-\cmd{REM} line.  Use remarks to say what a batch file is for.
+\Param{remark} is any text.  InitechDOS does not carry out a \cmd{REM}
+line; while \cmd{ECHO} is on, the line is displayed like any other.  Use remarks to say what a batch file is for.
 \Example
 The second line of \file{GREET.BAT}, in the example of the \cmd{ECHO}
 subcommand, is a remark.

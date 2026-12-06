@@ -177,8 +177,9 @@ The copy has the same date and time as the original file.
 
 If the file you copy to already exists, \cmd{COPY} replaces it.  If you
 name the same file twice, \cmd{COPY} refuses with \texttt{File cannot be
-copied onto itself} and copies nothing.  \cmd{COPY} copies one file at a
-time; to copy a group of files, use \cmd{XCOPY} (Chapter~9).
+copied onto itself} and copies nothing.  With wildcards, as in
+\type{COPY *.TXT C:}, \cmd{COPY} copies every matching file; to copy
+directories as well, use \cmd{XCOPY} (Chapter~9).
 
 \section{Deleting Files}
 \index{deleting files}\index{DEL@\texttt{DEL}}

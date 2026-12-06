@@ -143,9 +143,9 @@ specified file(s) are contiguous}.  If no file matches, it displays
 \texttt{File not found}.
 
 \Param{/F} lets \cmd{CHKDSK} correct the errors it finds.  Without
-\kw{/F}, \cmd{CHKDSK} reports what it would do and displays
-\texttt{Corrections will not be written to disk}; nothing on the disk is
-changed.
+\kw{/F}, \cmd{CHKDSK} reports what it would do and, if it has found
+errors, displays \texttt{Corrections will not be written to disk}; nothing
+on the disk is changed.
 
 \Param{/V} displays the full path of every file as it is checked.
 
@@ -191,12 +191,17 @@ this way.
 
 % MS-DOS 3.3 User's Reference pp. 46-47 and the resident COMMAND replay.
 \begin{DosEntry}{COMMAND}{Command Processor}{internal}
-\Purpose Runs a command in a secondary command processor.
-\Format \SyntaxLine{\kw{COMMAND} \kw{/C} \ph{command}}
+\Purpose Starts a secondary command processor.
+\Format \SyntaxLine{\kw{COMMAND} \opt{\kw{/P}} \opt{\kw{/E:}\ph{n}} \opt{\kw{/C} \ph{command}}}
 \Type{Internal}
 \Remarks
 \Param{command} is a command line, with any operands it requires. The
-secondary processor carries it out and then returns to its caller. Its
+secondary processor carries it out and then returns to its caller.
+Without \kw{/C}, the secondary processor displays the version of
+InitechDOS and prompts for commands until you type \type{EXIT}.
+\Param{/P} makes it permanent: it carries out \file{AUTOEXEC.BAT}, and
+\cmd{EXIT} does not end it.  \Param{/E:n} sets the size of its
+environment, as for the \cmd{SHELL} command (Chapter~3). Its
 environment is initially a copy of the caller's environment. Changes
 made to that copy are discarded on return. Disk and file changes still
 take effect.
@@ -279,8 +284,8 @@ files in \file{BOTH.TXT}.  The second appends \file{TWO.TXT} to
 from 1980 to the end of the century; two digits from 00 through 79 stand for
 the years of the next century.  You may also give all four digits.
 
-Separate the parts with hyphens or with slashes, the same character both
-times.  InitechDOS works out the day of the week for you.
+Separate the parts with hyphens, slashes or periods; the two separators
+need not be the same.  InitechDOS works out the day of the week for you.
 
 With a valid date, \cmd{DATE} sets the system date and displays nothing.
 With no parameter, it displays the current date, \texttt{Current date is}
@@ -364,8 +369,9 @@ screen.
 
 \Param{/W} lists the names and extensions only, five to a line.
 
-Only one file specification may be given; a second one, or any switch
-other than \kw{/P} and \kw{/W}, displays \texttt{Too many parameters}.
+Only one file specification may be given; a second one displays
+\texttt{Too many parameters}, and any switch other than \kw{/P} and \kw{/W}
+displays \texttt{Invalid parameter}.
 
 The listing begins with the volume label of the disk and the name of the
 directory.  Each file then has one line: its name, its extension, its size
@@ -408,8 +414,8 @@ diskette drives: for a fixed disk \cmd{DISKCOMP} displays
 does not exist in this version (\texttt{Invalid drive specification}).
 
 With one drive, \cmd{DISKCOMP} asks for the diskettes in turn:
-\texttt{Insert FIRST diskette into drive A:} and \texttt{Insert SECOND
-diskette into drive A:}.  Change the diskette and press any key.  It reads
+\texttt{Insert FIRST volume into drive A:} and \texttt{Insert SECOND
+volume into drive A:}.  Change the diskette and press any key.  It reads
 up to 64 sectors of the first diskette at a time, so a large diskette is
 compared in several passes.
 
@@ -419,7 +425,7 @@ compares only the first eight sectors of each track.
 For every sector that differs, \cmd{DISKCOMP} displays
 \texttt{Compare error on disk} and, on the next line, the side and track.
 If no sector differs, it displays \texttt{Compare OK}.  It then asks
-\texttt{Compare another diskette (Y/N)?}; type \type{Y} or \type{N}.
+\texttt{Compare another volume (Y/N)?}; type \type{Y} or \type{N}.
 \Example
 To compare two diskettes in drive~A, type \type{DISKCOMP A: A:}, then
 insert the first and second diskettes as \cmd{DISKCOMP} asks for them.
@@ -438,8 +444,8 @@ diskette drives: for a fixed disk \cmd{DISKCOPY} displays
 does not exist in this version (\texttt{Invalid drive specification}).
 
 With one drive, \cmd{DISKCOPY} asks for the diskettes in turn:
-\texttt{Insert SOURCE diskette in drive A:} and \texttt{Insert TARGET
-diskette into drive A:}, each followed by \texttt{Press any key when ready
+\texttt{Insert SOURCE volume in drive A:} and \texttt{Insert TARGET
+volume into drive A:}, each followed by \texttt{Press any key when ready
 . . .}  It reads up to 64 sectors of the source at a time, so a large
 diskette is copied in several passes.  Everything on the target diskette is
 replaced.
@@ -447,9 +453,9 @@ replaced.
 \Param{/1} copies only the first side of the diskette.
 
 If the source cannot be read, \cmd{DISKCOPY} displays \texttt{FIRST
-diskette bad or incompatible}; if the target cannot be written, it displays
-\texttt{Target diskette may be unusable}.  When the copy is complete it asks
-\texttt{Copy another diskette (Y/N)?}; type \type{Y} or \type{N}.
+volume bad or incompatible}; if the target cannot be written, it displays
+\texttt{Target volume may be unusable}.  When the copy is complete it asks
+\texttt{Copy another volume (Y/N)?}; type \type{Y} or \type{N}.
 \Example
 To copy a diskette using drive~A only, type \type{DISKCOPY A: A:}, then
 insert the source and target diskettes as \cmd{DISKCOPY} asks for them.
