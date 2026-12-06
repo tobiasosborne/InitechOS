@@ -1,4 +1,5 @@
 . USE STAFF
 . INDEX ON LASTNAME TO T1
+  100% indexed          13 Records indexed
 . ? "indexed", "["+NDX(1)+"]", TYPE("NDX(1)"), LEN(NDX(1))
 indexed [A:T1.ndx] C          8

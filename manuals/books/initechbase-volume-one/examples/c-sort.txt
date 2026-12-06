@@ -1,5 +1,6 @@
 . USE INVOICE
 . SORT TO BYDUE ON DUEDATE
+  100% Sorted           4 Records sorted
 . USE BYDUE
 . LIST INVNO, CUST, DUEDATE
 Record#  INVNO CUST       DUEDATE

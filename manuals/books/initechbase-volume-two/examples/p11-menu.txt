@@ -6,7 +6,8 @@ INITECH ACCOUNTING SYSTEM -- ACCOUNTS RECEIVABLE
   2  List the open invoices
   3  Print the invoice register
   0  Return to the dot prompt
-Choice:
+
+Choice: 2
 A1001  HARTWELL       1250.00
 A1002  BRAXTON CO      875.50
 A1004  QUINCY BK        99.99
@@ -16,7 +17,8 @@ INITECH ACCOUNTING SYSTEM -- ACCOUNTS RECEIVABLE
   2  List the open invoices
   3  Print the invoice register
   0  Return to the dot prompt
-Choice:
+
+Choice: 9
 PLEASE CHOOSE 0, 1, 2 OR 3
 
 INITECH ACCOUNTING SYSTEM -- ACCOUNTS RECEIVABLE
@@ -24,4 +26,5 @@ INITECH ACCOUNTING SYSTEM -- ACCOUNTS RECEIVABLE
   2  List the open invoices
   3  Print the invoice register
   0  Return to the dot prompt
-Choice:
+
+Choice: 0

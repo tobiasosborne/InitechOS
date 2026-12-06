@@ -1,3 +1,4 @@
 . WAIT TO MKEY
+Press any key to continue...Y
 . ? MKEY
 Y

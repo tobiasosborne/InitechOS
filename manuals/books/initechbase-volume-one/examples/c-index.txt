@@ -1,5 +1,6 @@
 . USE STAFF
 . INDEX ON HIRED TO STAFFHIR
+  100% indexed          13 Records indexed
 . LIST NEXT 4 LASTNAME, FIRSTNAME, HIRED
 Record#  LASTNAME       FIRSTNAME  HIRED
       6  SMYKOWSKI      TOM        08/18/75

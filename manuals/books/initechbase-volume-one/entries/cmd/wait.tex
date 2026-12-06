@@ -1,15 +1,17 @@
-% WAIT -- apps/initechbase/cmd/proc.c p_wait (prompt, one key via conin_char, a
-% one-character string; Enter alone -> "").  Gate: test-interp-proc.
+% WAIT -- apps/initechbase/cmd/proc.c p_wait (own line; prompt or "Press any
+% key to continue..."; printable key echoed, ec8b688e; one key via
+% conin_char, a one-character string; Enter alone -> "").  Gate: test-interp-proc.
 \begin{XbaseEntry}{WAIT}{command}
 Waits for one key to be pressed, and can store it in a memory variable.
 \Syntax
 \SyntaxLine{\kw{WAIT} \opt{\xp{expC}} \opt{\kw{TO} \xp{memvar}}}
 \Usage
-\cmd{WAIT} displays the prompt \xp{expC}, if one is given, and waits until a key
-is pressed.  The key is not followed by \key{Enter}.  With \kw{TO}, the key is
-stored in \xp{memvar} as a character string of one character; if the key was
-\key{Enter}, the memory variable is an empty string.  Without a prompt,
-\cmd{WAIT} displays nothing while it waits.
+\cmd{WAIT} starts a new line, displays the prompt \xp{expC}, and waits until a
+key is pressed.  Without a prompt it displays \texttt{Press any key to
+continue...}.  The key is not followed by \key{Enter}; a key that prints is
+displayed after the prompt.  With \kw{TO}, the key is stored in \xp{memvar}
+as a character string of one character; if the key was \key{Enter}, the
+memory variable is an empty string.
 \Tips
 A program uses \cmd{WAIT} to hold its output on the screen until the operator
 has read it, and to take a single-letter answer to a question.

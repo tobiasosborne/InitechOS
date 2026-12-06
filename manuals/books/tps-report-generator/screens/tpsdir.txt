@@ -16,7 +16,7 @@ TPS      DBF      940   1-01-80  12:00a
 TPSPARM  DAT       93   1-01-80  12:00a
 Y2KACCT  PRG      731   1-01-80  12:00a
 
-        8 File(s)   6782976 bytes free
+        8 File(s)   6774784 bytes free
 
 C:\SAMPLES>
 

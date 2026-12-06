@@ -1,6 +1,9 @@
 . USE ARBATCH
 . INDEX ON CUST TO ARCUST
+  100% indexed           3 Records indexed
 . TOTAL ON CUST TO ARTOTAL
+      3 Record(s) totalled
+      2 Records generated
 . USE ARTOTAL
 . LIST CUST, AMOUNT
 Record#  CUST           AMOUNT

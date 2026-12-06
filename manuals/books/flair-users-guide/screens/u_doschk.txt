@@ -5,8 +5,8 @@ Volume INITECH     created Jan 1, 1980 12:00a
   8364032 bytes total disk space
    323584 bytes in 3 hidden files
     12288 bytes in 3 directories
-  1245184 bytes in 46 user files
-  6782976 bytes available on disk
+  1253376 bytes in 46 user files
+  6774784 bytes available on disk
 
    119024 bytes total memory
    119024 bytes free
