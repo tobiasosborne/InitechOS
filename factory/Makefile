@@ -33,6 +33,17 @@ desktop-parity:
 smoke:
 	+@set -e; \
 	sh smoke.sh; $(MAKE) smoke-programs; sh smoke-desktop.sh
+# Reads the 80x25 console out of a QEMU screendump for manual screen
+# captures (manuals/screens/capture.sh's <console_text>).
+all: $(OUT)/console_text
+$(OUT)/console_text: console-text.c | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+$(OUT)/console-text-fixture: tests/console-text-fixture.c | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
+.PHONY: console-text-test
+test: console-text-test
+console-text-test: $(OUT)/console_text $(OUT)/console-text-fixture
+	sh tests/console-text.sh $(OUT)/console_text $(OUT)/console-text-fixture $(OUT)/console-text
 all: $(OUT)/keys
 $(OUT)/keys: keys.c | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) $< -o $@
@@ -186,8 +197,17 @@ $(OUT)/bochs-keys-test: tests/test_bochs_keys.c emu/bochs.c emu/bochs.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
 $(OUT)/qemu-key-pace-test: tests/test_qemu_key_pace.c emu/qemu.c emu/qemu.h | $(OUT)
 	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
+# Claimed under initech-1azxs: the Bochs pointer and replay-clock model
+# against Bochs's rfb.cc and keyboard.cc, and the QEMU key acknowledgement
+# (each key waits for the guest's release echo) on a scripted clock.
+$(OUT)/bochs-trace-test: tests/test_bochs_trace.c emu/bochs_trace.h | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
+$(OUT)/qemu-key-ack-test: tests/test_qemu_key_ack.c emu/qemu.c emu/qemu.h | $(OUT)
+	$(HOSTCC) $(HOST_CFLAGS) -Iemu $< -o $@
 gate-test: emu-keys-check
 .PHONY: emu-keys-check
-emu-keys-check: $(OUT)/bochs-keys-test $(OUT)/qemu-key-pace-test
+emu-keys-check: $(OUT)/bochs-keys-test $(OUT)/qemu-key-pace-test $(OUT)/bochs-trace-test $(OUT)/qemu-key-ack-test
 	$(OUT)/bochs-keys-test
 	$(OUT)/qemu-key-pace-test
+	$(OUT)/bochs-trace-test
+	$(OUT)/qemu-key-ack-test $(OUT)/qemu-key-ack-XXXXXX

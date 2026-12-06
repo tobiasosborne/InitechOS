@@ -112,9 +112,11 @@ static int run(const char *path, int fd, const char *label, int mouse,
     return fail;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    char path[] = "build/qemu-key-ack-XXXXXX";
+    /* argv[1]: a mkstemp template for the scripted serial mirror. */
+    char path[4096];
+    if (argc != 2 || snprintf(path, sizeof path, "%s", argv[1]) >= (int)sizeof path) return 2;
     int file = mkstemp(path), pair[2];
     if (file < 0 || socketpair(AF_UNIX, SOCK_STREAM, 0, pair)) return 2;
     serial = fdopen(file, "w+");

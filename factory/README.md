@@ -410,11 +410,12 @@ memory figures for each run. The remaining transcript is compared with
 the working drive identified explicitly, followed by six saved-file byte
 comparisons. Both original serial streams remain in the parity run directory.
 
-Claimed from the attic and not built yet: `console-text.c` (reads the
-80x25 console back out of a QEMU screendump for the manuals' screen
-captures; `manuals/screens/capture.sh` names it by its legacy path),
-`tests/test_bochs_trace.c` (no longer compiles: the COPYBREAK constants
-left `bochs_trace.h`) and `tests/test_qemu_key_ack.c` (its fixture setup
-exits 2). `tests/test_bochs_keys.c` and `tests/test_qemu_key_pace.c` run
-in `make test`. The unbuilt three are wired in or deleted under
-initech-1azxs.
+`console_text` (console-text.c) reads the 80x25 InitechDOS console back
+out of a QEMU screendump with the video BIOS's own 8x16 font, for the
+manuals' screen captures (`manuals/screens/capture.sh <console_text>`);
+tests/console-text.sh grades it on made-up fixture fonts and screens.
+`make test` also runs tests/test_bochs_trace.c (the Bochs pointer and
+replay-clock model on the legacy copybreak trace) and
+tests/test_qemu_key_ack.c (each injected key waits for the guest's
+release echo, on a scripted clock), beside tests/test_bochs_keys.c and
+tests/test_qemu_key_pace.c.

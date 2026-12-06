@@ -1,6 +1,13 @@
 /* Factory vocabulary, independent expected RFB keysyms and pointer steps. */
 #include "bochs_trace.h"
 #include <stdlib.h>
+/* The copybreak journey (open the Apple menu, copy, paste) and its guest
+ * tick budget, literal from legacy-final harness/emu/copybreak.mk, which
+ * passed them in with -D. */
+#define COPYBREAK_OPEN "m-100:-100,m-100:-100,m-100:-30,l1,w200,m40:88,l0,w600"
+#define COPYBREAK_SPEC COPYBREAK_OPEN ",kctrl-c,w2200,kctrl-v,w400,m100:-8,m100:0,m60:0,l1," \
+    "m60:40,l0,w300,m-100:0,m-50:0,l1,l0,w400,m-100:-100,m-100:-20,m-10:0,l1,w200,m40:88,l0,w600"
+#define COPYBREAK_TICK_BUDGET 1500
 static void check(int ok) { if (!ok) { fputs("RED bochs trace parser\n", stderr); exit(1); } }
 /* Independent Bochs REL_2_7_FINAL bochs/gui/rfb.cc:636-667 model:
  * oldx/oldy start at -1; only y > headerbar (32) updates them, and

@@ -10,11 +10,11 @@
  * tool turns those pixels back into the characters that were drawn.
  *
  * How (no guessing, no OCR): the kernel draws every cell with the 8x16 VGA
- * ROM font that stage2 copies out of the video BIOS (INT 10h AX=1130h BH=06h,
- * os/boot/stage2.asm FONT_STASH).  QEMU's standard VGA loads its BIOS from the
+ * ROM font that IO.SYS copies out of the video BIOS (INT 10h AX=1130h BH=06h,
+ * boot/io_sys.asm FONT_STASH).  QEMU's standard VGA loads its BIOS from the
  * host (SeaBIOS vgabios-stdvga.bin), so the very same 4096-byte font table is
  * in that file.  We locate it, then for each of the 80x25 cells (8x16 px,
- * origin top-left, os/milton/console.h CONSOLE_COLS/ROWS/CELL_W/CELL_H) we
+ * origin top-left, kernel/include/console.h CONSOLE_COLS/ROWS/CELL_W/CELL_H) we
  * build the cell's ink bitmap (pixel == console fg) and look it up EXACTLY in
  * the font.  Every pixel of the console area must be either the console fg or
  * the console bg (kernel console CONSOLE_FG_* / CONSOLE_BG_*), and every
