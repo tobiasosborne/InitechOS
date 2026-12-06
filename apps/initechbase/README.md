@@ -367,7 +367,7 @@ The period rollover bug is enforced.
 with each cell edited by READ's field editor (`include/ibase/forms.h`).
 Every screen, key, message and file is pinned by a twice-minted real III+
 capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
-`struct-s15-*/` and replayed by `test-ibase-forms-replay`:
+`struct-s17-*/` and replayed by `test-ibase-forms-replay`:
 
 - The page (s01): Bytes remaining, the menu box (F1 hides and shows it,
   s13), two columns of field rows (8 rows each under the box, 15 without),
@@ -398,6 +398,8 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   CTOD (rolling over), N to C by STR at the old width and decimals, D to C
   by DTOC, L to C and C to L byte for byte; N to D, D to N and any change
   to or from a memo leave it blank (s10).
+- After MODIFY STRUCTURE the table is open again without its indexes,
+  whose files stay as they were, and on its last record (s17).
 
 Y to "Input data records now?" opens the APPEND form. In the booted
 image `tests/struct-smoke.sh` types s01 on QEMU and Bochs, grades its

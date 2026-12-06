@@ -181,6 +181,7 @@ case struct-s13-misc
 case struct-s14-safety
 case struct-s15-memo
 case struct-s16-convert
+case struct-s17-index
 differs struct-s10-retype dump:listed rows:20-22 LIST prints a memo's text where real III+ prints Memo (initech-wgfht)
 differs struct-s15-memo dump:listed rows:17-22 LIST prints a memo's text where real III+ prints Memo (initech-wgfht)
 case forms-edit-nav

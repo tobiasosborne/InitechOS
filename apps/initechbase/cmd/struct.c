@@ -851,6 +851,9 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
     if (rc) { *ec = rc; return -1; }
     if (wa_set_open_rw(env, area, path, alias[0] ? alias : 0, 0)) { *ec = 29; return -1; }
     wa_note_default_ext(env, area, defaulted);
+    /* III+ reopens the table without its indexes, which stay on disk as they
+     * were, on the last record it copied, wherever it stood before (s17). */
+    if (n) (void)wa_goto(env, area, n);
     return 0;
 }
 
