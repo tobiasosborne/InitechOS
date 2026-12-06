@@ -935,8 +935,11 @@ static int dos_conin_escape(ibase_pal_t *p)
     return 0;
 }
 
-/* ON KEY signals one newly arrived key. DOS extended keys enter the FIFO
- * as a pair, so a split 00,scan can never block the statement executor. */
+/* ON KEY signals while a key is unread: real III+ (audit-captures/eczzk,
+ * initech-eczzk) runs the trap again at every statement until the key is
+ * read. The keys DOS has ready are drained into the FIFO first. DOS
+ * extended keys enter the FIFO as a pair, so a split 00,scan can never
+ * block the statement executor. */
 static int dos_program_key(ibase_pal_t *p, int escape)
 {
     pal_dos_state_t *st = state_of(p);
@@ -963,9 +966,8 @@ static int dos_program_key(ibase_pal_t *p, int escape)
         }
         if (st->ta_n == sizeof(st->ta)) continue;
         dos_typeahead_push(st, (uint8_t)key);
-        return PAL_KEY_QUEUED;
     }
-    return PAL_KEY_NONE;
+    return st->ta_n ? PAL_KEY_QUEUED : PAL_KEY_NONE;
 }
 
 /* pal.h curdrive: AH=19h GET DEFAULT DRIVE (AL=0 for A:). */

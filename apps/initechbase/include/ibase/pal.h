@@ -293,8 +293,9 @@ struct ibase_pal {
      * CON with ANSI.SYS ESC[=7l (IBM DOS 3.30 TR 80X0945 p. 3-16, Reset Mode).
      * Host: discarded deterministically. */
     int (*paint)(ibase_pal_t *,uint8_t,uint8_t,const char *,uint32_t);
-    /* Nonblocking poll for a new program key. With escape enabled, Esc
-     * is consumed. Other keys stay queued for conin_poll and conin_char.
+    /* Nonblocking poll: PAL_KEY_QUEUED while any key is unread. With
+     * escape enabled, Esc is consumed. Other keys stay queued for
+     * conin_poll and conin_char.
      * PAL_KEY_QUERY reports whether an interactive console is attached. */
     int (*program_key)(ibase_pal_t *, int escape);
 };
