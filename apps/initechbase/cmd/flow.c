@@ -913,6 +913,8 @@ static int fl_catalog(xb_interp *ip, int rc, int ec);
 static int fl_history(flow_prog *fp,int line,int *ec)
 {
     const flow_line *source=&fp->lines[line];
+    /* The dot prompt recorded its own line (ibase_main.c repl_loop). */
+    if(xb_interp_ctx(fp->ip)->dot_command)return INTERP_OK;
     return set_history_record(fp->ip,source->source,source->source_len,ec);
 }
 

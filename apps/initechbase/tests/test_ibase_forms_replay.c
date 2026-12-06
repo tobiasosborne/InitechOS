@@ -41,6 +41,7 @@
 #include "screen_file.h"
 #include "w2_host.h"
 #include "ibase/screen.h"
+#include "ibase/set.h"
 TEST_HARNESS();
 struct pal_host_cfg {uint8_t yy,mm,dd;uint32_t heap;};
 extern ibase_pal_t *pal_host_make(struct pal_host_cfg);
@@ -116,6 +117,19 @@ static const char *case_name;
 static int dumps_seen, dumps_bad, phase_setup;
 static char setup_cmd[] = "DO SETUP\r";
 static int setup_i;
+static xb_interp *replay_ip;
+/* The mint runs DO SETUP from MINT.PRG, and a program line is not history;
+ * the replay types it at the dot prompt, which records every typed line
+ * (forms-f32-dot-history). Empty the ring again at its own size. */
+static void forget_setup_history(void)
+{
+    const set_state *ss = replay_ip ? set_get_state(replay_ip) : NULL;
+    char cmd[40];
+    if (!ss) return;
+    snprintf(cmd, sizeof cmd, "SET HISTORY TO %u", (unsigned)ss->hist_cap);
+    CHECK(ibase_do(replay_ip, "SET HISTORY TO 0") == 0 && ibase_do(replay_ip, cmd) == 0,
+          "replay: the typed DO SETUP leaves the history ring");
+}
 
 struct differ { char dir[64], item[80], spec[200]; int seen; };
 static struct differ differs[MAX_DIFFERS];
@@ -301,6 +315,7 @@ static int32_t h_command(ibase_pal_t *p, char *buf, uint32_t cap)
         /* SETUP has run; the mint's RUN SCREEN left a cleared page with the
          * cursor on the last row, where `. DO ...` appears in every case. */
         phase_setup = 0; page_init(); model.row = 24; model.col = 0;
+        forget_setup_history();
         model.scoreboard = 0;   /* every SETUP.PRG sets SCOREBOARD OFF */
         h_conout(p, ". ", 2);   /* the prompt the REPL printed before asking */
     }
@@ -553,6 +568,7 @@ static void replay(const char *dir)
     xb_interp *ip = xb_interp_make(pal);
     CHECK(ip != NULL, "replay interpreter");
     if (!ip) return;
+    replay_ip = ip;
     (void)ibase_repl(pal, ip);
     char msg[160];
     snprintf(msg, sizeof msg, "%s: every DUMP reached (%d of %d)", dir, dumps_seen, planned);

@@ -86,6 +86,7 @@
 #include "ibase/eval.h"
 #include "ibase/rt.h"
 #include "ibase/pal.h"
+#include "ibase/set.h"
 
 /* ---------------------------------------------------------------------------
  * The four S5.4..S5.7 command modules. Their register functions are defined in
@@ -597,6 +598,11 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
 
         s = repl_trim(line);
         if (s[0] == '\0') continue;           /* blank line -> re-prompt */
+        { int hec = 0;
+          if (set_history_typed(ip, line, (uint32_t)(s - line) + (uint32_t)rt_strlen(s), &hec)) {
+              repl_command_error(pal, ip, line, hec);
+              continue;
+          } }
 
         /* (1) REPL-terminating verbs. */
         if (repl_verb_eq(s, "QUIT", (const char **)0) ||

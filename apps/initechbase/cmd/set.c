@@ -150,13 +150,13 @@ static set_state *set_state_for(xb_interp *ip, int *is_new)
  * but the SET DOHISTORY ON that began it is not; a zero capacity records
  * nothing. The ring overwrites physical slots in order. The slot table and
  * the line copies are PAL-heap blocks, outside the resident image. */
-int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec)
+static int history_store(xb_interp *ip, const char *line, uint32_t len, int *ec, int typed)
 {
     set_state *ss = set_state_for(ip, (int *)0);
     ibase_pal_t *pal;
     uint32_t i;
     char *copy;
-    if (!ss || !ss->dohistory || !ss->history_on || !ss->hist_cap) return INTERP_OK;
+    if (!ss || !(typed || ss->dohistory) || !ss->history_on || !ss->hist_cap) return INTERP_OK;
     pal = xb_interp_pal(ip);
     if (!ss->hist) {
         ss->hist = (char **)pal->acquire(pal, ss->hist_cap * (uint32_t)sizeof(char *));
@@ -172,6 +172,13 @@ int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec)
     ss->hist_next = (ss->hist_next + 1u) % ss->hist_cap;
     return INTERP_OK;
 }
+int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec)
+{ return history_store(ip, line, len, ec, 0); }
+/* Real III+ base-caps/initech-tvhoh-dot and forms-f32-dot-history: a line
+ * typed at the dot prompt is recorded whatever SET DOHISTORY says, before it
+ * runs, leading blanks kept; with DOHISTORY ON it is still recorded once. */
+int set_history_typed(xb_interp *ip, const char *line, uint32_t len, int *ec)
+{ return history_store(ip, line, len, ec, 1); }
 
 /* ===================================================================== */
 /* Small ASCII helpers (freestanding; no libc)                           */

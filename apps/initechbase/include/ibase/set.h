@@ -202,5 +202,7 @@ int set_close_alternate(xb_interp *ip);
 /* Record one executed program statement into the HISTORY ring when both
  * SET HISTORY and SET DOHISTORY are ON (flow.c, before macro expansion). */
 int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec);
+/* A line typed at the dot prompt: recorded whatever SET DOHISTORY says. */
+int set_history_typed(xb_interp *ip, const char *line, uint32_t len, int *ec);
 
 #endif /* INITECH_IBASE_SET_H */
