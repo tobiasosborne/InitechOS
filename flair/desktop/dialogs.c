@@ -768,8 +768,19 @@ int sf_run(flair_live_ctx_t *ctx, const boot_info_t *bi, sf_ui_t *u,
         } else if (act == 1) {
             if (g_sf_desk) {
                 /* Only a disk opens here; nothing is saved on the Desktop. */
-                if (u->sel >= 0 && u->sel < g_sf_nvols) {
-                    sf_on_volume(g_sf_vols[u->sel].dir, g_sf_vols[u->sel].name);
+                /* The list is alphabetized (stdfile.c): find the disk by its
+                 * name. A FAT label has at most 11 characters, so the list's
+                 * 12-character names are whole. */
+                int v = -1;
+                for (int j = 0; u->sel >= 0 && u->sel < g_sf.count && j < g_sf_nvols && v < 0; j++) {
+                    int k = 0;
+                    while (k < FLAIR_SF_NAME_MAX - 1 && g_sf_vols[j].name[k] != '\0' &&
+                           g_sf_vols[j].name[k] == g_sf.entries[u->sel].name[k]) k++;
+                    if (g_sf.entries[u->sel].name[k] == '\0' &&
+                        (k == FLAIR_SF_NAME_MAX - 1 || g_sf_vols[j].name[k] == '\0')) v = j;
+                }
+                if (v >= 0) {
+                    sf_on_volume(g_sf_vols[v].dir, g_sf_vols[v].name);
                     directory_error = sf_reopen(u);
                 }
             } else if (u->sel >= 0 && g_sf.entries[u->sel].is_dir) {

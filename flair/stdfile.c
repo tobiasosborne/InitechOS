@@ -138,6 +138,40 @@ static int sf_rebuild_list(FlairStandardFile *sf, int16_t first)
 }
 
 /* --------------------------------------------------------------------------
+ * sf_sort -- the list is alphabetized: "The directory title ... is above the
+ * alphabetized list of the directory's contents" (Macintosh System Software
+ * User's Guide 6.0, p. 97, Directory dialog boxes). Upper and lower case
+ * compare alike; folders and files are mixed. Stable insertion sort, so
+ * equal names keep the provider's order. A FAT directory is in creation
+ * order, so without this a newly saved file sat at the bottom of a long
+ * list, out of view.
+ * -------------------------------------------------------------------------- */
+static int sf_name_before(const char *a, const char *b)
+{
+    int16_t i;
+    for (i = 0; i < (int16_t)FLAIR_SF_NAME_MAX; i++) {
+        char x = a[i], y = b[i];
+        if (x >= 'a' && x <= 'z') x = (char)(x - 'a' + 'A');
+        if (y >= 'a' && y <= 'z') y = (char)(y - 'a' + 'A');
+        if (x != y) return (uint8_t)x < (uint8_t)y;
+        if (x == '\0') return 0;
+    }
+    return 0;
+}
+
+static void sf_sort(FlairSFEntry *e, int n)
+{
+    int i, j;
+    for (i = 1; i < n; i++) {
+        FlairSFEntry t;
+        sf_bytecopy(&t, &e[i], sizeof t);
+        for (j = i; j > 0 && sf_name_before(t.name, e[j - 1].name); j--)
+            sf_bytecopy(&e[j], &e[j - 1], sizeof t);
+        sf_bytecopy(&e[j], &t, sizeof t);
+    }
+}
+
+/* --------------------------------------------------------------------------
  * sf_enumerate -- call the provider for `path`, validate, and store into
  * sf->entries[]/sf->count. Fail loud: provider error ->
  * FLAIR_SF_ERR_PROVIDER; count > MAX -> FLAIR_SF_ERR_OVERFLOW.
@@ -157,6 +191,7 @@ static int sf_enumerate(FlairStandardFile *sf, const char *path)
     if (n > (int)FLAIR_SF_MAX_ENTRIES) {
         return FLAIR_SF_ERR_OVERFLOW;
     }
+    sf_sort(pending, n);
     sf_bytecopy(sf->entries, pending, (size_t)n * sizeof pending[0]);
     sf->count = (int16_t)n;
     return FLAIR_SF_OK;

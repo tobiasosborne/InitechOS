@@ -147,10 +147,12 @@ static void test_large_directory(FlairStandardFile *sf, Cell cs, rgn_rect_t rv)
     CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
           "33 entries open a usable root list");
     CHECK(FlairSF_count(sf) == 33, "all 33 supplied entries are available");
-    FlairSF_select(sf, 32);
+    /* alphabetized: F001.TXT .. F032.TXT, then the folder FULL */
+    CHECK(strcmp(sf->entries[32].name, "FULL") == 0, "the folder FULL sorts after F032.TXT");
+    FlairSF_select(sf, 31);
     FlairSF_doOpen(sf, &reply);
     CHECK(reply.good && strcmp(reply.fName, "F032.TXT") == 0,
-          "Open returns the 33rd filename");
+          "Open returns the last filename");
 
     entries = 512;
     CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
@@ -158,7 +160,7 @@ static void test_large_directory(FlairStandardFile *sf, Cell cs, rgn_rect_t rv)
     FlairSF_select(sf, 511);
     CHECK(FlairSF_click(sf, (flair_point_t){.h = 21, .v = 41}) == 480,
           "a click on the last list page selects its directory index");
-    FlairSF_select(sf, 511);
+    FlairSF_select(sf, 510);
     FlairSF_doOpen(sf, &reply);
     CHECK(reply.good && strcmp(reply.fName, "F511.TXT") == 0,
           "Open returns the last filename in a full root");
@@ -168,13 +170,13 @@ static void test_large_directory(FlairStandardFile *sf, Cell cs, rgn_rect_t rv)
     CHECK(FlairSF_open(sf, large_directory, &entries, cs, rv) == FLAIR_SF_OK,
           "start at the parent of an overflowing directory");
     FlairSF_select(sf, 1);
-    CHECK(FlairSF_navigate(sf, 0) == FLAIR_SF_ERR_OVERFLOW,
+    CHECK(FlairSF_navigate(sf, 2) == FLAIR_SF_ERR_OVERFLOW,
           "513-entry child reports overflow");
     CHECK(strcmp(sf->path, "/") == 0 && FlairSF_count(sf) == 3 &&
-          sf->entries[0].is_dir && strcmp(sf->entries[0].name, "FULL") == 0,
+          sf->entries[2].is_dir && strcmp(sf->entries[2].name, "FULL") == 0,
           "overflow leaves the parent path, count and entries together");
     FlairSF_doOpen(sf, &reply);
-    CHECK(reply.good && strcmp(reply.fName, "F001.TXT") == 0,
+    CHECK(reply.good && strcmp(reply.fName, "F002.TXT") == 0,
           "overflow also preserves the parent's selection");
 }
 
@@ -224,8 +226,10 @@ int main(void)
     rv.right  = 220;
 
     /* -----------------------------------------------------------------------
-     * STEP 1: FlairSF_open at "/" -> count==3; 3 list rows; row 0 == "REPORT.DBF"
-     *         (literal), row 1 == "DATA" (literal).
+     * STEP 1: FlairSF_open at "/" -> count==3; 3 list rows, alphabetized
+     *         although the provider gives disk order REPORT.DBF, DATA, TPS.TXT:
+     *         "the alphabetized list of the directory's contents" (Macintosh
+     *         System Software User's Guide 6.0, p. 97; initech-ctv2r).
      * ----------------------------------------------------------------------- */
     r = FlairSF_open(&sf, fixture_provider, NULL, cs, rv);
     CHECK(r == FLAIR_SF_OK, "step-1: FlairSF_open(\"/\") returns FLAIR_SF_OK");
@@ -240,18 +244,18 @@ int main(void)
           "step-1: FlairList is single-column (dataBounds.right == 1, literal)");
 
     /* Row cells equal the independent literals (read back through the list). */
-    CHECK(row_equals(&sf, 0, "REPORT.DBF"),
-          "step-1: list row 0 cell == \"REPORT.DBF\" (literal bytes)");
-    CHECK(row_equals(&sf, 1, "DATA"),
-          "step-1: list row 1 cell == \"DATA\" (literal bytes)");
+    CHECK(row_equals(&sf, 0, "DATA"),
+          "step-1: list row 0 cell == \"DATA\" (alphabetized)");
+    CHECK(row_equals(&sf, 1, "REPORT.DBF"),
+          "step-1: list row 1 cell == \"REPORT.DBF\" (alphabetized)");
     CHECK(row_equals(&sf, 2, "TPS.TXT"),
           "step-1: list row 2 cell == \"TPS.TXT\" (literal bytes)");
 
     /* -----------------------------------------------------------------------
-     * STEP 2: select(0); doOpen -> good==1, fName=="REPORT.DBF" (literal),
+     * STEP 2: select(1); doOpen -> good==1, fName=="REPORT.DBF" (literal),
      *         is_dir==0.
      * ----------------------------------------------------------------------- */
-    FlairSF_select(&sf, 0);
+    FlairSF_select(&sf, 1);
     memset(&reply, 0xCC, sizeof(reply));
     FlairSF_doOpen(&sf, &reply);
 
@@ -261,12 +265,12 @@ int main(void)
     CHECK(reply.is_dir == 0, "step-2: reply.is_dir == 0 (a file)");
 
     /* -----------------------------------------------------------------------
-     * STEP 3: navigate(1) into the "DATA" folder -> count==2; row 0 == "Q1.WKS";
+     * STEP 3: navigate(0) into the "DATA" folder -> count==2; row 0 == "Q1.WKS";
      *         select(0); doOpen -> fName=="Q1.WKS".
      *   FAILS under no navigate patch (count stays 3 / row 0 == "REPORT.DBF").
      * ----------------------------------------------------------------------- */
-    r = FlairSF_navigate(&sf, 1);
-    CHECK(r == FLAIR_SF_OK, "step-3: FlairSF_navigate(1) [DATA] returns OK");
+    r = FlairSF_navigate(&sf, 0);
+    CHECK(r == FLAIR_SF_OK, "step-3: FlairSF_navigate(0) [DATA] returns OK");
 
     n = FlairSF_count(&sf);
     CHECK(n == 2,
@@ -284,15 +288,15 @@ int main(void)
                  "step-3: reply.fName == \"Q1.WKS\" (literal)");
 
     /* -----------------------------------------------------------------------
-     * STEP 4: up -> back at "/", count==3 again; row 0 == "REPORT.DBF".
+     * STEP 4: up -> back at "/", count==3 again; row 1 == "REPORT.DBF".
      * ----------------------------------------------------------------------- */
     r = FlairSF_up(&sf);
     CHECK(r == FLAIR_SF_OK, "step-4: FlairSF_up() returns OK");
 
     n = FlairSF_count(&sf);
     CHECK(n == 3, "step-4: count == 3 back at root (literal)");
-    CHECK(row_equals(&sf, 0, "REPORT.DBF"),
-          "step-4: list row 0 == \"REPORT.DBF\" again (literal)");
+    CHECK(row_equals(&sf, 1, "REPORT.DBF"),
+          "step-4: list row 1 == \"REPORT.DBF\" again (literal)");
 
     /* -----------------------------------------------------------------------
      * STEP 5: click a local point hitting ROW 2 -> selects "TPS.TXT";
@@ -332,13 +336,13 @@ int main(void)
     /* -----------------------------------------------------------------------
      * STEP 7: doOpen with a FOLDER selected -> the documented IM folder rule:
      *         NAVIGATE into the folder, leave reply.good == 0 (not-confirmed).
-     *   We are at root (3 entries). Select row 1 ("DATA", a folder), doOpen:
+     *   We are at root (3 entries). Select row 0 ("DATA", a folder), doOpen:
      *     reply.good == 0 (not confirmed) AND count becomes 2 (descended into
      *     DATA) AND row 0 == "Q1.WKS".
      *   ALSO FAILS under no navigate patch (doOpen's navigate is the no-op,
      *   count stays 3) -- a second independent witness for that mutant.
      * ----------------------------------------------------------------------- */
-    FlairSF_select(&sf, 1);            /* "DATA" -- the folder */
+    FlairSF_select(&sf, 0);            /* "DATA" -- the folder */
     memset(&reply, 0xCC, sizeof(reply));
     FlairSF_doOpen(&sf, &reply);
 
@@ -357,12 +361,12 @@ int main(void)
     /* a rejected folder navigation cannot describe a successful descent. */
     CHECK(FlairSF_open(&sf, fixture_provider, &sf, cs, rv) == FLAIR_SF_OK,
           "q9cr provider setup");
-    FlairSF_select(&sf, 1);
+    FlairSF_select(&sf, 0);
     memset(&reply, 0xcc, sizeof reply);
     FlairSF_doOpen(&sf, &reply);
     CHECK(reply.good == 0 && reply.is_dir == 0 && reply.fName[0] == 0,
           "q9cr failed navigation returns no selection");
-    CHECK(FlairSF_count(&sf) == 3 && row_equals(&sf, 0, "REPORT.DBF"),
+    CHECK(FlairSF_count(&sf) == 3 && row_equals(&sf, 1, "REPORT.DBF"),
           "q9cr rejected descent preserves parent list");
     test_large_directory(&sf, cs, rv);
     test_filename();
