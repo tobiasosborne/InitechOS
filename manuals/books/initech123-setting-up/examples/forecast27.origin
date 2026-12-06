@@ -1,9 +1,14 @@
-QEMU, 8 MiB, default distribution disks built at d4e129dd.
-boot.img  4403a98bb04394d914fbcb4caa673f00a6c73d2290a240d54648610fc9f6507c
-data.img  83feef76494f82711982dd46ec1604e49c381aed593a5bd2470ee765b246ea51
-Open 123.EXE from APPS on A: and type the Tutorial through FC28.
+QEMU, 8 MiB, default distribution disks built at 24fe8164.
+boot.img  812da92a677ee85527700c24d5a0a2992cdf03f36244c757c1143bcdb4ac10d9
+data.img  8e039682041bc0cc0436451c0e1630917046077ecf183d96eb4cef594e0c7f1e
+Replayed by manuals/screens/i123-forecast.sh: FLAIR from the C: prompt,
+open 123.EXE from APPS on C:, type A First Calculation and the Tutorial
+through FC28, then retrieve FC27.
 The numeric lines are row 10 from the serial drawing trace (y=208),
 trimmed around the data columns. The text lines are row 15 (y=288).
 The .WK1 files were also read back with mtools and the independent
 Lotus wk1_ref.py. F10 held 18792.145 and 20234.760000000002. B15 held
 "Not met" and "Met". Retrieving FC27 restored the 5% worksheet.
+The same replay showed B1 at 200 and then 250, B3 as 5%, and C6 as
++B6*(1+$B$3) in the control panel. Every message the Reference quotes
+was found in the shipped 123.EXE.
