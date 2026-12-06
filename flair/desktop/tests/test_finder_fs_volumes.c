@@ -304,6 +304,17 @@ static void check_copy_drop(const finder_fs_t *fs, finder_dir_id_t csub,
     CHECK(from >= 0 && finder_ops_drop(sh, a, from, &to, 0, 0, &move) == FINDER_WIN_COPY_READY &&
           move.from_dir == asub && move.to_dir == csub,
           "the reverse drop prepares a copy from A: SUB to C: SUB");
+    /* A folder dropped on the other disk copies with its contents
+     * (initech-gxrz9), it is not refused as a failed move. */
+    int croot = -1;
+    CHECK(finder_win_open(sh, 0, 0, "INITECH", 0, &croot, NULL) == FINDER_WIN_OK,
+          "open the C: root");
+    if (croot < 0) return;
+    from = named_item(&sh->windows[croot], "SUB", 0);
+    to.slot = a; to.dir = asub;
+    CHECK(from >= 0 && finder_ops_drop(sh, croot, from, &to, 0, 0, &move) == FINDER_WIN_COPY_READY &&
+          move.op == FINDER_OP_COPY && move.is_dir == 1u && move.to_dir == asub,
+          "a folder dropped on the other disk prepares a folder copy");
 }
 
 static int has_payload(const finder_fs_t *fs, finder_dir_id_t dir,

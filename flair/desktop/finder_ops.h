@@ -177,6 +177,7 @@ typedef struct finder_move_result {
     uint8_t  renamed;                 /* Trash: 1 == a suffix was applied      */
     uint8_t  origin_lost;             /* Trash: 1 == the origin set was full   */
     uint8_t  db_dirty;                /* 1 == the origin set changed           */
+    uint8_t  is_dir;                  /* COPY of a folder: copy its whole tree */
     finder_dir_id_t from_dir;                /* source directory                      */
     finder_dir_id_t to_dir;                  /* destination directory                 */
     int16_t  dst_slot;                /* open window that received the icon    */

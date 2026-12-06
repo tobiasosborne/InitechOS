@@ -557,10 +557,179 @@ static void finder_refresh_copy(int slot)
     finder_report_dropped(slot);
 }
 
+/* Dragging a folder to the other disk copies the folder and everything in
+ * it (Apple Macintosh Manual, Finder: dragging to another disk copies;
+ * initech-gxrz9). The folder is made on the destination, each file runs
+ * through the same FILE COPY as a single file, and each subfolder the same
+ * way, at most FINDER_TREE_DEPTH deep. A refused, failed or cancelled copy
+ * removes what it made, so the destination disk is left as it was
+ * (GOLDEN-MASTER item 2: a failed or cancelled copy never destroys the
+ * destination). An existing folder of that name is never replaced. */
+#define FINDER_TREE_DEPTH 8
+typedef struct { char name[FINDER_DESK_NAME_MAX]; uint8_t is_dir; } finder_tree_ent_t;
+typedef struct {
+    finder_tree_ent_t *e;
+    uint16_t n, max;
+    const char *want;
+    finder_dir_id_t dir;
+    int found, any;
+} finder_tree_scan_t;
+
+static int finder_tree_eq(const char *a, const char *b)
+{
+    while (*a != '\0' && *a == *b) { a++; b++; }
+    return *a == *b;
+}
+
+static int finder_tree_cb(const finder_dirent_t *d, void *user)
+{
+    finder_tree_scan_t *t = (finder_tree_scan_t *)user;
+    if (d->name83[0] == '.' || (d->attribute & FINDER_ATTR_VOLLABEL) != 0u) return 0;
+    if (t->want != (const char *)0) {
+        if (!finder_tree_eq(d->name83, t->want)) return 0;
+        t->any = 1;
+        if ((d->attribute & FINDER_ATTR_DIRECTORY) != 0u) {
+            t->dir = d->start_cluster;
+            t->found = 1;
+        }
+        return 1;
+    }
+    if (t->e != (finder_tree_ent_t *)0 && t->n < t->max) {
+        int i = 0;
+        for (; d->name83[i] != '\0' && i < FINDER_DESK_NAME_MAX - 1; i++)
+            t->e[t->n].name[i] = d->name83[i];
+        t->e[t->n].name[i] = '\0';
+        t->e[t->n].is_dir = (uint8_t)((d->attribute & FINDER_ATTR_DIRECTORY) != 0u);
+    }
+    if (t->n < 0xFFFFu) t->n++;
+    return 0;
+}
+
+/* 1 when `name` in `parent` is a folder (*dir its identity); *any notes any
+ * entry of that name. */
+static int finder_tree_find(finder_shell_t *sh, finder_dir_id_t parent,
+                            const char *name, finder_dir_id_t *dir, int *any)
+{
+    finder_tree_scan_t t = { 0, 0u, 0u, name, 0u, 0, 0 };
+    if (sh->fs.enumerate(sh->fs.user, parent, finder_tree_cb, &t) < 0) return 0;
+    if (any) *any = t.any;
+    if (t.found) *dir = t.dir;
+    return t.found;
+}
+
+/* The entries of `dir`, from the icon heap; the caller frees a non-null list. */
+static finder_tree_ent_t *finder_tree_list(finder_shell_t *sh, finder_dir_id_t dir,
+                                           uint16_t *n, int *rc)
+{
+    finder_tree_scan_t t = { 0, 0u, 0u, 0, 0u, 0, 0 };
+    *n = 0u; *rc = FINDER_WIN_OK;
+    if (sh->fs.enumerate(sh->fs.user, dir, finder_tree_cb, &t) < 0) {
+        *rc = FINDER_WIN_ERR_ENUM; return (finder_tree_ent_t *)0;
+    }
+    if (t.n == 0u) return (finder_tree_ent_t *)0;
+    t.max = t.n; t.n = 0u;
+    t.e = flair_alloc(sh->icon_heap, FLAIR_CLASS_GENERAL,
+                      (uint32_t)t.max * sizeof *t.e);
+    if (t.e == (finder_tree_ent_t *)0) { *rc = FINDER_WIN_ERR_MEMORY; return t.e; }
+    if (sh->fs.enumerate(sh->fs.user, dir, finder_tree_cb, &t) < 0 || t.n != t.max) {
+        flair_free(sh->icon_heap, FLAIR_CLASS_GENERAL, t.e);
+        *rc = FINDER_WIN_ERR_ENUM; return (finder_tree_ent_t *)0;
+    }
+    *n = t.n;
+    return t.e;
+}
+
+/* Remove the folder `name` in `parent` and everything in it. */
+static int finder_tree_remove(finder_shell_t *sh, finder_dir_id_t parent,
+                              const char *name, int depth)
+{
+    finder_dir_id_t dir = 0u;
+    uint16_t n;
+    int rc, bad = 0;
+    finder_tree_ent_t *e;
+    if (depth > FINDER_TREE_DEPTH || !finder_tree_find(sh, parent, name, &dir, 0))
+        return FINDER_WIN_ERR_STORAGE;
+    e = finder_tree_list(sh, dir, &n, &rc);
+    if (rc != FINDER_WIN_OK) return rc;
+    for (uint16_t i = 0u; i < n; i++)
+        if ((e[i].is_dir ? finder_tree_remove(sh, dir, e[i].name, depth + 1)
+                         : sh->fs.unlink(sh->fs.user, e[i].name, dir)) != FINDER_WIN_OK)
+            bad = 1;
+    if (e) flair_free(sh->icon_heap, FLAIR_CLASS_GENERAL, e);
+    rc = sh->fs.rmdir(sh->fs.user, name, parent);
+    return bad ? FINDER_WIN_ERR_STORAGE : rc;
+}
+
+static int32_t finder_tree_copy(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                finder_dir_id_t from, finder_dir_id_t to,
+                                const char *name, int depth, int *canceled)
+{
+    finder_shell_t *sh = g_finder_shell;
+    finder_dir_id_t src = 0u, dst = 0u;
+    finder_tree_ent_t *e;
+    uint16_t n;
+    int rc;
+    int32_t r = FINDER_WIN_OK;
+    if (depth > FINDER_TREE_DEPTH) return FINDER_WIN_ERR_MEMORY;
+    if (!finder_tree_find(sh, from, name, &src, 0)) return FINDER_WIN_ERR_ENUM;
+    rc = sh->fs.mkdir(sh->fs.user, name, to);
+    if (rc != FINDER_WIN_OK) return rc;
+    serial_puts("FINDER-COPY-FOLDER name="); serial_puts(name); serial_putc('\n');
+    if (!finder_tree_find(sh, to, name, &dst, 0)) return FINDER_WIN_ERR_STORAGE;
+    e = finder_tree_list(sh, src, &n, &rc);
+    if (rc != FINDER_WIN_OK) return rc;
+    for (uint16_t i = 0u; i < n && r >= 0 && !*canceled; i++) {
+        finder_move_result_t m;
+        for (unsigned k = 0u; k < sizeof m; k++) ((uint8_t *)&m)[k] = 0u;
+        for (int k = 0; e[i].name[k] != '\0'; k++) m.name[k] = m.as[k] = e[i].name[k];
+        m.op = (uint8_t)FINDER_OP_COPY;
+        m.from_dir = src; m.to_dir = dst; m.dst_slot = -1;
+        r = e[i].is_dir ? finder_tree_copy(ctx, bi, src, dst, e[i].name, depth + 1, canceled)
+                        : finder_copy_one(ctx, bi, &m, 0, canceled);
+    }
+    if (e) flair_free(sh->icon_heap, FLAIR_CLASS_GENERAL, e);
+    return r;
+}
+
+static int finder_copy_folder_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
+                                   finder_move_result_t *move)
+{
+    static const char *const ok[] = { "OK" };
+    finder_shell_t *sh = g_finder_shell;
+    finder_dir_id_t old = 0u;
+    int canceled = 0, any = 0;
+    int32_t rc;
+    if (!sh->fs.mkdir || !sh->fs.rmdir || !sh->fs.unlink) {
+        (void)finder_notice(ctx, bi, FINDER_WIN_ERR_MOVE, move->name);
+        return 1;
+    }
+    (void)finder_tree_find(sh, move->to_dir, move->name, &old, &any);
+    if (any) {
+        const char *text[2] = { "An item with that name is already", "on the other disk." };
+        flair_live_alert_open(ctx, bi, text, 2, ok, 1, 1);
+        serial_puts("FINDER-ALERT reason=folder-exists\n");
+        (void)flair_live_alert_run(ctx, bi);
+        return 1;
+    }
+    rc = finder_tree_copy(ctx, bi, move->from_dir, move->to_dir, move->name, 0, &canceled);
+    if (rc < 0 || canceled) {
+        int undo = finder_tree_remove(sh, move->to_dir, move->name, 0);
+        serial_puts("FINDER-COPY-FOLDER-UNDONE rc=");
+        serial_puti((int32_t)undo);
+        serial_putc('\n');
+        if (!canceled) (void)finder_notice(ctx, bi, (finder_win_status_t)rc, move->name);
+    }
+    finder_refresh_copy(finder_win_find(sh, move->to_dir));
+    finder_desk_repaint(ctx, bi);
+    if (rc >= 0 && !canceled) finder_report_move(move);
+    return 1;
+}
+
 static int finder_copy_drop(flair_live_ctx_t *ctx, const boot_info_t *bi,
                             finder_move_result_t *move)
 {
     int canceled = 0;
+    if (move->is_dir) return finder_copy_folder_drop(ctx, bi, move);
     int32_t rc = finder_copy_one(ctx, bi, move, 1, &canceled);
     if (canceled) return 1;
     if (rc < 0) {
