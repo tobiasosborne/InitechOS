@@ -84,7 +84,7 @@ static int wav(const char *path)
         return fail("not a RIFF WAVE file", path);
     }
     unsigned channels = 0, rate = 0, bits = 0;
-    long long samples = 0, crossings = 0;
+    long long samples = 0, crossings = 0, first_cross = -1, last_cross = -1;
     int have_fmt = 0, last_sign = 0;
     while (fread(chunk, 1, 8, f) == 8) {
         uint32_t size = le32(chunk + 4);
@@ -107,7 +107,11 @@ static int wav(const char *path)
             while (left >= frame_bytes && fread(frame, 1, frame_bytes, f) == frame_bytes) {
                 int16_t v = (int16_t)le16(frame);
                 int sign = v > 0 ? 1 : v < 0 ? -1 : 0;
-                if (sign && last_sign && sign != last_sign) crossings++;
+                if (sign && last_sign && sign != last_sign) {
+                    if (first_cross < 0) first_cross = samples;
+                    last_cross = samples;
+                    crossings++;
+                }
                 if (sign) last_sign = sign;
                 samples++;
                 left -= frame_bytes;
@@ -120,7 +124,12 @@ static int wav(const char *path)
     fclose(f);
     if (!have_fmt) return fail("no fmt chunk", path);
     long long ms = samples * 1000 / rate;
-    long long hz = samples ? (crossings * (long long)rate + samples) / (2 * samples) : 0;
+    /* Whole half periods between the first and last crossing: over the
+     * whole capture a bell cut short by the harness reads low (a 34 ms
+     * square wave of 900 Hz read 885 Hz). */
+    long long span = last_cross - first_cross;
+    long long hz = crossings > 1 && span > 0
+        ? ((crossings - 1) * (long long)rate + span) / (2 * span) : 0;
     printf("sound %lld ms %lld Hz\n", ms, hz);
     return 0;
 }

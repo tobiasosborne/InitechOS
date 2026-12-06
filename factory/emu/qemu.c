@@ -293,6 +293,36 @@ typedef struct {
  * so the guest cannot reach an input-idle point between a chord's make and
  * break codes. Set for the session when record_sync is on. */
 static int g_atomic_keys;
+/* The --speaker-wav path, for the completion wait below (initech-5beoa). */
+static const char *g_speaker_wav;
+
+/* After the completion marker, let a bell that is still sounding reach the
+ * wav. The kernel turns the gate off on a timer tick after the marker is
+ * printed, and QEMU writes samples only while the gate is on, from its own
+ * audio timer: quitting at the marker left 0 to 70 ms of a 480 ms bell under
+ * load (2026-12-06, one run in six had none). Wait for samples to appear,
+ * then for them to stop; a silent run waits only the start bound. */
+static void speaker_wav_settle(int fd, long long deadline)
+{
+    struct stat st;
+    long long start = mono_ms(), quiet_since = 0;
+    off_t last = -1;
+    if (!g_speaker_wav) return;
+    while (mono_ms() < deadline) {
+        off_t now = stat(g_speaker_wav, &st) == 0 ? st.st_size : 0;
+        if (now <= 44) {                 /* the RIFF header alone */
+            if (mono_ms() - start > 2000) break;
+        } else if (now != last) {
+            last = now;
+            quiet_since = mono_ms();
+        } else if (mono_ms() - quiet_since >= 300) {
+            break;
+        }
+        qmp_drain(fd, 20);
+    }
+    fprintf(stderr, "[harness] speaker_wav_bytes=%lld\n",
+            stat(g_speaker_wav, &st) == 0 ? (long long)st.st_size : -1LL);
+}
 
 /* Issue one QMP screendump to path over an already-handshaked fd. Shared by
  * the record-mode frame grabs and the legacy single --screendump. Returns 0
@@ -2148,6 +2178,7 @@ static int qmp_session(int inherited_fd, const char *sock_path, const char *ppm_
         if (quit_seen) {
             *quit_seen = seen;
         }
+        speaker_wav_settle(fd, serial_deadline);
     }
 
     /* 5. quit cleanly so the guest does not have to be killed. */
@@ -2262,6 +2293,7 @@ static int build_argv(const QemuConfig *cfg, char **argv,
     /* The PC speaker (port 61h gate, PIT channel 2) rendered to a wav file;
      * speaker-events reads the beeps back (initech-5beoa). */
     if (cfg->speaker_wav && cfg->speaker_wav[0] != '\0') {
+        g_speaker_wav = cfg->speaker_wav;
         static char audiobuf[4200];
         snprintf(audiobuf, sizeof(audiobuf), "wav,id=initech-speaker,path=%s", cfg->speaker_wav);
         PUSH("-audiodev");

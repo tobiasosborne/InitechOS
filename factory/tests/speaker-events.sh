@@ -38,7 +38,12 @@ square() {
 square 450 "$work/beep.wav"
 # Zero crossings count one edge fewer than the periods give: 899 or 900.
 case $("$tool" wav "$work/beep.wav") in 'sound 500 ms 899 Hz'|'sound 500 ms 900 Hz') ;; *) fail "square wave: $("$tool" wav "$work/beep.wav")";; esac
+# A bell cut short when the harness quits: 31 periods, about 34 ms. Pitch
+# from the first to the last crossing, not over the whole capture (which
+# reads 885 Hz here, 2026-12-06: the QEMU bell read 890 Hz over 70 ms).
+square 31 "$work/short.wav"
+[ "$("$tool" wav "$work/short.wav")" = 'sound 34 ms 900 Hz' ] || fail "short square wave: $("$tool" wav "$work/short.wav")"
 : > "$work/empty.wav"
 [ "$("$tool" wav "$work/empty.wav")" = 'sound 0 ms 0 Hz' ] || fail 'silent run'
 if printf 'RIFX' > "$work/bad.wav" && "$tool" wav "$work/bad.wav" 2>/dev/null; then fail 'non-WAVE accepted'; fi
-echo 'ok speaker-events: captured BEL, gate halves, two counts, square wave, silence'
+echo 'ok speaker-events: captured BEL, gate halves, two counts, square wave, short wave, silence'

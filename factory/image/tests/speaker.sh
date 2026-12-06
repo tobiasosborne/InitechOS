@@ -40,9 +40,9 @@ for case in bell silent; do
   case $emulator-$case in
    qemu-bell)
     set -- $got
-    # The harness stops QEMU at the marker, while the bell (about half a
-    # second) may still sound: some sound, never more than one bell. Bochs
-    # below counts the gate edges exactly.
+    # The bell (about half a second) still sounds at the marker; the
+    # harness waits for its samples to stop before quitting. Some sound,
+    # never more than one bell. Bochs below counts the gate edges exactly.
     [ "$1 $3 $5" = 'sound ms Hz' ] && [ "$2" -ge 50 ] && [ "$2" -le 700 ] &&
      [ "$4" -ge 893 ] && [ "$4" -le 899 ] || fail "qemu bell: $got";;
    qemu-silent) [ "$got" = 'sound 0 ms 0 Hz' ] || fail "qemu silent: $got";;
