@@ -940,6 +940,31 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
 /* The shared scoped walk (LIST/DISPLAY engine)                           */
 /* ===================================================================== */
 
+/* DISPLAY of several records pauses at a full screen (real III+
+ * forms-f35-display-all: DISPLAY ALL LASTNAME shows records 1-19, "Press any
+ * key to continue...", the heading again and 20-39, then 40-49). A key goes
+ * on; Esc or the end of input ends the listing. LIST never pauses, nor does
+ * a listing with no keyboard. Returns 0 to render, 1 to stop, <0 an error. */
+static __attribute__((noinline)) int q_display_page(xb_interp *ip, int area, const query_clauses *qc,
+                                                    int display, uint32_t *page, uint32_t *cap, int *ec)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int32_t key;
+    int rc;
+    if (!display || !pal->conin_char || !pal_console_attached(pal)) return 0;
+    if ((*page)++ < *cap) return 0;
+    /* Each record line ends with its CR LF: the prompt takes the next row. */
+    q_putn(ip, "Press any key to continue...", 28);
+    key = pal->conin_char(pal);
+    if (key == 0) (void)pal->conin_char(pal);
+    if (key < 0 || key == 27) { if (ec) *ec = 0; return 1; }
+    q_putn(ip, "\r\n", 2);
+    rc = q_render_heading(ip, area, qc, ec);
+    if (rc) return rc;
+    *page = 1u; *cap = 20u;
+    return 0;
+}
+
 /*
  * q_walk: walk the scope applying FOR/WHILE, calling q_render_record on every
  * processed record. `is_display_default` selects DISPLAY's "current record only"
@@ -1031,6 +1056,7 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
         uint32_t produced = 0u;
         uint32_t limit = (kind == QS_NEXT) ? qc->scope_n : 0u; /* 0 = unbounded */
         uint32_t visited = 0u;
+        uint32_t page = 0u, page_cap = 19u;
 
         while (!wa_eof(env, area)) {
             rc=wa_visible(env,area);
@@ -1056,12 +1082,16 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
                 rc = xb_interp_cond(ip, qc->forcond, &t, ec);
                 if (rc != INTERP_OK) return rc;
                 if (t) {
+                    rc = q_display_page(ip, area, qc, is_display_default, &page, &page_cap, ec);
+                    if (rc) return rc > 0 ? INTERP_OK : rc;
                     rc = q_render_record(ip, area, qc, ec);
                     if (rc != INTERP_OK) return rc;
                     produced++;
                 }
                 /* FOR false: skip this record but KEEP walking. */
             } else {
+                rc = q_display_page(ip, area, qc, is_display_default, &page, &page_cap, ec);
+                if (rc) return rc > 0 ? INTERP_OK : rc;
                 rc = q_render_record(ip, area, qc, ec);
                 if (rc != INTERP_OK) return rc;
                 produced++;
