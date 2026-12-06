@@ -139,6 +139,10 @@
 #endif
 #define P_MSG_DO_DEEP       103 /* "DOs nested too deep." */
 #define P_MAX_PRGNAME       16
+/* A DO level's program as typed, path included: a DOS 3.30 path is at most
+ * 64 characters after its drive (real III+ base-caps/initech-benum prints
+ * C:\SAMPLES\Y2KACCT whole). */
+#define P_MAX_FRAMENAME     68
 
 /* ===================================================================== */
 /* Per-interpreter proc state (registered source + ON ERROR trap).         */
@@ -149,7 +153,7 @@
 typedef struct {
     char *text;
     unsigned refs;              /* installed library + active calls */
-    char name[P_MAX_PRGNAME];   /* as typed after SET PROCEDURE TO */
+    char name[P_MAX_FRAMENAME]; /* as typed after SET PROCEDURE TO */
 } proc_library;
 
 typedef struct {
@@ -179,7 +183,7 @@ typedef struct {
     int         run_depth;       /* nested proc_run calls (1 = outermost) */
     char        prgname[P_MAX_PRGNAME]; /* running program, "" = dot prompt */
     /* The program file of each DO level, as typed: frame[0] is the top. */
-    char        frame[P_MAX_DO_NEST + 1][P_MAX_PRGNAME];
+    char        frame[P_MAX_DO_NEST + 1][P_MAX_FRAMENAME];
     int       (*suspend)(xb_interp *); /* nested dot prompt for "S" */
 } proc_state;
 
@@ -671,7 +675,7 @@ static void proc_teardown(xb_interp *ip)
 static void p_copy_name(char *out, const char *name)
 {
     unsigned i;
-    for (i = 0; name[i] && i + 1 < P_MAX_PRGNAME; i++) out[i] = name[i];
+    for (i = 0; name[i] && i + 1 < P_MAX_FRAMENAME; i++) out[i] = name[i];
     out[i] = 0;
 }
 
@@ -1282,7 +1286,8 @@ static void p_call_trace(xb_interp *ip, proc_state *ps, int pending)
         if (!first) p_out(ip, "\r\n");
         first = 0;
         p_out(ip, "Called from - ");
-        if (drv >= 'A' && drv <= 'Z') {
+        /* The current drive only when the name has none (initech-benum). */
+        if (drv >= 'A' && drv <= 'Z' && name[1] != ':') {
             d[0] = (char)drv; d[1] = ':'; d[2] = '\0';
             p_out(ip, d);
         }

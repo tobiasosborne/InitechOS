@@ -13,8 +13,9 @@ for directory in tests/audit-captures/initech-*/; do
     case_dir=$work/$id
     (cd "$fixture" && sha256sum --quiet -c SHA256SUMS)
     mkdir -p "$case_dir"
-    rm -f "$case_dir"/*
-    cp "$fixture"/* "$case_dir/"
+    rm -rf "$case_dir"/*
+    # A fixture may hold a subdirectory the program names (initech-benum).
+    cp -R "$fixture"/* "$case_dir/"
     set -- "$case_dir"
     if [ -f "$fixture/PRINTER.REF" ]; then set -- "$@" printer; fi
     if [ "$id" = initech-60hn-unavailable ]; then set -- "$@" no-printer; fi
