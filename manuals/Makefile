@@ -125,7 +125,7 @@ repro: all
 
 # Books whose screens have been replayed on the release candidate
 # (initech-ipu5); the others are added as each is replayed.
-REPLAYED := initechdos-users-guide initechdos-reference
+REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator
 
 smoke:
 	+$(MAKE) -C $(TOP) image

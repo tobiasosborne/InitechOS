@@ -1,14 +1,15 @@
 #!/bin/sh
-# Compare the printed TPS-P-01 inputs with the confirmed exit-to-DOS capture.
+# Compare the commands TPS-P-01 prints with the commands typed before the
+# program in the replayed start screen (screens/firststart.keys; make smoke
+# proves that screen on the shipped image).
 set -eu
 chapter=$1
-capture=$2
+keys=$2
 printed=$(sed -n '/^\\begin{ProcSteps}/,/^\\end{ProcSteps}/s/.*\\type{\([^}]*\)}.*/\1/p' "$chapter" |
-    sed 's/\\bs //g')
-entered=$(sed -n 's/^[A-Z]:\\[^>]*>\(cls\|cd samples\|dir\)$/\1/p' "$capture" |
-    tr '[:lower:]' '[:upper:]')
+    sed 's/\\bs /\\/g')
+entered=$(printf '%b' "$(cat "$keys")" | sed '/TPSREP/,$d')
 if [ "$printed" != "$entered" ] || [ -z "$entered" ]; then
-    printf '%s\n' 'TPS-P-01 differs from the confirmed DOS commands.' >&2
+    printf '%s\n' 'TPS-P-01 differs from the commands of the replayed start screen.' >&2
     exit 1
 fi
 if sed -n '/^\\begin{ProcSteps}/,/^\\end{ProcSteps}/p' "$chapter" |

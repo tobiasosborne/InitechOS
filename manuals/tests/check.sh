@@ -50,7 +50,7 @@ awk -F'|' '
 ' "$work/volume" "$out/flair-users-guide/main.cmds"
 
 sh tests/tps-start.sh books/tps-report-generator/s2-leaving-flair.tex \
-    books/tps-report-generator/screens/first-start.txt
+    books/tps-report-generator/screens/firststart.keys
 
 sh tests/utility-messages.sh books/initechdos-reference/appa-messages.tex
 

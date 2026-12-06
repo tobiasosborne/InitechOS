@@ -1,7 +1,0 @@
-InitechOS 1fbe523e, make image, QEMU 486 with 8 MiB, initial system volume A:.
-Boot the supplied master and working volume. At FLAIR choose Special >
-Exit to InitechDOS and confirm. Type CLS, CD SAMPLES, DIR, and
-..\TPSREP TPS.DBF. The preceding serial marker is FLAIR-EXIT-TO-DOS.
-first-start.txt preserves the console lines from the first command to the
-first report instruction, including line breaks. CR and the CLS form feed
-are removed. This is a start-route example with drive A:.

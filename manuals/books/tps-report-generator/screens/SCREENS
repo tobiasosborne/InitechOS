@@ -1,27 +1,18 @@
-# Screens for the TPS Report Generator Reference and Operating Procedures
-# (1024-3300-12), bead initech-ipu5.14.  name|serial marker[#count]|disk
-# Every screen takes the JOURNEY route (disk `flair`, manuals/screens/capture.sh):
-# the flagship image boots to the FLAIR desktop, the locked trace of
-# test-flair-exit-to-dos leaves it through Special > Exit to InitechDOS, and
-# the keystrokes of screens/NAME.keys are typed at the A:\> prompt -- the
-# ONLY keyboard source.  Each .keys starts with CLS (the flagship volume's
-# AUTOEXEC.BAT skips the date and time prompts, WL-0144).  The marker is the
-# prompt the session ends on, #count its occurrences on the serial mirror.
-# Regenerate with "make pubs-screens"; "make test-pubs-screens" re-captures
-# every screen and diffs it against the book.
-# r2align, r5refuse and r5cover show the R2/R5 wording lane tpsr2 shipped
-# (77835faa, bead initech-5igf).  r5cover settles on the cover sheet prompt
-# itself (=TEXT marker, capture.sh): the answer Y would scroll it away.
-tpsstart|A:\APPS>#2|flair
-tpsdir|A:\APPS>#2|flair
-tpsroot|A:\>#3|flair
-tps001|A:\>#3|flair
-tps007|A:\APPS>#2|flair
-tps006|A:\APPS>#2|flair
-tps002|A:\>#4|flair
-tpsritual|A:\APPS>#2|flair
-tpsdone|A:\APPS>#2|flair
-tpsbak|A:\APPS>#4|flair
-r2align|A:\APPS>#2|flair
-r5cover|=(Y/N)#1|flair
-r5refuse|A:\APPS>#2|flair
+# Screens for the TPS Report Generator manual.
+# name|unused|disk|after: the keystrokes of screen NAME are screens/NAME.keys,
+# read with printf %b (\n = Enter, \\ = backslash, \Wtext\W waits for
+# text). disk c: no working disk, the keys are typed at the C:\> prompt
+# of the shipped image. after: keys typed once the screen is captured.
+# manuals/screens/replay.sh captures them and `make -C manuals smoke`
+# compares every capture with the file printed here.
+tpsstart||c
+tps007||c
+tps006||c
+tps002||c
+tpsritual||c
+tpsdone||c
+tpsbak||c
+r2align||c
+r5cover||c|N
+r5refuse||c
+firststart||c|       \n1014\n1014\n88-114\nN

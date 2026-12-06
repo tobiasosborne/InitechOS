@@ -3,13 +3,16 @@
 #
 # Usage: replay.sh <screens dir> <out dir> [name ...]
 # Run from the repository root after `make image`. For each screen of
-# <screens dir>/SCREENS (name|marker|disk; the marker is no longer used),
+# <screens dir>/SCREENS (name|marker|disk[|after]; the marker is not used;
+# after is keys typed once the screen is captured, to end a program that
+# is waiting at its own prompt),
 # QEMU boots a private copy of build/image/boot.img, the installed C: disk,
 # and waits for the shell. The screen's keys are then typed:
 #   disk empty   the practice diskette (minted from manuals/screens/disk)
 #                is the working disk, drive A; A: and Enter are typed first.
 #   disk c       no working disk; the keys are typed at the C:\> prompt.
 #   disk boot    no keys are typed before the capture: the start-up screen.
+# \Wtext\W in the keys waits until the guest has printed text.
 # The console is read back exactly from the guest's console memory
 # (INITECH_TEXT_SCREEN_*, the InitechBase screen_capture tool) once it has
 # stopped changing, and written to <out dir>/<name>.txt: 25 lines, trailing
@@ -57,8 +60,22 @@ done < "$here/disk/MANIFEST"
 
 done_keys=$(printf 'ECHO REPLAY-DONE\n' | build/factory/keys | sed 's/^/k/; s/,/,k/g')
 finish=$(printf '\nreplay-done\r\n')
+# tokens KEYS: harness tokens for KEYS, each followed by a comma. \Wtext\W
+# in KEYS holds the input until the guest has printed text.
+tokens() {
+    rest=$1 list=
+    while [ -n "$rest" ]; do
+        case $rest in
+        *'\W'*) seg=${rest%%\\W*}; rest=${rest#*\\W}; mark=${rest%%\\W*}; rest=${rest#*\\W} ;;
+        *) seg=$rest; rest=; mark= ;;
+        esac
+        [ -z "$seg" ] || list=$list$(sh "$here/keys.sh" "$seg" | sed 's/^/k/; s/,/,k/g'),
+        [ -z "$mark" ] || list=${list}W$mark,
+    done
+    printf '%s' "$list"
+}
 capture() {
-    name=$1 disk=$2
+    name=$1 disk=$2 after=$3
     w=$out/$name.d
     rm -rf "$w"; mkdir -p "$w"
     cp build/image/boot.img "$w/master.img"
@@ -70,9 +87,8 @@ capture() {
     boot) keys= ;;
     *) echo "replay.sh: $name: disk '$disk' is not empty, c or boot" >&2; return 1 ;;
     esac
-    spec=
-    [ -z "$keys" ] || spec=$(sh "$here/keys.sh" "$keys" | sed 's/^/k/; s/,/,k/g'),
-    spec="${spec}w1500,D$w/screen.ppm,$done_keys"
+    spec=$(tokens "$keys")
+    spec="${spec}w1500,D$w/screen.ppm,$(tokens "$after")$done_keys"
     if ! build/factory/qemu_harness --disk "$w/master.img" --boot-rw "$@" \
         --mouse "$spec" --keys-after SHELL-READY --expect "$finish" --quit-after "$finish" \
         --rtc-base 1992-03-02T09:30:00 --rtc-deterministic \
@@ -84,13 +100,13 @@ capture() {
 }
 jobs=${REPLAY_JOBS:-8}
 n=0
-while IFS='|' read -r name marker disk; do
+while IFS='|' read -r name marker disk after; do
     case $name in ''|'#'*) continue ;; esac
     if [ $# -gt 0 ]; then
         case " $* " in *" $name "*) ;; *) continue ;; esac
     fi
     rm -f "$out/$name.failed"
-    { capture "$name" "$disk" || : > "$out/$name.failed"; } &
+    { capture "$name" "$disk" "$after" || : > "$out/$name.failed"; } &
     n=$((n + 1))
     [ $((n % jobs)) -ne 0 ] || wait
 done < "$defs"
