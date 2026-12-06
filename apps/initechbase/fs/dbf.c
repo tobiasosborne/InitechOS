@@ -251,12 +251,48 @@ static int teardown(dbf_table *tbl, int rc)
 
     if (tbl->fd >= 0)
         close_rc = pal->close(pal, tbl->fd);
+    if (tbl->rec_region)
+        pal->release(pal, tbl->rec_region);
     pal_owned_free(pal,&tbl->owned);
     pal->release(pal, table_memory);
 
     if (rc != DBF_OK)
         return rc;            /* preserve the original error */
     return (close_rc < 0) ? -DBF_ERR_IO : DBF_OK;
+}
+
+/* initech-2cebk: the records of an open table live in one block of the
+ * owned heap. Growing it acquires the larger block before releasing the old
+ * one, so a refusal leaves the table exactly as it was. Appends double the
+ * capacity and fall back to one more record when doubling does not fit;
+ * the old 20 KiB heap and the regions it never released refused APPEND
+ * BLANK on the 49-record TRAVEL sample (audit-s2-base). */
+static int dbf_region_reserve(dbf_table *tbl, uint32_t want, uint32_t at_least)
+{
+    uint32_t rlen = (uint32_t)tbl->record_length;
+    uint8_t *nr = (uint8_t *)0;
+    if (at_least <= tbl->rec_cap)
+        return DBF_OK;
+    if (want < at_least)
+        want = at_least;
+    if (rlen && want <= 0xFFFFFFFFu / rlen)
+        nr = (uint8_t *)tbl->pal->acquire(tbl->pal, want * rlen);
+    if (!nr && want != at_least && at_least <= 0xFFFFFFFFu / rlen)
+        nr = (uint8_t *)tbl->pal->acquire(tbl->pal, (want = at_least) * rlen);
+    if (!nr)
+        return -DBF_ERR_NOMEM;
+    if (tbl->rec_region && tbl->nrec > 0u)
+        rt_memcpy(nr, tbl->rec_region, tbl->nrec * rlen);
+    if (tbl->rec_region)
+        tbl->pal->release(tbl->pal, tbl->rec_region);
+    tbl->rec_region = nr;
+    tbl->rec_cap = want;
+    return DBF_OK;
+}
+static int dbf_region_grow(dbf_table *tbl)
+{
+    return dbf_region_reserve(tbl, tbl->rec_cap ? tbl->rec_cap * 2u : 16u,
+                              tbl->nrec + 1u);
 }
 
 /*
@@ -561,17 +597,16 @@ static int dbf_open_common(ibase_pal_t *pal, const char *name, dbf_table **out,
         if (nrec > 0u) {
             uint32_t rlen   = (uint32_t)record_length;
             uint32_t total  = nrec * rlen;
-            uint8_t *region = (uint8_t *)pal_owned_alloc(pal, &tbl->owned, total);
-            if (!region)
+            uint8_t *region;
+            if (dbf_region_reserve(tbl, nrec, nrec) != DBF_OK)
                 return teardown(tbl, -DBF_ERR_NOMEM);
+            region = tbl->rec_region;
             uint32_t present=(uint32_t)filesz-header_length;
             if(present>total)present=total;
             rt_memset(region,' ',total);
             rc=present?read_exact(pal,fd,(int32_t)header_length,region,present):DBF_OK;
             if (rc != DBF_OK)
                 return teardown(tbl, rc);
-            tbl->rec_region = region;
-            tbl->rec_cap    = nrec;
         } else {
             tbl->rec_region = (uint8_t *)0;
             tbl->rec_cap    = 0u;
@@ -1255,28 +1290,10 @@ static IBASE_OVL_TEXT(file) uint8_t *dbf_new_slot(dbf_table *tbl, int *rc)
         return (uint8_t *)0;
     }
 
-    /*
-     * Grow the record region if needed. We bump-allocate from the arena; since
-     * the arena is a pure bump allocator we must allocate the region contiguous.
-     * Strategy: allocate the region once with a growable doubling policy. On the
-     * first append, reserve an initial capacity; if exhausted, allocate a new
-     * (larger) region and copy. This keeps the region contiguous for the single
-     * flush write. (Arena waste is acceptable for S1.4's small test tables.)
-     */
-    if (tbl->nrec >= tbl->rec_cap) {
-        uint32_t new_cap = (tbl->rec_cap == 0u) ? 16u : (tbl->rec_cap * 2u);
-        uint32_t bytes   = new_cap * (uint32_t)tbl->record_length;
-        uint8_t *nr      = (uint8_t *)pal_owned_alloc(tbl->pal, &tbl->owned, bytes);
-        if (!nr) {
-            *rc = -DBF_ERR_NOMEM;
-            return (uint8_t *)0;
-        }
-        if (tbl->rec_region && tbl->nrec > 0u)
-            rt_memcpy(nr, tbl->rec_region,
-                      tbl->nrec * (uint32_t)tbl->record_length);
-        tbl->rec_region = nr;
-        tbl->rec_cap    = new_cap;
-    }
+    /* Grow the record region if needed (dbf_region_reserve). */
+    *rc = dbf_region_grow(tbl);
+    if (*rc != DBF_OK)
+        return (uint8_t *)0;
     return tbl->rec_region + tbl->nrec * (uint32_t)tbl->record_length;
 }
 
@@ -1514,13 +1531,10 @@ int dbf_reload_records(dbf_table *tbl)
     count=rd_u32le(hdr+4);offset=rd_u16le(hdr+8);
     if(rd_u16le(hdr+10)!=tbl->record_length ||
        count>0x7fffffffu/tbl->record_length)return -DBF_ERR_BAD_RECLEN;
+    /* Recovery must hold the predecessor, including its deleted records;
+     * PACK keeps its capacity, so only a rejected append can need more. */
+    if(dbf_region_reserve(tbl,count,count)!=DBF_OK)return -DBF_ERR_NOMEM;
     region=tbl->rec_region;
-    /* PACK may have replaced the arena with a smaller survivor set. Recovery
-     * must accommodate the predecessor, including its deleted records. */
-    if(count>tbl->rec_cap){
-        region=pal_owned_alloc(tbl->pal,&tbl->owned,count*tbl->record_length);
-        if(!region)return -DBF_ERR_NOMEM;
-    }
     if(count){
         rc=read_exact(tbl->pal,tbl->fd,offset,region,count*tbl->record_length);
         if(rc)return rc;
@@ -1626,18 +1640,8 @@ int dbf_append_blank(dbf_table *tbl)
         return -DBF_ERR_TOO_MANY;
 
     /* Grow the record region if needed (mirrors dbf_append_rec logic). */
-    if (tbl->nrec >= tbl->rec_cap) {
-        uint32_t new_cap = (tbl->rec_cap == 0u) ? 16u : (tbl->rec_cap * 2u);
-        uint32_t bytes   = new_cap * (uint32_t)tbl->record_length;
-        uint8_t *nr      = (uint8_t *)pal_owned_alloc(tbl->pal, &tbl->owned, bytes);
-        if (!nr)
-            return -DBF_ERR_NOMEM;
-        if (tbl->rec_region && tbl->nrec > 0u)
-            rt_memcpy(nr, tbl->rec_region,
-                      tbl->nrec * (uint32_t)tbl->record_length);
-        tbl->rec_region = nr;
-        tbl->rec_cap    = new_cap;
-    }
+    if (dbf_region_grow(tbl) != DBF_OK)
+        return -DBF_ERR_NOMEM;
 
     rec = rec_ptr(tbl, tbl->nrec + 1u);   /* zero-based: nrec is count BEFORE bump */
 
@@ -1890,7 +1894,6 @@ int dbf_recall(dbf_table *tbl, uint32_t recno)
 
 int dbf_pack(dbf_table *tbl)
 {
-    uint8_t  *new_region;
     uint32_t  new_nrec;
     uint32_t  r;
     uint32_t  rlen;
@@ -1916,27 +1919,22 @@ int dbf_pack(dbf_table *tbl)
         return DBF_OK;
     }
 
-    /* Allocate a fresh region for the survivors. */
-    new_region = (uint8_t *)pal_owned_alloc(tbl->pal, &tbl->owned, new_nrec * rlen);
-    if (!new_region)
-        return -DBF_ERR_NOMEM;
-
-    /* Copy survivors in original record order (deterministic; CLAUDE.md, The constitution).
-     * A deleted record (flag == 0x2A) is skipped. Any other flag byte
-     * that survived earlier validation is treated as live (defensive). */
+    /* Move survivors down in original record order (deterministic; CLAUDE.md,
+     * The constitution). A deleted record (flag == 0x2A) is skipped. In place,
+     * so PACK needs no memory and keeps the capacity a rejected PACK's
+     * reload needs (initech-2cebk: "Insufficient memory." on 100 records). */
     {
         uint32_t dst_idx = 0u;
         for (r = 0u; r < tbl->nrec; r++) {
             uint8_t *rec = tbl->rec_region + r * rlen;
             if (rec[0] == (uint8_t)DBF_REC_DELETE_LIVE) {
-                rt_memcpy(new_region + dst_idx * rlen, rec, rlen);
+                if (dst_idx != r)
+                    rt_memcpy(tbl->rec_region + dst_idx * rlen, rec, rlen);
                 dst_idx++;
             }
         }
     }
 
-    tbl->rec_region = new_region;
-    tbl->rec_cap    = new_nrec;
     tbl->nrec       = new_nrec;
     return DBF_OK;
 }

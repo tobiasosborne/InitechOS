@@ -848,7 +848,6 @@ static int m_append_record(xb_interp *ip,const int *map,const xb_val *input,int 
     ndx_rebuild_tx pending[NDX_PER_AREA];
     uint32_t keep=wa_recno(env,area),rec;
     int rc,i,nidx=wa_index_count(env,area),published=0,failure=0;
-    int old_eof=wa_eof(env,area),old_bof=wa_bof(env,area);
     for(i=0;i<nidx;i++)pending[i].file.pal=0;
     rc=dbf_append_blank(tbl);
     if(rc){failure=rc==-DBF_ERR_NOMEM?43:m_write_error(rc);goto restore;}
@@ -885,8 +884,14 @@ restore:
         (void)ndx_rebuild_restore(wa_index(env,area,i),&pending[i]);
     if(published)(void)dbf_flush_restore(tbl,&table_tx);
     else (void)dbf_reload_records(tbl);
+    /* A refused APPEND leaves no record current, so a program that carries
+     * on (ON ERROR, Ignore) cannot REPLACE into the record it was on: the
+     * audit's X1 overwrote record 1's LASTNAME (initech-2cebk). */
     (void)wa_refresh(env,area,keep);(void)wa_nav_reset(area);
-    wa_nav_set_eof(env,area,old_eof);wa_nav_set_bof(env,area,old_bof);
+    if(!dbf_nrec(tbl) || wa_nav_go_bottom(env,area)!=NAV_OK ||
+       wa_nav_skip(env,area,1)!=NAV_OK || !wa_eof(env,area))
+        wa_nav_set_eof(env,area,1);
+    wa_nav_set_bof(env,area,0);
     if(ec)*ec=failure?failure:1001;
     return -INTERP_ERR_EVAL;
 }
@@ -1177,6 +1182,14 @@ static IBASE_OVL_TEXT(file) int m_pack(xb_interp *ip, int *ec)
      * Policy: operator preservation ruling; initech-6sqtx. */
     if(wa_nav_index_top(env,area)!=NAV_OK ||
        (new_nrec && wa_goto(env,area,1u)!=WA_OK)){
+        failure=29;goto restore;
+    }
+    /* Genuine III+ 1.1 leaves a PACK under a controlling index at EOF
+     * (RECNO() = RECCOUNT()+1, SKIP -1 reaches the last key); with SET
+     * ORDER TO 0 or no index, at record 1 (tests/native/capacity CAP.REF
+     * line I; initech-2cebk PK capture P1/P3/P4). */
+    if(new_nrec && wa_master_order(env,area)>0 &&
+       (wa_nav_go_bottom(env,area)!=NAV_OK || wa_nav_skip(env,area,1)!=NAV_OK)){
         failure=29;goto restore;
     }
     for(i=0;i<nidx;i++)if(pending[i].file.pal)ibase_file_accept(&pending[i].file);
@@ -1675,7 +1688,8 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
     if(!rc && dbf_create(pal,name,schema,nf,&out))rc=29;
     for(uint32_t i=0;!rc && i<n;i++) {
         uint32_t r;rt_memcpy(&r,rows+i*stride,sizeof r);
-        if(dbf_read_rec(src,r,row,&del) || dbf_append_copy(out,src,r))rc=29;
+        if(dbf_read_rec(src,r,row,&del))rc=29;
+        else if((rc=dbf_append_copy(out,src,r))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
     }
     if(!rc && dbf_flush(out))rc=56;
     if(out)dbf_close(out);
@@ -1703,7 +1717,7 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
         if(dbf_read_rec(src,wa_recno(env,area),row,&del)) {rc=29;break;}
         if(!have || !xb_eq(&last,&row[fi])) {
             unsigned used=0;
-            if(have && dbf_append_rec(out,group,0)) {rc=29;break;}
+            if(have && (rc=dbf_append_rec(out,group,0))!=0) {rc=rc==-DBF_ERR_NOMEM?43:29;break;}
             for(int i=0;i<nf;i++) {
                 group[i]=row[i];
                 if(row[i].t==XB_C) {
@@ -1720,7 +1734,7 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
         }
         if(rc || wa_nav_skip(env,area,1)!=NAV_OK){if(!rc)rc=29;break;}
     }
-    if(!rc && have && dbf_append_rec(out,group,0))rc=29;
+    if(!rc && have && (rc=dbf_append_rec(out,group,0))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
     if(!rc && dbf_flush(out))rc=56;
     dbf_close(out);
     return rc?d_fail(ec,rc):INTERP_OK;

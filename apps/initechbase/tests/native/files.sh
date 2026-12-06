@@ -47,6 +47,15 @@ QUIT
 PRG
   copy "$out/PROBE.PRG" PROBE.PRG
   program=probe ;;
+ capacity)
+  # initech-2cebk, -1jt1y, -in703: genuine III+ 1.1 ran CAP.PRG on these
+  # files and wrote CAP.REF and BYNAME.REF (tests/native/capacity/README.md).
+  (cd tests/native/capacity && sha256sum --quiet -c SHA256SUMS) || fail 'capacity capture checksums'
+  for file in CAP.PRG CLIENTS.DBF PARTS.DBF TRAVEL.DBF TRAVEL.DBT C100.DBF C150.DBF; do
+   copy "tests/native/capacity/$file" "$file"
+  done
+  program='cap
+quit' ;;
  stream|stack)
   (cd tests/xbase_prog_diff/do-file-mint/depth-with && sha256sum --quiet -c sha256.txt) || fail 'DO capture checksums'
   for file in tests/xbase_prog_diff/do-file-mint/depth-with/*.PRG; do copy "$file" "$(basename "$file")";done
@@ -62,12 +71,14 @@ esac
 copy "$out/RUNPROBE.BAT" RUNPROBE.BAT
 printf 'cd apps\nrunprobe\ndo %s\n' "$program" > "$out/session"
 "$root/build/factory/keys" < "$out/session" > "$out/keys"
+timeout=20000
+if [ "$mode" = capacity ]; then timeout=120000; fi
 # Require the executed ECHO line, not its text in the shell's input echo.
 done_marker=$(printf '\r\nnativefilecomplete\r\n')
 rc=0
 media_run qemu "$root/build/factory/qemu_harness" \
   --keys-after SHELL-READY --keys "$(cat "$out/keys")" --expect "$done_marker" --quit-after "$done_marker" \
-  --name run --out "$out" --timeout-ms 20000 > "$out/stdout" 2> "$out/report" || rc=$?
+  --name run --out "$out" --timeout-ms "$timeout" > "$out/stdout" 2> "$out/report" || rc=$?
 stack_fault=0
 if [ "$mode" = stack ] && grep -F 'PANIC vec=06 err=00000000' "$out/run.serial" >/dev/null && grep -Fx HALTED "$out/run.serial" >/dev/null; then
  # A normal return is part of executing QUIT. Still require the complete,
@@ -83,6 +94,21 @@ if [ "$mode" = io ]; then
  python3 tests/conformance/read_dbf.py tests/conformance/reference/C21/SAVED.DBF > "$out/expected"
  python3 tests/conformance/read_dbf.py "$out/CHECK.DBF" > "$out/actual" 2> "$out/read-error" || red 'completed guest saved an unreadable DBF'
  cmp -s "$out/expected" "$out/actual" || red 'completed guest failed to persist physical row B/9'
+elif [ "$mode" = capacity ]; then
+ media_readback qemu "$out/report" || fail 'written C: unavailable'
+ mcopy -o -i "$media_volume" ::APPS/CAP.TXT "$out/CAP.TXT" || red 'no CAP.TXT transcript'
+ cmp tests/native/capacity/CAP.REF "$out/CAP.TXT" || { diff -a tests/native/capacity/CAP.REF "$out/CAP.TXT" >&2; red 'transcript differs from genuine III+'; }
+ mcopy -o -i "$media_volume" ::APPS/BYNAME.DBF "$out/BYNAME.DBF" || red 'SORT wrote no BYNAME.DBF'
+ python3 -I tests/dbf_ref.py --records tests/native/capacity/BYNAME.REF > "$out/byname.want"
+ python3 -I tests/dbf_ref.py --records "$out/BYNAME.DBF" > "$out/byname.txt" || red 'unreadable BYNAME.DBF'
+ # The LASTNAME order and the set of rows; the order of tied keys is filed
+ # separately (genuine III+ swaps the two Keegan rows).
+ for f in byname.want byname.txt; do
+  sed 's/^rec[0-9]* //' "$out/$f" | sort > "$out/$f.rows"
+  sed 's/.* LASTNAME=\(.*\) ADDRESS=.*/\1/' "$out/$f" > "$out/$f.keys"
+ done
+ cmp -s "$out/byname.want.rows" "$out/byname.txt.rows" || red 'BYNAME.DBF rows differ from genuine III+'
+ cmp -s "$out/byname.want.keys" "$out/byname.txt.keys" || red 'BYNAME.DBF key order differs from genuine III+'
 elif [ "$mode" = missing-spec ]; then
  grep -F '[BASE-COMSPEC ]' "$out/run.serial" >/dev/null || fail 'COMSPEC was not empty'
  grep -F '[NATIVE-END]' "$out/run.serial" >/dev/null || fail 'program did not complete'

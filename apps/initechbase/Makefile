@@ -71,7 +71,7 @@ NATIVE_MODES ?= $(shell cat tests/native/cases)
 native-check: native-prepare
 	@set -e; test -n "$(strip $(NATIVE_MODES))" || { echo 'FAIL: no native cases selected'; exit 1; }; \
 	for mode in $(NATIVE_MODES); do \
-	 case $$mode in io|stream|stack|missing-spec) check=files;; ovl-*) check=overlays;; *) check=check;; esac; \
+	 case $$mode in io|stream|stack|missing-spec|capacity) check=files;; ovl-*) check=overlays;; *) check=check;; esac; \
 	 sh tests/native/$$check.sh "$$mode" "$(TOP)" "$(OUT)/native/$$mode"; \
 	done
 
@@ -169,6 +169,7 @@ $(OUT)/INITBASE.EXE $(OUT)/INITBASE.OVL &: $(OUT)/IBASE.elf $(OUT)/tools/ibase_o
 smoke-on-image: package $(HOST_OUT)/prog_diff $(HOST_OUT)/mint_clients_dbf $(OUT)/smoke/fixtures \
  $(HOST_OUT)/screen_capture $(HOST_OUT)/screen_tool
 	sh tests/smoke/run.sh
+	sh tests/native/files.sh capacity "$(TOP)" "$(OUT)/native/capacity"
 .PHONY: smoke-on-image
 smoke:
 	+$(MAKE) -C $(TOP) image

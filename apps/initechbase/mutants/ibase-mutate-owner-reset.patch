@@ -9,9 +9,9 @@
  
      dbf_field_t  *fields;     /* S1.2: arena-allocated array of nfields decoded
                                 * field descriptors; NULL until S1.2 decode pass runs.
-@@ -252,6 +253,7 @@
-     if (tbl->fd >= 0)
-         close_rc = pal->close(pal, tbl->fd);
+@@ -254,6 +255,7 @@
+     if (tbl->rec_region)
+         pal->release(pal, tbl->rec_region);
      pal_owned_free(pal,&tbl->owned);
 +    pal->reset(pal,tbl->scratch_mark); /* mutant: rewind across a later live owner */
      pal->release(pal, table_memory);

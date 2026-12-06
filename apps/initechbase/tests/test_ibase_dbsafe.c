@@ -92,7 +92,7 @@ static void co(ibase_pal_t *p,const char *s,uint32_t n){(void)p;if(c.used+n<size
 static int32_t ci(ibase_pal_t *p,char *b,uint32_t n){
     const char *s=c.script[c.line++];(void)p;
     if(c.armed){
-        if(c.hit){CHECK(dbf_nrec(wa_table(xb_interp_env(c.ip),1))==255,"L001 in-memory committed count");CHECK(wa_recno(xb_interp_env(c.ip),1)==1,"L001 refused append preserves cursor");}
+        if(c.hit){CHECK(dbf_nrec(wa_table(xb_interp_env(c.ip),1))==255,"L001 in-memory committed count");CHECK(wa_eof(xb_interp_env(c.ip),1),"L001 refused append leaves no record current (initech-2cebk)");}
         c.armed=0;
     }
     if(!s)return -1;
@@ -631,7 +631,11 @@ static void indexed_command_failure_tests(int import){
             failures++;
             CHECK(readbytes("ROW.DBF")==dn && !memcmp(extracted,dbefore,dn),"failed PACK restores original DBF");
             for(int i=0;i<2;i++)CHECK(readbytes(i?"OTHER.NDX":"ROW.NDX")==nn && !memcmp(extracted,nbefore,nn),"failed PACK restores every original NDX");
-            CHECK(dbf_nrec(wa_table(env,1))==49 && wa_nrec(env,1)==49 && wa_recno(env,1)==old_recno,"failed PACK restores count and cursor");
+            CHECK(dbf_nrec(wa_table(env,1))==49 && wa_nrec(env,1)==49,"failed command restores count");
+            /* initech-2cebk: a refused APPEND leaves no record current, so a
+             * carrying-on REPLACE cannot overwrite the record it was on. */
+            CHECK(import==2?wa_eof(env,1):import?wa_eof(env,1) || wa_recno(env,1)==old_recno:wa_recno(env,1)==old_recno,
+                  "failed PACK restores cursor; failed APPEND leaves EOF");
             CHECK(ibase_last_error(c.ip)!=10,"media failure is not syntax error");
             CHECK(ibase_do(c.ip,command)==0,"command retry succeeds through recovered handles");
         }

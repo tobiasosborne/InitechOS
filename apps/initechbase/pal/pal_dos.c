@@ -1380,6 +1380,41 @@ static void dos_reset(ibase_pal_t *p, void *mark)
  * (int21_mcb_bind_program, DEC-04) -- no program-side SETBLOCK constant needed. */
 static pal_dos_state_t s_dos_state;
 
+/* initech-2cebk, initech-1jt1y, initech-in703: an open table stays whole in
+ * the owned heap (fs/dbf.c), and the 20 KiB minimum refused APPEND BLANK on
+ * the 49-record TRAVEL sample, PACK on 100 records, SORT of CLIENTS and USE
+ * of any table of 16 KB, all of which genuine III+ 1.1 does on the same
+ * files (audit-s2-base, tests/native/capacity). DBASE.EXE takes all the
+ * memory DOS will give it; so does this. AH=48h for more paragraphs than
+ * exist fails with AX=08h and the largest free block in EBX (DOS 3.3 PRM
+ * AH=48h, kernel/int21.c's flat register ABI; the native arena counts
+ * paragraphs in full EBX, kernel/native.c); the second call takes that block
+ * as one more owned region. The minimum heap above is already in place, so
+ * a refusal here only leaves the program at its declared minimum. */
+static uint32_t dos_mem_alloc(uint32_t *paras, int *cf)
+{
+    uint32_t eax = 0x4800u, ebx = *paras, flags;
+    __asm__ __volatile__(
+        "int $0x21\n\t"
+        "pushfl\n\t"
+        "popl %2\n\t"
+        : "+a"(eax), "+b"(ebx), "=r"(flags)
+        : "d"(0u), "c"(0u), "D"(0u)
+        : "cc", "memory");
+    *cf = (int)(flags & 1u);
+    *paras = ebx;
+    return eax;
+}
+static void dos_take_free_memory(pal_dos_state_t *st)
+{
+    uint32_t paras = 0xFFFFFFFFu, block;
+    int cf;
+    (void)dos_mem_alloc(&paras, &cf);
+    if (!cf || paras < 64u) return;
+    block = dos_mem_alloc(&paras, &cf);
+    if (!cf) pal_heap_add(st->blocks, (uint8_t *)(uintptr_t)block, paras * 16u);
+}
+
 ibase_pal_t *pal_dos_make(void)
 {
     pal_dos_state_t *st = &s_dos_state;
@@ -1463,6 +1498,7 @@ ibase_pal_t *pal_dos_make(void)
     st->heap_end  = st->heap_base + 16384u;
     st->blocks=pal_heap_init(_ibase_heap_tail,PAL_DOS_REGION1_BYTES);
     pal_heap_add(st->blocks,(uint8_t *)(uintptr_t)heap_seg,PAL_DOS_TAIL_BYTES);
+    dos_take_free_memory(st);
 
     return &st->vtable;
 }
