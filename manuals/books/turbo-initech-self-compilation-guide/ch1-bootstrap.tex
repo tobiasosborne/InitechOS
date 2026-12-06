@@ -66,11 +66,8 @@ independently, and to check that the chains of the two meet (Chapter 5).
 
 \section{Where the chain stands}
 \ix{status}
-The first steps of the chain are built and checked today.  The genesis
-compiler makes $K_1$, the Turbo Initech compiler \file{TURBO.COM}, and $K_1$
-runs on InitechDOS.  On the development system, a build of Turbo Initech
-made by the Free Pascal compiler for testing compiles the Turbo Initech
-source, twice with the same bytes, into assembly language that links into a
-complete program of the right size.
-Chapter 4 says, step by step, which parts of the acceptance procedure are
-carried out today.
+The whole chain is built and checked.  The genesis compiler makes $K_1$, the
+Turbo Initech compiler \file{TURBO.COM}.  On InitechDOS, $K_1$ compiles the
+Turbo Initech source into $K_2$, and $K_2$ compiles the same source into
+$K_3$; $K_3$ equals $K_2$ byte for byte.  Chapter 4 gives the procedure, so
+that any installation can repeat it.

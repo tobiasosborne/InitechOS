@@ -26,8 +26,11 @@ rules:
 \item \textbf{One counter for labels.}  Every label takes its number from a
   single counter that runs through the whole compilation; no second pass
   computes label numbers again.
-\item \textbf{One output for one input.}  The compiler has no options and
-  no settings: its output depends only on the bytes of \file{TURBOIN.PAS}.
+\item \textbf{One output for one input.}  The executables the compiler
+  writes depend only on the bytes of the source file.  The \code{/DUMP}
+  option adds the listings and \file{TURBOOUT.S} but does not change the
+  executables, and the one compiler directive, \code{\{\$I-\}}, is part of
+  the source.
 \end{itemize}
 
 \section{The checks}

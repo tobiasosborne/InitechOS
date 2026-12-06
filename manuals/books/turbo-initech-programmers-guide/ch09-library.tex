@@ -12,7 +12,7 @@
 \ix{standard routines}
 \ix{run-time library}
 
-Turbo Initech provides ten standard procedures and functions.  They need no
+Turbo Initech provides the standard procedures and functions below.  They need no
 declaration and are available in every program.  This chapter lists them by
 purpose; the \doctitle{Library Reference} describes each one in full, with
 an example program.
@@ -59,9 +59,14 @@ Concatenation and comparison of strings are operators (Chapter 5).
   opens it for writing\\
 \std{blockread}{BlockRead} & reads bytes from a file into a string\\
 \std{blockwrite}{BlockWrite} & writes bytes from a string to a file\\
+\std{close}{Close} & closes a file\\
+\std{erase}{Erase} & deletes a file\\
+\std{rename}{Rename} & renames a file\\
+\std{ioresult}{IOResult} & the error of the last file operation, when I/O
+  checking is off (Chapter 12)\\
 \end{BorTable}
 
-The five file procedures are called like other procedures, with their
+The file procedures are called like other procedures, with their
 arguments in parentheses:
 
 \begin{BorTable}{Arguments of the file procedures}{p{22mm}p{76mm}}
@@ -77,7 +82,28 @@ arguments in parentheses:
 \std{blockwrite}{BlockWrite} & a file variable; a character of a string
   variable, where the bytes come from; the integer number of bytes; an
   integer variable that receives the number of bytes written\\
+\std{close}{Close}, \std{erase}{Erase} & a file variable\\
+\std{rename}{Rename} & a file variable; a string or character expression
+  giving the new name\\
 \end{BorTable}
+
+\section{The keyboard and the system}
+\ix{keyboard}
+\ix{command line}
+\begin{BorTable}{System routines}{p{22mm}p{76mm}}
+\Hd{Routine} & \Hd{Purpose}\EndHd
+\std{readkey}{ReadKey}\code{()} & the next key from the keyboard, as a
+  character\\
+\std{paramcount}{ParamCount}\code{()} & the number of parameters on the
+  command line\\
+\std{paramstr}{ParamStr}\code{(I)} & the \textit{I}th parameter\\
+\std{getdir}{GetDir}\code{(D, S)} & the current directory of drive
+  \textit{D}, into the string \textit{S}\\
+\std{halt}{Halt}\code{(Code)} & ends the program with an exit code\\
+\end{BorTable}
+
+A function without arguments is written with empty parentheses, as in
+\code{ReadKey()}.
 
 The file variable is a variable of type \rw{file} named by itself, not an
 element or a field.  The file procedures cannot be used in expressions.
@@ -90,12 +116,13 @@ happens when an operation fails.
 \ix{standard names}
 The names of the standard routines cannot be declared by a program.
 \std{write}{Write}, \std{writeln}{Writeln}, \std{ord}{Ord}, \std{chr}{Chr}
-and \std{length}{Length} are reserved words (Chapter 1).  The five file
-procedures are identifiers, but a declaration of a constant, variable,
-parameter or routine with one of their names is an error.  The types
+and \std{length}{Length} are reserved words (Chapter 1).  The file
+routines and \std{readkey}{ReadKey}, \std{paramcount}{ParamCount},
+\std{paramstr}{ParamStr} and \std{halt}{Halt} are identifiers, but a
+declaration of a constant, variable, parameter or routine with one of their
+names is an error.  The types
 \rw{integer}, \rw{boolean}, \rw{char}, \rw{string} and \rw{file} and the
 constants \rw{true} and \rw{false} are reserved words as well.
 
-Turbo Initech has no other standard routines: there are no routines for
-reading the keyboard, for the screen, for the date and time, or for memory
-allocation.  A program reads its input from files.
+There are no standard routines for the date and time or for memory
+allocation.

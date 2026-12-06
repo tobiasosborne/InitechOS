@@ -15,8 +15,10 @@ writes.
 \ix{run-time library}
 The run-time library of Turbo Initech is deliberately small.  It provides
 output to the screen, conversion between characters, Boolean values
-and integers, the length of a string, and five procedures that read and
-write files in blocks of bytes through InitechDOS.  Everything else a
+and integers, the length of a string, procedures that open, read, write,
+close, rename and erase files through InitechDOS, with
+\std{ioresult}{IOResult} to test their errors, a key from the keyboard,
+the command line, the current directory, and \std{halt}{Halt}.  Everything else a
 program needs, it writes itself in Pascal: the compiler's own conversion of
 integers to decimal text, for example, is an ordinary Turbo Initech
 function built from \rw{div}, \rw{mod}, \std{chr}{Chr} and string

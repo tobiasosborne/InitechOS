@@ -26,17 +26,19 @@
 \QRHead{Capacities}
 \noindent{\fontsize{8.5}{10.5}\selectfont
 \begin{tabular}{@{}p{25mm}p{10mm}p{29mm}@{}}
-SourceMax & 262,144 & source characters\\
-PoolMax & 6,144 & identifier characters\\
-NameMax & 704 & different identifiers\\
-SymbolMax & 1,024 & symbol table rows\\
+SourceMax & 294,912 & source characters\\
+PoolMax & 16,384 & identifier characters\\
+NameMax & 1,536 & different identifiers\\
+SymbolMax & 2,048 & symbol table rows\\
 HeaderParamMax & 32 & parameters, arguments\\
 PendingNameMax & 32 & names in one list\\
 \end{tabular}\par}
 
 \QRHead{Compiler directives}
-\noindent{\fontsize{8.5}{10}\selectfont There are none.  A comment that
-begins with \texttt{\{\$} is an ordinary comment.\par}
+\noindent{\fontsize{8.5}{10}\selectfont A comment holding exactly
+\texttt{\$I-} turns I/O checking off; \texttt{\$I+} turns it on (the
+default).  Any other comment that begins with \texttt{\{\$} is an ordinary
+comment.\par}
 
 \QRHead{Editor keys}
 \noindent{\fontsize{8.5}{10}\selectfont

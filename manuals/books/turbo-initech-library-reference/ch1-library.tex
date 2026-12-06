@@ -74,7 +74,8 @@ value.
 
 If InitechDOS reports an error, or \textit{Count} is negative, the program
 ends with the message \code{FILEIO-ERROR AX=}\textit{code} and exit
-code 1.
+code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
 \LRestrictions \textit{Buf} must be a character of a variable of a
 \rw{string} type.  \textit{Result} must be an integer variable named by itself.
 \LArrow\std{blockread}{BlockRead} does not check that \textit{Count} bytes fit
@@ -98,7 +99,8 @@ advances.  \textit{Result} receives the number of bytes written.
 
 If InitechDOS reports an error, or \textit{Count} is negative, the program
 ends with the message \code{FILEIO-ERROR AX=}\textit{code} and exit
-code 1.
+code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
 \LRestrictions As for \std{blockread}{BlockRead}.
 \LSeeAlso \std{blockread}{BlockRead}, \std{rewrite}{Rewrite}
 \LExample
@@ -118,6 +120,91 @@ code 1.
 \LExample
 \Program{chr}
 \ProgramOutput{chr}
+\end{LibEntry}
+
+\begin{LibEntry}{Close}{procedure}{close}
+\LFunction Closes a file.
+\LDeclaration \Decl{\textbf{procedure} Close(\textbf{var} F: \textbf{file})}
+\LRemarks \textit{F} is a file opened by \std{reset}{Reset} or
+\std{rewrite}{Rewrite}.  \std{close}{Close} gives the file back to
+InitechDOS; the name given by \std{assign}{Assign} is kept, so the file can
+be opened again.  If \textit{F} is not open, the error is 103.
+
+If InitechDOS reports an error, the program ends with the message
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
+\LSeeAlso \std{reset}{Reset}, \std{rewrite}{Rewrite}
+\LExample
+\Program{close}
+\ProgramOutput{close}
+\end{LibEntry}
+
+\begin{LibEntry}{Erase}{procedure}{erase}
+\LFunction Deletes a file.
+\LDeclaration \Decl{\textbf{procedure} Erase(\textbf{var} F: \textbf{file})}
+\LRemarks \textit{F} is a file variable to which a name has been given by
+\std{assign}{Assign}.  The named file is deleted (InitechDOS function 41h).
+Close the file before erasing it.
+
+If InitechDOS reports an error, the program ends with the message
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
+\LSeeAlso \std{assign}{Assign}, \std{rename}{Rename}
+\LExample
+\Program{erase}
+\ProgramOutput{erase}
+\end{LibEntry}
+
+\begin{LibEntry}{GetDir}{procedure}{getdir}
+\LFunction Returns the current directory of a drive.
+\LDeclaration \Decl{\textbf{procedure} GetDir(D: \textbf{integer}; \textbf{var} S: \textbf{string})}
+\LRemarks \textit{D} is the drive: 0 for the current drive, 1 for A, 2 for
+B, and so on.  \textit{S} receives the drive letter, a colon, a backslash
+and the path of the current directory of that drive, as in
+\code{C:\textbackslash TURBO}; for the root directory, \code{C:\textbackslash}.
+\std{getdir}{GetDir} uses InitechDOS functions 19h and 47h.
+\LRestrictions \textit{S} must be a variable of type \rw{string} (capacity
+255), named by itself.
+\LExample
+\DosProgram{getdir}
+On InitechDOS, run from the root directory of drive A, it prints:
+\ProgramOutput{getdir}
+\end{LibEntry}
+
+\begin{LibEntry}{Halt}{procedure}{halt}
+\LFunction Ends the program.
+\LDeclaration \Decl{\textbf{procedure} Halt(Code: \textbf{integer})}
+\LRemarks The program ends at once, with exit code \textit{Code} (InitechDOS
+function 4Ch), which a batch file can test with \code{IF ERRORLEVEL}.
+Files still open are closed by InitechDOS.
+\LRestrictions The argument cannot be left out.
+\LExample
+\Program{halt}
+\ProgramOutput{halt}
+\end{LibEntry}
+
+\begin{LibEntry}{IOResult}{function}{ioresult}
+\LFunction Returns the result of the last file operation and clears it.
+\LDeclaration \Decl{\textbf{function} IOResult: \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks A comment that holds exactly \code{\$I-} turns I/O checking off;
+one that holds \code{\$I+} turns it on again.  Checking is on when a program
+begins.  The switch takes effect after the closing parenthesis of a call,
+so place it between statements.
+
+With checking on, a file routine that fails ends the program with the
+message \code{FILEIO-ERROR AX=}\textit{code}.  With checking off, the error
+is kept instead, and \std{ioresult}{IOResult} returns it: the InitechDOS
+error code, or 0 when the operations since the last call succeeded.  The
+call clears the error.  While an error is kept, the file routines do
+nothing, so call \std{ioresult}{IOResult} after each operation that may
+fail.  Appendix A of the \doctitle{Programmer's Guide} lists the codes.
+\LRestrictions Write the call with its parentheses: \code{IOResult()}.
+Store the result in a variable before writing it, as the example does.
+\LSeeAlso \std{reset}{Reset}, \std{rewrite}{Rewrite}
+\LExample
+\Program{ioresult}
+\ProgramOutput{ioresult}
 \end{LibEntry}
 
 \begin{LibEntry}{Length}{function}{length}
@@ -153,6 +240,60 @@ function call.
 \ProgramOutput{ord}
 \end{LibEntry}
 
+\begin{LibEntry}{ParamCount}{function}{paramcount}
+\LFunction Returns the number of parameters on the command line.
+\LDeclaration \Decl{\textbf{function} ParamCount: \textbf{integer}}
+\LResultType \rw{integer}
+\LRemarks The parameters are the words after the program's name in the
+command that started it, separated by blanks.  Write the call with its
+parentheses: \code{ParamCount()}.
+\LSeeAlso \std{paramstr}{ParamStr}
+\LExample
+\Program{params}
+Started with no parameters, it prints:
+\ProgramOutput{params}
+\end{LibEntry}
+
+\begin{LibEntry}{ParamStr}{function}{paramstr}
+\LFunction Returns a parameter from the command line.
+\LDeclaration \Decl{\textbf{function} ParamStr(I: \textbf{integer}): \textbf{string}}
+\LResultType \rw{string}
+\LRemarks \code{ParamStr(1)} is the first parameter, up to
+\code{ParamStr(ParamCount())}.  \code{ParamStr(0)} is the full name of the program file, with
+its drive and directory.
+\LSeeAlso \std{paramcount}{ParamCount}
+\LExample See \std{paramcount}{ParamCount}.
+\end{LibEntry}
+
+\begin{LibEntry}{ReadKey}{function}{readkey}
+\LFunction Reads a character from the keyboard.
+\LDeclaration \Decl{\textbf{function} ReadKey: \textbf{char}}
+\LResultType \rw{char}
+\LRemarks \std{readkey}{ReadKey} waits for a key and returns its character
+without displaying it (InitechDOS function 07h).  For a key that has no
+character, such as a function key, the first call returns \code{Chr(0)} and
+the next the key's scan code.  Write the call with its parentheses:
+\code{ReadKey()}.
+\LSeeAlso \std{chr}{Chr}, \std{ord}{Ord}
+\end{LibEntry}
+
+\begin{LibEntry}{Rename}{procedure}{rename}
+\LFunction Renames a file.
+\LDeclaration \Decl{\textbf{procedure} Rename(\textbf{var} F: \textbf{file}; NewName: \textbf{string})}
+\LRemarks \textit{F} is a file variable to which a name has been given by
+\std{assign}{Assign}.  The named file is given the name \textit{NewName}
+(InitechDOS function 56h), and \textit{F} takes the new name.  Close the
+file before renaming it.
+
+If InitechDOS reports an error, the program ends with the message
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
+\LSeeAlso \std{assign}{Assign}, \std{erase}{Erase}
+\LExample
+\Program{rename}
+\ProgramOutput{rename}
+\end{LibEntry}
+
 \begin{LibEntry}{Reset}{procedure}{reset}
 \LFunction Opens an existing file for reading.
 \LDeclaration \Decl{\textbf{procedure} Reset(\textbf{var} F: \textbf{file} {[}; Size: \textbf{integer}{]})}
@@ -164,7 +305,8 @@ given it must have the value 1.
 
 If the file does not exist, or InitechDOS reports another error, the
 program ends with the message \code{FILEIO-ERROR AX=}\textit{code}
-and exit code 1; a \textit{Size} other than 1 gives code 1.
+and exit code 1; a \textit{Size} other than 1 gives code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
 \LRestrictions A file opened with \std{reset}{Reset} is opened for reading
 only.
 \LSeeAlso \std{assign}{Assign}, \std{blockread}{BlockRead},
@@ -194,7 +336,8 @@ The named file is created; if it exists, its contents are discarded.
 \textit{Size} is as for \std{reset}{Reset}.
 
 If InitechDOS reports an error, the program ends with the message
-\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.
+\code{FILEIO-ERROR AX=}\textit{code} and exit code 1.  With I/O checking off (\code{\{\$I-\}}), the error is kept for
+\std{ioresult}{IOResult} instead.
 \LArrow Rewriting an existing file destroys its contents.
 \LSeeAlso \std{assign}{Assign}, \std{blockwrite}{BlockWrite},
 \std{reset}{Reset}

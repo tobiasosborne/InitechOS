@@ -25,8 +25,9 @@
 \end{tabular}
 
 \noindent{\fontsize{8.5}{10}\selectfont \textbf{case} is reserved but there
-is no case statement.  The file routines Assign, Reset, Rewrite, BlockRead
-and BlockWrite are identifiers that may not be declared.\par}
+is no case statement.  Assign, Reset, Rewrite, BlockRead, BlockWrite,
+Close, Erase, Rename, IOResult, ReadKey, ParamCount, ParamStr and Halt are
+identifiers that may not be declared.\par}
 
 \QRHead{Program}
 \QRItem{program \textit{name};\\ \textit{declarations}\\ begin
@@ -99,3 +100,15 @@ smaller.\par}
   \textit{result})}{Reads bytes into a string; does not change its length.}
 \QRItem{BlockWrite(\textit{f}, \textit{s}[\textit{i}], \textit{count},
   \textit{result})}{Writes bytes from a string.}
+\QRItem{Close(\textit{f})}{Closes a file.}
+\QRItem{Erase(\textit{f})}{Deletes the assigned file.}
+\QRItem{Rename(\textit{f}, \textit{name})}{Renames the assigned file.}
+\QRItem{IOResult(): integer}{Error of the last file operation under
+  \{\$I-\}; clears it.}
+\QRItem{ReadKey(): char}{The next key; Chr(0), then the scan code, for a
+  key without a character.}
+\QRItem{ParamCount(): integer \quad ParamStr(\textit{i}): string}{The
+  command-line parameters.}
+\QRItem{GetDir(\textit{d}, \textit{s})}{Current directory of drive
+  \textit{d} (0 = current).}
+\QRItem{Halt(\textit{code})}{Ends the program with an exit code.}

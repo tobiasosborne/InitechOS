@@ -9,12 +9,12 @@
 \chapter{The shared compiler corpus}
 \ix{corpus}
 
-Every build of Turbo Initech must compile these seventeen programs, and the
+Every build of Turbo Initech must compile these nineteen programs, and the
 code it makes for each must print exactly what the code made by the Free
 Pascal compiler prints, which in turn must match the output worked out by
 hand for that program.  The programs are in \file{turbo/compiler/fixtures/}; each
-has a sibling file \file{.golden} holding the expected output.  On
-InitechDOS they run under the names in the second column.
+has a sibling file \file{.golden} holding the expected output.  The second
+column gives each program's short name in the corpus register.
 
 \begin{BorTable}{The corpus}{p{39mm}p{17mm}p{40mm}}
 \Hd{Program} & \Hd{Name} & \Hd{What it exercises}\EndHd
@@ -52,7 +52,9 @@ InitechDOS they run under the names in the second column.
   blocks; a local file\\
 \code{gen\_fileio\_deep} & \file{CFILEIO} & the same file operations, written
   independently\\
+\code{gen\_ioresult} & \file{CIORES} & \code{\{\$I-\}}, \std{ioresult}{IOResult},
+  \std{close}{Close}, \std{erase}{Erase}, \std{rename}{Rename}; a kept
+  error stops further file operations\\
+\code{gen\_arguments} & \textemdash & \std{paramcount}{ParamCount} and
+  \std{paramstr}{ParamStr}, with no parameters given\\
 \end{BorTable}
-
-The run of procedure TIN-P-03 in Chapter 4 reports each program in this
-order, first on the development system and then on InitechDOS.

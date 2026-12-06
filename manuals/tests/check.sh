@@ -176,5 +176,21 @@ while IFS= read -r line; do
         fail "turbo-initech-users-guide does not list the compiler line $line"
 done < "$work/protocol"
 
+# Every capacity in the User's Guide's table (Chapter 8) is the constant
+# of the same name in the shipped compiler source.
+sed -n 's/^\([A-Z]*MAX\)=\([0-9,]*\)|limit|.*/\1 \2/p' "$out/turbo-initech-users-guide/main.cmds" |
+while read -r name value; do
+    want=$(grep -i -m1 "^ *$name = [0-9]*;" ../turbo/compiler/turbo.pas | sed 's/[^0-9]//g')
+    [ "$(printf '%s' "$value" | tr -d ,)" = "$want" ] ||
+        fail "turbo-initech-users-guide gives $name as $value; turbo.pas has ${want:-nothing}"
+done
+
+# The Self-Compilation Guide's corpus table names every corpus program.
+for f in ../turbo/compiler/fixtures/gen_*.pas; do
+    stem=$(basename "$f" .pas | sed 's/_/\\\\_/g')
+    grep -q "^\\\\code{$stem}" books/turbo-initech-self-compilation-guide/appa-corpus.tex ||
+        fail "turbo-initech-self-compilation-guide does not list the corpus program $(basename "$f")"
+done
+
 printf 'Manuals: %s PDFs checked, InitechDOS and TPS Report Generator inventories agree.\n' "$#"
 printf 'manuals: %s tests, 0 failures\n' "$#"

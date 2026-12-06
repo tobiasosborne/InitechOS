@@ -38,7 +38,8 @@ end of line & \std{writeln}{Writeln} ends the line with one line-feed
 \ix{untyped files}
 A Turbo Initech file is an \term{untyped file}: a sequence of bytes that a
 program reads and writes in blocks.  The five file procedures (Chapter 9)
-use the handle functions of InitechDOS.
+and \std{close}{Close}, \std{erase}{Erase} and \std{rename}{Rename} use
+the handle functions of InitechDOS.
 
 \begin{BorTable}{File operations}{p{22mm}p{76mm}}
 \Hd{Procedure} & \Hd{What it does}\EndHd
@@ -62,10 +63,9 @@ use the handle functions of InitechDOS.
 not change the string's length; make the string long enough first, as the
 example below does.  Neither procedure checks that the bytes fit in the
 string: a count larger than the room left in the string reads or writes
-the memory that follows it.  There is no procedure that closes a file.  A
-file is closed when it is assigned, reset or rewritten again, and
-InitechDOS closes every file a program still has open when the program
-ends.
+the memory that follows it.  \std{close}{Close} closes a file.  A file is
+also closed when it is assigned, reset or rewritten again, and InitechDOS
+closes every file a program still has open when the program ends.
 
 \Program{files}
 
@@ -85,9 +85,7 @@ FILEIO-ERROR AX=code
 
 to the standard output and ends the program with exit code 1.  The \textit{code} is the
 InitechDOS error code, or 1 for an argument the run-time library refused.
-Appendix A lists the codes.  A program cannot test for an error and
-continue: a file that might not exist must not be opened with
-\std{reset}{Reset} unless the program is prepared to stop.
+Appendix A lists the codes.
 
 \DosProgram{fileerr}
 
@@ -95,3 +93,20 @@ On InitechDOS, with no file \file{TPSCOVER.TXT} in the current directory,
 the program prints:
 
 \ProgramOutput{fileerr}
+
+\section{Testing for errors}
+\ix{IOResult}
+\ix{I/O checking}
+\ix{\$I directive}
+A comment that holds exactly \code{\$I-} turns I/O checking off, and one
+that holds \code{\$I+} turns it on again; checking is on when a program
+begins.  The switch takes effect after the closing parenthesis of a call,
+so place it between statements.  While checking is off, a file routine
+that fails does not end the program: the error is kept, and the function
+\std{ioresult}{IOResult} returns it and clears it.  While an error is kept,
+the file routines do nothing, so call \std{ioresult}{IOResult} after each
+operation that may fail:
+
+\Program{ioresult}
+
+\ProgramOutput{ioresult}

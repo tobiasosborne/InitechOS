@@ -252,7 +252,7 @@ The position points at the construct concerned.  The rules are:
 \item a file procedure is called with the wrong arguments, or a file
   variable is used anywhere else;
 \item a standard file routine's name is declared;
-\item a capacity of the compiler is exceeded: more than 1,024 rows in the
+\item a capacity of the compiler is exceeded: more than 2,048 rows in the
   symbol table, 32 parameters or arguments, or 32 names in one declaration
   list (\doctitle{User's Guide}, Chapter 8).
 \end{itemize}
@@ -301,9 +301,11 @@ The code generator lost track of the values on the stack around a call.
 
 \ErrorEntry{GEN-UNKNOWN}{}{internal invariant code=}{\textit{n}}
 The code generator met an error that one of the earlier passes should have
-reported.  \textit{n} identifies it: 100 plus the number of a semantic
-error above, 300 plus the number of a lexical error above, or 200 plus the
-compiler's internal number for what a syntax error expected.
+reported, or that the code generator checks for itself.  \textit{n}
+identifies it: 100 plus the number of a semantic error above, 300 plus the
+number of a lexical error above, 200 plus the compiler's internal number
+for what a syntax error expected, or a number from 401 to 414 for a check
+of the code generator's own.
 \begin{itemize}
 \item Report the program and the message to Initech Technical Support.
 \end{itemize}

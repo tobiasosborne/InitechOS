@@ -24,8 +24,8 @@ appendix lists the differences, with the chapter that defines each rule.
 \rw{case} is reserved & there is no \rw{case} statement (Chapter 6)\\
 decimal integers only & no hexadecimal, no real numbers, no \code{\#}
   character constants (Chapter 1)\\
-\code{\{\$} begins a comment & there are no compiler directives
-  (Chapter 14)\\
+\code{\{\$} begins a comment & the only compiler directive is the I/O
+  checking switch, \code{\{\$I-\}} and \code{\{\$I+\}} (Chapter 14)\\
 \end{BorTable}
 
 \section{Types}
@@ -74,16 +74,16 @@ decimal integers only & no hexadecimal, no real numbers, no \code{\#}
 \begin{itemize}
 \item \std{write}{Write} and \std{writeln}{Writeln} write to the standard
   output, and a line ends with a line feed only (Chapter 12).
-\item There is no \code{Read}, \code{Readln} or keyboard input; programs read
-  files (Chapter 9).
+\item There is no \code{Read} or \code{Readln}; programs read files, and
+  keys with \std{readkey}{ReadKey} (Chapter 9).
 \item Files are untyped and read and written in bytes;
   \std{reset}{Reset} and \std{rewrite}{Rewrite} take a record size of 1, which
   is also the size when it is left out (Chapter 12).
-\item A failed file operation ends the program; there is no way to test for
-  the error (Chapter 12).
-\item There is no \code{Close}; files are closed by the next
-  \std{assign}{Assign}, \std{reset}{Reset} or \std{rewrite}{Rewrite}, and by
-  InitechDOS when the program ends (Chapter 12).
+\item A failed file operation ends the program unless I/O checking is
+  turned off with \code{\{\$I-\}}; \std{ioresult}{IOResult} then returns the
+  error (Chapter 12).  No other compiler directive exists.
+\item Functions without arguments, such as \std{ioresult}{IOResult} and
+  \std{readkey}{ReadKey}, are called with empty parentheses.
 \end{itemize}
 
 \section{Writing programs for both}

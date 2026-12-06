@@ -51,7 +51,7 @@ separate tokens and are otherwise ignored.  A blank may not appear inside a
 token, except inside a character string.  Any other character that is not
 part of a token or a comment is an error (``bad character,'' Appendix A).
 
-Lines may be of any length; the whole source file may hold up to 262,144
+Lines may be of any length; the whole source file may hold up to 294,912
 characters (the limit \code{SourceMax} of the compiler, described in the
 \doctitle{User's Guide}, Chapter 8).
 
@@ -118,10 +118,10 @@ standard routines \rw{write}, \rw{writeln}, \rw{ord}, \rw{chr} and
 \rw{length}.  The word \rw{case} is reserved, but Turbo Initech has no
 \rw{case} statement; a program that uses the word is rejected (Chapter 6).
 
-The names of the five file routines, \std{assign}{Assign},
-\std{reset}{Reset}, \std{rewrite}{Rewrite}, \std{blockread}{BlockRead} and
-\std{blockwrite}{BlockWrite}, are identifiers, not reserved words, but a
-program may not declare anything with one of these names (Chapter 9).
+The names of the file routines, such as \std{assign}{Assign} and
+\std{reset}{Reset}, and of most other standard routines are identifiers,
+not reserved words, but a program may not declare anything with one of
+these names (Chapter 9).
 
 \section{Identifiers}
 \ix{identifiers}
@@ -180,8 +180,9 @@ with \code{(*} and ends with the next \code{*)}.  A comment may span any
 number of lines.  Comments do not nest: inside a comment the characters
 \code{\{} and \code{(*} have no meaning, and the first closing \code{\}} or
 \code{*)} that matches the opening form ends the comment.  A comment that
-begins with a dollar sign, \code{\{\$}, is an ordinary comment; Turbo
-Initech has no compiler directives (Chapter 14).  A comment that is not
+begins with a dollar sign, \code{\{\$}, is an ordinary comment, except
+\code{\{\$I-\}} and \code{\{\$I+\}}, the one compiler directive of Turbo
+Initech (Chapter 14).  A comment that is not
 closed before the end of the source file is an error.
 
 \section{Tokens in practice}

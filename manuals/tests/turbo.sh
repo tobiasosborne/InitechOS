@@ -51,11 +51,13 @@ for index in "$built"/turbo-initech-*/main.turboexamples; do
             if [ "$kind" = program ]; then
                 printf '{$MODE DELPHI}{$B+}{$H-}\n' > "$w/fpc/$name.pas"
                 cat "$src" >> "$w/fpc/$name.pas"
+                # The output is judged, not the exit code (Halt sets one).
                 if fpc -B -O- -v0 -FU"$w/fpc" -FE"$w/fpc" -o"$w/fpc/prog" "$w/fpc/$name.pas" \
-                    > "$w/fpc/log" 2>&1 && (cd "$w/fpc" && ./prog > out.txt); then
+                    > "$w/fpc/log" 2>&1; then
+                    (cd "$w/fpc" && ./prog > out.txt) || :
                     same "$book $name (Free Pascal)" "$ex/$name.out" "$w/fpc/out.txt"
                 else
-                    red "$book $name" "Free Pascal did not compile or run it"
+                    red "$book $name" "Free Pascal did not compile it"
                 fi
             fi
             cp "$src" "$w/tpc/PROG.PAS"
