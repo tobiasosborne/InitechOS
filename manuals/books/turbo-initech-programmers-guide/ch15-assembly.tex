@@ -1,7 +1,7 @@
 % Chapter 15 -- The assembly-language output (model: TP 6.0 PG Part 4,
 % "Using Turbo Pascal with assembly language"; Turbo Initech has no inline
-% assembler and no external routines, ADR-0007 DEC-02, so the chapter
-% describes the assembly language it writes and how it is linked).
+% assembler and no external routines, so the chapter describes the
+% assembly listing /DUMP writes).
 % Sources (Law 1): turbo/compiler/CODEGEN.md s1, s4-s6 (sections, labels, inline
 % literals, intrinsics emitted on use, file externs on use); turbo/compiler/turbo.pas
 % RunCodeGenerator (header, externs, str_bool_* constants); seed/rt/
@@ -13,32 +13,35 @@
 \ix{assembly language}
 \ix{TURBOOUT.S}
 
-Turbo Initech writes every program it compiles as 80386 assembly language
-in the file \file{TURBOOUT.S}.  The program becomes an executable file when
-\file{TURBOOUT.S} is assembled and linked with the run-time library.  Turbo
-Initech has no inline assembler and no way to call routines written in
-assembly language: the assembly-language file is its output, not part of
-the language.
+Turbo Initech writes the machine code of a program itself: \file{TURBOOUT.EXE},
+and \file{TURBOOUT.COM} when the program fits the conventional memory area
+(\doctitle{User's Guide}, Chapter 8).  No assembler or linker is needed.
+When you compile with the \code{/DUMP} switch, Turbo Initech also writes the
+same program as 80386 assembly language in the file \file{TURBOOUT.S}.  The
+listing shows how the compiler translated each statement; the executable
+files are the same with or without \code{/DUMP}.  Turbo Initech has no inline
+assembler and no way to call routines written in assembly language: the
+listing is its output, not part of the language.
 
-\section{A complete output file}
+\section{A complete listing}
 For the program
 
 \Program{hello}
 
-Turbo Initech writes this \file{TURBOOUT.S}:
+\code{TURBO /DUMP HELLO.PAS} writes this \file{TURBOOUT.S}:
 
 \AssemblyOutput{hello}{FILE}
 
 \ProgramOutput{hello}
 
-\section{The parts of the file}
+\section{The parts of the listing}
 \SideHead{Heading}Two comment lines name the compiler, followed by
 \code{bits 32}.
 
 \SideHead{External names}\code{extern} lines name the run-time routines
-the program calls: always the three output routines \code{serial\_putc},
-\code{serial\_puts} and \code{serial\_put\_int}, and the five
-\code{rtl\_file\_} routines when the program uses files.
+the program can call: always the three output routines \code{serial\_putc},
+\code{serial\_puts} and \code{serial\_put\_int} and the division check
+\code{rtl\_div\_zero}, and the file routines when the program uses files.
 
 \SideHead{Constants}The section \code{.rodata} holds the texts
 \code{TRUE} and \code{FALSE} used by \std{write}{Write}, as bytes ending in
@@ -56,24 +59,10 @@ also writes the four string routines \code{\_\_str\_assign},
 \code{\_\_str\_concat}, \code{\_\_str\_cmp} and \code{\_\_str\_write} into the
 file.
 
-\section{Linking}
-\ix{linking}
-\ix{run-time library, objects}
-The object module assembled from \file{TURBOOUT.S} is linked with the objects
-of the run-time library (the \doctitle{Library Reference}, Appendix A):
-
-\begin{BorTable}{Run-time objects}{p{36mm}p{62mm}}
-\Hd{Object} & \Hd{Contains}\EndHd
-InitechDOS start & \code{\_start} for a \file{.COM} program and the three
-  output routines\\
-File routines & the five \code{rtl\_file\_} routines\\
-\end{BorTable}
-
-The program is linked to run at address 40100h, with the start object
-first, and the linked image is written out as a flat binary: the
-\file{.COM} file.  The same object module can also be linked with the
-stand-alone start object of the development system, which runs a program
-without InitechDOS and is used to test programs that do not use files.
-\draft{an InitechOS-resident assembler and linker are not built: TURBOOUT.S
-is assembled and linked on the development system (Self-Compilation Guide,
-Chapter 3); the resident build is milestone M8, bead initech-ls4}
+\section{The run-time library}
+\ix{run-time library}
+The names declared \code{extern} are routines of the run-time library,
+which Turbo Initech places in every
+executable file it writes (the \doctitle{Library Reference}, Appendix A).
+A \file{.COM} program is loaded at address 40100h; a \file{.EXE} program is
+placed by InitechDOS when it is loaded.
