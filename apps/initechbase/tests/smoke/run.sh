@@ -74,11 +74,20 @@ run_emulator() {
   exit_pause=5000
   if [ "$pause" -gt "$exit_pause" ]; then exit_pause=$pause; fi
   sed -n '1,/^quit$/d;p' "$session" | build/factory/keys > "$dir/return-keys"
-  printf '%s,%s,kq,ku,ki,kt,kret,w%s,%s\n' "$(cat "$dir/pre-forms")" "$forms_keys" "$exit_pause" "$(cat "$dir/return-keys")" > "$dir/keys"
+  # Under load the guest falls behind the fixed pauses above, and a dump
+  # taken on a timer showed the dot prompt instead of the form (initech-
+  # qk2ip, initech-fo85t). As on QEMU, the forms keys wait for C21's
+  # FORMS-READY line (the journey frontend's W wait), and each T dump waits
+  # until READ has taken its keys and the page holds (emu/bochs.c settle).
+  printf '%s,WFORMS-READY,%s,kq,ku,ki,kt,kret,w%s,%s\n' "$(cat "$dir/pre-forms")" "$forms_keys" "$exit_pause" "$(cat "$dir/return-keys")" > "$dir/keys"
+  export DESKTOP_SERIAL="$dir/run.serial" DESKTOP_WAIT_MS=${IBASE_SMOKE_TIMEOUT_MS:-90000}
+  export INITECH_TEXT_SCREEN_SETTLE_MS=10000
  fi
+ driver=build/factory/${emulator}_harness
+ [ "$emulator" = qemu ] || driver=build/factory/desktop-bochs
  marker=initechbasesmokecomplete
  if [ "$emulator" = qemu ]; then marker=$(printf '\ninitechbasesmokecomplete\r'); fi
- if ! media_run "$emulator" "build/factory/${emulator}_harness" \
+ if ! media_run "$emulator" "$driver" \
     "$@" --keys-after SHELL-READY --keys "$(cat "$dir/keys")" \
     --expect "$marker" --quit-after "$marker" \
     --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-90000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
