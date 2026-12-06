@@ -25,14 +25,15 @@ kept exactly as you type it.
 \Param{name} alone displays that variable, or
 \texttt{Environment variable not defined}.
 
-InitechDOS sets three variables when it starts: \texttt{COMSPEC}, the
-location of the command processor; \texttt{PROMPT}, the command prompt (see
-\cmd{PROMPT}); and \texttt{PATH}, the directories searched for commands
-(see Chapter~1, ``The Practice Diskette'').  A batch file can use the value
+The startup disk's \file{AUTOEXEC.BAT} sets three variables:
+\texttt{PATH}, the directories searched for commands (see \cmd{PATH});
+\texttt{COMSPEC}, the location of the command processor; and
+\texttt{PROMPT}, the command prompt (see \cmd{PROMPT}).  A batch file can use the value
 of a variable by writing its name between percent signs, as
 \texttt{\%PATH\%} (Chapter~4).
 
-The environment holds 512 characters.  If a new variable does not fit,
+The environment holds 160 characters, or the size set in
+\file{CONFIG.SYS} (Chapter~3, \texttt{SHELL}).  If a new variable does not fit,
 \cmd{SET} displays \texttt{Out of environment space} and the environment is
 not changed.
 \Example
@@ -103,15 +104,18 @@ To transfer the system to the disk in drive~D, type \type{SYS D:}.
 \Param{ss} is the seconds, 0 through 59.  If you leave them out, the
 seconds are set to 0.
 
-With a valid time, \cmd{TIME} sets the system clock and displays the new
-time.  With no parameter it displays the current time:
+With a valid time, \cmd{TIME} sets the system clock and displays nothing.
+With no parameter it displays the current time,
 \texttt{Current time is} \ph{hh}\texttt{:}\ph{mm}\texttt{:}\ph{ss}%
-\texttt{.}\ph{cc}, where \ph{cc} is hundredths of a second.
+\texttt{.}\ph{cc}, where \ph{cc} is hundredths of a second, and asks
+\texttt{Enter new time:}.  Type a new time, or press \key{Enter} to keep
+the time shown.
 
 If the time is not valid, \cmd{TIME} displays \texttt{Invalid time}, leaves
-the clock unchanged and displays the current time.
+the clock unchanged and asks for a new time.
 \Example
-To set the clock to a quarter to two in the afternoon:
+To set the clock to a quarter to two in the afternoon, and then display
+it:
 \Shot{time}
 \end{DosEntry}
 
@@ -123,11 +127,11 @@ To set the clock to a quarter to two in the afternoon:
 \Purpose Displays the directories of a disk and, optionally, the files in
 each.
 \Format \SyntaxLine{\opt{\ph{d}\kw{:}}\opt{\ph{path}}\kw{TREE}
-  \opt{\ph{d}\kw{:}}\opt{\ph{path}} \opt{\kw{/F}}}
+  \opt{\ph{d}\kw{:}} \opt{\kw{/F}}}
 \Type{External}
 \Remarks
-\Param{path} names the directory to start from.  If you leave it out,
-\cmd{TREE} starts at the root directory.
+\Param{d:} names the drive.  \cmd{TREE} always starts at the root directory
+of the drive; if you leave the drive out, it uses the current drive.
 
 \Param{/F} also lists the files in each directory.
 
@@ -138,14 +142,14 @@ below it, it displays \texttt{Path:} and the path, and
 to a line, or \texttt{None}.  With \kw{/F}, \texttt{Files:} and the names
 of the files follow, or \texttt{None}.
 
-If the path is not a directory, \cmd{TREE} displays \texttt{Invalid path
-(or file not found)}.  A parameter other than \kw{/F} displays
-\texttt{Invalid parameter(s)}, and a second path displays \texttt{Invalid
-number of parameters}.
+If the drive is not available, \cmd{TREE} displays \texttt{Invalid path
+(or file not found)}.  A path displays \texttt{Invalid parameter}, a switch
+other than \kw{/F} displays \texttt{Invalid parameter(s)}, and a second
+drive displays \texttt{Invalid number of parameters}.
 \Example
 To display the directories of the practice diskette:
 \Shot{tree}
-To list the files in the directory \file{SAMPLES}:
+To list the files as well (the screen shows the end of the listing):
 \Shot{treef}
 \end{DosEntry}
 
@@ -273,9 +277,6 @@ itself displays \texttt{File cannot be copied onto itself}.
 found to copy, 4 for an error in the command line or a path, and 5 when a
 file could not be read or written.
 
-\draft{see bead initech-ktqk: run from a subdirectory, the shipped XCOPY finds a
-relative source name in the root directory (XCOPY *.BAT in A:\bs SAMPLES
-copies A:\bs AUTOEXEC.BAT); DOS 3.3 uses the current directory}
 A source name without a path refers to the current directory.
 \Example
 The first command copies the text files into a new directory,

@@ -5,11 +5,11 @@ All specified file(s) are contiguous
   1457664 bytes total disk space
         0 bytes in 1 hidden files
      1024 bytes in 2 directories
-    40960 bytes in 17 user files
-  1415680 bytes available on disk
+    45568 bytes in 17 user files
+  1411072 bytes available on disk
 
-   118160 bytes total memory
-   118160 bytes free
+   119088 bytes total memory
+   119088 bytes free
 A:\>
 
 

@@ -60,19 +60,16 @@ disk, begin at the root directory and use \kw{/S}:
 \Type{Internal}
 \Remarks
 Type \cmd{BREAK} with no parameter to display the current setting:
-\texttt{BREAK is on} or \texttt{BREAK is off}.  After \kw{ON} or \kw{OFF},
-\cmd{BREAK} also displays the new setting.
+\texttt{BREAK is on} or \texttt{BREAK is off}.  \kw{ON} and \kw{OFF} change
+the setting and display nothing.
 
-The check is on when InitechDOS starts, unless \file{CONFIG.SYS} contains
-the configuration command \texttt{BREAK=OFF} (Chapter~3).  Any parameter
+The check is off when InitechDOS starts, unless \file{CONFIG.SYS} contains
+the configuration command \texttt{BREAK=ON} (Chapter~3).  Any parameter
 other than \kw{ON} or \kw{OFF} leaves the setting unchanged.
 
 Whatever the setting, InitechDOS checks for \key{Ctrl-C} whenever it reads
 a line from the keyboard: the line is discarded, a program reading it is
 stopped, and the command prompt is displayed again.
-\draft{see bead initech-vlhp (DEC-16 C-6): in DOS 3.3, BREAK ON also checks for CTRL-C during disk
-and other operations; the shipped build records and reports the setting
-but checks only during keyboard input}
 With \kw{ON}, InitechDOS also checks for \key{Ctrl-C} while a program reads
 or writes the disk, so a long operation can be stopped.
 \Example
@@ -256,9 +253,11 @@ If the source would be copied onto itself, \cmd{COPY} displays
 On completion, the last line reports the number of destination files,
 followed by \texttt{File(s) copied}.
 \Example
-The first command joins two files in \file{BOTH.TXT}. The second appends
-\file{TWO.TXT} to \file{ONE.TXT}. Both commands select binary mode:
-\VerbatimInput[fontsize=\small]{screens/copy-join.txt}
+In the directory \file{EXAMPLE}, \file{ONE.TXT} holds the line \texttt{One}
+and \file{TWO.TXT} the line \texttt{Two}.  The first command joins the two
+files in \file{BOTH.TXT}.  The second appends \file{TWO.TXT} to
+\file{ONE.TXT}.  Both commands select binary mode:
+\Shot{copyjoin}
 \end{DosEntry}
 
 % DATE -- dos/command/command.c builtin_date, cmd_parse_date (mm-dd-yy[yy],
@@ -283,12 +282,15 @@ the years of the next century.  You may also give all four digits.
 Separate the parts with hyphens or with slashes, the same character both
 times.  InitechDOS works out the day of the week for you.
 
-With a valid date, \cmd{DATE} sets the system date and displays it.  With
-no parameter, it displays the current date:
-\texttt{Current date is} followed by the day of the week and the date.
+With a valid date, \cmd{DATE} sets the system date and displays nothing.
+With no parameter, it displays the current date, \texttt{Current date is}
+followed by the day of the week and the date, and asks
+\texttt{Enter new date (mm-dd-yy):}.  Type a new date, or press
+\key{Enter} to keep the date shown.
 
 If the date is not valid (for example, February~30), \cmd{DATE} displays
-\texttt{Invalid date}, leaves the system date unchanged and displays it.
+\texttt{Invalid date}, leaves the system date unchanged and asks for a new
+date.
 
 \Example
 \Shot{date}
@@ -360,8 +362,7 @@ name with that extension (\type{DIR .TXT} lists \file{*.TXT}).
 \texttt{Press any key to continue . . .}; press any key to see the next
 screen.
 
-\Param{/W} lists the names only, five to a line, with the name of a
-subdirectory in brackets.
+\Param{/W} lists the names and extensions only, five to a line.
 
 Only one file specification may be given; a second one, or any switch
 other than \kw{/P} and \kw{/W}, displays \texttt{Too many parameters}.

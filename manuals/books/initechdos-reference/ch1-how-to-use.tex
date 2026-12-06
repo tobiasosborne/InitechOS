@@ -48,8 +48,9 @@ you type, exactly as it appears on the screen:
 \begin{TypeIn}
 A:\>
 \end{TypeIn}
-Each example begins with a freshly started system and a copy of the
-InitechDOS practice diskette in drive~A.  The examples were recorded with
+Each example begins with a freshly started system, a copy of the
+InitechDOS practice diskette as the working disk in drive~A, and
+\type{A:} typed at the first prompt.  The examples were recorded with
 the system clock set to 9:30 a.m.\ on March~2, 1992, so the dates you see
 on your screen will differ from those in the book.
 
@@ -60,8 +61,8 @@ files and directories:
 \par\medskip
 \begin{tabular}{@{}l@{\quad}p{66mm}@{}}
 {\imSideHeadFont Name} & {\imSideHeadFont Contents}\\[2pt]
-\file{AUTOEXEC.BAT} & Two commands carried out when the system starts:
-  \texttt{@ECHO OFF} and \texttt{SET PATH=A:\bs APPS}\\
+\file{AUTOEXEC.BAT} & Two commands: \texttt{@ECHO OFF} and
+  \texttt{SET PATH=A:\bs APPS}\\
 \file{README.TXT}   & A note about the diskette\\
 \file{MEMO.TXT}     & A short office memorandum\\
 \file{PHONE.TXT}    & The internal telephone list\\
@@ -72,25 +73,28 @@ files and directories:
   Chapter~4\\
 \end{tabular}
 \par\medskip
-Because \file{AUTOEXEC.BAT} names the directory \file{\bs APPS} in the
-\cmd{PATH} environment variable, you can run the utility programs from any
-directory by typing their names.  Use a copy of the practice diskette for
-the examples, not the original: several examples change the files on it.
+The startup disk's own \file{AUTOEXEC.BAT} names its root directory, where
+the utility programs are, in the \texttt{PATH} environment variable, so you
+can run them from any directory by typing their names.  Use a copy of the
+practice diskette for the examples, not the original: several examples
+change the files on it.
 
 \section{Starting InitechDOS}
 \index{starting InitechDOS}
-When the computer is turned on, InitechDOS displays its name and version
-and the copyright notice, reads \file{CONFIG.SYS} (Chapter~3), carries out
-\file{AUTOEXEC.BAT} (Chapter~4), and displays the command prompt.  When
+When the computer is turned on, InitechDOS starts from the startup disk,
+drive~C.  It displays its name and version and the copyright notice, reads
+\file{CONFIG.SYS} (Chapter~3), carries out \file{AUTOEXEC.BAT}
+(Chapter~4), and displays the command prompt.  When
 there is no \file{AUTOEXEC.BAT} file, InitechDOS instead displays the
 current date and asks for a new one, then does the same for the time,
 before it displays the prompt.  Press \key{Enter} at each question to keep
 the date or time shown, or type a new one as for the \cmd{DATE} and
 \cmd{TIME} commands; an answer that is not a valid date or time displays
 \texttt{Invalid date} or \texttt{Invalid time} and the question again.
-Started from the practice diskette with its \file{AUTOEXEC.BAT} removed,
-the screen looks like this:
+The startup disk has an \file{AUTOEXEC.BAT} file, so the screen looks like
+this:
 \Shot{startup}
+To start the FLAIR desktop, type \type{FLAIR} at the prompt.
 
 \section{Drives}
 \index{drives}
@@ -110,8 +114,7 @@ drive you want. If you leave it out, the command uses the current drive.
 A path beginning with a backslash starts at the named drive's root.
 InitechDOS can read and write FAT12 volumes. FAT16 volumes can be read.
 
-In this example all three drives are mounted. With drive~A selected,
-\type{CD C:} displays drive~C's directory. Changing that directory
-leaves drive~A selected. After selecting drive~D, then drive~C, the
-prompt shows drive~C's saved directory.
-\VerbatimInput[fontsize=\small]{screens/drive-directories.txt}
+In this example, with drive~A selected, \type{CD C:} displays drive~C's
+directory. Changing that directory leaves drive~A selected. After
+selecting drive~C, the prompt shows drive~C's saved directory.
+\Shot{drives}

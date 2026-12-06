@@ -1,5 +1,5 @@
 A:\>PATH
-PATH=A:\APPS
+PATH=C:\;C:\APPS
 A:\>PATH ;
 A:\>PATH
 No Path

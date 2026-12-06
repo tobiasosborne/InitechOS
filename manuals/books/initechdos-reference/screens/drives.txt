@@ -1,11 +1,25 @@
 A:\>CD C:
-C:\SAMPLES
+C:\
 A:\>CD C:\APPS
 A:\>CD
 A:\
-A:\>D:
-D:\>CD
-D:\
-D:\>C:
+A:\>C:
 C:\APPS>CD
 C:\APPS
+C:\APPS>A:
+A:\>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

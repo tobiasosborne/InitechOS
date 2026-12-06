@@ -1,8 +1,8 @@
 A:\>TIME 13:45
+A:\>TIME
 Current time is 13:45:00.00
+Enter new time:
 A:\>
-
-
 
 
 

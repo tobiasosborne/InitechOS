@@ -35,7 +35,8 @@ alphabetical order, and then the messages that individual commands display.
 
 \section{Responses}
 When InitechDOS cannot read or write a disk, it displays a device error
-message and asks \texttt{Abort, Retry, Fail?}  Press one of these letters;
+message and asks \texttt{Abort, Retry, Fail?}, or \texttt{Abort, Retry,
+Ignore, Fail?} when the error can be passed over.  Press one of these letters;
 you need not press \key{Enter}:
 
 \SideHead{A (Abort)}Ends the program that was using the disk and returns to
@@ -43,6 +44,9 @@ the command prompt.
 
 \SideHead{R (Retry)}Tries the operation again.  Correct the cause first,
 for example by closing the drive door.
+
+\SideHead{I (Ignore)}Offered only when the error can be passed over.  The
+program goes on as if the operation had succeeded.
 
 \SideHead{F (Fail)}Tells the program that the operation failed and lets it
 continue.  The program decides what to do next.
@@ -60,12 +64,10 @@ label of the disk.}{Make sure the disk is formatted and seated in the drive,
 then try the command again.  If the message persists, the disk may be
 damaged; copy the files you can read to another disk.}
 \MessageDetail{MSG-DOS-0006}{The drive \ph{d} was not ready: the door may be
-open or the drive may be empty.\draft{see bead initech-vlhp: catalogue entry not displayed by any
-code path of this version}}{Put a disk in the drive, close the door, and
+open or the drive may be empty.}{Put a disk in the drive, close the door, and
 press \type{R}.}
 \MessageDetail{MSG-DOS-0008}{InitechDOS tried to write on a disk in drive
-\ph{d} that is write-protected.\draft{see bead initech-vlhp: catalogue entry not displayed by any
-code path of this version}}{Remove the write protection, or use another
+\ph{d} that is write-protected.}{Remove the write protection, or use another
 disk, and press \type{R}.}
 \input{dos_messages_device}
 
@@ -84,18 +86,19 @@ or in the directories named by \texttt{PATH}.  \cmd{REN} and \cmd{COPY} also
 display it when a file cannot be renamed or created.}{Check the spelling of
 the command.  If it is a program, make sure its directory is the current
 directory, is named in \texttt{PATH}, or is typed before the name.}
-\MessageDetail{MSG-DOS-0014}{The command processor could not be found or
-started.\draft{see bead initech-vlhp: catalogue entry not displayed by any code path of this
-version: COMMAND.COM is part of the system}}{Restart the system.  If the
-message appears again, call the Help Desk.}
+\MessageDetail{MSG-DOS-0014}{The \texttt{SHELL} line of \file{CONFIG.SYS}
+names a command processor InitechDOS cannot use, or there is no startup
+disk.  The system stops (Chapter~3, \texttt{SHELL}).}{Correct
+\file{CONFIG.SYS} from another system and restart.  If the message appears
+again, call the Help Desk.}
 \MessageDetail{MSG-DOS-0020}{The source and target named in \cmd{COPY} or
 \cmd{XCOPY} are the same file.  Nothing was copied.}{Give the copy a
 different name, or copy it to another directory.}
 \MessageDetail{MSG-DOS-0003}{No file matches the name you gave.}{Check the
 name and the directory.  Use \cmd{DIR} to list the files.}
 \MessageDetail{MSG-DOS-0013}{The command processor must be loaded again from
-the disk in drive \ph{d}.\draft{see bead initech-vlhp: catalogue entry not displayed by any code
-path of this version: COMMAND.COM is never reloaded}}{Put the InitechDOS
+the disk in drive \ph{d}.  InitechDOS keeps \file{COMMAND.COM} in memory,
+so this version does not display the message.}{Put the InitechDOS
 disk in the drive and press any key.}
 \MessageDetail{MSG-DOS-0005}{There is not enough room on the disk.  When you
 use a pipe (\texttt{|}), InitechDOS displays this message if it cannot
@@ -114,9 +117,9 @@ Use another available drive, or leave the drive out to use the current drive.}
 not exist, it still holds files or subdirectories, or it is the current
 directory.}{Delete the files in the directory, move to another directory,
 and try again.}
-\MessageDetail{MSG-DOS-0015}{The disk in drive~A cannot start the
-system.\draft{see bead initech-vlhp: catalogue entry not displayed by any code path of this
-version}}{Put the InitechDOS disk in the drive and restart the system.}
+\MessageDetail{MSG-DOS-0015}{The startup disk cannot start the system:
+InitechDOS could not be loaded from it.}{Check that the startup disk is
+the primary master, and restart the system.}
 \MessageDetail{MSG-DOS-0016}{\cmd{DIR /P} has filled the screen.}{Press any
 key to see the next screen of the listing.}
 \MessageDetail{MSG-DOS-0011}{The command needs a parameter, such as a file

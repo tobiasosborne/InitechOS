@@ -44,13 +44,15 @@ command.  Other keys repeat the question.  If files are nested with
 \section{The AUTOEXEC.BAT File}
 \index{AUTOEXEC.BAT@\texttt{AUTOEXEC.BAT}}
 When the system starts, the command processor carries out the batch file
-\file{AUTOEXEC.BAT} in the root directory of drive~A, if there is one, before
-it displays the first prompt.  Use it for the commands you want carried out
-every time, such as setting \texttt{PATH}.  The practice diskette's
-\file{AUTOEXEC.BAT} holds two lines:
+\file{AUTOEXEC.BAT} in the root directory of the startup disk, drive~C, if
+there is one, before it displays the first prompt.  Use it for the commands
+you want carried out every time, such as setting \texttt{PATH}.  The
+startup disk is delivered with this \file{AUTOEXEC.BAT}:
 \begin{TypeIn}
 @ECHO OFF
-SET PATH=A:\APPS
+PATH C:\;C:\APPS
+SET COMSPEC=C:\COMMAND.COM
+PROMPT $P$G
 \end{TypeIn}
 
 \section{Replaceable Parameters}

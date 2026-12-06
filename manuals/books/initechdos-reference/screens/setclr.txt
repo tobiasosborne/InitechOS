@@ -5,9 +5,9 @@ A:\>SET DEPT=
 A:\>SET DEPT
 Environment variable not defined
 A:\>SET
-COMSPEC=A:\COMMAND.COM
+PATH=C:\;C:\APPS
+COMSPEC=C:\COMMAND.COM
 PROMPT=$P$G
-PATH=A:\APPS
 A:\>
 
 

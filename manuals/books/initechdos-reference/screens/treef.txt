@@ -1,6 +1,14 @@
-A:\>CD SAMPLES
-A:\SAMPLES>TREE \SAMPLES /F
-DIRECTORY PATH LISTING FOR VOLUME INITECH
+Path: \APPS
+
+Sub-directories: None
+
+Files:
+        CHKDSK.COM
+        ATTRIB.COM
+        LABEL.COM
+        XCOPY.COM
+        TREE.COM
+        EDLIN.COM
 
 Path: \SAMPLES
 
@@ -14,12 +22,4 @@ Files:
         COVER.BAT
         SAVE.BAT
         JUMP.BAT
-A:\SAMPLES>
-
-
-
-
-
-
-
-
+A:\>

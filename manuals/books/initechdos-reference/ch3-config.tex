@@ -2,11 +2,12 @@
 % Reference Ch. 4 "Configuring Your System"; AN-01 "Configuration Command"
 % entries).  The entry list is the shipped directive table of
 % kernel/config_sys.c config_sys_parse: BREAK BUFFERS DEVICE FILES INSTALL
-% LASTDRIVE SHELL.  What each one does is kernel/sysinit.c (FILES applied
-% to the SFT cap of 20; BREAK applied; DEVICE=ANSI.SYS enables the ANSI
-% console, int21_set_ansi_gate; the others recorded "accepted(deferred)").
-% Standard settings: spec/dos_config_sys_baseline.txt (LOCKED).  The file is
-% read from A:\CONFIG.SYS, first 1024 bytes, to the last whole line.
+% LASTDRIVE SHELL.  What each one does is kernel/sysinit.c
+% sysinit_apply_config (FILES 5..20, default 8; BREAK default OFF;
+% LASTDRIVE default E; DEVICE=ANSI.SYS when the file is on the startup
+% disk, other drivers "Bad or missing"; BUFFERS and INSTALL refused with
+% MSG-DOS-0067; SHELL=COMMAND.COM /P [/E:n], env 160..3840 bytes,
+% dos/command/entry.h).  The file is read from the startup disk C:.
 % GATES: test-config-sys test-config-fuzz test-sysinit test-sysinit-oversize test-ansi
 \Gates{test-config-sys, test-config-fuzz, test-sysinit, test-sysinit-oversize, test-ansi}
 \chapter{Configuring Your System}
@@ -14,105 +15,102 @@
 \section{The CONFIG.SYS File}
 \index{CONFIG.SYS@\texttt{CONFIG.SYS}}
 When InitechDOS starts, before it displays the command prompt, it reads the
-file \file{CONFIG.SYS} in the root directory of the system drive. The file holds
-\emph{configuration commands}, one to a line, that set up the system: how
-many files can be open at once, which device drivers are used, and so on.
+file \file{CONFIG.SYS} in the root directory of the startup disk, drive~C.
+The file holds \emph{configuration commands}, one to a line, that set up
+the system: how many files can be open at once, which device driver is
+used, and so on.
 
 Each line has the form
 \SyntaxLine{\ph{command}\kw{=}\ph{value}}
-in capital or small letters.  Spaces around the equal sign are ignored.
-Blank lines, lines that begin with a semicolon (\texttt{;}), and lines
-InitechDOS does not recognize are ignored, so you can use semicolon lines
-for remarks.  A value outside the allowed range is changed to the nearest
-allowed value.
+in capital or small letters.  Spaces around the equal sign are ignored, and
+so are blank lines.  For any other line that InitechDOS cannot use,
+including a value outside the allowed range, it displays
+\texttt{Unrecognized command in CONFIG.SYS} and goes on with the next line.
+Changes to \file{CONFIG.SYS} take effect the next time you start the
+system.
 
-InitechDOS reads the first 1,024 characters of the file, up to the end of
-the last complete line.  Changes to \file{CONFIG.SYS} take effect the next
-time you start the system.
+The startup disk is delivered with this \file{CONFIG.SYS}:
+\begin{TypeIn}
+FILES=20
+SHELL=COMMAND.COM /P
+DEVICE=ANSI.SYS
+\end{TypeIn}
 
 \section{Creating CONFIG.SYS}
 \file{CONFIG.SYS} is an ordinary text file.  You can create it from the
 keyboard with \cmd{COPY CON}:
 \begin{TypeIn}
-COPY CON CONFIG.SYS
+COPY CON C:\CONFIG.SYS
 FILES=20
-BREAK=OFF
+BREAK=ON
 \end{TypeIn}
 and then press \key{Ctrl-Z} and \key{Enter}.  The system \Slip{VO30-05}{is then restarted}
 to use the new file.
 
 \section{The Standard Settings}
 \index{standard settings}
-If the system drive has no \file{CONFIG.SYS} file, InitechDOS uses these standard
-settings, exactly as if they were in the file:
-\begin{TypeIn}
-FILES=20
-BUFFERS=20
-LASTDRIVE=E
-DEVICE=ANSI.SYS
-DEVICE=INITNET.SYS
-INSTALL=SHARE.EXE
-SHELL=COMMAND.COM /P /E:512
-\end{TypeIn}
-The CTRL-BREAK check is on unless a \file{CONFIG.SYS} file says
-\texttt{BREAK=OFF}.
+If the startup disk has no \file{CONFIG.SYS} file, or the file does not set
+them, InitechDOS uses these standard settings: eight files open at once
+(\texttt{FILES=8}), the CTRL-BREAK check off (\texttt{BREAK=OFF}), drive
+letters to \texttt{E} (\texttt{LASTDRIVE=E}), the command processor
+\file{COMMAND.COM} with an environment of 160 characters, and no device
+driver.
 
 The entries that follow describe each configuration command.
 
-% BREAK= -- config_sys.c (ON/OFF case-insensitive; other values ignored);
-% sysinit.c int21_set_break_flag (default ON).
+% BREAK= -- config_sys.c (ON/OFF case-insensitive; other values reported);
+% sysinit.c int21_set_break_flag (default OFF).
 \begin{DosEntry}{BREAK}{Control-Break}{config}
 \Purpose Sets the CTRL-BREAK check when the system starts.
 \Format \SyntaxLine{\kw{BREAK=ON}\texttt{|}\kw{OFF}}
 \Remarks
 \kw{ON} turns the check on and \kw{OFF} turns it off.  Without a
-\texttt{BREAK} line the check is on.  Any other value is ignored.
+\texttt{BREAK} line the check is off.
 
 The setting can be changed and displayed at any time with the internal
 command \cmd{BREAK} (Chapter~2), which describes what the check does.
 \Example
 \begin{TypeIn}
-BREAK=OFF
+BREAK=ON
 \end{TypeIn}
 \end{DosEntry}
 
-% BUFFERS= -- config_sys.c (1..99, clamped); sysinit.c records it
-% "accepted(deferred)": there is no buffer pool in this version.
+% BUFFERS= -- config_sys.c (1..99); sysinit.c refuses it with MSG-DOS-0067:
+% there is no buffer pool in this version.
 \begin{DosEntry}{BUFFERS}{}{config}
 \Purpose Sets the number of disk buffers.
 \Format \SyntaxLine{\kw{BUFFERS=}\ph{n}}
 \Remarks
-\Param{n} is a number from 1 to 99.  The standard setting is 20.
-
-InitechDOS checks the value and records it when the system starts.  This
-version reads and writes disk sectors directly, without a pool of disk
-buffers, so the number does not change the way the system runs.
+This version of InitechDOS reads and writes disk sectors directly, without
+a pool of disk buffers.  For a \texttt{BUFFERS} line it displays
+\texttt{Unrecognized command in CONFIG.SYS}, and the system starts as
+usual.
 \Example
+This line displays the message:
 \begin{TypeIn}
 BUFFERS=20
 \end{TypeIn}
 \end{DosEntry}
 
 % DEVICE= -- config_sys.c (up to 8 lines; first token kept); sysinit.c
-% (ANSI.SYS -> ansi-enabled; any other driver accepted(deferred)); the ANSI
-% console: int21.c (ESC[ sequences, gate test-ansi).
+% (ANSI.SYS present on the startup disk -> ansi-enabled; with parameters
+% MSG-DOS-0067; any other driver MSG-DOS-0068 + name); the ANSI console:
+% int21.c (ESC[ sequences, gate test-ansi).
 \begin{DosEntry}{DEVICE}{}{config}
 \Purpose Names a device driver to be installed when the system starts.
-\Format \SyntaxLine{\kw{DEVICE=}\opt{\ph{d}\kw{:}}\opt{\ph{path}}\ph{filename}\opt{\kw{.}\ph{ext}}
-  \opt{\ph{parameters}}}
+\Format \SyntaxLine{\kw{DEVICE=}\ph{filename}}
 \Remarks
-\Param{filename} names the driver.  Up to eight \texttt{DEVICE} lines are
-used.
-
 \texttt{DEVICE=ANSI.SYS} installs the extended screen and keyboard control
 of the console: a program can then move the cursor, clear the screen and
 set display attributes by writing escape sequences to the display.  The
-ANSI.SYS support is part of InitechDOS; no file of that name is needed on
-the disk.  It is installed by the standard settings.
+file \file{ANSI.SYS} must be in the root directory of the startup disk; the
+startup disk is delivered with it.  \file{ANSI.SYS} takes no parameters: a
+line that gives it any displays \texttt{Unrecognized command in
+CONFIG.SYS}.
 
-This version of InitechDOS supports ANSI.SYS only.  Any other
-\texttt{DEVICE} line is checked and recorded when the system starts, and the
-driver it names is not loaded.  The console, printer, serial port, clock and
+This version of InitechDOS supports ANSI.SYS only.  For any other
+driver, InitechDOS displays \texttt{Bad or missing} and the name of the
+driver, and does not load it.  The console, printer, serial port, clock and
 \texttt{NUL} devices are always present and need no \texttt{DEVICE} line.
 \Example
 \begin{TypeIn}
@@ -120,36 +118,35 @@ DEVICE=ANSI.SYS
 \end{TypeIn}
 \end{DosEntry}
 
-% FILES= -- config_sys.c (8..255 clamped); sysinit.c sft_set_files_limit
-% (table of 20: cap=20).
+% FILES= -- config_sys.c (5..255 accepted); sysinit.c (default 8; above 20
+% MSG-DOS-0067 and 20, the SFT of 21 entries).
 \begin{DosEntry}{FILES}{}{config}
 \Purpose Sets the number of files that can be open at one time.
 \Format \SyntaxLine{\kw{FILES=}\ph{n}}
 \Remarks
-\Param{n} is a number from 8 to 255.  The standard setting is 20.
+\Param{n} is a number from 5 to 20.  Without a \texttt{FILES} line the
+number is 8.
 
-InitechDOS keeps a table of 20 open files for the whole system, so a value
-larger than 20 is treated as 20.
+InitechDOS keeps a table of 20 open files for the whole system.  For a
+value from 21 to 255 it displays \texttt{Unrecognized command in
+CONFIG.SYS} and uses 20.
 \Example
 \begin{TypeIn}
 FILES=20
 \end{TypeIn}
 \end{DosEntry}
 
-% INSTALL= -- config_sys.c (up to 8 lines; first token); sysinit.c
-% "accepted(deferred)".
+% INSTALL= -- config_sys.c (up to 8 lines; first token); sysinit.c refuses
+% each with MSG-DOS-0067.
 \begin{DosEntry}{INSTALL}{}{config}
 \Purpose Names a program to be loaded when the system starts.
-\Format \SyntaxLine{\kw{INSTALL=}\opt{\ph{d}\kw{:}}\opt{\ph{path}}\ph{filename}\opt{\kw{.}\ph{ext}}
-  \opt{\ph{parameters}}}
+\Format \SyntaxLine{\kw{INSTALL=}\ph{filename}}
 \Remarks
-\Param{filename} names the program.  Up to eight \texttt{INSTALL} lines are
-used.
-
-This version of InitechDOS checks and records each \texttt{INSTALL} line
-when the system starts; it does not load the program.  The standard
-settings name \file{SHARE.EXE}.
+This version of InitechDOS does not load programs from \file{CONFIG.SYS}.
+For an \texttt{INSTALL} line it displays \texttt{Unrecognized command in
+CONFIG.SYS}, and the system starts as usual.
 \Example
+This line displays the message:
 \begin{TypeIn}
 INSTALL=SHARE.EXE
 \end{TypeIn}
@@ -172,22 +169,24 @@ LASTDRIVE=E
 \end{TypeIn}
 \end{DosEntry}
 
-% SHELL= -- config_sys.c (whole tail kept, 64 characters); sysinit.c
-% records it; COMMAND.COM is resident (command.c command_repl, COMSPEC
-% A:\COMMAND.COM); environment fixed at 512 bytes (env.h ENV_ARENA_MAX).
+% SHELL= -- config_sys.c (whole tail kept); sysinit.c sysinit_shell_env
+% (COMMAND.COM, /P required, /E:n 160..3840 rounded up to 16; otherwise
+% MSG-DOS-0014); dos/command/entry.h.
 \begin{DosEntry}{SHELL}{}{config}
 \Purpose Names the command processor and its parameters.
-\Format \SyntaxLine{\kw{SHELL=}\opt{\ph{d}\kw{:}}\opt{\ph{path}}\ph{filename}\opt{\kw{.}\ph{ext}}
-  \opt{\ph{parameters}}}
+\Format \SyntaxLine{\kw{SHELL=COMMAND.COM /P} \opt{\kw{/E:}\ph{n}}}
 \Remarks
-The standard setting is \texttt{SHELL=COMMAND.COM /P /E:512}: the command
-processor \file{COMMAND.COM}, made permanent (\kw{/P}), with an environment
-of 512 characters (\kw{/E:512}).
+The command processor is \file{COMMAND.COM}, and it is always permanent:
+the line must give \kw{/P}.
 
-InitechDOS checks and records the line when the system starts.  In this
-version the command processor is always \file{COMMAND.COM}, it is always
-permanent, and its environment is always 512 characters, whatever the
-\texttt{SHELL} line says.
+\Param{/E:}\ph{n} sets the size of the environment, in characters, from 160
+to 3840; InitechDOS rounds it up to a multiple of 16.  Without \kw{/E} the
+environment holds 160 characters.
+
+If the line names another program, leaves out \kw{/P}, or gives any other
+parameter, InitechDOS displays \texttt{Bad or missing Command Interpreter}
+and the system cannot be used.  Correct \file{CONFIG.SYS} from another
+system before you start again.
 \Example
 \begin{TypeIn}
 SHELL=COMMAND.COM /P /E:512

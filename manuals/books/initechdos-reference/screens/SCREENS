@@ -1,18 +1,11 @@
-# Screens for the InitechDOS 3.30 Reference (1024-3300-10), beads initech-ipu5.7 / ipu5.6.
-# name|serial marker[#count]|disk
-# The keystrokes of screen NAME are screens/NAME.keys, one line read with
-# printf %b (\n = Enter, \\ = backslash); it is the ONLY keyboard source
-# (test-pubs SCREEN-KEYS). Only noautoexec keys start with the two Enters
-# that answer startup date/time.  The marker is text of the LAST
-# command's output; #count is how many times it has appeared on the serial
-# mirror (typed keys echo there too) when the screen is complete.  disk is
-# the practice diskette the screen boots with (manuals/screens/disk/MANIFEST):
-# empty = the practice diskette as shipped, whose AUTOEXEC.BAT sets PATH;
-# noautoexec = the same diskette without AUTOEXEC.BAT, the only case in
-# which InitechDOS asks for the date and time at startup (initech-qskz).
-# Regenerate with "make pubs-screens"; "make test-pubs-screens" re-captures
-# every screen and diffs it against the book.
-startup|A:\>|noautoexec
+# Screens for the InitechDOS 3.30 Reference (1024-3300-10).
+# name|unused|disk; the keystrokes of screen NAME are screens/NAME.keys,
+# read with printf %b (\n = Enter, \\ = backslash). disk is empty (the
+# practice diskette, manuals/screens/disk, is drive A and A: is typed
+# first), c (no working disk) or boot (the start-up screen, nothing typed).
+# manuals/screens/replay.sh captures them from the shipped image and
+# `make -C manuals smoke` compares every capture with the file printed here.
+startup|C:\>|boot
 attrib|Access denied|
 attribs|A:\APPS\EDLIN.COM|
 break|BREAK is on#2|
@@ -52,3 +45,5 @@ edlin|bytes free|
 dirargs|bytes free#2|
 forwild|A:\>#2|
 # initech-zc68: prompt occurrence counts omit the two removed startup Enters.
+copyjoin||
+drives||

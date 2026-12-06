@@ -45,8 +45,8 @@ correct it with \key{Backspace}, or press \key{Ctrl-C} to cancel it.
 \index{file specification}
 Commands that work on files take a \emph{file specification}:
 \SyntaxLine{\opt{\ph{d}\kw{:}}\opt{\ph{path}}\ph{filename}\opt{\kw{.}\ph{ext}}}
-\Param{d:} is the drive.  In this version it is always drive~A, and you may
-leave it out.
+\Param{d:} is the drive.  If you leave it out, InitechDOS uses the current
+drive.
 
 \Param{path} is the list of directories that leads to the file, each name
 followed by a backslash.  A path that begins with a backslash starts at the
@@ -111,8 +111,9 @@ extension:
 of InitechDOS are \cmd{ATTRIB}, \cmd{CHKDSK}, \cmd{DISKCOMP},
 \cmd{DISKCOPY}, \cmd{EDLIN}, \cmd{FDISK}, \cmd{FIND}, \cmd{FORMAT},
 \cmd{LABEL}, \cmd{MORE}, \cmd{SORT}, \cmd{SYS}, \cmd{TREE} and
-\cmd{XCOPY}, kept in the directory \file{\bs DOS}.  The separate practice diskette keeps its
-utilities in \file{\bs APPS}.  Any other program or batch file you run is
+\cmd{XCOPY}, kept in the root directory of the startup disk, drive~C.  The
+practice diskette keeps copies of some of them in its directory
+\file{\bs APPS}.  Any other program or batch file you run is
 an external command too.
 
 When you type a name that is not an internal command, InitechDOS looks for
