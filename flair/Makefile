@@ -243,7 +243,7 @@ smoke-stdfile:
 	+$(MAKE) -C $(TOP) image
 	+$(MAKE) -C $(TOP) -f factory/desktop-tools.mk desktop-bochs
 	cd $(TOP) && for emulator in qemu bochs; do \
-	    for scenario in child root hidden scroll deep editname savename; do \
+	    for scenario in child root hidden scroll deep editname savename double saveas; do \
 	        sh flair/tests/smoke-stdfile.sh "$$emulator" "$$scenario" || exit; \
 	    done; \
 	done

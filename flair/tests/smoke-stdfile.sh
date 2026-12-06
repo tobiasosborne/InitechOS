@@ -51,7 +51,7 @@ case $scenario in
         mcopy -i "$volume" "$out/child" "::$deep_dir/123456.TXT"
         exact_path=$(printf '%s/123456.TXT' "$deep_dir" | tr / '\\')
         ;;
-    editname|savename) ;;
+    editname|savename|double|saveas) ;;
     *) fail 'unknown fixture' ;;
 esac
 
@@ -62,14 +62,24 @@ down() {
         row=$((row + 1))
     done
 }
+# Two clicks on one row, each press and release 40 ms apart: well inside
+# the Mouse control panel's 20-tick double-click interval.
+double_click() { inject 'l1,l0,l1,l0'; }
 edit_and_save() {
     inject 'kctrl-a,ke,kd,ki,kt,kctrl-s'
     await_marker 'ax=0x008b path='
 }
 done_mark='TENANT-EXIT rc=0 via=exit'
+data=
 case $scenario in
     hidden) done_mark='TENANT-SF-REPLY good=0' ;;
+    double) done_mark='TENANT-SF-REPLY good=1 path=APPS\123.EXE' ;;
+    saveas) done_mark='TENANT-SF-REPLY good=1 path=A:\UNTITLED' ;;
 esac
+if [ "$scenario" = saveas ]; then
+    data=$out/data.img
+    cp build/image/data.img "$data"
+fi
 trace=$(
     start_flair
     open_volume
@@ -147,6 +157,32 @@ trace=$(
             inject 'khome,kdelete,ka,kshift-right,kz,kend,kshift-left,kg,kret'
             await_marker 'new="AZC.TXG" -> 0'
             ;;
+        double)
+            # A double-click opens the row it hits (Macintosh System 7
+            # Standard File). Row 1 at the top of C: is APPS (mdir order,
+            # IO.SYS and INITDOS.SYS hidden); APPS's row 0 is 123.EXE.
+            inject kctrl-o
+            await_marker 'TENANT-SF get up dir=/ n=24'
+            move_by 110 124
+            double_click
+            move_by 0 -18
+            double_click
+            await_marker 'TENANT-SF-REPLY good=1 path=APPS\123.EXE'
+            ;;
+        saveas)
+            # Save As, Desktop (INITECH, DATA), double-click DATA, Save:
+            # the path of initech-ttywe, which saves on A:.
+            inject 'ke,kd,ki,kt,kctrl-s'
+            await_marker 'TENANT-SF put up'
+            move_by 350 109
+            inject 'l1,l0'
+            await_marker 'TENANT-SF desktop dir=Desktop n=2'
+            move_by -240 -13
+            double_click
+            await_marker 'TENANT-SF volume dir=A:/ n=2'
+            inject kret
+            await_marker 'TENANT-SF-REPLY good=1 path=A:\UNTITLED'
+            ;;
         savename)
             inject 'ke,kd,ki,kt,kctrl-s'
             await_marker 'TENANT-SF put up'
@@ -164,11 +200,12 @@ export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 DESKTOP_SERIAL="$out/$emulator.
 case $emulator in
     qemu)
         driver=build/factory/qemu_harness
-        set -- --mouse "${trace%,}" --boot-rw
+        set -- --mouse "${trace%,}" --boot-rw ${data:+--disk2 "$data"}
         ;;
     bochs)
         driver=build/factory/desktop-bochs
-        set -- --keys "${trace%,}" --rtc-time0 699440400 --allow-reboot
+        set -- --keys "${trace%,}" --rtc-time0 699440400 --allow-reboot \
+            ${data:+--disk2 "$data"}
         ;;
     *) fail 'unknown emulator' ;;
 esac
