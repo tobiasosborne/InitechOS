@@ -1147,6 +1147,17 @@ static inline __attribute__((always_inline)) int fv_select(xb_interp *ip, flow_s
     return INTERP_OK;
 }
 
+/* RELEASE ALL LIKE/EXCEPT skeleton: ? any one character, * any rest
+ * (Using III+ U5-195). The name is upper case; the skeleton is folded. */
+static int fl_skel_match(const char *k, const char *name)
+{
+    for (; *k && !fl_isspace(*k); k++, name++) {
+        if (*k == '*') return 1;
+        if (!*name) return 0;
+        if (*k != '?' && fl_up1(*k) != *name) return 0;
+    }
+    return *name == 0;
+}
 static inline __attribute__((always_inline)) int fv_release(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 {
     (void)ip; (void)ec;
@@ -1154,11 +1165,38 @@ static inline __attribute__((always_inline)) int fv_release(xb_interp *ip, flow_
     const char *a2;
     (void)split_verb(args, w2, sizeof(w2), &a2);
     if (fl_ci_eq(w2, "ALL") || w2[0] == '\0') {
-        int i;
-        for (i = 0; i < fs->nvars; i++)
-            fs->vars[i].live = 0;
-        fs->nvars = 0;
-        fs->arena_used = 0u;
+        int i, except = 0, all = 1;
+        const char *skel = (const char *)0;
+        char w3[16];
+        const char *a3;
+        (void)split_verb(a2, w3, sizeof(w3), &a3);
+        if (fl_ci_eq(w3, "LIKE") || (except = fl_ci_eq(w3, "EXCEPT")) != 0) {
+            skel = a3;
+            while (*skel && fl_isspace(*skel)) skel++;
+            all = 0;
+        }
+        /* Real III+ base-caps/initech-qar80: in a program RELEASE ALL [LIKE |
+         * EXCEPT] drops only the routine's own private variables: PUBLICs
+         * and a caller's privates survive, and each released one uncovers
+         * what it hid, as on RETURN. Typed at the dot prompt it drops every
+         * variable (Using III+ U5-195). */
+        if (all && xb_interp_ctx(ip)->dot_command) {
+            for (i = 0; i < fs->nvars; i++)
+                fs->vars[i].live = 0;
+            fs->nvars = 0;
+            fs->arena_used = 0u;
+            return INTERP_OK;
+        }
+        for (i = 0; i < fs->nvars; i++) {
+            memvar *m = &fs->vars[i];
+            if (!m->live) continue;
+            if (!xb_interp_ctx(ip)->dot_command &&
+                (m->is_public || m->level != fs->cur_level)) continue;
+            if (skel && fl_skel_match(skel, m->name) == except) continue;
+            m->live = 0;
+            if (m->shadows >= 0 && m->shadows < fs->nvars)
+                fs->vars[m->shadows].live = 1;
+        }
         return INTERP_OK;
     }
     /* RELEASE <namelist> */
