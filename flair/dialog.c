@@ -78,6 +78,7 @@
 #include "text.h"             /* text_draw / text_measure / FONT_CHICAGO       */
 #include "chrome.h"           /* flair_draw_movable_dbox_chrome (-Ios/flair)   */
 #include "chrome_metrics.h"   /* FLAIR_CHROME_DIALOG_BORDER (-Ispec)           */
+#include "window.h"           /* CalcDocContentRect (the live FILE COPY body)  */
 #include "region_algebra.h"   /* region_contains_point (-Ispec)               */
 #include "event_model.h"      /* flair_event_what_t, EventRecord (-Ispec)      */
 #include "flair_look.h"       /* flair_look_pixel + FLAIR_PART_* (the seam)    */
@@ -478,6 +479,17 @@ static int dialog_close_hit(DialogPtr dp, flair_point_t p)
            p.h>=x && p.h<x+FLAIR_CHROME_WIDGET_FOOTPRINT &&
            p.v>=y && p.v<y+FLAIR_CHROME_WIDGET_FOOTPRINT;
 }
+/* The live FILE COPY's zoom and collapse boxes are the still's furniture;
+ * the modal neither zooms nor collapses, and a press there is no drag. */
+static int dialog_inert_box_hit(DialogPtr dp, flair_point_t p)
+{
+    rgn_rect_t b=dp->window.port.portRect;
+    int ri=b.right-1, y=b.top+FLAIR_CHROME_WIDGET_TOP_OFF;
+    int zx=ri-FLAIR_CHROME_ZOOM_RIGHT_OFF, cx=ri-FLAIR_CHROME_COLLAPSE_RIGHT_OFF;
+    if(!dp->fileCopyStyle || p.v<y || p.v>=y+FLAIR_CHROME_WIDGET_FOOTPRINT) return 0;
+    return (p.h>=zx && p.h<zx+FLAIR_CHROME_WIDGET_FOOTPRINT) ||
+           (p.h>=cx && p.h<cx+FLAIR_CHROME_WIDGET_FOOTPRINT);
+}
 static void dialog_close_draw(DialogPtr dp,int pressed)
 {
     flair_draw_window_widget(&dp->window.port,flair_look_default_skin(),
@@ -501,7 +513,24 @@ void DrawDialog(DialogPtr dp)
      * colours.tsv filecopy_content); every other dialog keeps E7. */
     int face = dp->fileCopyStyle ? DLG_WHITE : DLG_FACE;
 
-    if (dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
+    if (dp->fileCopyStyle &&
+        dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
+        /* --- The live FILE COPY: the still's document-style window
+         * (dialog.h FileCopyCancelableDialog). White content, then the
+         * shared Platinum document chrome (title band with close, zoom and
+         * collapse, body rails, disabled scroll bars, grow grip), then the
+         * header strip: face grey under the title, a black rule below it,
+         * across the content (goldens/frame: the still's strip runs to
+         * y=206 at 640 x 480, preview.ppm rows 331-353 at x=700). */
+        rgn_rect_t c = CalcDocContentRect(bounds);
+        int rule = (int)c.top + FLAIR_LIVECOPY_STRIP_H;
+        crect_dlg(port, c.left, c.top, c.right, c.bottom, DLG_WHITE);
+        flair_draw_document_window(port, flair_look_default_skin(), bounds,
+                                   dp->window.titleHandle, 1,
+                                   (uint8_t)FLAIR_WINDOW_WIDGET_ALL);
+        crect_dlg(port, c.left, c.top, c.right, rule, DLG_FACE);
+        crect_dlg(port, c.left, rule, c.right, rule + 1, DLG_BLACK);
+    } else if (dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
         /* --- movableDBoxProc: the moveable titled modal.
          * A pinstripe title bar + a PLAIN 1-px frame, via chrome.c's SHARED
          * title-bar composer (the same one flair_draw_document_window uses --
@@ -637,6 +666,7 @@ flair_modal_disposition_t DialogModalDispatch(
         if (ev->what == (uint16_t)mouseDown &&
             dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
             if(dialog_close_hit(dp,ev->where)) return FLAIR_MODAL_CAPTURE;
+            if(dialog_inert_box_hit(dp,ev->where)) return FLAIR_MODAL_CAPTURE;
             rgn_rect_t bounds = region_get_bbox(dp->window.strucRgn);
             if (ev->where.v >= bounds.top &&
                 ev->where.v < (int16_t)(bounds.top +
@@ -1150,14 +1180,18 @@ DialogPtr FileCopyDialog(DialogRecord  *storage,
 /* The live copy is placed at the still's FILE COPY (goldens/frame/
  * geometry.tsv: COPY (150,171)-(480,274), caption COPYCAPTION from (158,213),
  * fill COPYBAR (160,234)-(420,250)); frame-owner request L1. The still has
- * no Cancel; GM3 keeps one, so the box grows 11 rows below the still's to hold
- * it under the bar (Cancel 14 px from the right, 10 from the bottom, as
- * before). The bar keeps the measured CDEF 5 height (FILECOPY_BAR_*, 14
- * rows), centred on the still's 16 fill rows. */
+ * no Cancel; GM3 keeps one. Its horizontal scroll bar fills the still's
+ * foot, so Cancel sits at the right of the caption row, 8 px inside the
+ * vertical scroll bar and centred on the caption's rows (initech-agzye; it
+ * was under the bar, with the box 11 rows taller than the still's). The bar
+ * keeps the measured CDEF 5 height (FILECOPY_BAR_*, 14 rows), centred on the
+ * still's 16 fill rows. */
 #define LIVECOPY_LEFT        150
 #define LIVECOPY_TOP         171
 #define LIVECOPY_RIGHT       480
-#define LIVECOPY_BOTTOM      285
+#define LIVECOPY_BOTTOM      274
+#define LIVECOPY_CANCEL_W     72
+#define LIVECOPY_CANCEL_H     20
 #define LIVECOPY_TEXT_LEFT   158
 #define LIVECOPY_TEXT_TOP    213
 #define LIVECOPY_BAR_LEFT    160
@@ -1171,7 +1205,13 @@ DialogPtr FileCopyCancelableDialog(DialogRecord *storage, DialogItem *items,
     DialogPtr dp=FileCopyDialog(storage,items,controls,struc,content,update);
     if(!dp) return dp;
     rgn_rect_t bounds={ LIVECOPY_TOP, LIVECOPY_LEFT, LIVECOPY_BOTTOM, LIVECOPY_RIGHT };
-    region_set_rect(struc,bounds);
+    /* The document chrome draws a one-pixel shadow right of and below the
+     * box; the structure owns that band so close and move damage repaint it.
+     * A rectangle, not the notched L: MoveDialog moves structures as boxes. */
+    rgn_rect_t shadowed=bounds;
+    shadowed.right=(int16_t)(shadowed.right+FLAIR_CHROME_SHADOW_OFFSET);
+    shadowed.bottom=(int16_t)(shadowed.bottom+FLAIR_CHROME_SHADOW_OFFSET);
+    region_set_rect(struc,shadowed);
     region_set_rect(content,bounds);
     dp->window.port.portRect=bounds;
     dp->window.goAwayFlag=1;
@@ -1184,8 +1224,11 @@ DialogPtr FileCopyCancelableDialog(DialogRecord *storage, DialogItem *items,
                      LIVECOPY_BAR_RIGHT };
     items[1].rect=bar;
     controls[0].contrlRect=bar;
-    rgn_rect_t button={ (int16_t)(bounds.bottom-30), (int16_t)(bounds.right-86),
-                        (int16_t)(bounds.bottom-10), (int16_t)(bounds.right-14) };
+    rgn_rect_t c=CalcDocContentRect(bounds);
+    rgn_rect_t button={ (int16_t)(text.top+(text.bottom-text.top-LIVECOPY_CANCEL_H)/2),
+                        (int16_t)(c.right-8-LIVECOPY_CANCEL_W),
+                        (int16_t)(text.top+(text.bottom-text.top-LIVECOPY_CANCEL_H)/2+LIVECOPY_CANCEL_H),
+                        (int16_t)(c.right-8) };
     control_init(&controls[1],pushButton,button,0,0,1,1,"Cancel");
     DialogItem cancel={0};
     cancel.type=ctrlItem; cancel.rect=button; cancel.ctrl=&controls[1]; cancel.enabled=1;

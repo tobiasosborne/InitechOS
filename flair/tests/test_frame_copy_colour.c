@@ -87,15 +87,17 @@ int main(void)
                                                 &g_mdl_supd.r);
         point_port(dp, bm);
         DrawDialog(dp);
-        /* (300,205): body above the caption; (170,240): the bar's filled
+        /* (300,209): body between the header strip's rule (206) and the
+         * caption, inside colours.tsv's filecopy_content rows (208-215 at
+         * 640); (170,240): the bar's filled
          * run at the canon initial value (FLAIR_CANON_FILECOPY_PROGRESS). */
         if (depth == 32) {
-            grade(direct[205 * 640 + 300], white, 0,
+            grade(direct[209 * 640 + 300], white, 0,
                   "live body matches photographed white");
             grade(direct[240 * 640 + 170], blue, 1,
                   "live fill matches photographed blue ratios");
         } else {
-            unsigned body = indexed[205 * 640 + 300];
+            unsigned body = indexed[209 * 640 + 300];
             unsigned fill = indexed[240 * 640 + 170];
             grade(flair_palette_rgb((uint8_t)body), white, 0,
                   "indexed body matches photographed white");

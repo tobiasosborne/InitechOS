@@ -3,12 +3,12 @@
 # test: test_dialog_tracking
 --- a/dialog.c
 +++ b/dialog.c
-@@ -1101,7 +1101,7 @@
-  * it under the bar (Cancel 14 px from the right, 10 from the bottom, as
-  * before). The bar keeps the measured CDEF 5 height (FILECOPY_BAR_*, 14
-  * rows), centred on the still's 16 fill rows. */
+@@ -1186,7 +1186,7 @@
+  * was under the bar, with the box 11 rows taller than the still's). The bar
+  * keeps the measured CDEF 5 height (FILECOPY_BAR_*, 14 rows), centred on the
+  * still's 16 fill rows. */
 -#define LIVECOPY_LEFT        150
 +#define LIVECOPY_LEFT        140
  #define LIVECOPY_TOP         171
  #define LIVECOPY_RIGHT       480
- #define LIVECOPY_BOTTOM      285
+ #define LIVECOPY_BOTTOM      274

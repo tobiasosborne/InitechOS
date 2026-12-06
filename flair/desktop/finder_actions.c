@@ -365,7 +365,6 @@ static void finder_filecopy_open_box(flair_live_ctx_t *ctx, const char *caption)
     g_fc_dr.window.port.portBits.bm = ctx->off;
     g_fc_dr.window.port.visRgn   = (region_t *)0;
     g_fc_dr.window.port.clipRgn  = (region_t *)0;
-    g_fc_dr.window.port.portRect = region_get_bbox(g_fc_dr.window.strucRgn);
 }
 
 static void finder_filecopy_paint(flair_live_ctx_t *ctx, const boot_info_t *bi,

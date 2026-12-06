@@ -54,23 +54,37 @@ int main(void)
                                 &g_mdl_sruc.r,&g_mdl_scont.r,&g_mdl_supd.r);
     CHECK(dp && dp->itemCount==3 && dp->cancelItem==3 && dp->window.goAwayFlag,
           "live copy has one enabled Cancel item and a close box");
-    /* Frame-owner L1: the live copy sits at the still's FILE COPY box. The
-     * still has no Cancel; GM3 keeps one, so the box may only grow downward
-     * to hold it below the bar, inside the frame. */
+    /* Frame-owner L1: the live copy sits exactly at the still's FILE COPY
+     * box. The still has no Cancel; GM3 keeps one, so it sits on the caption
+     * row, right of the caption and left of the vertical scroll bar
+     * (initech-agzye: the still's box ends at row 274, under its scroll bar). */
     still_box copy=still("COPY"),cap=still("COPYCAPTION"),bar=still("COPYBAR");
     rgn_rect_t box=dp->window.port.portRect,c=g_mdl_items[2].rect;
     rgn_rect_t t=g_mdl_items[0].rect,b=g_mdl_items[1].rect;
-    CHECK(box.left==copy.x0 && box.top==copy.y0 && box.right==copy.x1 && box.bottom>=copy.y1,
+    CHECK(box.left==copy.x0 && box.top==copy.y0 && box.right==copy.x1 && box.bottom==copy.y1,
           "live copy box is the still's FILE COPY box");
     CHECK(t.left==cap.x0 && t.top==cap.y0 && t.right>=cap.x1 && t.right<=box.right-8,
           "caption starts at the still's caption and stays inside the box");
     CHECK(b.left==bar.x0 && b.right==bar.x1 && b.top+b.bottom==bar.y0+bar.y1,
           "bar spans the still's fill, centred on its rows");
-    CHECK(c.top>=bar.y1 && c.left>box.left && c.right<box.right && c.bottom<box.bottom &&
-          box.bottom-c.bottom==10 && box.right-c.right==14,
-          "Cancel lies below the bar within the live dialog");
-    CHECK(region_get_bbox(&g_mdl_sruc.r).bottom==box.bottom &&
-          region_get_bbox(&g_mdl_sruc.r).left==box.left,"structure region matches the box");
+    {
+        rgn_rect_t in=CalcDocContentRect(box);
+        CHECK(c.left>=t.right && c.right==in.right-8 && c.top<t.bottom && c.bottom>t.top &&
+              c.top+c.bottom==t.top+t.bottom && c.bottom<=b.top,
+              "Cancel sits on the caption row, right of the caption, inside the scroll bar");
+        EventRecord z={0}; z.what=mouseDown;
+        z.where.v=(int16_t)(box.top+FLAIR_CHROME_WIDGET_TOP_OFF+6);
+        z.where.h=(int16_t)(box.right-1-FLAIR_CHROME_ZOOM_RIGHT_OFF+6);
+        CHECK(DialogModalDispatch(dp,&z,0,0)==FLAIR_MODAL_CAPTURE,"the zoom box is inert, not a drag");
+        z.where.h=(int16_t)(box.right-1-FLAIR_CHROME_COLLAPSE_RIGHT_OFF+6);
+        CHECK(DialogModalDispatch(dp,&z,0,0)==FLAIR_MODAL_CAPTURE,"the collapse box is inert, not a drag");
+        z.where.h=(int16_t)((box.left+box.right)/2);
+        CHECK(DialogModalDispatch(dp,&z,0,0)==FLAIR_MODAL_DRAG,"the rest of the title band still drags");
+    }
+    CHECK(region_get_bbox(&g_mdl_sruc.r).bottom==box.bottom+FLAIR_CHROME_SHADOW_OFFSET &&
+          region_get_bbox(&g_mdl_sruc.r).right==box.right+FLAIR_CHROME_SHADOW_OFFSET &&
+          region_get_bbox(&g_mdl_sruc.r).left==box.left,
+          "structure region is the box and its drawn shadow, so closing repaints both");
     hit=0; ev.what=keyDown; ev.message=0x100;
     CHECK(DialogHandleEvent(dp,&ev,0,&hit) && hit==3,"physical Escape selects same Cancel item");
     hit=0; ev.what=mouseDown; ev.where.h=(int16_t)((c.left+c.right)/2); ev.where.v=(int16_t)((c.top+c.bottom)/2);

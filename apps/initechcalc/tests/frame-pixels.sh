@@ -19,9 +19,9 @@
 #   value/sum of a turn, question 10): every face is one blue, every side
 #   the other. The same colours are what PIE, ELLIPSE and NOSLICE look for.
 # copy:
-# - CHARTWIN behind COPY, both outlines exact where not covered. COPY's foot
-#   is the still's plus 11 rows: the live box keeps a Cancel button below the
-#   bar, which the still lacks (GM3; flair/README.md, the stated departure).
+# - CHARTWIN behind COPY, both outlines exact where not covered. COPY is the
+#   still's box exactly; its Cancel, which the still lacks (GM3), sits on the
+#   caption row (flair/README.md).
 # - COPYCAPTION: the caption's black text starts at the still's place.
 # - COPYBAR: the progress bar's outline at the still's place.
 # - no slice colour shows through COPY: it is in front of the chart.
@@ -66,7 +66,7 @@ chart)
     # shellcheck disable=SC2086
     "$bin" "$shot" $samples FRAME $chartwin REGION $chartwin PIE $pie ELLIPSE $ellipse SERIES $series $fields ;;
 copy)
-    copy=$(box COPY 11) caption=$(box COPYCAPTION) bar=$(box COPYBAR)
+    copy=$(box COPY) caption=$(box COPYCAPTION) bar=$(box COPYBAR)
     # A sample's box in 640 x 480 and its relative colour at full white;
     # $2 is the fraction of its width graded, from the left.
     sample() { awk -F'\t' -v g="$g" -v id="$1" -v part="$2" '

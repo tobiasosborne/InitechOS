@@ -3,12 +3,12 @@
 # test: test_frame_copy_colour
 --- a/dialog.c
 +++ b/dialog.c
-@@ -499,7 +499,7 @@
+@@ -511,7 +511,7 @@
      int bottom = (int)bounds.bottom;
      /* The live FILE COPY's body is the still's white (goldens/frame/
       * colours.tsv filecopy_content); every other dialog keeps E7. */
 -    int face = dp->fileCopyStyle ? DLG_WHITE : DLG_FACE;
 +    int face = DLG_WHITE;
  
-     if (dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
-         /* --- movableDBoxProc: the moveable titled modal.
+     if (dp->fileCopyStyle &&
+         dp->window.windowDefProcVariant == (int16_t)movableDBoxProc) {
