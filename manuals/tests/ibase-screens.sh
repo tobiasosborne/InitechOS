@@ -3,13 +3,14 @@
 # against INITBASE.EXE on the shipped image.
 # Usage, from the repository root after `make image`:
 #   tests/ibase-screens.sh <out dir> <book> ...
-# Every session runs on the image (screens/ibase-replay.sh). The rows of the
-# screen it leaves between the system line at the top and the waiting dot
-# prompt at the bottom, less trailing blank rows, must be the end of the
-# printed transcript broken at column 80 as the console breaks it: all of
-# it, or as much of its end as those rows hold. QUIT clears the page, so a
-# session that ends with QUIT is read just before it, and its printed
-# ". QUIT" line is left out of the comparison.
+# Every session runs on the image in its own boot (screens/ibase-replay.sh,
+# REPLAY_JOBS boots at once). The rows of the screen it leaves between the
+# system line at the top and the waiting dot prompt at the bottom, less
+# trailing blank rows, must be the end of the printed transcript broken at
+# column 80 as the console breaks it: all of it, or as much of its end as
+# those rows hold. QUIT clears the page, so a session that ends with QUIT
+# is read just before it, and its printed ". QUIT" line is left out of
+# the comparison.
 # A transcript listed in tests/ibase-known.txt with its product fault is
 # reported and not failed while it differs, and fails once it matches.
 set -eu
@@ -19,9 +20,13 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 sh manuals/screens/ibase-tools.sh "$out/tools"
 bad=0 n=0 n_known=0
+# Every session of every named book goes into one queue of boots.
+dots=
 for book do
-    sh manuals/screens/ibase-replay.sh "$out/tools" "$out/$book" \
-        manuals/books/$book/examples/*.dot || :
+    dots="$dots $(echo manuals/books/$book/examples/*.dot)"
+done
+[ -z "$dots" ] || sh manuals/screens/ibase-replay.sh "$out/tools" "$out" $dots || :
+for book do
     for dot in manuals/books/$book/examples/*.dot; do
         name=$(basename "$dot" .dot)
         n=$((n + 1))

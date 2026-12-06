@@ -55,7 +55,9 @@ host PAL on a fresh copy of the Sample Programs and Utilities diskette
 (`tools/ibase_sample_disk.c`, `examples/initechbase/disk`) and lays the output
 out as INITBASE.EXE's console does. `make smoke` runs every session in
 INITBASE.EXE on the shipped image (`screens/ibase-replay.sh`) and compares
-the screen with the printed transcript (`tests/ibase-screens.sh`). A
+the screen with the printed transcript (`tests/ibase-screens.sh`). Each
+session is its own boot; REPLAY_JOBS of them (default 32) run at once from
+one queue, about four minutes for both books. A
 transcript the image does not yet reproduce is listed with its product fault
 in `tests/ibase-known.txt`.
 
