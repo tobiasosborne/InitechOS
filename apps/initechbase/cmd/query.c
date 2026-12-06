@@ -2931,6 +2931,44 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
       for(unsigned i=2;i<=10;i++){qi_text(q,"F");qi_uint(q,i,0);qi_pad(q,4);qi_text(q,"- ");qi_text(q,s);qi_line(q);s+=rt_strlen(s)+1;}}
 }
 
+/* LIST|DISPLAY STRUCTURE, genuine dBASE III PLUS 1.1 (audit-captures/
+ * initech-s3-structure): the table name as STATUS shows it, the record count,
+ * the header's last-update date in the SET DATE and CENTURY form, one line
+ * per field (decimals only when non-zero) and the record width including the
+ * deletion flag. DISPLAY pauses before every seventeenth field line. Words
+ * after STRUCTURE are ignored. */
+static IBASE_OVL_TEXT(status) void qi_structure(q_inspection *q)
+{
+    static const char types[]="CCharacter\0NNumeric\0DDate\0LLogical\0MMemo\0";
+    xb_interp *ip=q->ip;
+    wa_env *env=xb_interp_env(ip);
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    int area=wa_selected(env);
+    dbf_table *t=wa_table(env,area);
+    unsigned total=1,nf=t?(unsigned)dbf_nfields(t):0u;
+    char date[12];
+    uint32_t k;
+    if(!t)return;
+    qi_text(q,"Structure for database: ");qi_file(q,dbf_name(t),".dbf",0);qi_line(q);
+    qi_text(q,"Number of data records:");qi_uint(q,wa_nrec(env,area),8);qi_line(q);
+    k=rt_date_format((double)jdn_from_ymd(1900+dbf_year(t),dbf_month(t),dbf_day(t)),
+                     ctx->set_date_fmt,ctx->set_century!=0,date,1);
+    qi_text(q,"Date of last update   : ");q_append(q->line,&q->n,sizeof q->line,date,k);qi_line(q);
+    qi_text(q,"Field  Field Name  Type       Width    Dec");qi_line(q);
+    for(unsigned i=0;i<nf && !q->stopped;i++) {
+        const dbf_field_t *f=dbf_field(t,(int)i);
+        const char *type=types;
+        while(*type && *type!=f->type)type+=rt_strlen(type)+1;
+        if(i && i%16u==0u && q->display)qi_pause(q,0);
+        if(q->stopped)break;
+        qi_uint(q,i+1u,5);qi_text(q,"  ");qi_text(q,f->name);qi_pad(q,19);
+        qi_text(q,*type?type+1:"");qi_uint(q,f->field_len,(int)(35u-q->n));
+        if(f->type=='N' && f->dec_count)qi_uint(q,f->dec_count,7);
+        qi_line(q);total+=f->field_len;
+    }
+    qi_text(q,"** Total **");qi_uint(q,total,24);qi_line(q);
+}
+
 /* LIST|DISPLAY HISTORY [LAST <n>]: the SET HISTORY ring oldest first, one
  * statement per line (real III+ set-mint/history, probe hx1: LAST n keeps the
  * newest n). The listing starts at the next-write slot. DISPLAY pauses before
@@ -2969,15 +3007,15 @@ static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display
 {
     q_inspection q;
     if(what==2)return q_history(ip,tail,display,ec);
-    if(*q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
+    if(what!=3 && *q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
     q.ip=ip;q.n=0;q.rows=0;q.display=display?(what==1?2:1):0;q.stopped=0;
-    if(what==0)qi_status(&q);else qi_memory(&q);
+    if(what==3)qi_structure(&q);else if(what==0)qi_status(&q);else qi_memory(&q);
     q_putn(ip,"\r\n",2);
     return INTERP_OK;
 }
 /* Overlay STATUS (initech-5etom.1; docs/design/ibase-overlays.md Sec 3):
  * LIST/DISPLAY STATUS|MEMORY. k = what * 2 + display (what: 0 STATUS,
- * 1 MEMORY, 2 HISTORY); returns q_inspect's result, which query_cmd_hook wraps as before. */
+ * 1 MEMORY, 2 HISTORY, 3 STRUCTURE); returns q_inspect's result, which query_cmd_hook wraps as before. */
 static IBASE_OVL_TEXT(status) int query_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     return q_inspect(ip, k >> 1, k & 1, args, ec);
@@ -3191,10 +3229,16 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         while(*tail && !q_isspace(*tail))tail++;
         return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,inspection*2+is_display,ip,tail,err_code);
     }
-    /* STRUCTURE and FILES are on the README's omission list: refused as an
-     * unaccepted phrase, genuine #36 (audit-captures/initech-y29t4-omissions),
-     * rather than read as a missing field or variable. */
-    if(rt_kw_word(tail,"STRUCTURE\0FILES\0",(int *)0)>=0) {
+    if(rt_kw_word(tail,"STRUCTURE\0",(int *)0)==0) {
+        int rc=xb_interp_ensure_table(ip,err_code);
+        if(rc<=0)return rc;
+        while(*tail && !q_isspace(*tail))tail++;
+        return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,3*2+is_display,ip,tail,err_code);
+    }
+    /* FILES is on the README's omission list: refused as an unaccepted
+     * phrase, genuine #36 (audit-captures/initech-y29t4-omissions), rather
+     * than read as a missing field or variable. */
+    if(rt_kw_word(tail,"FILES\0",(int *)0)>=0) {
         if (err_code) *err_code = 36;
         return -INTERP_ERR_SYNTAX;
     }

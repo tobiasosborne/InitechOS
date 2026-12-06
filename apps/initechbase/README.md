@@ -77,6 +77,8 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
   REPORT, LABEL.
 
+LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
+
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
 Commands through 254 characters fit the dot prompt. A longer line is
@@ -121,8 +123,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - ASSIST, AVERAGE, BROWSE, CHANGE, COUNT, CREATE (every form), DIR, EDIT,
   HELP, INSERT, JOIN, MODIFY (every form), SUM, SUSPEND, TEXT, UPDATE: #16,
   `*** Unrecognized command verb.`
-- COPY TO and COPY STRUCTURE (any COPY other than COPY FILE), DISPLAY or LIST
-  STRUCTURE and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in
+- COPY TO and COPY STRUCTURE (any COPY other than COPY FILE) and DISPLAY or
+  LIST FILES: #36, `Unrecognized phrase/keyword in
   command.`, as genuine III+ answers any phrase of a known verb it does not
   accept.
 - APPEND without BLANK or FROM: #10, `Syntax error.` Interactive table and

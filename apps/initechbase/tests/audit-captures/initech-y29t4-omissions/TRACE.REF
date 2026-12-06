@@ -49,10 +49,6 @@ COPY STRUCTURE TO S2
         36 Unrecognized phrase/keyword in command.
 COPY STRUCTURE EXTENDED TO E
         36 Unrecognized phrase/keyword in command.
-DISPLAY STRUCTURE
-        36 Unrecognized phrase/keyword in command.
-LIST STRUCTURE
-        36 Unrecognized phrase/keyword in command.
 DISPLAY FILES
         36 Unrecognized phrase/keyword in command.
 LIST FILES
