@@ -142,6 +142,12 @@ smoke-dir-genuine:
 	+$(MAKE) -C $(TOP) image
 	sh tests/runtime/dir-genuine.sh "$(TOP)" "$(OUT)/smoke-dir-genuine"
 
+.PHONY: smoke-dir-bad-sector
+smoke: smoke-dir-bad-sector
+smoke-dir-bad-sector:
+	+$(MAKE) -C $(TOP) image
+	sh tests/runtime/dir-bad-sector.sh "$(TOP)" "$(OUT)/smoke-dir-bad-sector"
+
 .PHONY: smoke-fat16
 smoke: smoke-fat16
 smoke-fat16:

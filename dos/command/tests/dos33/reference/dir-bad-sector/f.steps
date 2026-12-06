@@ -1,0 +1,11 @@
+wait A>
+type dir c:\samples
+key ret
+wait Fail?
+shot prompt
+key f
+type echo mek8c
+key ret
+wait mek8c
+shot after
+end

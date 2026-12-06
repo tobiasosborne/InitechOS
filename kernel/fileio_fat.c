@@ -999,8 +999,34 @@ static uint16_t fat_resolve_dir(const char *path, uint16_t cwd_start,
 
     uint16_t target = e.start_cluster;      /* 0 normalizes to the root */
     if (out_canon != 0 && canon_max > 0u) {
-        uint16_t cerr = fat_directory_path(g_vol, g_sector, g_fat, g_fat_len,
-                                           target, out_canon, canon_max);
+        /* A path that ends in a real name is canonical as its parent's path
+         * and the name the parent's entry gives, so the target's own
+         * cluster is not read. Genuine DOS 3.30 prints DIR's header before
+         * it reads a directory whose sector is bad (initech-mek8c, reports
+         * phase5/s3-frame-mek8c/genuine-a.txt); '.', '..' and a trailing
+         * '\' still walk up from the target. */
+        uint16_t cerr;
+        if (target != 0u && e.filename[0] != 0u && e.filename[0] != (uint8_t)'.') {
+            char name[13];
+            uint32_t len = 0u, n = 0u;
+            cerr = fat_directory_path(g_vol, g_sector, g_fat, g_fat_len,
+                                      dir.is_root ? 0u : dir.start_cluster,
+                                      out_canon, canon_max);
+            if (cerr == 0u) {
+                fat12_format_83(&e, name);
+                while (out_canon[len]) len++;
+                while (name[n]) n++;
+                if (len + (len ? 1u : 0u) + n >= canon_max) {
+                    cerr = FILEIO_ERR_PATH_NOT_FOUND;   /* overlength */
+                } else {
+                    if (len) out_canon[len++] = '\\';
+                    for (uint32_t i = 0u; i <= n; i++) out_canon[len + i] = name[i];
+                }
+            }
+        } else {
+            cerr = fat_directory_path(g_vol, g_sector, g_fat, g_fat_len,
+                                      target, out_canon, canon_max);
+        }
         if (cerr != 0u) {
             return cerr;                    /* malformed chain / overlength */
         }

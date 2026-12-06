@@ -518,3 +518,8 @@ d5ed4fe10544da4166ae5b1afac5d2cc5b0de7246aa0a671c8ca767e4dbe3f12  ./dir-product-
 6d73b8488da3f2eb230f7f65d9ed12b6f2a0742ffb0db49b3e90701042a38222  ./dir-product-disk/ORIGIN
 8d259d35c044befa74e2643be13a3b1c2bcaa8ad6a92554b760da1a51818b32a  ./dir-product-disk/PAUSE.TXT
 356faf6da5109607a2c423402bf64dcd989ac9a9cf9698593f7a23ddfbf9537a  ./dir-product-disk/capture.sh
+6c8ace2199e3a53db714a998b51cc64dc67cc1c9963d9d82457cae1bc4518cb7  ./dir-bad-sector/A.TXT
+ef314e6eef91a44aa660ea56c0f7167ce4684ebedfdca251ff919a16b7a4dc00  ./dir-bad-sector/F.TXT
+c092d76a00defaa8fabf9e72510ec791be26a4a7e0e8a67020e705d5e43f1602  ./dir-bad-sector/ORIGIN
+c7bf57523ce2512222d2d8d9483b6d5879380289b8e482635cd31c2a636c437c  ./dir-bad-sector/a.steps
+b3013badd7c5fe73a5fe24fe41f5cc8142f4f4b647da25f0921d975abc24011e  ./dir-bad-sector/f.steps

@@ -2688,7 +2688,11 @@ static void builtin_dir(const char *arg)
 
     /* Search attribute 0x10 (DIRECTORY) so subdir entries are listed too; the
      * dispatcher already includes plain files. */
+    /* Abort at a failed read of the directory returns to the prompt with
+     * nothing more; Fail says File not found (genuine DOS 3.30, a bad sector
+     * in C:\SAMPLES's cluster: reports phase5/s3-frame-mek8c, initech-mek8c). */
     if (!dos_findfirst(spec, DIR_ATTR_DIRECTORY)) {
+        if (g_shell_break.interrupted) return;
         dos_print(MSG_DOS_0003 "\r\n$");
         return;
     }

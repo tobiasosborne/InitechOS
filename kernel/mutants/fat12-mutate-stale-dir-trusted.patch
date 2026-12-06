@@ -2,7 +2,7 @@
 # test: test-fat12-mkdir
 --- a/fat12.c
 +++ b/fat12.c
-@@ -2130,34 +2130,12 @@
+@@ -2239,34 +2239,12 @@
                            uint32_t fat_len, uint16_t dir, void *sector_buf,
                            uint16_t *out_dotdot)
  {
@@ -20,7 +20,7 @@
 -	if (chain_is_free(vol, v) || chain_is_bad(vol, v) || v == 1u) {
 -		return FAT12_ERR_STALE_DIR;   /* freed (or never a chain head) */
 -	}
--	if (fat12_read_sectors(vol, cluster_lba(vol, dir),
+-	if (directory_read_sectors(vol, cluster_lba(vol, dir),
 -	                           1u, sector_buf) != 0) {
 -		return FAT12_ERR_READ;
 -	}
@@ -42,7 +42,7 @@
  	}
  	return FAT12_OK;
  }
-@@ -2186,28 +2164,8 @@
+@@ -2295,28 +2273,8 @@
  	if (dir == 0u) {
  		return FAT12_OK;                 /* the fixed root never dies */
  	}

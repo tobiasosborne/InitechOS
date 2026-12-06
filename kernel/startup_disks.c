@@ -172,6 +172,8 @@ static int in_data_area(const fat12_volume_t *vol, const blockdev_t *dev,
 
 static int startup_data_area(const blockdev_t *dev, uint32_t lba, uint32_t count)
 {
+    /* A subdirectory lives in the data area but is a directory: no Ignore. */
+    if (fat12_directory_read()) return 0;
     if (data_mounted && in_data_area(&data_vol, dev, lba, count)) return 1;
     for (unsigned index = 0; index < 2; index++)
         if (fixed_mounted[index] &&

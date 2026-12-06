@@ -165,6 +165,23 @@ int fat12_read_sectors(const fat12_volume_t *v, uint32_t s, uint32_t n, void *p)
 	return v->dev->read_sectors(v->dev->ctx, v->base_lba + s, n, p);
 }
 
+/* Nonzero while a subdirectory's own sectors are read. DOS 3.30 offers no
+ * Ignore for a failed directory read, though a subdirectory lives in the
+ * data area (initech-mek8c: genuine DOS 3.30 with a bad sector in
+ * C:\SAMPLES's cluster asks "Abort, Retry, Fail?"; reports phase5/
+ * s3-frame-mek8c/genuine-a.txt). The kernel's critical-error area test
+ * reads it. */
+static uint8_t g_directory_read;
+int fat12_directory_read(void) { return g_directory_read != 0u; }
+static int directory_read_sectors(const fat12_volume_t *v, uint32_t s,
+                                  uint32_t n, void *p)
+{
+	g_directory_read++;
+	int rc = fat12_read_sectors(v, s, n, p);
+	g_directory_read--;
+	return rc;
+}
+
 static uint8_t g_verify_writes;
 void fat12_set_verify(int on) { g_verify_writes = on != 0; }
 
@@ -1815,7 +1832,7 @@ static int fat12_read_dirent_in_dir(const fat12_volume_t *vol, const void *fat,
 			return rc;
 		}
 	}
-	if (fat12_read_sectors(vol, lba, 1u, sector_buf) != 0) {
+	if (directory_read_sectors(vol, lba, 1u, sector_buf) != 0) {
 		return FAT12_ERR_READ;
 	}
 	for (k = 0u; k < 32u; k++) {
@@ -1867,7 +1884,7 @@ static int fat12_write_dirent_in_dir(const fat12_volume_t *vol, const void *fat,
 			return rc;
 		}
 	}
-	if (fat12_read_sectors(vol, lba, 1u, sb) != 0) {
+	if (directory_read_sectors(vol, lba, 1u, sb) != 0) {
 		return FAT12_ERR_READ;
 	}
 	for (k = 0u; k < 32u; k++) {
@@ -2053,7 +2070,7 @@ static int fat12_scan_dir(const fat12_volume_t *vol, const void *fat,
 			for (s = 0u; s < spc; s++) {
 				const uint8_t *sb;
 				int r;
-				if (fat12_read_sectors(vol, lba + s, 1u,
+				if (directory_read_sectors(vol, lba + s, 1u,
 				                           sector_buf) != 0) {
 					return FAT12_ERR_READ;
 				}
@@ -2236,7 +2253,7 @@ static int fat12_dir_live(const fat12_volume_t *vol, const void *fat,
 	if (chain_is_free(vol, v) || chain_is_bad(vol, v) || v == 1u) {
 		return FAT12_ERR_STALE_DIR;   /* freed (or never a chain head) */
 	}
-	if (fat12_read_sectors(vol, cluster_lba(vol, dir),
+	if (directory_read_sectors(vol, cluster_lba(vol, dir),
 	                           1u, sector_buf) != 0) {
 		return FAT12_ERR_READ;
 	}
@@ -4571,7 +4588,7 @@ int fat12_read_dir(const fat12_volume_t *vol, const fat12_dir_t *dir,
 		for (s = 0u; s < vol->bpb.sectors_per_cluster; s++) {
 			uint32_t i;
 
-			if (fat12_read_sectors(vol, lba + s, 1u,
+			if (directory_read_sectors(vol, lba + s, 1u,
 			                           sector_buf) != 0) {
 				return FAT12_ERR_READ;
 			}
