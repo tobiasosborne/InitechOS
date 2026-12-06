@@ -1,0 +1,6 @@
+# Transcripts that print what the shipped dot-prompt loop does on the host
+# but that INITBASE.EXE on the shipped image does not yet reproduce, each
+# with the product fault filed for it. tests/ibase-screens.sh reports these
+# without failing, and fails once one matches: then remove its line.
+# book|stem|issue
+initechbase-volume-two|p19-notes|initech-3r928

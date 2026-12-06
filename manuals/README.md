@@ -47,6 +47,18 @@ compiled program is run in one boot of the image, with the User's Guide's
 `tests/legacy/` still holds the legacy transcript replays and inventories
 not yet ported.
 
+The InitechBase books' dot-prompt examples (`books/initechbase-*/examples`:
+`<stem>.dot` is typed, `<stem>.txt` is printed) are regenerated from the
+repository root with `sh manuals/screens/ibase-transcripts.sh <work dir>
+<book>...`: `tools/ibase_replay.c` runs the shipped dot-prompt loop over the
+host PAL on a fresh copy of the Sample Programs and Utilities diskette
+(`tools/ibase_sample_disk.c`, `examples/initechbase/disk`) and lays the output
+out as INITBASE.EXE's console does. `make smoke` runs every session in
+INITBASE.EXE on the shipped image (`screens/ibase-replay.sh`) and compares
+the screen with the printed transcript (`tests/ibase-screens.sh`). A
+transcript the image does not yet reproduce is listed with its product fault
+in `tests/ibase-known.txt`.
+
 The current startup instructions are for the default distribution checked
 in the image build. Validation uses 8 MiB with ACPI disabled in QEMU and
 `megs: 8` in Bochs. The staged installed C: variant was also verified, both

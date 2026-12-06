@@ -64,14 +64,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-#include "samir/dbf.h"
-#include "samir/dbt.h"
-#include "samir/ndx.h"
-#include "samir/value.h"
-#include "samir/rt.h"
+#include "ibase/dbf.h"
+#include "ibase/dbt.h"
+#include "ibase/ndx.h"
+#include "ibase/value.h"
+#include "ibase/rt.h"
 struct pal_host_cfg { uint8_t yy,mm,dd; uint32_t heap_size; };
-samir_pal_t *pal_host_make(struct pal_host_cfg);
-void pal_host_free(samir_pal_t *);
+ibase_pal_t *pal_host_make(struct pal_host_cfg);
+void pal_host_free(ibase_pal_t *);
 
 #define MAXF 32
 #define MAXR 64
@@ -116,7 +116,7 @@ static uint32_t memo_text(char *s)
     *o = 0; return (uint32_t)(o - s);
 }
 
-static samir_pal_t *g_pal;
+static ibase_pal_t *g_pal;
 static int g_keyfield;
 static int keyof(void *user, uint32_t recno, uint8_t *out, uint16_t len)
 {

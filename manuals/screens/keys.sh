@@ -52,6 +52,11 @@ printf '%b' "$1" | od -An -v -tx1 | tr -s ' ' '\n' | sed '/^$/d' | {
       24) t=shift-4 ;;
       25) t=shift-5 ;;
       40) t=shift-2 ;;
+      21) t=shift-1 ;;
+      26) t=shift-7 ;;
+      5e) t=shift-6 ;;
+      5b) t=bracket_left ;;
+      5d) t=bracket_right ;;
       28) t=shift-9 ;;
       29) t=shift-0 ;;
       22) t=shift-apostrophe ;;

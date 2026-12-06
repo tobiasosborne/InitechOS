@@ -348,7 +348,7 @@ end
 %% ---- replayed dot-prompt examples (NT-17, NT-23, GC-03) ---------------------
 %% \DotExample{examples/stem}: prints examples/stem.txt -- the transcript the
 %% shipped dot prompt produced for the typed lines of examples/stem.dot
-%% (manuals/tests/legacy/initechbase_replay.c, session route) -- in a 10% black panel,
+%% (manuals/tools/ibase_replay.c) -- in a 10% black panel,
 %% square corners, no bezel; what the user typed is Cursor Bold (NT-15), found
 %% by matching the .dot lines in order (every typed line must be found, or the
 %% build fails: the printed example cannot have drifted from its input).  The
@@ -357,6 +357,13 @@ end
 %% 9/12; wider, it takes the full block at 8/10.5.  The panel is a stack of
 %% line boxes, so a long listing may break across pages.  The stem is entered
 %% in <job>.replays: make test-pubs replays it and compares byte for byte.
+%% A typed line of one character is a key answer (N to "Do you want some
+%% help?", C to "Cancel, Ignore, or Suspend?"); it is found as the word the
+%% product echoes after the closing parenthesis of the question; a key that
+%% WAIT reads is not echoed, and is found at the line of its prompt.  A
+%% command whose question is written over it (ZAP, bead initech-tfsxf) is
+%% found at the start of that question.  A key WAIT reads without a prompt
+%% is not on the screen; it is passed over when the next command appears.
 \directlua{
 initech_xbase = initech_xbase or {}
 local function lines_of(path)
@@ -389,11 +396,27 @@ function initech_xbase.example(stem)
   for _, line in ipairs(out) do
     local a = 0
     local t = typed[k]
+    local u = typed[k + 1]
+    if t and string.len(t) == 1 and u and u \string~= "" and string.sub(line, 1, 2) == ". " and
+       string.len(line) >= string.len(u) and string.sub(line, -string.len(u)) == u then
+      k = k + 1; t = u
+    end
     if t and t \string~= "" and string.len(line) >= string.len(t) and
        string.sub(line, -string.len(t)) == t then
       local before = string.sub(line, 1, string.len(line) - string.len(t))
       if before == "" or string.match(before, "[ :?)]$") then
         a = string.len(before) + 1; k = k + 1
+      end
+    elseif t and string.len(t) == 1 and
+       string.match(line, "[)] " .. string.upper(t) .. "[A-Za-z]*$") then
+      a = string.len(string.match(line, "^(.*[)] )")) + 1; k = k + 1
+    elseif t and string.len(t) == 1 and string.match(line, "[?:]$") then
+      k = k + 1
+    elseif t and t \string~= "" and string.sub(line, 1, string.len(t) + 1) == t .. " " then
+      k = k + 1
+      local u = typed[k]
+      if u and u \string~= "" and string.sub(line, -string.len(u)) == u then
+        a = string.len(line) - string.len(u) + 1; k = k + 1
       end
     elseif t == "" and line == "" then k = k + 1 end
     local pos = 1

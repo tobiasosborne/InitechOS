@@ -129,9 +129,12 @@ repro: all
 
 # Books whose screens have been replayed on the release candidate
 # (initech-ipu5); the others are added as each is replayed.
-REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator
+REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator \
+	initechbase-volume-one
 # The FLAIR books' figures, captured from the shipped desktop.
 FLAIR_REPLAYED := flair-getting-started
+# Books whose dot-prompt transcripts are replayed in INITBASE.EXE.
+IBASE_REPLAYED := initechbase-volume-one initechbase-volume-two
 
 # The Turbo Initech books' programs, listings and messages are replayed
 # through the shipped compiler source and run on the shipped image.
@@ -141,6 +144,7 @@ smoke: all
 	cd $(TOP) && sh manuals/tests/screens.sh "$(BUILD)/smoke" $(REPLAYED)
 	cd $(TOP) && sh manuals/tests/turbo.sh "$(BUILD)" "$(BUILD)/smoke/turbo"
 	cd $(TOP) && sh manuals/tests/flair-screens.sh "$(BUILD)/smoke-flair" $(FLAIR_REPLAYED)
+	cd $(TOP) && sh manuals/tests/ibase-screens.sh "$(BUILD)/smoke-ibase" $(IBASE_REPLAYED)
 
 mutants:
 	@printf '%s\n' 'The manuals mutation sweep is not implemented.' >&2
