@@ -10,7 +10,7 @@ INVOICE  DBF      334   1-01-80  12:00a
 PARTS    DBF      170   1-01-80  12:00a
 TPS      DBF      940   1-01-80  12:00a
 
-        4 File(s)   6799360 bytes free
+        4 File(s)   6795264 bytes free
 C:\SAMPLES>
 
 

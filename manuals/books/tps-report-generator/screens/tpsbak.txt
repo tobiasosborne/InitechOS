@@ -21,5 +21,5 @@ C:\SAMPLES>DIR TPSREPT.* /W
  Directory of  C:\SAMPLES
 
 TPSREPT  BAK    TPSREPT  TXT
-        2 File(s)   6791168 bytes free
+        2 File(s)   6787072 bytes free
 C:\SAMPLES>
