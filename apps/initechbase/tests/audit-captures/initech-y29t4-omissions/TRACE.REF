@@ -17,15 +17,11 @@ HELP
         16 *** Unrecognized command verb.
 INSERT
         16 *** Unrecognized command verb.
-JOIN WITH X TO Y FOR .T.
-        16 *** Unrecognized command verb.
 MODIFY STRUCTURE
         16 *** Unrecognized command verb.
 SUSPEND
         16 *** Unrecognized command verb.
 TEXT
-        16 *** Unrecognized command verb.
-UPDATE ON CODE FROM X REPLACE QTY WITH 1
         16 *** Unrecognized command verb.
 CALL X
         83 is not a dBASE command.

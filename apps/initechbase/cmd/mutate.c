@@ -2191,6 +2191,169 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
     return rc;
 }
 
+/* JOIN and UPDATE, genuine dBASE III PLUS 1.1 (audit-captures/
+ * initech-gm5-join). JOIN WITH <alias> TO <file> FOR <cond> [FIELDS <list>]
+ * pairs every record of the selected table with every record of the other
+ * in their orders and writes a row for each pair whose condition is .T.; a
+ * condition that is not Logical counts as .F. The default fields are the
+ * selected table's, then the other's not already named (memos left out);
+ * FIELDS takes names of either table and alias->name. UPDATE ON <key> FROM
+ * <alias> REPLACE <field> WITH <expr> [, ...] [RANDOM] applies the list to
+ * the first selected-table record (in its order) whose key equals each
+ * source record's, so several source records accumulate; RANDOM needs the
+ * selected table indexed (#26). Both leave the selected table at EOF and
+ * talk "<n> records joined|updated". */
+#define D_JOIN_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0WITH\0TO\0FIELDS\0"
+#define D_UPDATE_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0ON\0FROM\0REPLACE\0RANDOM\0"
+static IBASE_OVL_TEXT(file) int d_other_area(wa_env *env,const char *from,const char *to,int *ec)
+{
+    char alias[16];unsigned n=0;int old=wa_selected(env),area;
+    from=m_skip_ws(from);
+    while(from<to && !m_isspace(*from)) { if(n+1>=sizeof alias)return d_fail(ec,13);alias[n++]=*from++; }
+    alias[n]=0;
+    if(!n)return d_fail(ec,10);
+    if(m_skip_ws(from)<to)return d_fail(ec,36);
+    if(wa_select_alias(env,alias)!=WA_OK) { wa_select(env,old);return d_fail(ec,13); }
+    area=wa_selected(env);wa_select(env,old);
+    return area;
+}
+static IBASE_OVL_TEXT(file) int d_join(xb_interp *ip,const char *args,int *ec)
+{
+    static xb_val ra[128],rb[128],put[128];
+    static int src_area[128],src_field[128];
+    wa_env *env=xb_interp_env(ip);ibase_pal_t *pal=xb_interp_pal(ip);
+    int a=wa_selected(env),b,nf=0,rc=0,del;uint32_t joined=0;
+    dbf_table *ta=wa_table(env,a),*tb,*out=0;
+    dbf_field_spec schema[128];char name[128],cond[M_MAX_EXPR+1];
+    d_clause c;const char *p;
+    if(!ta)return d_fail(ec,52);
+    d_clauses(args,D_JOIN_KWS,&c);
+    if(c.stray || c.head!=c.head_end)return d_fail(ec,36);
+    if(!c.at[6] || !c.at[7] || !c.at[D_CL_FOR])return d_fail(ec,10);
+    if(c.at[D_CL_WHILE]||c.at[D_CL_ALL]||c.at[D_CL_REST]||c.at[D_CL_NEXT]||c.at[D_CL_RECORD])return d_fail(ec,36);
+    if((b=d_other_area(env,c.at[6],c.end[6],ec))<0)return b;
+    tb=wa_table(env,b);if(!tb)return d_fail(ec,13);
+    p=c.at[7];
+    if(!d_word(&p,name,sizeof name))return d_fail(ec,10);
+    if(p<c.end[7])return d_fail(ec,36);
+    rc=d_span(cond,c.at[D_CL_FOR],c.end[D_CL_FOR]);
+    if(rc<=0)return d_fail(ec,rc<0?18:10);
+    rc=0;
+    if(c.at[8]) {
+        const char *q=c.at[8];
+        for(;;) {
+            char item[32];unsigned len=0;int area=a,fi;const char *arrow;
+            q=m_skip_ws(q);
+            while(q<c.end[8] && *q!=',' && !m_isspace(*q)) { if(len+1>=sizeof item)return d_fail(ec,12);item[len++]=*q++; }
+            item[len]=0;q=m_skip_ws(q);
+            if(!len)return d_fail(ec,10);
+            arrow=item;while(*arrow && !(arrow[0]=='-' && arrow[1]=='>'))arrow++;
+            if(*arrow) {
+                int area2=d_other_area(env,item,arrow,ec);
+                if(area2<0)return area2;
+                area=area2;arrow+=2;
+                if(area!=a && area!=b)return d_fail(ec,13);
+                fi=d_field(area==a?ta:tb,arrow);
+            } else {
+                arrow=item;fi=d_field(ta,item);
+                if(fi<0) { area=b;fi=d_field(tb,item); }
+            }
+            if(fi<0)return d_fail(ec,12);
+            if(dbf_field(area==a?ta:tb,fi)->type=='M')return d_fail(ec,34);
+            if(nf>=128)return d_fail(ec,43);
+            src_area[nf]=area;src_field[nf++]=fi;
+            if(q>=c.end[8])break;
+            if(*q!=',')return d_fail(ec,36);
+            q++;
+        }
+    } else {
+        for(int i=0;i<dbf_nfields(ta) && nf<128;i++)if(dbf_field(ta,i)->type!='M') { src_area[nf]=a;src_field[nf++]=i; }
+        for(int i=0;i<dbf_nfields(tb) && nf<128;i++) {
+            const dbf_field_t *f=dbf_field(tb,i);
+            if(f->type!='M' && d_field(ta,f->name)<0) { src_area[nf]=b;src_field[nf++]=i; }
+        }
+    }
+    if(!nf)return d_fail(ec,10);
+    for(int i=0;i<nf;i++) {
+        const dbf_field_t *f=dbf_field(src_area[i]==a?ta:tb,src_field[i]);
+        schema[i].name=f->name;schema[i].type=f->type;schema[i].field_len=f->field_len;schema[i].dec=f->dec_count;
+    }
+    if(!d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
+    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
+    if(dbf_create(pal,name,schema,nf,&out))return d_fail(ec,29);
+    if(wa_nav_go_top(env,a)!=NAV_OK)rc=29;
+    while(!rc && !wa_eof(env,a)) {
+        if(wa_nav_go_top(env,b)!=NAV_OK) { rc=29;break; }
+        while(!rc && !wa_eof(env,b)) {
+            xb_val v;
+            rc=xb_interp_eval(ip,cond,&v,ec);
+            if(rc!=INTERP_OK) { dbf_close(out);return rc; }
+            if(v.t==XB_L && v.u.l) {
+                if(dbf_read_rec(ta,wa_recno(env,a),ra,&del) || dbf_read_rec(tb,wa_recno(env,b),rb,&del)) { rc=29;break; }
+                for(int i=0;i<nf;i++)put[i]=src_area[i]==a?ra[src_field[i]]:rb[src_field[i]];
+                if((rc=dbf_append_rec(out,put,0))!=0) { rc=rc==-DBF_ERR_NOMEM?43:29;break; }
+                joined++;
+            }
+            if(wa_nav_skip(env,b,1)!=NAV_OK && !rc)rc=29;
+        }
+        if(!rc && wa_nav_skip(env,a,1)!=NAV_OK)rc=29;
+    }
+    if(!rc && dbf_flush(out))rc=56;
+    dbf_close(out);
+    if(rc)return d_fail(ec,rc);
+    m_talk_count(ip,joined,"joined");
+    return INTERP_OK;
+}
+static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
+{
+    wa_env *env=xb_interp_env(ip);
+    int a=wa_selected(env),b,rc,random;uint32_t updated=0;
+    char key[16],cond[64],list[M_MAX_EXPR+1];unsigned n=0;
+    d_clause c;const char *p;
+    if(!wa_table(env,a))return d_fail(ec,52);
+    d_clauses(args,D_UPDATE_KWS,&c);
+    if(c.stray || c.head!=c.head_end)return d_fail(ec,36);
+    if(!c.at[6] || !c.at[7] || !c.at[8])return d_fail(ec,10);
+    if(c.at[D_CL_FOR]||c.at[D_CL_WHILE]||c.at[D_CL_ALL]||c.at[D_CL_REST]||c.at[D_CL_NEXT]||c.at[D_CL_RECORD])return d_fail(ec,36);
+    random=c.at[9]!=0;
+    if(random && c.at[9]!=c.end[9])return d_fail(ec,36);
+    if((b=d_other_area(env,c.at[7],c.end[7],ec))<0)return b;
+    if(!wa_table(env,b))return d_fail(ec,13);
+    p=c.at[6];
+    while(p<c.end[6] && !m_isspace(*p)) { if(n+1>=sizeof key)return d_fail(ec,10);key[n++]=*p++; }
+    key[n]=0;
+    if(!d_ident(key,n) || m_skip_ws(p)<c.end[6])return d_fail(ec,10);
+    if(d_span(list,c.at[8],c.end[8])<=0)return d_fail(ec,10);
+    if(random && !wa_master_order(env,a))return d_fail(ec,26);
+    /* key = X->key, X the source area's letter. */
+    {
+        unsigned k=0;
+        rt_memcpy(cond,key,n);k=n;
+        rt_memcpy(cond+k," = ",3);k+=3;
+        cond[k++]=(char)('A'+b-1);cond[k++]='-';cond[k++]='>';
+        rt_memcpy(cond+k,key,n+1);
+    }
+    if(wa_nav_go_top(env,b)!=NAV_OK)return d_fail(ec,29);
+    while(!wa_eof(env,b)) {
+        int t=0;
+        if(wa_nav_go_top(env,a)!=NAV_OK)return d_fail(ec,29);
+        while(!wa_eof(env,a)) {
+            rc=xb_interp_cond(ip,cond,&t,ec);if(rc!=INTERP_OK)return rc;
+            if(t)break;
+            if(wa_nav_skip(env,a,1)!=NAV_OK)return d_fail(ec,29);
+        }
+        if(t) {
+            rc=m_apply_replace_one(ip,a,wa_recno(env,a),list,ec);
+            if(rc!=INTERP_OK)return rc;
+            updated++;
+        }
+        if(wa_nav_skip(env,b,1)!=NAV_OK)return d_fail(ec,29);
+    }
+    if(wa_nav_go_bottom(env,a)==NAV_OK && !wa_eof(env,a))wa_nav_skip(env,a,1);
+    m_talk_count(ip,updated,"updated");
+    return INTERP_OK;
+}
+
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
  * real DML-11..14: TYPE stops at DOS EOF, COPY FILE preserves every byte. */
 /* kind: 0 TYPE, 1 RENAME, 2 ERASE, 3 COPY (mutate_cmd_hook's table order). */
@@ -2316,7 +2479,8 @@ enum { MUT_OP_TYPE = 0, MUT_OP_RENAME = 1, MUT_OP_ERASE = 2, MUT_OP_COPY = 3,
        MUT_OP_INDEX = 8, MUT_OP_REINDEX = 9, MUT_OP_APPEND_FROM = 11,
        MUT_OP_PACK = 14, MUT_OP_ZAP = 15,
        MUT_OP_COUNT = 16, MUT_OP_SUM = 17, MUT_OP_AVERAGE = 18,
-       MUT_OP_COPY_TO = 19, MUT_OP_COPY_STRUCTURE = 20 };
+       MUT_OP_COPY_TO = 19, MUT_OP_COPY_STRUCTURE = 20,
+       MUT_OP_JOIN = 21, MUT_OP_UPDATE = 22 };
 static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     int rc;
@@ -2336,6 +2500,8 @@ static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const cha
         rc = d_tally_run(ip, k - MUT_OP_COUNT, args, ec); break;
     case MUT_OP_COPY_TO: case MUT_OP_COPY_STRUCTURE:
         rc = d_copy_run(ip, k == MUT_OP_COPY_STRUCTURE, args, ec); break;
+    case MUT_OP_JOIN: rc = d_join(ip, args, ec); break;
+    case MUT_OP_UPDATE: rc = d_update(ip, args, ec); break;
     default: return CMD_UNKNOWN;
     }
     return (rc == INTERP_OK) ? CMD_OK : rc;
@@ -2408,6 +2574,8 @@ static int mv_tally(xb_interp *ip, const char *args, int *ec, int op)
 static int mv_count(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_COUNT); }
 static int mv_sum(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_SUM); }
 static int mv_average(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_AVERAGE); }
+static int mv_join(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_JOIN); }
+static int mv_update(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_UPDATE); }
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {

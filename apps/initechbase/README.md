@@ -66,13 +66,13 @@ This is the present subset, not a promise of complete III+ compatibility.
 Sources: cmd/*_verbs.def, cmd/set_options.def, core/fn_builtins.c:fn_names,
 the accepted host capture lists, and attic/triage/triage.md's Base findings.
 
-58 dispatch spellings (including aliases and punctuation):
+60 dispatch spellings (including aliases and punctuation):
 
 - Query: LIST, DISPLAY, ?, ??, LOCATE, CONTINUE, SEEK, FIND, GO, GOTO, SKIP,
   @ (SAY/GET), EJECT, CLEAR, READ.
 - Files/data: TYPE, RENAME, ERASE, COPY (FILE, TO, STRUCTURE TO), RUN, !, SORT, TOTAL, INDEX,
   REINDEX, REPLACE, APPEND (BLANK/FROM), DELETE, RECALL, PACK, ZAP, COUNT,
-  SUM, AVERAGE.
+  SUM, AVERAGE, JOIN, UPDATE.
 - Variables/areas: SAVE, RESTORE, STORE, SELECT, RELEASE; USE, CLOSE.
 - Programs/I/O: DO, PROCEDURE, PARAMETERS, PARAMETER, RETURN, RETRY, CANCEL,
   QUIT, PUBLIC, PRIVATE, ACCEPT, INPUT, WAIT, ON (ERROR/ESCAPE/KEY); SET,
@@ -86,6 +86,9 @@ and its typed text (plus three for SUM). COPY TO writes a table (memos to a
 new .DBT, deleted rows kept marked), SDF or DELIMITED [WITH c | BLANK] text,
 with FIELDS, scope, FOR and WHILE; COPY STRUCTURE TO (or COPY TO x STRUCTURE)
 writes the empty table (audit-captures/initech-gm5-copy).
+JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
+UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
+UPDATE finds each source record's key by scanning the target in its order.
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
@@ -129,7 +132,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, BROWSE, CHANGE, CREATE (every form but LABEL), DIR, EDIT,
-  HELP, INSERT, JOIN, MODIFY (all but COMMAND, FILE and LABEL), SUSPEND, TEXT, UPDATE: #16,
+  HELP, INSERT, MODIFY (all but COMMAND, FILE and LABEL), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
   STRUCTURE TO) and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in

@@ -1,0 +1,90 @@
+
+A1
+      4 records joined
+         5 .T.
+A2
+      4 records joined
+A3
+     12 records joined
+A4
+ERR         13 ALIAS not found.
+A5
+ERR         10 Syntax error.
+A6
+No records joined
+A7
+ERR         10 Syntax error.
+A8
+No records joined
+A9
+B1
+Record#  CODE   QTY OK
+      1  AAA    100 .T.
+      2  AAA    100 .T.
+      3  CCC    100 .T.
+      4  CCC    100 .T.
+
+Record#  CODE   QTY OK
+      1  AAA      5 .T.
+      2  AAA      1 .T.
+      3  CCC      7 .T.
+      4  CCC      2 .T.
+
+Record#    QTY CODE
+      1    100 AAA
+      2    100 AAA
+      3    200 BBB
+      4    200 BBB
+      5    200 BBB
+      6    100 CCC
+      7    100 CCC
+      8    300 DDD
+      9    300 DDD
+     10    300 DDD
+     11    300 DDD
+     12    300 DDD
+
+Structure for database: C:J9.dbf
+Number of data records:       4
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  CODE        Character      3
+    2  QTY         Numeric        5
+    3  OK          Logical        1
+** Total **                      10
+
+C1
+   00% indexed  100% indexed           5 Records indexed
+      4 records updated
+Record#  CODE   QTY OK
+      1  AAA    106 .T.
+      2  BBB    200 .F.
+      3  CCC    109 .T.
+      4  DDD    300 .T.
+
+         5 .T.
+C2
+   00% indexed  100% indexed           4 Records indexed
+      4 records updated
+Record#  CODE   QTY OK
+      1  AAA      1 .T.
+      2  BBB    200 .F.
+      3  CCC      2 .F.
+      4  DDD    300 .T.
+
+C3
+ERR         13 ALIAS not found.
+C4
+ERR         10 Syntax error.
+C5
+      4 records updated
+C6
+ERR         26 Database is not indexed.
+C7
+Record#  CODE   QTY OK
+      1  AAA      4 .T.
+      2  BBB    200 .F.
+      3  CCC      4 .F.
+      4  DDD    300 .T.
+
+END
