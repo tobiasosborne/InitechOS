@@ -36,9 +36,8 @@
  *   Ctrl-F8 Font    the Font menu on the status line, then 1 Size (all
  *                   seven), 2 Appearance (all nine) or 3 Normal; the menu
  *                   lines and the sixteen attribute numbers are the real WP
- *                   5.1's (include/iword/reveal_codes.h; slice 3, MINT28). Base
- *                   Font and Print Color (their own screens) return to the
- *                   document.
+ *                   5.1's (include/iword/reveal_codes.h; slice 3, MINT28).
+ *                   Base Font and Print Color are omitted (README).
  *   Alt-F3 Reveal   the split screen: the document, the status line, the
  *   Codes           ruler, the codes pane (every code by its label, the
  *                   cursor's unit highlighted; 10 rows, the 11th blank as
@@ -60,14 +59,14 @@
  *                   authored), the cursor cell outside it. While Block is on
  *                   only the cursor keys, Alt-F4, Ctrl-F4, Delete /
  *                   Backspace, Alt-F3 and F1 / Esc (Block off) act.
- *   Ctrl-F4 Move    with Block on: "Move: 1 Block; 2 Tabular Column; 3
- *                   Rectangle: 0", then 1: "1 Move; 2 Copy; 3 Delete; 4
- *                   Append: 0" (MINT12 03/04). 1 Move cuts and 2 Copy copies
+ *   Ctrl-F4 Move    with Block on: "Move: 1 Block: 0", then 1: "1 Move;
+ *                   2 Copy; 3 Delete: 0" (MINT12 03/04 without the omitted
+ *                   choices, README). 1 Move cuts and 2 Copy copies
  *                   the block, then "Move cursor; press Enter to retrieve."
  *                   (05_move_prompt, with Doc .. Pos at the right): the
  *                   cursor keys move, Enter puts it in front of the cursor;
  *                   3 Delete deletes it. Tabular Column, Rectangle and
- *                   Append are later (any other key: back).
+ *                   Append are omitted (README); another key is ignored.
  *   Delete / Bksp   with Block on: "Delete Block? No (Yes)" (09_delete_prompt):
  *                   y deletes it, any other key keeps it.
  * SLICE 3 (bead initech-jojk; the real WP.EXE in ../wordperfect51-decomp
@@ -80,8 +79,8 @@
  *                   take a measurement in inches (04_left_typed "1.3_",
  *                   05_right_field), Enter after each; F7 back to the
  *                   document, Enter / 0 back to Format, Enter / 0 there to
- *                   the document. The other selections are later slices
- *                   (the key is ignored). Each setting goes in as WP puts
+ *                   the document. The other selections are omitted
+ *                   (README; the key is ignored). Each setting goes in as WP puts
  *                   it (apps/initechword/core/edit.c iw_ed_margins / iw_ed_just).
  *   The document sits on the paper as WP shows it: screen column 0 is 1"
  *                   whatever the margins (MINT21 text at column 3 under
@@ -1561,7 +1560,7 @@ static void retrieve_named(void)
  *                 LF12_03); F7 back to the document (LF03_17); Esc does
  *                 nothing (LF03_16); F1 back to the document (authored).
  *                 2/3/8: selected-file operations (initech-7aou, real WP ops mint).
- *                 4 5 7 9 N: drawn GRAY, ignored (IW_LF_ITEMS).
+ *                 N: Name Search. 4 5 7 9 are omitted, not drawn (README).
  *   Look          "File: <path>  WP5.1  Revised: <stamp>" band, the
  *                 document from row 3 as the editing screen wraps it, "Look:
  *                 1 Next Doc; 2 Prev Doc: 0" (LF11_09); Esc and Space back

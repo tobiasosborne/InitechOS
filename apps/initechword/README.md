@@ -62,6 +62,10 @@ the session root. Free space is unavailable on an explicitly selected
 alternate drive. Setup persists preferences.
 The native face is an authored 76x24 adaptation of WP's 80x25 screen.
 
+Checked again on 2026-12-06 (GM6 sweep): every choice the face draws, on the
+status line, the Format, Setup and List Files screens and the File menu, runs
+its command; no gray or refused choice is drawn.
+
 The approved GM6 split retains Name Search and omits the following **68**
 formerly advertised choices. This is the frozen omission list. Historical
 templates/captures remain intact as reference evidence, separately from the
@@ -96,7 +100,7 @@ attic/triage/triage.md's apps-iword table; revised phase-2 design approval.
 - 5 block omissions: Move's Tabular Column and Rectangle; Retrieve's
   Tabular Column and Rectangle; Append in the block-operation menu.
 
-Additional partially working affordances (not included in the 69-label count):
+Additional partially working affordances (not included in the 68-label count):
 Status Line Display supports i/c/p/w/u, from unrounded physical coordinates;
 u uses fixed-font line/column coordinates and first-text-line origin. The
 default inch mark and explicitly selected i remain distinct, as in WP5.1.
