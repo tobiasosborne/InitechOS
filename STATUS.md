@@ -103,6 +103,10 @@ branches (check with `git cherry origin/main <branch>` before deleting).
   label rule stands (initech-yoj66 closed). InitechBase gains the
   full-screen editors and everyday commands named in GOLDEN-MASTER
   item 5.
+- Operator, 2026-12-06: "Please emphasise new features vs fixes at a
+  ratio of 3:1, i.e., in the merge queue I want new features landing
+  75% of the time". Counted in landings at the lock. A red product
+  stage and a tier A fault are still fixed first.
 - Earlier rulings stand as recorded in `git show 270371b3:STATUS.md`
   and in the 2026-11-29 STATUS (`git show 442ce4ee:STATUS.md`).
 - Under `sh start.sh bochs` the mouse is captured with Ctrl and the

@@ -81,8 +81,11 @@ legacy tree to find more is not.
   product"): `CREATE` and `MODIFY STRUCTURE`, `APPEND`, `EDIT` and
   `CHANGE`, `BROWSE`, `INSERT`; `DISPLAY`/`LIST STRUCTURE` and `FILES`,
   `DIR`, `COUNT`, `SUM`, `AVERAGE`, `COPY TO` and `COPY STRUCTURE`,
-  `JOIN`, `UPDATE`. Each is captured from real dBASE III+ before it is
-  written.
+  `JOIN`, `UPDATE`; the program editor `MODIFY COMMAND` and the report
+  and label generators (`CREATE`/`MODIFY REPORT` and `LABEL`); then
+  `HELP`. Each is captured from real dBASE III+ before it is written.
+  `ASSIST` and the query, view and screen builders are decided once
+  the editors are in.
 - A frozen omission list: what real dBASE III+ has that InitechBase
   still refuses, each refused with the period error message.
 - *Accept:* the differential corpus against real dBASE III+; round-trip
