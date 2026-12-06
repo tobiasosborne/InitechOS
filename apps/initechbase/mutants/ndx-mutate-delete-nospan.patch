@@ -1,7 +1,8 @@
 # test: test_ndx_incremental
 --- a/fs/ndx.c
 +++ b/fs/ndx.c
-@@ -2266,4 +2266,7 @@
+@@ -2268,6 +2268,9 @@
+                             key_data) >= 0) { ci = i; break; }
          }
          if (depth >= NDX_MAX_DEPTH) return -NDX_ERR_CYCLE;
 +        /* MUTANT (CLAUDE.md, The constitution -- initech-0g22): stop after the first candidate leaf.
@@ -9,3 +10,4 @@
 +        return -NDX_ERR_NOTFOUND;
          path_pg[depth] = pg;
          path_ci[depth] = ci;
+         depth++;

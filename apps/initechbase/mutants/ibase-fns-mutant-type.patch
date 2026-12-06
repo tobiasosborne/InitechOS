@@ -1,9 +1,11 @@
 # test: test_ibase_fns
 --- a/core/fn_builtins.c
 +++ b/core/fn_builtins.c
-@@ -640,4 +640,5 @@
+@@ -629,6 +629,7 @@
+             depth--;
          }
      }
 +    code='C';
      dst = fn_scratch(ctx, 1);
      if (dst == 0) return fn_fail(err, XBEE_SCRATCH_FULL);
+     /* xb_type_char maps XB_U -> 'U' too, so an undefined value reports "U"

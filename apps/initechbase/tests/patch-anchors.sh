@@ -14,9 +14,17 @@ for p in $(find mutants tests/target-controls -type f -name '*.patch' | sort); d
   echo "FAIL patch hunk without context: $p"; bad=1
  fi
 done
+# Context on a pure insertion must locate it (initech-fornr); the drift
+# fixture shows the rule rejects one generic line a side.
+short=$(find mutants tests/target-controls -type f -name '*.patch' | sort |
+ xargs awk -f tests/patch-anchors/insertion-context.awk)
+if [ -n "$short" ]; then printf 'FAIL patch insertion with short context: %s\n' "$short"; bad=1; fi
+if [ -z "$(awk -f tests/patch-anchors/insertion-context.awk tests/patch-anchors/drift.patch)" ]; then
+ echo 'FAIL patch anchors: the drift fixture passed the context rule'; bad=1
+fi
 for p in tests/target-controls/*.patch; do
  if ! out=$(patch --dry-run --batch --forward --fuzz=0 -p1 < "$p" 2>&1); then
   printf 'FAIL stale target control: %s\n%s\n' "$p" "$out"; bad=1
  fi
 done
-[ "$bad" -eq 0 ] && echo 'patch anchors: every hunk has context; target controls apply'
+[ "$bad" -eq 0 ] && echo 'patch anchors: every hunk has context, every insertion three lines a side; target controls apply'

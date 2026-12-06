@@ -1,7 +1,8 @@
 # test: test_xbase_eval
 --- a/core/eval.c
 +++ b/core/eval.c
-@@ -479,4 +479,11 @@
+@@ -478,6 +478,13 @@
+         }
          /* C+N, N+C, C+D, D+D, ... -> error #9 (NO auto-stringify; the HAZARD).
           * xbase_coercion.json rows: C+N, N+C, C+D, D+D all result:"error". */
 +        /* MUTATION (CLAUDE.md, The constitution): make the C+N HAZARD cell SUCCEED (auto-stringify
@@ -13,3 +14,4 @@
 +        }
          return fail(err, XBEE_MISMATCH);
  
+     /* ---- - (arithmetic / date-diff / date-shift / reloc) ----------------- */

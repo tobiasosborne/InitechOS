@@ -1,7 +1,8 @@
 # test: test_xbase_fn_c
 --- a/core/fn_builtins.c
 +++ b/core/fn_builtins.c
-@@ -969,4 +969,7 @@
+@@ -974,6 +974,9 @@
+     len = args[0].u.c.len;
      n   = to_int_trunc(args[1].u.n);
      if (n <= 0)                { *out = xb_c("", 0); *err = XBEE_OK; return 0; }
 +    /* MUTATION: off-by-one: take n+1 chars (or len, whichever smaller).
@@ -9,3 +10,4 @@
 +    n = n + 1;
      if ((uint32_t)n > (uint32_t)len) n = (int32_t)len;   /* clamp to available */
      *out = xb_c(args[0].u.c.p, (uint16_t)n);
+     *err = XBEE_OK;

@@ -1,7 +1,8 @@
 # test: test_ibase_core
 --- a/fs/ndx.c
 +++ b/fs/ndx.c
-@@ -1940,31 +1940,4 @@
+@@ -1942,33 +1942,6 @@
+     return u32le(page + NDX_NODE_ENTRIES_OFF + NDX_GRP_CHILD_PAGE_OFF) != 0u;
  }
  
 -/* subtree_high: the (key, recno) of the LAST entry under PAGE_NO (follow the
@@ -33,13 +34,17 @@
 -}
  
  /* read_big: read PAGE_NO into a NDX_BIGBUF buffer (the slots past 512 are 0,
-@@ -2062,4 +2035,5 @@
+  * room for a transient kpp+1-separator branch). */
+@@ -2064,6 +2037,7 @@
+         return -NDX_ERR_BAD_PAGE;
      if (!idx->writable)
          return -NDX_ERR_READONLY;
 +    (void)hk;
  
      kl  = (uint32_t)idx->key_length;
-@@ -2086,20 +2060,4 @@
+     gl  = (uint32_t)idx->group_length;
+@@ -2088,22 +2062,6 @@
+                                   key_data);
              if (cmp < 0)
                  continue;
 -            if (cmp == 0) {
@@ -60,3 +65,4 @@
 -            }
              ci = i;
              break;
+         }

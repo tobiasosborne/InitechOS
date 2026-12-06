@@ -1,7 +1,8 @@
 # test: test_xbase_fn_b
 --- a/core/fn_builtins.c
 +++ b/core/fn_builtins.c
-@@ -763,4 +763,13 @@
+@@ -762,16 +762,23 @@
+     if (dec >= 0) {
          for (i = 0; i < dec; i++) scale *= 10.0;
      } else {
 +    /*
@@ -15,7 +16,7 @@
 +     */
          int ndec = -dec;
          for (i = 0; i < ndec; i++) scale *= 10.0;
-@@ -768,9 +777,7 @@
+     }
  
      if (dec >= 0) {
 -        /* Round to `dec` decimal places. PROVISIONAL: ties -> +inf. */
@@ -27,3 +28,4 @@
 +        rounded = (double)(int64_t)(v / scale + 0.5) * scale;
      }
      *out = xb_n(rounded);
+     *err = XBEE_OK;

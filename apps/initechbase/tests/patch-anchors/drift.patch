@@ -1,0 +1,9 @@
+# The initech-fornr drift case: one generic context line a side. After a
+# function of the same shape is added above its target, patch --fuzz=0
+# applies it there instead. The context rule must reject it.
+--- a/core/drift.c
++++ b/core/drift.c
+@@ -6,2 +6,3 @@
+ {
++    return 0;
+     return 1;

@@ -1,9 +1,11 @@
 # test: test_ibase_dml
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -1564,4 +1564,5 @@
+@@ -1739,6 +1739,7 @@
+     in=pal->open(pal,src,PAL_RD);if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
      if(erase) {
          pal->close(pal,in);
 +        return INTERP_OK; /* leave the file present */
          rc=pal->remove(pal,src);return rc?d_fail(ec,29):INTERP_OK;
      }
+     if(!copy && !type) {
