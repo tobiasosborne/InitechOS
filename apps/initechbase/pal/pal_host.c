@@ -393,6 +393,12 @@ static int host_diskspace(ibase_pal_t *p, uint32_t *bytes)
     return PAL_OK;
 }
 
+static int host_drivespace(ibase_pal_t *p, int drive, uint32_t *bytes)
+{
+    (void)drive;
+    return host_diskspace(p, bytes);
+}
+
 static void host_today(ibase_pal_t *p, uint8_t *yy, uint8_t *mm, uint8_t *dd)
 {
     pal_host_state_t *st = state_of(p);
@@ -539,6 +545,7 @@ ibase_pal_t *pal_host_make(struct pal_host_cfg cfg)
     st->vtable.today      = host_today;
     st->vtable.os_version = host_os_version;
     st->vtable.diskspace  = host_diskspace;
+    st->vtable.drivespace = host_drivespace;
     st->vtable.alloc      = host_alloc;
     st->vtable.reset      = host_reset;
     st->vtable.acquire = host_acquire; st->vtable.release = host_release;

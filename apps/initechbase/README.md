@@ -92,6 +92,15 @@ JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.
 
+DIR [<skeleton>] and LIST/DISPLAY FILES [LIKE <skeleton>] [ON <drive>]
+follow audit-captures/initech-s3-dir: tables (no skeleton, a skeleton ending
+in a drive or directory, or one without a dot, which gains .DBF) list with
+record count, last update and size, "not readable" or "dBASE 2.4 database"
+for other files; any other skeleton lists names four to a line; then the
+totals or None and the free bytes. They search through the PAL's find slot
+(INT 21h AH=4Eh/4Fh). The installed C: smoke runs tests/smoke/dir against
+genuine III+. Not yet: DISPLAY FILES paging (not captured).
+
 EDIT and CHANGE take a record number (or RECORD n) and FIELDS, and show
 genuine III+'s full-screen form (screen-mint forms-edit-nav, -ends, -keys,
 -types, -move, -del): the help box (F1), PgUp/PgDn and the arrow chains
@@ -165,11 +174,11 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, CREATE (every form but CREATE <file>, LABEL and
-  REPORT), DIR, HELP, MODIFY (all but COMMAND, FILE, LABEL, REPORT and
+  REPORT), HELP, MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
-  STRUCTURE TO) and DISPLAY or LIST FILES: #36, `Unrecognized phrase/keyword in
+  STRUCTURE TO): #36, `Unrecognized phrase/keyword in
   command.`, as genuine III+ answers any phrase of a known verb it does not
   accept.
 - SET DEFAULT, PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,

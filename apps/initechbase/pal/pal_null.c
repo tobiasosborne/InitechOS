@@ -87,6 +87,12 @@ static uint16_t null_os_version(ibase_pal_t *p)
 static int     null_diskspace(ibase_pal_t *p, uint32_t *bytes)
 { (void)p; *bytes = 0u; return -PAL_EIO; }   /* no disk: fails loud */
 
+static int     null_find(ibase_pal_t *p, const char *pattern, pal_find *f)
+{ (void)p; (void)pattern; (void)f; return -PAL_ENOPATH; } /* no disk */
+
+static int     null_drivespace(ibase_pal_t *p, int drive, uint32_t *bytes)
+{ (void)p; (void)drive; *bytes = 0u; return -PAL_EIO; }
+
 static int32_t null_conin_poll(ibase_pal_t *p)
 { (void)p; return -1; }                      /* no keyboard FIFO: empty */
 
@@ -124,7 +130,7 @@ static int     null_paint(ibase_pal_t *p, uint8_t row, uint8_t col,
  * Designated initializers do not warn on an omitted slot, so completeness is
  * pinned by the slot count below: a member added to pal.h fails this build
  * until it is bound here AND counted (CLAUDE.md, The constitution: fail at compile time). */
-#define IBASE_PAL_SLOTS 35u
+#define IBASE_PAL_SLOTS 37u
 _Static_assert(sizeof(ibase_pal_t) == IBASE_PAL_SLOTS * sizeof(void (*)(void)),
                "ibase_pal gained or lost a slot: bind it in ibase_pal_null and update IBASE_PAL_SLOTS");
 
@@ -163,5 +169,7 @@ ibase_pal_t ibase_pal_null = {
 	.prompt            = null_prompt,
 	.conin_command     = null_conin_line,
 	.program_key       = null_program_key,
-	.message           = null_message
+	.message           = null_message,
+	.find              = null_find,
+	.drivespace        = null_drivespace
 };

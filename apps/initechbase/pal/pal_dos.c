@@ -1069,6 +1069,47 @@ static int dos_diskspace(ibase_pal_t *p, uint32_t *bytes)
     return PAL_OK;
 }
 
+/* The same call for drive 'A'..'Z' (0: default): DL=1 is A:. */
+static int dos_drivespace(ibase_pal_t *p, int drive, uint32_t *bytes)
+{
+    uint32_t ax = 0x3600u, bx, cx, dx = drive ? (uint32_t)(drive - 'A' + 1) : 0u;
+    (void)p;
+    __asm__ __volatile__("int $0x21"
+        : "+a"(ax), "=b"(bx), "=c"(cx), "+d"(dx) : : "cc", "memory");
+    if ((ax & 0xFFFFu) == 0xFFFFu) return -PAL_EIO;
+    *bytes = (ax & 0xFFFFu) * (bx & 0xFFFFu) * (cx & 0xFFFFu);
+    return PAL_OK;
+}
+
+/* DIR and LIST FILES: IBM DOS 3.30 Technical Reference INT 21h AH=1Ah SET
+ * DTA, AH=4Eh FINDFIRST (CX=0: normal files only) and AH=4Fh FINDNEXT. The
+ * 43-byte DTA holds 21 reserved bytes of search state, the attribute at 15h,
+ * time and date, the size at 1Ah and the ASCIZ name at 1Eh. FINDNEXT
+ * continues from the state the caller hands back. Errors 2 and 18 mean no
+ * (more) files; 3 and 15 a missing directory or drive. */
+static uint8_t dos_dta[43];
+static int dos_find(ibase_pal_t *p, const char *pattern, pal_find *f)
+{
+    uint32_t ax;
+    unsigned i;
+    int cf = 0;
+    (void)p;
+    if (!pattern) for (i = 0; i < 21u; i++) dos_dta[i] = f->state[i];
+    (void)int21(0x1Au, 0u, (uint32_t)(uintptr_t)dos_dta, 0u, 0u, 0u, (int *)0);
+    ax = pattern ? int21(0x4Eu, 0u, (uint32_t)(uintptr_t)pattern, 0u, 0u, 0u, &cf)
+                 : int21(0x4Fu, 0u, 0u, 0u, 0u, 0u, &cf);
+    if (cf) {
+        ax &= 0xFFFFu;
+        return ax == 2u || ax == 18u ? -PAL_ENOENT : -PAL_ENOPATH;
+    }
+    for (i = 0; i < 21u; i++) f->state[i] = dos_dta[i];
+    f->size = (uint32_t)dos_dta[26] | (uint32_t)dos_dta[27] << 8 |
+              (uint32_t)dos_dta[28] << 16 | (uint32_t)dos_dta[29] << 24;
+    for (i = 0; i < 12u && dos_dta[30u + i]; i++) f->name[i] = (char)dos_dta[30u + i];
+    f->name[i] = 0;
+    return PAL_OK;
+}
+
 /* Interactive terminal slots use the native page service. */
 static void dos_gotoxy(ibase_pal_t *p,uint8_t row,uint8_t col)
 {
@@ -1451,6 +1492,8 @@ ibase_pal_t *pal_dos_make(void)
     dos_guard_set();
     st->vtable.curdrive   = dos_curdrive;
     st->vtable.diskspace  = dos_diskspace;
+    st->vtable.drivespace = dos_drivespace;
+    st->vtable.find       = dos_find;
     st->ta_head = st->ta_n = 0;
     st->con_in = -1;
     st->vtable.gotoxy     = dos_gotoxy;

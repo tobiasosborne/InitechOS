@@ -20,6 +20,8 @@ struct w2_host_env {
     int (*rename)(ibase_pal_t *,const char *,const char *);
     int (*curdrive)(ibase_pal_t *);
     int (*diskspace)(ibase_pal_t *,uint32_t *);
+    int (*find)(ibase_pal_t *,const char *,pal_find *);
+    int (*drivespace)(ibase_pal_t *,int,uint32_t *);
     int32_t (*conin_line)(ibase_pal_t *,char *,uint32_t);
     int32_t (*conin_line_noecho)(ibase_pal_t *,char *,uint32_t);
 };

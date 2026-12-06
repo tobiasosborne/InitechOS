@@ -1,8 +1,6 @@
 
 ASSIST
         16 *** Unrecognized command verb.
-DIR
-        16 *** Unrecognized command verb.
 HELP
         16 *** Unrecognized command verb.
 SUSPEND
@@ -18,10 +16,6 @@ IMPORT FROM X
 EXPORT TO X
         83 is not a dBASE command.
 COPY STRUCTURE EXTENDED TO E
-        36 Unrecognized phrase/keyword in command.
-DISPLAY FILES
-        36 Unrecognized phrase/keyword in command.
-LIST FILES
         36 Unrecognized phrase/keyword in command.
 SET DEFAULT TO C
         10 Syntax error.

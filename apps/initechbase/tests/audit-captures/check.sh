@@ -23,7 +23,10 @@ for directory in tests/audit-captures/initech-*/; do
     if [ -f "$fixture/KEYS.BIN" ]; then keys=$fixture/KEYS.BIN; fi
     # KEYS.CON: the keys were typed at the console, which offers recovery.
     if [ -f "$fixture/KEYS.CON" ]; then keys=$fixture/KEYS.CON; set -- "$@" console; fi
-    "$bins/conformance_host" "$@" < "$keys" > "$case_dir/console.txt" 2>&1
+    # DISKFREE: the free bytes genuine DOS reported on the capture disk.
+    free=16777216
+    if [ -f "$fixture/DISKFREE" ]; then free=$(cat "$fixture/DISKFREE"); fi
+    IBASE_FREE_BYTES=$free "$bins/conformance_host" "$@" < "$keys" > "$case_dir/console.txt" 2>&1
     count=$((count + 1))
     # NAME.DBF.REF is the genuine table after the run. Both sides go through
     # the independent reader, which ignores the header date and reserved bytes.

@@ -3218,9 +3218,104 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
     q_putn(ip,"\r\n",2);
     return INTERP_OK;
 }
+/* DIR [<skeleton>] and LIST|DISPLAY FILES [LIKE <skeleton>] [ON <drive>],
+ * genuine dBASE III PLUS 1.1 (audit-captures/initech-s3-dir; the column
+ * overflow of an 8-digit record count or byte total and the unpadded free
+ * count were captured on a nearly full disk, reports phase5/s3-bdir-caps).
+ * With no skeleton, a skeleton ending in a drive or
+ * directory, or a skeleton without a dot (".DBF" is added), the files are
+ * tables: one line each with the record count and last update from the
+ * header ("not readable" or "dBASE 2.4 database" when it is not a III+
+ * table) and the size. Any other skeleton lists the names four to a line.
+ * Then the byte and file totals (or "None") and the free bytes on the
+ * drive; a drive or directory that does not exist gives "None" alone. DIR
+ * reads one word; FILES takes LIKE and ON in either order, a stray first
+ * word as the skeleton, and ignores the rest. */
+static IBASE_OVL_TEXT(status) const char *qd_word(const char *s, char *out, unsigned cap)
+{
+    unsigned n=0;
+    s=q_skip_ws(s);
+    while(*s && !q_isspace(*s)) { if(n+1<cap)out[n++]=*s; s++; }
+    out[n]=0;
+    return s;
+}
+static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *tail, int *ec)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    q_inspection q;
+    char skel[80]="",drive[80]="",word[80],path[168];
+    unsigned n=0,leaf=0,count=0,i;
+    uint32_t total=0,free_bytes;
+    int db=0,rc,dot=0;
+    pal_find f;
+    if(dir) qd_word(tail,skel,sizeof skel);
+    else for(;;) {
+        int kw;
+        tail=qd_word(tail,word,sizeof word);
+        if(!word[0])break;
+        kw=rt_kw_word(word,"LIKE\0ON\0",(int *)0);
+        if(kw==1) {
+            tail=qd_word(tail,drive,sizeof drive);
+            if(!drive[0]) { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
+        } else if(kw==0) {
+            tail=qd_word(tail,word,sizeof word);
+            if(word[0] && !skel[0])rt_memcpy(skel,word,rt_strlen(word)+1);
+        } else if(!skel[0])rt_memcpy(skel,word,rt_strlen(word)+1);
+    }
+    for(i=0;drive[i] && n<80u;i++)path[n++]=drive[i];
+    for(i=0;skel[i] && n<160u;i++)path[n++]=skel[i];
+    for(i=0;i<n;i++) {
+        if(path[i]=='\\' || path[i]==':' || path[i]=='/') { leaf=i+1;dot=0; }
+        else if(path[i]=='.')dot=1;
+    }
+    if(leaf==n) { rt_memcpy(path+n,"*.DBF",5);n+=5;db=1; }
+    else if(!dot) { rt_memcpy(path+n,".DBF",4);n+=4;db=1; }
+    path[n]=0;
+    q.ip=ip;q.n=0;q.rows=0;q.display=0;q.stopped=0;
+    if(db) { qi_text(&q,"Database Files    # Records    Last Update     Size");qi_line(&q); }
+    rc=pal->find?pal->find(pal,path,&f):-PAL_ENOPATH;
+    while(rc==PAL_OK) {
+        if(db) {
+            uint8_t h[8];
+            int32_t got=0;
+            pal_fd fd;
+            rt_memcpy(path+leaf,f.name,rt_strlen(f.name)+1);
+            fd=pal->open(pal,path,PAL_RD);
+            if(fd>=0) { got=pal->read(pal,fd,h,sizeof h);pal->close(pal,fd); }
+            qi_text(&q,f.name);qi_pad(&q,19);
+            if(got==(int32_t)sizeof h && (h[0]==3 || h[0]==0x83)) {
+                char date[12];
+                uint32_t k=rt_date_format((double)jdn_from_ymd(1900+h[1],h[2],h[3]),
+                                          ctx->set_date_fmt,ctx->set_century!=0,date,1);
+                qi_uint(&q,(unsigned)(h[4]|h[5]<<8|(uint32_t)h[6]<<16|(uint32_t)h[7]<<24),7);
+                qi_text(&q,"     ");q_append(q.line,&q.n,sizeof q.line,date,k);
+            } else qi_text(&q,got>0 && h[0]==2?"dBASE 2.4 database  ":"not readable        ");
+            qi_uint(&q,f.size,12);qi_line(&q);
+        } else {
+            if(count%4u==0u)q_putn(ip,"\r\n",2);
+            qi_text(&q,f.name);qi_pad(&q,19);q_putn(ip,q.line,q.n);q.n=0;
+        }
+        count++;total+=f.size;
+        rc=pal->find(pal,0,&f);
+    }
+    q_putn(ip,"\r\n",2);
+    if(rc!=-PAL_ENOENT) { q_putn(ip,"\r\n\r\nNone\r\n",10);return INTERP_OK; }
+    if(count) {
+        qi_uint(&q,total,7);qi_text(&q," bytes in ");qi_uint(&q,count,5);qi_text(&q," files.");
+        qi_line(&q);q_putn(ip,"\r\n",2);
+    } else q_putn(ip,"\r\nNone\r\n\r\n",10);
+    path[leaf]=0;
+    if(pal->drivespace && pal->drivespace(pal,leaf>1 && path[1]==':'?q_up1(path[0]):0,&free_bytes)==PAL_OK) {
+        qi_uint(&q,free_bytes,0);qi_text(&q," bytes remaining on drive.");
+        q_putn(ip,q.line,q.n);q_putn(ip,"\r\n",2);
+    }
+    return INTERP_OK;
+}
 static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display, const char *tail, int *ec)
 {
     q_inspection q;
+    if(what>=4)return q_files(ip,what==5,tail,ec);
     if(what==2)return q_history(ip,tail,display,ec);
     if(what!=3 && *q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
     q.ip=ip;q.n=0;q.rows=0;q.display=display?(what==1?2:1):0;q.stopped=0;
@@ -3230,7 +3325,7 @@ static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display
 }
 /* Overlay STATUS (initech-5etom.1; docs/design/ibase-overlays.md Sec 3):
  * LIST/DISPLAY STATUS|MEMORY. k = what * 2 + display (what: 0 STATUS,
- * 1 MEMORY, 2 HISTORY, 3 STRUCTURE); returns q_inspect's result, which query_cmd_hook wraps as before. */
+ * 1 MEMORY, 2 HISTORY, 3 STRUCTURE, 4 FILES, 5 DIR); returns q_inspect's result, which query_cmd_hook wraps as before. */
 static IBASE_OVL_TEXT(status) int query_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     return q_inspect(ip, k >> 1, k & 1, args, ec);
@@ -3450,12 +3545,9 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         while(*tail && !q_isspace(*tail))tail++;
         return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,3*2+is_display,ip,tail,err_code);
     }
-    /* FILES is on the README's omission list: refused as an unaccepted
-     * phrase, genuine #36 (audit-captures/initech-y29t4-omissions), rather
-     * than read as a missing field or variable. */
     if(rt_kw_word(tail,"FILES\0",(int *)0)>=0) {
-        if (err_code) *err_code = 36;
-        return -INTERP_ERR_SYNTAX;
+        while(*tail && !q_isspace(*tail))tail++;
+        return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,4*2+is_display,ip,tail,err_code);
     }
     {
         int rc = q_split_clauses(args, &qc);
@@ -3558,6 +3650,8 @@ static inline __attribute__((always_inline)) int qv_clear(xb_interp *ip, query_s
     }
     return rc;
 }
+static inline __attribute__((always_inline)) int qv_dir(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
+{ (void)qs; (void)verb; return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,5*2,ip,args,ec); }
 static inline __attribute__((always_inline)) int qv_read(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 { (void)qs; (void)verb; return q_read(ip, args, ec); }
 

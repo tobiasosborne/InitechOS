@@ -1,6 +1,7 @@
 /* Observe unmodified product through the existing DOS-aware host adapter.
  * Uses its normal 2 MiB test heap, not a target-memory or scheduling proof. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "w2_host.h"
@@ -27,7 +28,10 @@ int main(int argc,char **argv) {
        chdir(argv[1]) || !getcwd(root,sizeof root))return 2;
     ibase_pal_t *pal=pal_host_make((struct pal_host_cfg){92,3,2,2*1024*1024});
     if(!pal)return 2;
-    struct w2_host_config cfg={root,root,16*1024*1024,16*1024*1024,'C'};
+    /* A fixture's DISKFREE file holds the free bytes genuine DOS reported. */
+    const char *free_text=getenv("IBASE_FREE_BYTES");
+    uint32_t free_bytes=free_text?(uint32_t)strtoul(free_text,0,10):16u*1024u*1024u;
+    struct w2_host_config cfg={root,root,free_bytes,free_bytes,'C'};
     if(w2_host_bind(&env,pal,&cfg))return 2;
     if(argc==3 && !strcmp(argv[2],"console")) {
         pal->program_key=console_key;

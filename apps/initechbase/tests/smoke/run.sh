@@ -45,6 +45,9 @@ run_emulator() {
  cp "$src/tests/conformance/cases/C21/OLD.NDX" "$dir/STALE.NDX"
  tr -d '\r' < "$src/tests/conformance/cases/C21/MINT.PRG" |
   sed 's/USE BASE INDEX OLD/USE SHORT INDEX STALE/; s/COPY FILE BASE.DBF TO SAVED.DBF/COPY FILE SHORT.DBF TO REPAIRED.DBF/; s/RESULT.OUT/C21.OUT/; /^QUIT$/d' > "$dir/C21TEST.PRG"
+ # DIR and LIST FILES (dir/README.md) run here: one more typed command
+ # would overrun the type-ahead buffer while MEMOLOOP runs.
+ printf '%s\r\n' 'DO DIRCHK' >> "$dir/C21TEST.PRG"
  # Close the serial line after C21 has closed its captured output.
  printf '%s\r\n' '?? CHR(13)+CHR(10)+"FORMS-READY"+CHR(13)+CHR(10)' >> "$dir/C21TEST.PRG"
  for file in PARTS.DBF BASE.DBF INVOICE.DBF IDXTEST.PRG Y2KACCT.PRG VALUES.PRG \
@@ -52,6 +55,11 @@ run_emulator() {
              STAFF.DBF STAFF.DBT MEMOLOOP.PRG; do
   mcopy -o -i "$media_work" "$dir/$file" ::APPS/
  done
+ # DIR and LIST/DISPLAY FILES against genuine III+ (dir/README.md).
+ cp "$src/tests/smoke/dir/DIRCHK.PRG" "$dir/DIRCHK.PRG"
+ mcopy -o -i "$media_work" "$dir/DIRCHK.PRG" ::APPS/
+ mmd -i "$media_work" ::APPS/DIRT
+ for file in "$src"/tests/smoke/dir/DIRT/*; do mcopy -o -i "$media_work" "$file" ::APPS/DIRT/; done
  forms_prepare
  struct_prepare
  forms_keys=$(forms_trace) || fail "invalid forms key script"
@@ -166,6 +174,12 @@ run_emulator() {
  cmp "$src/tests/smoke/memo/MEMO.REF" "$dir/MEMO.TXT" || fail 'memo text per record (initech-3r928)'
  checks=$((checks+1))
  echo "ok $emulator: every record's memo matches real III+"
+ mcopy -o -i "$media_volume" ::APPS/DIRCHK.TXT "$dir/DIRCHK.TXT" || fail 'no DIRCHK.TXT'
+ sed 's/^[0-9]* bytes remaining on drive\./N bytes remaining on drive./' "$src/tests/smoke/dir/DIRCHK.REF" > "$dir/dirchk.want"
+ sed 's/^[0-9]* bytes remaining on drive\./N bytes remaining on drive./' "$dir/DIRCHK.TXT" > "$dir/dirchk.got"
+ cmp "$dir/dirchk.want" "$dir/dirchk.got" || fail 'DIR and LIST FILES against real III+'
+ checks=$((checks+1))
+ echo "ok $emulator: DIR and LIST/DISPLAY FILES match real III+"
  forms_readback
  struct_readback
  echo "$emulator: InitechBase smoke GREEN (8 MiB)"

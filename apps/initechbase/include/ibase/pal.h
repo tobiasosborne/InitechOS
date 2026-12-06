@@ -85,6 +85,7 @@ enum {
 typedef enum {
 	PAL_OK     = 0,    /* success */
 	PAL_ENOENT = 2,    /* no such file / path not found */
+	PAL_ENOPATH = 3,   /* find: no such drive or directory (DOS 3, 15) */
 	PAL_EACCES = 5,    /* access denied / bad handle */
 	PAL_ENOSPC = 28,   /* device full (no free space) */
 	PAL_EIO    = 29,   /* I/O error (short read/write, device fault) */
@@ -101,6 +102,15 @@ enum { PAL_KEY_QUERY = 2 };  /* query the console without reading a key */
  * FILE* table + injected clock, or the InitechDOS arena base).
  */
 typedef struct ibase_pal ibase_pal_t;
+
+/* One directory entry from the find slot: the DOS 3.30 DTA's reserved
+ * search state (21 bytes), the file size and the NUL-terminated 8.3 name as
+ * DOS returns it (IBM DOS 3.30 Technical Reference, INT 21h AH=4Eh). */
+typedef struct pal_find {
+	uint8_t  state[21];
+	uint32_t size;
+	char     name[13];
+} pal_find;
 
 struct ibase_pal {
 	/* ---- byte file-I/O (InitechDOS: INT 21h handle API) ---- */
@@ -304,6 +314,18 @@ struct ibase_pal {
      * ibase_screen_message). */
     void (*message)(ibase_pal_t *, uint8_t col, uint8_t attr,
                     const char *text, uint32_t n, uint8_t cursor);
+    /* Directory search for DIR and LIST/DISPLAY FILES: normal files only (no
+     * hidden, system, label or directory entries) in directory order.
+     * pattern != NULL starts a search, NULL continues the one in f->state.
+     * Returns PAL_OK with *f filled, -PAL_ENOENT when nothing (more)
+     * matches, -PAL_ENOPATH when the drive or directory does not exist.
+     * InitechDOS: AH=1Ah set DTA, AH=4Eh FINDFIRST with CX=0 / AH=4Fh
+     * FINDNEXT (IBM DOS 3.30 TR); errors 2 and 18 are "no files". Host: the
+     * fixture mount, in the order files reached it. */
+    int (*find)(ibase_pal_t *, const char *pattern, pal_find *f);
+    /* Free bytes on drive 'A'..'Z', or the default drive for 0: AH=36h with
+     * DL=drive (0 default, 1 A:); AX=FFFFh is an invalid drive. */
+    int (*drivespace)(ibase_pal_t *, int drive, uint32_t *bytes);
 };
 
 static inline int pal_console_attached(ibase_pal_t *pal)
