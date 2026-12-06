@@ -248,6 +248,8 @@ case forms-append-b
 case forms-insert-a
 case forms-insert-b
 case forms-insert-memo
+case forms-append-memo
+differs forms-append-memo export:FORM.DBT tail:2055 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 case forms-p01-menus
 case forms-p02-options
 case forms-p03-title-column
