@@ -2,8 +2,8 @@
 --- a/core/screen.c
 +++ b/core/screen.c
 @@ -62,7 +62,7 @@
-         put(row,51,65,value);
      }
+     if(s->insert) put(row,66,69,"Ins");
      if(del) put(row,69,72,"Del");
 -    if(repaint) s->draw(s->user,22,0,0x70,row,80);
 +    if(repaint) { rt_memset(row,' ',80);s->draw(s->user,22,0,0x07,row,80); }

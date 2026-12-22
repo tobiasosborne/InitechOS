@@ -1922,7 +1922,7 @@ int ibase_get_read_key(ibase_pal_t *pal)
 int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
 {
     const set_state *ss=set_get_state(ip);
-    int confirm=ss?ss->confirm:0,pos=st->pos,insert=st->insert,result=IBASE_GET_DONE;
+    int confirm=ss?ss->confirm:0,pos=st->pos,insert=pal_insert(xb_interp_pal(ip),-1),result=IBASE_GET_DONE;
     char before[256],paintref[256];
     if(!g||!g->buf)return IBASE_GET_OTHER;
     if(g->kind==4) {
@@ -1968,7 +1968,7 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
     }
     if(k==QK_LEFT||k==19) { if(pos>0)pos--; }
     else if(k==QK_RIGHT||k==4) { if(pos<g->width-1)pos++; }
-    else if(k==QK_INS||k==22) { insert=!insert; }
+    else if(k==QK_INS||k==22) { insert=!insert;(void)pal_insert(xb_interp_pal(ip),insert); }
     else if(k==QK_DEL||k==7) {
         if(g->pic[0]) { if(q_pic_ismask(g,pos))g->buf[pos]=' '; }
         else if(g->type==XB_C) { int i;for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }

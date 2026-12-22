@@ -1,14 +1,20 @@
 # target: native-keys
 --- a/pal/pal_dos.c
 +++ b/pal/pal_dos.c
-@@ -748,10 +748,6 @@
+@@ -763,16 +763,6 @@
      for(;;) {
          c=dos_conin_char(p);
          if(c<0) return -1;
 -        /* IBM/DOS extended keys arrive as one 00,scan pair (8011ad44).
 -         * Consume navigation/function scans as keys, never printable text.
 -         * This line editor appends/erases; it has no interior insertion point. */
--        if(c==0) { if(dos_conin_char(p)<0)return -1;continue; }
+-        if(c==0) {
+-            c=dos_conin_char(p);
+-            if(c<0)return -1;
+-            if(c==0x52 && echo==2) (void)pal_insert(p,!pal_insert(p,-1));
+-            continue;
+-        }
+-        if(c==22 && echo==2) { (void)pal_insert(p,!pal_insert(p,-1));continue; }  /* Ctrl-V */
          if(c=='\r' || c=='\n') break;
          if(c=='\b') {
              if(overflow) overflow--;

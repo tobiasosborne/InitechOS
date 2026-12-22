@@ -82,6 +82,7 @@ static pal_err errno_to_pal(void)
 
 typedef struct {
     ibase_pal_t  vtable;           /* MUST be first: the engine casts p->vtable */
+    int          insert;           /* the keyboard's insert mode */
 
     uint16_t say_row,say_col; /* Deterministic host screen, never stdout. */
 
@@ -356,6 +357,11 @@ static int host_say_screen(ibase_pal_t *p,uint8_t row,uint8_t col,const char *te
     }
     return 0;
 }
+static int host_insert_mode(ibase_pal_t *p,int set)
+{
+    if(set>=0) state_of(p)->insert=set;
+    return state_of(p)->insert;
+}
 static int host_paint(ibase_pal_t *p,uint8_t row,uint8_t col,const char *text,uint32_t n)
 { (void)p;(void)row;(void)col;(void)text;(void)n;return 0; } /* discarded screen */
 static int host_printout(ibase_pal_t *p,const char *text,uint32_t n)
@@ -525,6 +531,7 @@ ibase_pal_t *pal_host_make(struct pal_host_cfg cfg)
 
     /* Wire the vtable. */
     st->vtable.open       = host_open;
+    st->vtable.insert_mode = host_insert_mode;
     st->vtable.close      = host_close;
     st->vtable.read       = host_read;
     st->vtable.write      = host_write;

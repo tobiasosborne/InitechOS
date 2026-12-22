@@ -97,6 +97,8 @@ static void h_message(ibase_pal_t *p, uint8_t c, uint8_t a, const char *s, uint3
 { (void)p; ibase_screen_message(&model, c, a, s, n, cursor); }
 static void h_prompt(ibase_pal_t *p, int scoreboard, int cleared)
 { (void)p; ibase_screen_prompt(&model, scoreboard, cleared); }
+static int h_insert(ibase_pal_t *p, int set)
+{ (void)p; if (set >= 0) ibase_screen_insert(&model, set); return model.insert; }
 static void h_status(ibase_pal_t *p, int on, const char *path, uint32_t rec, uint32_t count)
 {
     const char *base = path;
@@ -337,7 +339,13 @@ static int32_t h_command(ibase_pal_t *p, char *buf, uint32_t cap)
     for (;;) {
         c = next_byte();
         if (c < 0) return -1;
-        if (c == 0) { if (next_byte() < 0) return -1; continue; }
+        if (c == 0) {
+            c = next_byte();
+            if (c < 0) return -1;
+            if (c == 0x52) (void)pal_insert(p, !pal_insert(p, -1));
+            continue;
+        }
+        if (c == 22) { (void)pal_insert(p, !pal_insert(p, -1)); continue; }
         if (c == '\r' || c == '\n') break;
         if (c == '\b') { if (n) { n--; h_conout(p, "\b \b", 3); } continue; }
         if (c < 32 || c > 126) continue;
@@ -642,7 +650,7 @@ static void replay(const char *dir)
     CHECK(pal && w2_host_bind(&env, pal, &cfg) == 0, "replay PAL bound");
     pal->paint = h_paint; pal->say_screen = h_say; pal->gotoxy = h_gotoxy; pal->set_attr = h_attr;
     pal->conout = h_conout; pal->prompt = h_prompt; pal->status = h_status;
-    pal->message = h_message;
+    pal->message = h_message; pal->insert_mode = h_insert;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;
     pal->conin_command = h_command; pal->conin_line = h_command;

@@ -64,6 +64,7 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
         if(!count) rt_memcpy(value,"None",5);
         put(row,51,65,value);
     }
+    if(s->insert) put(row,66,69,"Ins");
     if(del) put(row,69,72,"Del");
     if(repaint) s->draw(s->user,22,0,0x70,row,80);
     else for(uint8_t i=0;i<80;) {
@@ -73,6 +74,20 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
         s->draw(s->user,22,start,0x70,row+start,i-start);
     }
     rt_memcpy(s->status,row,sizeof row);
+}
+/* Insert mode shows "Ins" on the bar at column 66, or with STATUS OFF and
+ * SCOREBOARD ON on row 0 at column 40 (real III+ cmd-m23, cmd-m24). */
+void ibase_screen_insert(ibase_screen *s,int on)
+{
+    const char *cell=on?"Ins":"   ";
+    s->insert=(uint8_t)(on!=0);
+    if(s->active) {
+        rt_memcpy(s->status+66,cell,3);
+        if(s->draw) s->draw(s->user,22,66,0x70,cell,3);
+    } else if(s->scoreboard) {
+        rt_memcpy(s->text[0]+40,cell,3);
+        if(s->draw) s->draw(s->user,0,40,0x07,cell,3);
+    }
 }
 static void scroll(ibase_screen *s,uint8_t bottom)
 {
@@ -105,6 +120,7 @@ void ibase_screen_prompt(ibase_screen *s,int scoreboard,int cleared)
         rt_memset(s->text[0]+39,' ',41);
         if(s->draw) s->draw(s->user,0,39,0x07,s->text[0]+39,41);
     }
+    if(s->insert && !s->active) ibase_screen_insert(s,1);
     if(s->active && s->draw) {
         char guidance[56];
         rt_memset(guidance,' ',sizeof guidance);

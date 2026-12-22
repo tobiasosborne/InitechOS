@@ -746,6 +746,15 @@ static void dos_message(ibase_pal_t *p,uint8_t col,uint8_t attr,const char *text
     ibase_screen_message(screen,col,attr,text,n,cursor);
     dos_cursor(p,screen->row,screen->col);
 }
+static int dos_insert_mode(ibase_pal_t *p,int set)
+{
+    ibase_screen *s=&state_of(p)->screen;
+    if(set>=0 && dos_is_console(1) && dos_is_console(0)) {
+        ibase_screen_insert(s,set);
+        dos_cursor(p,s->row,s->col);
+    }
+    return s->insert;
+}
 static int32_t dos_conin_char(ibase_pal_t *p);
 static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
 {
@@ -757,7 +766,13 @@ static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
         /* IBM/DOS extended keys arrive as one 00,scan pair (8011ad44).
          * Consume navigation/function scans as keys, never printable text.
          * This line editor appends/erases; it has no interior insertion point. */
-        if(c==0) { if(dos_conin_char(p)<0)return -1;continue; }
+        if(c==0) {
+            c=dos_conin_char(p);
+            if(c<0)return -1;
+            if(c==0x52 && echo==2) (void)pal_insert(p,!pal_insert(p,-1));
+            continue;
+        }
+        if(c==22 && echo==2) { (void)pal_insert(p,!pal_insert(p,-1));continue; }  /* Ctrl-V */
         if(c=='\r' || c=='\n') break;
         if(c=='\b') {
             if(overflow) overflow--;
@@ -1469,6 +1484,7 @@ ibase_pal_t *pal_dos_make(void)
     st->vtable.conin_command=dos_conin_command;
     st->vtable.status=dos_status;
     st->vtable.message=dos_message;
+    st->vtable.insert_mode=dos_insert_mode;
     st->vtable.conin_line_noecho=dos_conin_line_noecho;
     st->input.pos=st->input.len=0;
     st->input.skip_lf=0;

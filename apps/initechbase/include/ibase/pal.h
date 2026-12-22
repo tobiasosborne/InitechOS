@@ -326,7 +326,16 @@ struct ibase_pal {
     /* Free bytes on drive 'A'..'Z', or the default drive for 0: AH=36h with
      * DL=drive (0 default, 1 A:); AX=FFFFh is an invalid drive. */
     int (*drivespace)(ibase_pal_t *, int drive, uint32_t *bytes);
+    /* The keyboard's insert mode: one state for the dot prompt, READ, the
+     * record forms and the program editor (real III+ cmd-m23, cmd-m24).
+     * Returns the mode; set 0 or 1 sets it first and shows or clears "Ins",
+     * set -1 only asks. */
+    int (*insert_mode)(ibase_pal_t *, int set);
 };
+static inline int pal_insert(ibase_pal_t *pal, int set)
+{
+    return pal->insert_mode ? pal->insert_mode(pal, set) : 0;
+}
 
 static inline int pal_console_attached(ibase_pal_t *pal)
 {

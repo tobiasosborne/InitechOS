@@ -135,6 +135,7 @@ static int ed_frame(xb_interp *ip, const edit_form *f)
         rt_memcpy(line, "Record No.       ", 17);
         for (i = 16; i >= 10; i--) { line[i] = (char)('0' + n % 10u); n /= 10u; if (!n) break; }
         ed_paint(pal, 0, 0, line, 17);
+        (void)pal_insert(pal, pal_insert(pal, -1));   /* cmd-m25: Ins beside it */
     }
     if (f->menu)
         for (r = 0; r < 6; r++) ed_paint(pal, r + 1, 0, ed_menu[r], 78);
@@ -385,7 +386,12 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
 static int ed_finish(xb_interp *ip, int rc, int *ec)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    if (pal->paint) (void)pal->paint(pal, 0, 0, "", 0);
+    if (pal->paint) {
+        const xb_ctx *x = xb_interp_ctx(ip);
+        /* Under SCOREBOARD ON row 0 is its own again (cmd-m25 back). */
+        if (!x->set_status && !x->scoreboard_off) (void)pal->paint(pal, 0, 0, "                                                                                ", 80);
+        (void)pal->paint(pal, 0, 0, "", 0);
+    }
     xb_interp_ctx(ip)->screen_row = 0; xb_interp_ctx(ip)->screen_col = 0;
     ibase_status_refresh(ip);
     if (rc == INTERP_OK && ec) *ec = 0;

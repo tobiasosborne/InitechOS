@@ -206,9 +206,9 @@ through). Every screen, key and saved byte is pinned by twice-minted real
 III+ captures `tests/xbase_prog_diff/screen-mint/cmd-m*`,
 replayed whole-screen by `test-ibase-forms-replay`: the key panel and F1,
 cursor and word keys, PgUp/PgDn, overtype and Ins, Del, Backspace, ^T, ^Y,
-^N, Enter, word wrap with a soft return (8Dh 0Ah: at a line's end a space
-typed at column 64 or later ends the line, anything else at column 66 or
-later takes its word down; inside a line only column 80 wraps),
+^N, Enter, word wrap with a soft return (8Dh 0Ah: once a typed character
+leaves the cursor at column 66 or later the line breaks after its last
+space before the cursor, or at the cursor when it has none),
 ^W/^End/Ctrl-PgUp save,
 Esc and "Abort editing? (Y/N)", ^KR and ^KW, the .BAK, the final 1Ah, the
 "Enter file name:" prompt, ^KF find and ^KL refind, and the 5000-byte
@@ -224,6 +224,13 @@ column 0 of its line. The same editor runs on a text in memory through
 genuine III+ (`forms-edit-memo` k3 and its saved .DBT, `test-ibase-textedit`).
 Known
 differences are `differs` lines in `tests/forms_replay.cases`.
+
+Insert mode is one state for the dot prompt, this editor, READ and the
+record forms: Ins or Ctrl-V in any of them turns it on or off for all, and
+"Ins" stands on the bar at column 66, or with STATUS OFF and SCOREBOARD ON
+on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`). The dot
+prompt's own line still only appends and erases, so the mode has no effect
+on what is typed there.
 
 ### Label designer
 

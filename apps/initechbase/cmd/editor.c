@@ -64,7 +64,7 @@ typedef struct {
     uint32_t len;
     uint32_t line, col;     /* cursor: line index and column */
     uint32_t top;           /* first line shown */
-    int menu, insert, changed, exists;
+    int menu, insert, changed, exists;   /* insert starts as the PAL has it */
     int memo, saved;        /* ibase_text_edit: no file; left by a save key */
     uint32_t cap;           /* the most text held */
     char path[ED_NAME];     /* name opened and saved */
@@ -562,6 +562,7 @@ static int ed_session(ed_t *e)
 static int ed_loop(ed_t *e)
 {
     int k;
+    e->insert = pal_insert(e->pal, -1);
     ed_draw(e);
     for (;;) {
         int menu = e->menu, ins = e->insert;
@@ -618,7 +619,7 @@ static int ed_loop(ed_t *e)
         case K_END: ed_word_right(e); break;
         case K_PGDN: ed_page(e, 1); break;
         case K_PGUP: ed_page(e, 0); break;
-        case K_INS: case 22: e->insert = !e->insert; break;
+        case K_INS: case 22: e->insert = !e->insert; (void)pal_insert(e->pal, e->insert); break;
         case K_F1:
             e->menu = !e->menu;
             if (!e->menu) e->top = e->line;
