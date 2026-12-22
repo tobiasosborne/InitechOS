@@ -4,7 +4,8 @@
 # claimed from attic. No InitechOS code runs here. Usage:
 #   sh mint.sh CASE_DIR DEST_DIR SCREEN_TOOL SCREEN.COM
 # CASE_DIR holds SETUP/ (CONFIG.DB, SETUP.PRG, data files), KEYS, DUMPS and
-# optionally EXPORTS (one DOS file name per line, read back after the run).
+# optionally EXPORTS (one DOS file name per line, read back after the run) and
+# MEDIA (files the case needs from the genuine diskettes, such as HELP.DBS).
 set -eu
 export LC_ALL=C TZ=UTC
 src=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -36,6 +37,8 @@ mcopy -i "$work/data.img@@32256" "$corpus"/mint/work/DBASE.EXE "$corpus"/mint/wo
  "$corpus"/mint/work/DBASE.MSG "$corpus"/mint/work/DBASEINL.OVL \
  "$work/SCREEN.COM" "$work/EVENTS.BIN" "$work/MINT.PRG" ::
 mcopy -s -i "$work/data.img@@32256" "$case_dir"/SETUP/* ::
+media_files=$(cat "$case_dir/MEDIA" 2>/dev/null || :)
+for f in $media_files; do mcopy -i "$work/data.img@@32256" "$corpus/mint/work/$f" ::; done
 # drive.c's wait polls a bounded number of times and fails the run when it
 # expires. The TSR types one key per BIOS tick (18.2/s), so sleep for the
 # script's tick budget (plus boot/processing margin) before waiting.
@@ -79,9 +82,10 @@ cp -f "$work/result.txt" "$work/result.vga" "$dest/" 2>/dev/null || :
  find SETUP -type f -print | LC_ALL=C sort | xargs sha256sum
  sha256sum KEYS DUMPS
  test ! -f EXPORTS || sha256sum EXPORTS
+ test ! -f MEDIA || sha256sum MEDIA
 ) > "$dest/INPUTS.sha256"
 (
- for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL; do
+ for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL $media_files; do
   sha256sum < "$corpus/mint/work/$f" | sed "s/  -\$/  $f/"
  done
  sha256sum < "$media" | sed 's/  -$/  DOS33-BOOT.img/'
