@@ -1,6 +1,12 @@
 . USE STAFF
-. SORT TO BYSALARY ON SALARY
-Operation with Memo field invalid.
-                           ?
-SORT TO BYSALARY ON SALARY
-Do you want some help? (Y/N) No
+. SORT TO BYSALARY ON SALARY/D FOR DEPT = 'SOFT'
+  100% Sorted           6 Records sorted ... Copying text file.
+. USE BYSALARY
+. LIST LASTNAME, SALARY
+Record#  LASTNAME          SALARY
+      1  LUMBERGH        96500.00
+      2  DELGADO         44100.00
+      3  GIBBONS         41250.00
+      4  BOLTON          39800.00
+      5  NAGHEENANAJAR   39800.00
+      6  OKAFOR          36750.00

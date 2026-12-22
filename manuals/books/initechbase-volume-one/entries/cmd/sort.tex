@@ -1,22 +1,25 @@
-% SORT -- apps/initechbase/cmd/mutate.c d_sort (TO <file> ON <field>, default .DBF;
-% ascending; Character, Numeric or Date field; a memo field refuses, 34;
-% unknown field 48; character key over 100, 23; SAFETY ON refuses an
-% existing target, 7; records taken in master-index order, equal keys kept
-% in that order).  Lane samirdml 14a8fc75.  Gates: test-samir-dml,
-% test-samir-dml-emu.
+% SORT -- apps/initechbase/cmd/mutate.c d_sort. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/cmd-p01 to p11.
 \begin{XbaseEntry}{SORT}{command}
 Copies the database in USE to a new database, in the order of a field.
 \Syntax
-\SyntaxLine{\kw{SORT TO} \xp{file} \kw{ON} \xp{field}}
+\SyntaxLine{\kw{SORT TO} \xp{file} \kw{ON} \xp{field} \opt{\kw{/A}} \opt{\kw{/C}} \opt{\kw{/D}}
+  \opt{\kw{,} \xp{field} \rep} \opt{\xp{scope}}
+  \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}}
+\Defaults
+The scope is \kw{ALL} and the order is ascending.
 \Usage
-\cmd{SORT} writes every record of the database in the selected work area to
-a new database, in ascending order of the field named.  If no extension is
+\cmd{SORT} writes the records of the database in the selected work area that are in the
+scope and meet the conditions to a new database, in the order of the field named.
+With several fields, records with equal values in the first are put in the order of the
+second, and so on.  After a field, \kw{/D} makes the order descending, \kw{/A} ascending,
+and \kw{/C} pays no heed to capital letters; \kw{/DC} does both.  If no extension is
 given, \file{.DBF} is assumed.  The field must be of type Character, Numeric
 or Date.  Records with equal values may follow one another in any order.
 The database in USE is not changed.
 
-A database with a memo field cannot be sorted (\xmsg{34}{Operation with
-Memo field invalid.}).  A field the database does not have is reported as
+Memo fields are copied with their text, but a memo field cannot give the order
+(\xmsg{9}{Data type mismatch.}).  A field the database does not have is reported as
 \xmsg{48}{Field not found.}, and a character field of more than 100
 characters as \xmsg{23}{Index is too big (100 char maximum).}  While SET
 SAFETY is ON, a database of the new name is not replaced
@@ -25,7 +28,7 @@ SAFETY is ON, a database of the new name is not replaced
 The ledger in order of due date.  The due dates keyed with the year 00 are
 stored as 1900 (see \cmd{SET CENTURY}), and so come first:
 \DotExample{examples/c-sort}
-\file{STAFF.DBF} has a memo field, \texttt{NOTES}, and cannot be sorted:
+The Software employees by salary, the highest first:
 \DotExample{examples/c-sort-2}
 \SeeAlso{INDEX, TOTAL}
 \end{XbaseEntry}
