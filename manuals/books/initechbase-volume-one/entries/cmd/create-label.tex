@@ -5,11 +5,12 @@
 \XAlso{MODIFY LABEL}{MODIFY LABEL}%
 Makes or changes a label form, which \cmd{LABEL FORM} prints.
 \Syntax
-\SyntaxLine{\kw{CREATE LABEL} \xp{file}}
+\SyntaxLine{\kw{CREATE LABEL} \opt{\xp{file}}}
 \par or\par
-\SyntaxLine{\kw{MODIFY LABEL} \xp{file}}
+\SyntaxLine{\kw{MODIFY LABEL} \opt{\xp{file}}}
 \Defaults
-If no extension is given, \file{.LBL} is assumed.
+If no extension is given, \file{.LBL} is assumed.  Without a file name, InitechBase
+asks for one.
 \Usage
 Open the database first: the label form is made for its fields.  If the file
 exists, it is shown so that you can change it; if not, you begin with a new form.
@@ -34,10 +35,33 @@ Press \key{Enter} at a line, type a field, an expression or a list of them separ
 by commas, and press \key{Enter} again.  The values of a list are printed with a blank
 between them.  InitechBase checks the expression when you have typed it.
 
+\key{F10}, while you type, shows the fields of the database with their type and
+width.  Move the bar to a field and press \key{Enter} to put its name into the
+line:
+\Screen[label=fig:label3]{screens/c-label3.txt}{Choosing a field}
+
 \ATEHead{Exit}
 \texttt{Save} writes the label form and \texttt{Abandon} gives it up.  \key{Esc} in a
 menu also gives it up; InitechBase asks you to confirm.
 
-\key{F1} hides and shows the box of keys.
+\ATEHead{Keys of the Designer}
+\noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Home}, \key{End} & In a menu, to the first or the last menu; in a line, one
+word to the left or right\\
+\key{PgUp}, \key{PgDn} & To the first or the last line of a menu\\
+\key{Ins}, \key{Del} & Inserting characters on or off; deletes a character\\
+\key{Ctrl-T} & Deletes the word at the cursor\\
+\key{Ctrl-Y} & Deletes the rest of the line\\
+\key{Ctrl-N}, \key{Ctrl-U} & Inserts or deletes a line of the label\\
+\key{Ctrl-PgDn}, \key{Ctrl-PgUp} & Shows a long line in full below, and back\\
+\key{F1} & Hides or shows the box of keys\\
+\key{F10} & Shows the fields of the database\\
+\hline
+\end{tabular}
+
+\par A letter, pressed in a menu, opens the menu that begins with it.
 \SeeAlso{LABEL, CREATE REPORT, USE}
 \end{XbaseEntry}

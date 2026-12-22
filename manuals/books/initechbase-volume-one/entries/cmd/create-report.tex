@@ -5,11 +5,12 @@
 \XAlso{MODIFY REPORT}{MODIFY REPORT}%
 Makes or changes a report form, which \cmd{REPORT FORM} prints.
 \Syntax
-\SyntaxLine{\kw{CREATE REPORT} \xp{file}}
+\SyntaxLine{\kw{CREATE REPORT} \opt{\xp{file}}}
 \par or\par
-\SyntaxLine{\kw{MODIFY REPORT} \xp{file}}
+\SyntaxLine{\kw{MODIFY REPORT} \opt{\xp{file}}}
 \Defaults
-If no extension is given, \file{.FRM} is assumed.
+If no extension is given, \file{.FRM} is assumed.  Without a file name, InitechBase
+asks for one.
 \Usage
 Open the database first: the report form is made for its fields.  If the file
 exists, it is shown so that you can change it; if not, you begin with a new form.
@@ -38,9 +39,13 @@ heading, its width and, for a number, its decimal places and whether it is total
 to the one before.
 \Screen[label=fig:report2]{screens/c-report2.txt}{The first column, and the lines of the report as they will be printed}
 The Report Format box shows the headings and, below them, the place of each column.
-\texttt{X} stands for a character and \texttt{\#} for a digit, \texttt{>} for the left
+\texttt{X} stands for a character, \texttt{\#} for a digit and \texttt{mm/dd/yy} for a date, \texttt{>} for the left
 margin, and \texttt{-} for the part of the line that is still free.  \key{F1}
 shows the box of keys in its place.
+
+\key{Ctrl-N} inserts a column before the one shown and \key{Ctrl-U} deletes it.
+The other keys are those of \cmd{CREATE LABEL}; \key{F10} shows the fields of the
+database while you type an expression.
 
 \ATEHead{Locate}
 This menu lists the columns.  Select one to go to it.

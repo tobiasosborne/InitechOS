@@ -1,0 +1,25 @@
+ Options                       Contents                       Exit  09:30:11 am
+                              ╔════════════════════════════════════════════════╗
+ ╔═════════════╗              ║ Label contents 1: ␐                            ║
+ ║ EMPNO       ║              ║                2:                              ║
+ ║ LASTNAME    ║              ║                3:                              ║
+ ║ FIRSTNAME   ║              ║                4:                              ║
+ ║ DEPT        ║              ║                5:                              ║
+ ║ EXT         ║              ╚════════════════════════════════════════════════╝
+ ║ HIRED       ║
+ ║ SALARY      ║
+ ║ EXEMPT      ║
+ ║ NOTES       ║
+ ╚═════════════╝
+
+
+
+╔══════════════════╦══════════┌────────────────────────────────────────────────┐
+║CURSOR:   <-- --> ║ Delete ch│ Field Name           Type       Width  Decimal │
+║  Char:     ␛  ␚  ║ Delete wo├────────────────────────────────────────────────┤
+║  Word:  Home End ║ Delete ro│ STAFF->EMPNO         Character     4           │
+╚══════════════════╩══════════└────────────────────────────────────────────────┘
+
+CREATE LABEL    ║<A:>║ADDR.LBL               ║Opt: 1/9           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+   Enter a field/expression list to be displayed on the indicated label line.
