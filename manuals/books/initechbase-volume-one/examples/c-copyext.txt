@@ -1,0 +1,25 @@
+. USE INVOICE
+. COPY STRUCTURE EXTENDED TO FLDS
+. USE FLDS
+. LIST
+Record#  FIELD_NAME FIELD_TYPE FIELD_LEN FIELD_DEC
+      1  INVNO      C                  5         0
+      2  CUST       C                 10         0
+      3  AMOUNT     N                 10         2
+      4  DUEDATE    D                  8         0
+      5  PAID       L                  1         0
+
+. REPLACE FIELD_LEN WITH 20 FOR FIELD_NAME='CUST'
+      1 record replaced
+. CREATE LEDGER FROM FLDS
+. LIST STRUCTURE
+Structure for database: A:LEDGER.dbf
+Number of data records:       0
+Date of last update   : 03/01/92
+Field  Field Name  Type       Width    Dec
+    1  INVNO       Character      5
+    2  CUST        Character     20
+    3  AMOUNT      Numeric       10      2
+    4  DUEDATE     Date           8
+    5  PAID        Logical        1
+** Total **                      45

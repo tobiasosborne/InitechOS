@@ -27,6 +27,10 @@ refused with \xmsg{9}{Data type mismatch.} (Appendix~E).  A character value
 longer than the field is cut off at the width of the field; a shorter one is
 filled with blanks.  A number too large for its field is stored as asterisks.
 
+A field of a database open in another work area is named with its alias, as in
+\texttt{DEPTS->MANAGER}; its current record is changed.  A name that is not a field
+is refused with \xmsg{12}{Variable not found.} before any record is changed.
+
 When the current record is replaced, every index file open with the database
 is updated for the new contents of the fields.
 \Tips

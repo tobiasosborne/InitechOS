@@ -5,6 +5,8 @@
 Makes a new database, with the structure you fill in on the screen.
 \Syntax
 \SyntaxLine{\kw{CREATE} \opt{\xp{file}}}
+\par or\par
+\SyntaxLine{\kw{CREATE} \xp{file} \kw{FROM} \xp{structure file}}
 \Defaults
 If no extension is given, \file{.DBF} is assumed.  Without a file name,
 InitechBase asks for one.
@@ -49,5 +51,11 @@ to return to the dot prompt.
 \key{Esc} asks whether you want to abandon the operation; if you press \key{Y}, no
 database is made.  A database of the same name is replaced only after you
 confirm it, while SET SAFETY is ON.
+\Options
+\kw{FROM} \xp{structure file} makes the database without the screen, from the fields
+described in a database that \cmd{COPY STRUCTURE EXTENDED} has made, and leaves it in
+USE.  A record that does not describe a field is reported with its number, as in
+\texttt{Illegal field name-- detected on field     1}, and no database is made.  A
+database with other fields is refused with \xmsg{33}{Structure invalid.}
 \SeeAlso{MODIFY STRUCTURE, APPEND, COPY STRUCTURE, LIST STRUCTURE}
 \end{XbaseEntry}

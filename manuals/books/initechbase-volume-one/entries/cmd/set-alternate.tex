@@ -14,13 +14,14 @@ OFF, and no file.
 \Usage
 SET ALTERNATE TO creates the text file named, replacing a file of that name;
 if no extension is given, \file{.TXT} is assumed.  SET ALTERNATE ON then
-copies displayed command output to the file, until SET ALTERNATE OFF.
+copies what is displayed to the file, the dot prompt and the commands you type
+included, until SET ALTERNATE OFF.
 Positioned \cmd{@} SAY output is not copied.
 The file receives the output even while SET CONSOLE is OFF, so a program can
 write a report to a file without showing it.
 
-SET ALTERNATE TO with no file name closes the file; \cmd{QUIT} closes it
-too.  Display the file with \cmd{TYPE}.
+SET ALTERNATE TO with no file name closes the file; \cmd{CLOSE ALTERNATE} and
+\cmd{QUIT} close it too.  Display the file with \cmd{TYPE}.
 \SeeAlso{SET CONSOLE, TYPE}
 \end{XbaseEntry}
 

@@ -4,6 +4,7 @@
 . DELETE FOR DEPT = 'CUST'
       2 records deleted
 . PACK
+     10 records copied
 . ? RECCOUNT()
         10
 . LIST LASTNAME, DEPT

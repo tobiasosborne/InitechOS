@@ -12,7 +12,7 @@ Copies the database in USE to a new database, in the order of a field.
 \cmd{SORT} writes every record of the database in the selected work area to
 a new database, in ascending order of the field named.  If no extension is
 given, \file{.DBF} is assumed.  The field must be of type Character, Numeric
-or Date; records with equal values keep the order in which they were read.
+or Date.  Records with equal values may follow one another in any order.
 The database in USE is not changed.
 
 A database with a memo field cannot be sorted (\xmsg{34}{Operation with

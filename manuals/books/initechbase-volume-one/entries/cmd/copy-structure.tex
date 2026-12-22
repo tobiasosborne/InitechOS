@@ -5,6 +5,8 @@
 Makes a new, empty database with the structure of the database in USE.
 \Syntax
 \SyntaxLine{\kw{COPY STRUCTURE TO} \xp{file} \opt{\kw{FIELDS} \xp{field list}}}
+\par or\par
+\SyntaxLine{\kw{COPY STRUCTURE EXTENDED TO} \xp{file}}
 \Defaults
 Every field is copied.  If no extension is given, \file{.DBF} is assumed.
 \Usage
@@ -12,10 +14,18 @@ The new database has the same fields, with the same types and widths, and no
 records.  \cmd{USE} opens it.  The database in USE is not changed.  While SET
 SAFETY is ON, a file of the new name is not replaced
 (\xmsg{7}{File already exists.}).
+
+\cmd{COPY STRUCTURE EXTENDED} makes a database that describes the structure.  It has
+a record for each field, with the name, the type, the width and the decimal places
+of the field in the fields \texttt{FIELD\_NAME}, \texttt{FIELD\_TYPE},
+\texttt{FIELD\_LEN} and \texttt{FIELD\_DEC}.  A program can change these records, and
+\cmd{CREATE} \ldots{} \kw{FROM} makes a database from them.
 \Options
 \kw{FIELDS} \xp{field list} takes only the fields named, in the order named.
 \Examples
 An empty telephone list with three of the fields of the staff database:
 \DotExample{examples/c-copystruc}
-\SeeAlso{COPY TO, LIST STRUCTURE, APPEND, USE}
+An invoice ledger with room for longer names:
+\DotExample{examples/c-copyext}
+\SeeAlso{COPY TO, CREATE, LIST STRUCTURE, APPEND, USE}
 \end{XbaseEntry}

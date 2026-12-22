@@ -2,6 +2,7 @@
 . ? RECCOUNT()
         13
 . PACK
+     12 records copied
 . ? RECCOUNT()
         12
 . GO BOTTOM

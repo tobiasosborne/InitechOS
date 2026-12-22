@@ -8,7 +8,7 @@ An alias chosen for a database is already the alias of another open database.
 
 % 13 -- apps/initechbase/cmd/flow.c:1150 (SELECT <alias> with no such alias; a work-area number out of range is 17). Observed in the replay: SELECT FRED
 \begin{XbaseMessageEntry}{13}{ALIAS not found.}
-\cmd{SELECT} named an alias that is not the alias of any open database.
+\cmd{SELECT}, or a field name in \cmd{REPLACE}, named an alias that is not the alias of any open database.
 
 Use the alias given in \cmd{USE} \kw{ALIAS}, or the name of the database, or select the work area by its number.
 \end{XbaseMessageEntry}
@@ -480,9 +480,11 @@ Open the database with \cmd{USE} and repeat the command.
 A command that works on fields found no fields to work on.
 \end{XbaseMessageEntry}
 
-% 138 -- not raised: no source line sets ordinal 138 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{138}{No fields were found to copy.}
-No fields were found to copy.
+% 138 -- apps/initechbase/cmd/mutate.c d_copy (audit-captures/initech-7drnp-export)
+\begin{XbaseMessageEntry}{138}{No fields were found to copy.}
+\cmd{COPY TO} was to write a file for another program, and every field named is a memo field.
+
+Name at least one field of another type, or copy to a database.
 \end{XbaseMessageEntry}
 
 % 14 -- displayed by cmd/query.c (SEEK, FIND under TALK ON); not an error. audit-captures/initech-5z6cd
@@ -693,9 +695,11 @@ The length or the number of decimal places given to \fn{STR()} was not usable: a
 Give a length that can hold the digits, the sign and the decimal point.
 \end{XbaseMessageEntry}
 
-% 33 -- not raised: no source line sets ordinal 33 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{33}{Structure invalid.}
-The structure of a database is not valid.
+% 33 -- CREATE FROM (audit-captures/initech-7drnp-extended)
+\begin{XbaseMessageEntry}{33}{Structure invalid.}
+The database named after \kw{FROM} in \cmd{CREATE} does not have the fields that describe a structure.
+
+Make it with \cmd{COPY STRUCTURE EXTENDED}.
 \end{XbaseMessageEntry}
 
 % 102 -- not raised: no source line sets ordinal 102 for the condition the message names (checked os/samir)

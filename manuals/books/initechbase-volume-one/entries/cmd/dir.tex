@@ -4,6 +4,8 @@
 Lists the database files, or other files, of a disk.
 \Syntax
 \SyntaxLine{\kw{DIR} \opt{\xp{drive}} \opt{\xp{path}} \opt{\xp{skeleton}}}
+\par or\par
+\SyntaxLine{\kw{DIR} \opt{\kw{ON} \xp{drive}} \opt{\kw{LIKE} \xp{skeleton}}}
 \Defaults
 Without a skeleton, \cmd{DIR} lists the database files of the current directory.
 \Usage
@@ -17,7 +19,8 @@ A skeleton with an extension, in which \texttt{*} stands for any characters and
 matching files, four on a line.
 
 The list ends with the bytes and the number of files listed and the space that
-remains on the disk.  \texttt{None} is displayed when no file matches.
+remains on the disk.  A long list stops at the end of each screen until you press a
+key; \key{Esc} ends it.  \texttt{None} is displayed when no file matches.
 \Tips
 \type{DIR *.DBF} lists only the names of the databases; \type{DIR} alone shows
 their records and dates as well.

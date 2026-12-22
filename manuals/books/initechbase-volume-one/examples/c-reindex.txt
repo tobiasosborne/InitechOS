@@ -8,6 +8,8 @@ No find.
 . ? EOF()
 .T.
 . REINDEX
+Rebuilding index - A:STAFFNAM.ndx
+  100% indexed          14 Records indexed
 . FIND SLYDELL
 . DISPLAY EMPNO, LASTNAME, FIRSTNAME
 Record#  EMPNO LASTNAME       FIRSTNAME

@@ -2,15 +2,18 @@
 % Genuine dBASE III PLUS 1.1: apps/initechbase/tests/audit-captures/
 % initech-gm5-copy and initech-gm5-copy2.
 \begin{XbaseEntry}{COPY TO}{compound}
-Copies the records of the database in USE to a new database or to a text file.
+Copies the records of the database in USE to a new database, or to a file for another
+program.
 \Syntax
 \SyntaxLine{\kw{COPY TO} \xp{file} \opt{\xp{scope}} \opt{\kw{FIELDS} \xp{field list}}
   \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}
-  \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{BLANK}}}}
+  \opt{\opt{\kw{TYPE}} \kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{BLANK}}
+  \kw{/} \kw{DIF} \kw{/} \kw{SYLK} \kw{/} \kw{WKS}}}
 \Defaults
 The scope is \kw{ALL}, and every field is copied.  The new file is a database with
 the extension \file{.DBF}; with \kw{SDF} or \kw{DELIMITED} it is a text file with
-the extension \file{.TXT}.
+the extension \file{.TXT}, with \kw{DIF} a file \file{.DIF} and with \kw{WKS} a file
+\file{.WKS}.  The file of \kw{SYLK} is given no extension.
 \Usage
 \cmd{COPY TO} writes the records of the scope that meet the conditions, in the
 present order of the database.  With an index in use, the copy is in the order
@@ -33,7 +36,12 @@ trailing blanks.  Character values are enclosed in double quotation marks, or in
 the character given after \kw{WITH}.  \kw{DELIMITED WITH BLANK} separates the
 fields with one blank and encloses nothing.
 
-Memo fields are not written to text files.
+\kw{DIF}, \kw{SYLK} and \kw{WKS} write a worksheet, with the names of the fields in its
+first row and one record in each row below: \kw{DIF} in the Data Interchange Format,
+\kw{SYLK} in the Symbolic Link format, and \kw{WKS} as a worksheet file.
+
+Memo fields are written only to a database.  A copy that names nothing but memo
+fields for another kind of file is refused with \xmsg{138}{No fields were found to copy.}
 \Tips
 Use \cmd{COPY FILE} to copy a file of any kind as it stands.
 \Examples

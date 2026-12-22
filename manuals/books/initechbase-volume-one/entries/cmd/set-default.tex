@@ -1,0 +1,21 @@
+% SET DEFAULT -- apps/initechbase/cmd/set.c set_opt_default. Genuine dBASE III
+% PLUS 1.1 capture: apps/initechbase/tests/audit-captures/initech-zzobo.
+\begin{XbaseEntry}{DEFAULT}{set}
+Names the drive for files that are named without one.
+\Syntax
+\SyntaxLine{\kw{SET DEFAULT TO} \opt{\xp{drive}}}
+\Defaults
+The drive from which InitechBase was started.
+\Usage
+After SET DEFAULT TO B, \cmd{USE STAFF} opens the database \file{B:STAFF.DBF}, and
+every other command looks for its files on drive B in the same way.  A file name
+with a drive is taken as it stands.  The colon after the letter may be left out.
+
+Files that are open stay open on the drive where they were opened.  InitechBase
+does not check that there is a disk in the drive; the next command that needs a
+file reports it.
+
+SET DEFAULT TO without a drive goes back to the drive from which InitechBase was
+started.  \cmd{DISPLAY STATUS} shows the drive in force.
+\SeeAlso{DIR, DISPLAY STATUS, USE}
+\end{XbaseEntry}

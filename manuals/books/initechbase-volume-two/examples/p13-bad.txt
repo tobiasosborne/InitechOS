@@ -7,6 +7,5 @@ MTOTAL = MTOTAL + AMOUNTS
 Called from - A:BADTOTAL.prg
 Cancel, Ignore, or Suspend? (C, I, or S) Cancel
 Do cancelled
-
 . ? MTOTAL, RECNO()
          0          1

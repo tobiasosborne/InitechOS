@@ -10,7 +10,8 @@ Removes the records marked for deletion from the database in USE.
 in the selected work area, and renumbers the records that remain, in their
 order.  The database becomes smaller, and \fn{RECCOUNT()} gives the new
 number of records.  Every index file open with the database is rebuilt for the
-new record numbers.
+new record numbers.  While SET TALK is ON, \cmd{PACK} reports the number of records
+kept.
 
 The records removed cannot be recalled.
 \Tips
