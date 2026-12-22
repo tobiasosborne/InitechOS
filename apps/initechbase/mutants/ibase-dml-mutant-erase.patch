@@ -1,11 +1,8 @@
 # test: test_ibase_dml
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -2413,6 +2413,7 @@
-     if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
-     if(erase) {
-         pal->close(pal,in);
-+        return INTERP_OK; /* leave the file present */
-         rc=pal->remove(pal,src);
-         return rc?d_fail(ec,29):d_erase_says(ip,"File has been deleted.");
-     }
+@@ -2520,3 +2520,3 @@
+             pal->close(pal,in);
+-            if(pal->remove(pal,src))return d_fail(ec,29);
++            /* leave the file present */
+         }

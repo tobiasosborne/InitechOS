@@ -225,6 +225,8 @@ static int32_t parse_primary(xb_parser *p)
             return -1;
         }
         advance(p);                 /* consume ')' */
+        /* A memo name in parentheses is #34; alone it is not (eval.c). */
+        if (p->pool[inner].type == XBN_IDENT) p->pool[inner].num_dec = 1;
         return inner;
     }
 

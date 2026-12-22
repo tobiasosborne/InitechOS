@@ -118,6 +118,11 @@ void *user,const char *s,uint32_t n)
     }
 }
 
+void set_alternate_put(xb_interp *ip,const char *s)
+{
+    alternate_output(ip,s,rt_strlen(s));
+}
+
 /*
  * set_state_for: look up (or create) the set_state for `ip`. Returns a pointer
  * to the entry on success, NULL if the registry is full. The caller is
@@ -766,7 +771,7 @@ static IBASE_OVL_TEXT(set) int set_opt_alternate(xb_interp *ip, set_state *ss, c
     int on;
     if(!parse_on_off(s,&on)) { ss->alternate_on=on;return CMD_OK; }
     if(rt_kw_word(s,"TO\0",(int *)0)==0) {
-        char name[128];uint32_t n;ibase_pal_t *pal=xb_interp_pal(ip);
+        char name[128];uint32_t n;int defaulted=0;ibase_pal_t *pal=xb_interp_pal(ip);
         s=s_skip_ws(s+2);
         if(set_close_alternate(ip)){if(err_code)*err_code=8;return -INTERP_ERR_EVAL;}
         if(!*s)return CMD_OK;
@@ -775,15 +780,42 @@ static IBASE_OVL_TEXT(set) int set_opt_alternate(xb_interp *ip, set_state *ss, c
             uint32_t j;for(j=0;j<n-2;j++)name[j]=name[j+1];name[n-2]=0;
         }
         {uint32_t j;int dot=0;for(j=0;name[j];j++)if(name[j]=='.')dot=1;
-         if(!dot && j+4<sizeof name)rt_memcpy(name+j,".TXT",5);}
+         if(!dot && j+4<sizeof name) {rt_memcpy(name+j,".TXT",5);defaulted=1;}}
         if(wa_output_is_open(xb_interp_env(ip),name)){if(err_code)*err_code=3;return -INTERP_ERR_EVAL;}
         if(ibase_file_begin(&ss->alternate_write,pal,name)){if(err_code)*err_code=8;return -INTERP_ERR_EVAL;}
         ss->alternate=ss->alternate_write.fd;
-        s_copy_trim(ss->alternate_name,sizeof ss->alternate_name,name);
+        /* STATUS shows a supplied extension in capitals, the default one not
+         * (genuine III+ 1.1: C:TRACE.TXT, C:LOG.txt). */
+        for(n=0;(ss->alternate_name[n]=s_up1(name[n]))!=0;n++) {}
+        if(defaulted)rt_memcpy(ss->alternate_name+n-4,".txt",4);
         return CMD_OK;
     }
     if(err_code)*err_code=10;
     return -INTERP_ERR_SYNTAX;
+}
+
+/* SET DEFAULT TO [<drive>]: the first letter counts and no operand is an
+ * error; anything that is not a drive is the drive the session started on
+ * (genuine III+ 1.1, audit-captures/initech-zzobo). */
+static IBASE_OVL_TEXT(set) int set_opt_default(xb_interp *ip, set_state *ss, const char *s, int *err_code)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    int letter,old;
+    if(rt_kw_word(s,"TO\0",(int *)0)!=0) { if(err_code)*err_code=10;return -INTERP_ERR_SYNTAX; }
+    letter=s_up1(*s_skip_ws(s+2));
+    if(!pal->setdrive || !pal->curdrive)return CMD_OK;
+    old=pal->curdrive(pal);
+    pal->setdrive(pal,letter>='A' && letter<='Z'?letter:0);
+    if(pal->curdrive(pal)!=old) {
+        wa_name_drive(xb_interp_env(ip),old);
+        if(ss->alternate>=0) {
+            ibase_name_drive(ss->alternate_name,old);
+            ibase_name_drive(ss->alternate_write.name,old);
+            ibase_name_drive(ss->alternate_write.stage,old);
+            ibase_name_drive(ss->alternate_write.backup,old);
+        }
+    }
+    return CMD_OK;
 }
 
 static IBASE_OVL_TEXT(set) int set_opt_exact(xb_interp *ip, set_state *ss, const char *s, int *err_code)

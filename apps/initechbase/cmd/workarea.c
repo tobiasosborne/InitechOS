@@ -184,7 +184,7 @@ static void derive_alias(char *dst, uint32_t cap, const char *path)
     uint32_t start = 0, end, i, n;
     /* find start = byte after last separator */
     for (i = 0; path[i] != '\0'; i++) {
-        if (path[i] == '/' || path[i] == '\\')
+        if (path[i] == '/' || path[i] == '\\' || path[i] == ':')
             start = i + 1;
     }
     end = i;                            /* i == length */
@@ -396,10 +396,13 @@ static int wa_alloc_caches(wa_env *env, work_area *wa, uint16_t reclen);
 /* Ref: Using dBase III Plus.pdf U7-7: opening an already open file is #3.
  * DOS spelling folds case/separators and dot components. Lexical matching is
  * authored, no local reference for host symlinks (not a DOS filename feature). */
-static void name_key(const char *s,char *key)
+static void name_key(const wa_env *env,const char *s,char *key)
 {
     uint32_t len=0u;
-    if(s[0] && s[1]==':')s+=2;
+    /* The same name on another drive is another file (initech-zzobo). */
+    if(s[0] && s[1]==':'){key[len++]=up1(s[0]);s+=2;}
+    else key[len++]=env->pal->curdrive?(char)env->pal->curdrive(env->pal):'?';
+    key[len++]=':';
     while(*s){
         const char *start;uint32_t n,i;
         while(*s=='/' || *s=='\\')s++;
@@ -416,13 +419,21 @@ static void name_key(const char *s,char *key)
     }
     key[len]='\0';
 }
+void wa_name_drive(wa_env *env,int drive)
+{
+    for(int a=0;a<WA_NAREAS;a++)if(env->area[a].open){
+        dbf_name_drive(env->area[a].tbl,drive);
+        for(int i=0;i<env->area[a].nidx;i++)
+            if(env->area[a].idx[i])ndx_name_drive(env->area[a].idx[i],drive);
+    }
+}
 int wa_name_is_open(const wa_env *env,const char *name,int except_area)
 {
     char key[260],other[260];int a;
     if(!env || !name)return 0;
-    name_key(name,key);
+    name_key(env,name,key);
     for(a=1;a<=WA_NAREAS;a++)if(a!=except_area && env->area[a-1].open){
-        name_key(dbf_name(env->area[a-1].tbl),other);
+        name_key(env,dbf_name(env->area[a-1].tbl),other);
         if(rt_strncmp(key,other,260u)==0)return 1;
     }
     return 0;
@@ -433,14 +444,14 @@ int wa_output_is_open(const wa_env *env,const char *name)
     char key[260],other[260],memo[260];int a,i;
     if(!env || !name)return 0;
     if(wa_name_is_open(env,name,0))return 1;
-    name_key(name,key);
+    name_key(env,name,key);
     for(a=0;a<WA_NAREAS;a++)if(env->area[a].open){
         const work_area *wa=&env->area[a];
         if(wa->memo && !derive_dbt_path(memo,sizeof memo,dbf_name(wa->tbl))){
-            name_key(memo,other);if(!rt_strncmp(key,other,260))return 1;
+            name_key(env,memo,other);if(!rt_strncmp(key,other,260))return 1;
         }
         for(i=0;i<wa->nidx;i++)if(wa->idx[i]){
-            name_key(ndx_name(wa->idx[i]),other);
+            name_key(env,ndx_name(wa->idx[i]),other);
             if(!rt_strncmp(key,other,260))return 1;
         }
     }
@@ -814,6 +825,14 @@ int wa_select(wa_env *env, int area)
         return -WA_ERR_BAD_AREA;
     env->cur = area - 1;
     return WA_OK;
+}
+
+int wa_alias_taken(const wa_env *env, int area, const char *alias)
+{
+    for (int a = 1; a <= WA_NAREAS; a++)
+        if (a != area && env->area[a - 1].open && ci_eq(env->area[a - 1].alias, alias))
+            return 1;
+    return alias_letter_area(alias) >= 1;
 }
 
 int wa_select_alias(wa_env *env, const char *alias)

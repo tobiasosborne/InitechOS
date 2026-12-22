@@ -101,14 +101,7 @@ elif [ "$mode" = capacity ]; then
  mcopy -o -i "$media_volume" ::APPS/BYNAME.DBF "$out/BYNAME.DBF" || red 'SORT wrote no BYNAME.DBF'
  python3 -I tests/dbf_ref.py --records tests/native/capacity/BYNAME.REF > "$out/byname.want"
  python3 -I tests/dbf_ref.py --records "$out/BYNAME.DBF" > "$out/byname.txt" || red 'unreadable BYNAME.DBF'
- # The LASTNAME order and the set of rows; the order of tied keys is filed
- # separately (genuine III+ swaps the two Keegan rows).
- for f in byname.want byname.txt; do
-  sed 's/^rec[0-9]* //' "$out/$f" | sort > "$out/$f.rows"
-  sed 's/.* LASTNAME=\(.*\) ADDRESS=.*/\1/' "$out/$f" > "$out/$f.keys"
- done
- cmp -s "$out/byname.want.rows" "$out/byname.txt.rows" || red 'BYNAME.DBF rows differ from genuine III+'
- cmp -s "$out/byname.want.keys" "$out/byname.txt.keys" || red 'BYNAME.DBF key order differs from genuine III+'
+ cmp "$out/byname.want" "$out/byname.txt" || red 'BYNAME.DBF rows or their order differ from genuine III+'
 elif [ "$mode" = missing-spec ]; then
  grep -F '[BASE-COMSPEC ]' "$out/run.serial" >/dev/null || fail 'COMSPEC was not empty'
  grep -F '[NATIVE-END]' "$out/run.serial" >/dev/null || fail 'program did not complete'

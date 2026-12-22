@@ -398,7 +398,7 @@ static int ndx_open_impl(ibase_pal_t *pal, const char *name, int pal_mode,
         }
 
         /* Independently owned index; arbitrary close order is safe. */
-        idx  = (ndx_index *)pal->acquire(pal, (uint32_t)sizeof(ndx_index) + name_len + 1u);
+        idx  = (ndx_index *)pal->acquire(pal, (uint32_t)sizeof(ndx_index) + name_len + 3u);
         if (!idx) {
             pal->close(pal, fd);
             return -NDX_ERR_OOM;
@@ -475,6 +475,12 @@ void ndx_io_name(char *name)
 
 /* Using III+ U5-109: STATUS reports each open index's actual filename. */
 const char *ndx_name(const ndx_index *idx) { return idx ? idx->path : ""; }
+void ndx_name_drive(ndx_index *idx, int drive)
+{
+    if (rt_strlen(idx->path) + 3u > sizeof idx->path) return;
+    ibase_name_drive(idx->path, drive);
+    ibase_name_drive(idx->display_name, drive);
+}
 const char *ndx_display_name(const ndx_index *idx)
 { return idx ? idx->display_name : ""; }
 int ndx_set_display_name(ndx_index *idx, const char *name)

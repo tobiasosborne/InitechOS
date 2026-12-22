@@ -15,8 +15,6 @@ EXPORT TO X
         83 is not a dBASE command.
 COPY STRUCTURE EXTENDED TO E
         36 Unrecognized phrase/keyword in command.
-SET DEFAULT TO C
-        10 Syntax error.
 SET PATH TO X
         10 Syntax error.
 SET FIELDS TO CODE

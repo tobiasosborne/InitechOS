@@ -201,6 +201,8 @@ const char *ndx_key_expr(const ndx_index *idx);
  * (mint 005 USE INDEX and audit K05's build/ibase.audit fixtures). */
 void ndx_io_name(char *name);
 const char *ndx_name(const ndx_index *idx);
+/* As dbf_name_drive (dbf.h). */
+void ndx_name_drive(ndx_index *idx, int drive);
 /* NDX's displayed spelling is separate from the normalized I/O pathname.
  * Setter accepts a name no longer than that pathname, including its suffix.
  * Ref: real III+ fns-mint/ndx/GOLD.OUT: created-lower/reindexed-lower. */

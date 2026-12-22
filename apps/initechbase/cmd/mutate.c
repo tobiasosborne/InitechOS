@@ -1118,6 +1118,27 @@ static IBASE_OVL_TEXT(file) int m_pack_get_key(void *user, uint32_t recno,
     return 0;
 }
 
+static IBASE_OVL_TEXT(file) void d_talk_progress(xb_interp *ip,uint32_t count,const char *verb,const char *done);
+/* REINDEX and PACK under SET TALK ON name each index, then count it as INDEX
+ * does (genuine III+ 1.1, audit-captures/initech-zzobo-pack). */
+static IBASE_OVL_TEXT(file) void d_talk_rebuild(xb_interp *ip,int count,uint32_t records)
+{
+    xb_ctx *x=xb_interp_ctx(ip);
+    char name[272];
+    if(!set_get_talk(ip))return;
+    for(int i=1;i<=count;i++) {
+        int n=x->dbcur && x->dbcur->index_name?x->dbcur->index_name(x->dbcur_user,i,name,sizeof name):0;
+        xb_interp_output(ip,"\r\nRebuilding index - ",21);
+        if(n>0 && (uint32_t)n<sizeof name) {
+            ibase_pal_t *pal=xb_interp_pal(ip);
+            int drive=pal->curdrive?pal->curdrive(pal):-1;
+            char prefix[2]={(char)drive,':'};
+            if(drive>0 && name[1]!=':')xb_interp_output(ip,prefix,2);
+            xb_interp_output(ip,name,(uint32_t)n);
+        }
+        d_talk_progress(ip,records,"indexed","indexed");
+    }
+}
 static IBASE_OVL_TEXT(file) int m_pack(xb_interp *ip, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -1199,6 +1220,8 @@ static IBASE_OVL_TEXT(file) int m_pack(xb_interp *ip, int *ec)
     }
     for(i=0;i<nidx;i++)if(pending[i].file.pal)ibase_file_accept(&pending[i].file);
     ibase_file_accept(&table_tx.file);
+    m_talk_count(ip,new_nrec,"copied");
+    d_talk_rebuild(ip,nidx,new_nrec);
     if (ec) *ec = 0;
     return INTERP_OK;
 restore:
@@ -1521,6 +1544,7 @@ static IBASE_OVL_TEXT(file) int d_index(xb_interp *ip,const char *args,int rebui
         wa_nav_reset(area);rc=wa_nav_index_top(env,area);
         if(rc)goto rebuild_failed;
         for(int i=0;i<done;i++)ibase_file_accept(&pending[i].file);
+        d_talk_rebuild(ip,done,count);
         return INTERP_OK;
 rebuild_failed:
         while(done-- >0)(void)ndx_rebuild_restore(wa_index(env,area,done),&pending[done]);
@@ -1676,19 +1700,89 @@ static IBASE_OVL_TEXT(file) int d_sort_cmp(const d_sort_key *keys,int nkeys,
     }
     return 0;
 }
+/* Genuine III+ 1.1 does not keep tied keys in source order (audit-captures/
+ * initech-5bpat). It fills a buffer of 64,000 bytes with whole records, at
+ * most 901 of them (measured on records of 9 to 4,000 bytes), quicksorts it
+ * around the middle row, leaves parts of nine rows or fewer to an insertion
+ * sort, and merges the runs, the earlier run first. */
+#define D_SORT_BUFFER 64000u
+#define D_SORT_ROWS 901u
+static IBASE_OVL_TEXT(file) void d_sort_run(const d_sort_key *keys,int nkeys,
+                                            uint8_t *rows,uint32_t n,uint32_t stride)
+{
+    struct {uint32_t lo,hi;} part[32];
+    uint8_t hold[4+D_SORT_KEYS*100+8];
+    uint32_t lo=0,hi=n-1u;int depth=0;
+#define ROW(i) (rows+(i)*stride)
+#define MOVE(to,from) rt_memcpy(ROW(to),ROW(from),stride)
+    for(;;) {
+        while(hi-lo>=9u) {
+            uint32_t i=lo,j=hi,mid=lo+(hi-lo)/2u;
+            rt_memcpy(hold,ROW(mid),stride);
+            if(mid!=lo)MOVE(mid,lo);
+            while(i<j) {
+                while(i<j && d_sort_cmp(keys,nkeys,ROW(j),hold)>=0)j--;
+                if(i<j) {MOVE(i,j);i++;}
+                while(i<j && d_sort_cmp(keys,nkeys,ROW(i),hold)<=0)i++;
+                if(i<j) {MOVE(j,i);j--;}
+            }
+            rt_memcpy(ROW(i),hold,stride);
+            /* The larger part waits, so 32 levels always suffice. */
+            if(i-lo>hi-i) {
+                part[depth].lo=lo;part[depth++].hi=i-1u;lo=i+1u;
+                if(lo>hi)break;
+            } else {
+                if(i<hi) {part[depth].lo=i+1u;part[depth++].hi=hi;}
+                if(i==lo) {lo=hi+1u;break;}
+                hi=i-1u;
+            }
+        }
+        for(uint32_t i=lo+1u;i<=hi && lo<=hi;i++) {
+            uint32_t j=i;
+            rt_memcpy(hold,ROW(i),stride);
+            while(j>lo && d_sort_cmp(keys,nkeys,ROW(j-1u),hold)>0) {MOVE(j,j-1u);j--;}
+            rt_memcpy(ROW(j),hold,stride);
+        }
+        if(!depth)break;
+        depth--;lo=part[depth].lo;hi=part[depth].hi;
+    }
+#undef MOVE
+#undef ROW
+}
+/* Take the smallest first row of the runs, the earliest on a tie. The row
+ * number is cleared once taken; record numbers start at one. */
+static IBASE_OVL_TEXT(file) uint32_t d_sort_next(const d_sort_key *keys,int nkeys,uint8_t *rows,
+                                                 uint32_t n,uint32_t run,uint32_t stride)
+{
+    uint8_t *best=0;uint32_t r=0,zero=0;
+    for(uint32_t i=0;i<n;i+=run) {
+        /* Rows are taken in order, so the untaken rest of a run is a tail. */
+        uint32_t lo=i,hi=n-i<run?n:i+run;
+        while(lo<hi) {
+            uint32_t mid=lo+(hi-lo)/2u,taken;
+            rt_memcpy(&taken,rows+mid*stride,sizeof taken);
+            if(taken)hi=mid;else lo=mid+1u;
+        }
+        if(lo==n || lo==i+run)continue;
+        if(!best || d_sort_cmp(keys,nkeys,rows+lo*stride,best)<0)best=rows+lo*stride;
+    }
+    if(best) {rt_memcpy(&r,best,sizeof r);rt_memcpy(best,&zero,sizeof zero);}
+    return r;
+}
 static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
 {
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,nf,del,nkeys;
     ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
     dbf_field_spec schema[128];xb_val row[128];char name[128];
     const char *p=m_skip_ws(args);d_sort_key keys[D_SORT_KEYS];
-    uint8_t *rows,hold[4+D_SORT_KEYS*100+8];uint32_t n=0,count,stride;
+    uint8_t *rows;uint32_t n=0,count,stride,run,length=1;
     if(!src)return d_fail(ec,52);
     if(!m_match_kw(p,"TO"))return d_fail(ec,10);
     p=m_skip_ws(p+2);
     if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON") || !d_name(name,sizeof name,".DBF"))
         return d_fail(ec,10);
     if(d_sort_keys(src,p+2,keys,&nkeys,&stride,ec))return -INTERP_ERR_EVAL;
+    for(int i=0;i<dbf_nfields(src);i++)length+=dbf_field(src,i)->field_len;
     nf=d_schema(src,schema,0,ec);if(nf<0)return nf;
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
     count=dbf_nrec(src);
@@ -1715,18 +1809,12 @@ static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
         n++;
         if(wa_nav_skip(env,area,1)!=NAV_OK){rc=29;break;}
     }
-    /* Insertion sort keeps equal keys in source order (real DML-06). */
-    for(uint32_t i=1;!rc && i<n;i++) {
-        uint32_t j=i;
-        rt_memcpy(hold,rows+i*stride,stride);
-        while(j && d_sort_cmp(keys,nkeys,rows+(j-1)*stride,hold)>0) {
-            rt_memcpy(rows+j*stride,rows+(j-1)*stride,stride);j--;
-        }
-        rt_memcpy(rows+j*stride,hold,stride);
-    }
+    run=D_SORT_BUFFER/length;
+    if(run>D_SORT_ROWS)run=D_SORT_ROWS;
+    for(uint32_t i=0;!rc && i<n;i+=run)d_sort_run(keys,nkeys,rows+i*stride,n-i<run?n-i:run,stride);
     if(!rc && dbf_create(pal,name,schema,nf,&out))rc=29;
     for(uint32_t i=0;!rc && i<n;i++) {
-        uint32_t r;rt_memcpy(&r,rows+i*stride,sizeof r);
+        uint32_t r=d_sort_next(keys,nkeys,rows,n,run,stride);
         if(dbf_read_rec(src,r,row,&del))rc=29;
         else if((rc=dbf_append_copy(out,src,r))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
     }
@@ -2406,17 +2494,6 @@ static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
 
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
  * real DML-11..14: TYPE stops at DOS EOF, COPY FILE preserves every byte. */
-/* ERASE and DELETE FILE: a missing or an open file is no error to genuine III+
- * (ON ERROR does not see it); SET TALK ON says what happened and OFF is
- * silent (screen-mint/data-d11-deletefile). */
-static IBASE_OVL_TEXT(file) int d_erase_says(xb_interp *ip,const char *text)
-{
-    if(set_get_talk(ip)) {
-        xb_interp_output(ip,"\r\n",2);
-        xb_interp_output(ip,text,rt_strlen(text));
-    }
-    return INTERP_OK;
-}
 /* kind: 0 TYPE, 1 RENAME, 2 ERASE, 3 COPY (mutate_cmd_hook's table order). */
 static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,int *ec)
 {
@@ -2433,19 +2510,24 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
         if(!d_word(&p,dst,sizeof dst) || !d_name(dst,sizeof dst,""))return d_fail(ec,10);
     }
     if(*p)return d_fail(ec,10);
+    if(erase) {
+        /* ERASE and DELETE FILE report under SET TALK ON and raise no error
+         * (genuine III+ 1.1, audit-captures/initech-zzobo-erase). */
+        const char *said="\r\nFile has been deleted.";
+        if(wa_output_is_open(xb_interp_env(ip),src))said="\r\nCannot erase a file which is open.";
+        else if((in=pal->open(pal,src,PAL_RD))<0)said="\r\nFile does not exist.";
+        else {
+            pal->close(pal,in);
+            if(pal->remove(pal,src))return d_fail(ec,29);
+        }
+        if(set_get_talk(ip))xb_interp_output(ip,said,rt_strlen(said));
+        return INTERP_OK;
+    }
     for(int a=1;a<=WA_NAREAS;a++) {
         dbf_table *t=wa_table(xb_interp_env(ip),a);
-        if(t && m_ci_eq(src,dbf_name(t)))
-            return erase?d_erase_says(ip,"Cannot erase a file which is open."):d_fail(ec,3);
+        if(t && m_ci_eq(src,dbf_name(t)))return d_fail(ec,3);
     }
-    in=pal->open(pal,src,PAL_RD);
-    if(in==-PAL_ENOENT && erase)return d_erase_says(ip,"File does not exist.");
-    if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
-    if(erase) {
-        pal->close(pal,in);
-        rc=pal->remove(pal,src);
-        return rc?d_fail(ec,29):d_erase_says(ip,"File has been deleted.");
-    }
+    in=pal->open(pal,src,PAL_RD);if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
     if(!copy && !type) {
         pal->close(pal,in);
         out=pal->open(pal,dst,PAL_RD);if(out>=0){pal->close(pal,out);return d_fail(ec,7);}
@@ -2889,10 +2971,8 @@ static inline __attribute__((always_inline)) int mv_append(xb_interp *ip, const 
 }
 static inline __attribute__((always_inline)) int mv_delete(xb_interp *ip, const char *args, int *ec)
 {
-    const char *s = m_skip_ws(args);
     int rc;
-    if (m_match_kw(s, "FILE"))  /* DELETE FILE is ERASE, never the record */
-        return mutate_cold(ip, s + m_match_kw(s, "FILE"), ec, MUT_OP_ERASE);
+    if (rt_kw_word(args, "FILE\0", (int *)0) == 0) return mv_erase(ip, m_skip_ws(args + 4), ec);
     rc = m_delete_recall(ip, args, /*want_delete=*/1, ec);
     return (rc == INTERP_OK) ? CMD_OK : rc;
 }

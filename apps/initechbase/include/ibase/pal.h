@@ -250,6 +250,11 @@ struct ibase_pal {
      * InitechDOS: INT 21h AH=19h; host: deterministic C:. */
     int     (*conin_escape)(ibase_pal_t *);
     int     (*curdrive)(ibase_pal_t *);
+    /* setdrive: make `letter` the drive of names without one (SET DEFAULT TO);
+     * 0, or a drive DOS does not have, goes back to the drive the session
+     * started on. NULL where there is no drive to change. InitechDOS: INT 21h
+     * AH=0Eh; exec runs its command on the starting drive. */
+    void    (*setdrive)(ibase_pal_t *, int letter);
 
 	/* getenv: copy a DOS environment value into `buf`, returning its length,
 	 * or -PAL_ENOENT when unset (and -PAL_EIO if it will not fit). InitechDOS:

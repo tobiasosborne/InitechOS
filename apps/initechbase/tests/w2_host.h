@@ -13,7 +13,7 @@ struct w2_host_env {
     ibase_pal_t *pal;
     char roots[2][W2_HOST_PATH_CAP];
     uint32_t free_bytes[2];
-    char logged_drive;
+    char logged_drive,start_drive;
     unsigned input_calls;
     pal_fd (*open)(ibase_pal_t *,const char *,int);
     int (*remove)(ibase_pal_t *,const char *);

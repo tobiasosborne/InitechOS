@@ -1,0 +1,61 @@
+
+A1
+A2
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+A3
+.F. .T.
+ERR          1 File does not exist.
+
+C:NUMS.dbf
+C:PARTS.dbf
+ERR          3 File is already open.
+ERR          3 File is already open.
+   00% indexed  100% indexed           3 Records indexed
+C:NUMS.dbf C:N1.ndx
+Record No.      3
+THREE   
+
+Currently Selected Database: 
+Select area:  1, Database in Use: C:NUMS.dbf   Alias: NUMS
+    Master index file:  C:N1.ndx  Key: NAME 
+
+Alternate file: C:TRACE.TXT
+File search path:   
+Default disk drive: E:
+Print destination:  PRN:
+Margin =     0
+Current work area =    1
+
+On Error:      ? "ERR",ERROR(),MESSAGE()
+ALTERNATE  - ON    DELETED    - OFF   FIXED      - OFF   SAFETY     - OFF   
+BELL       - OFF   DELIMITERS - OFF   HEADING    - ON    SCOREBOARD - ON    
+CARRY      - OFF   DEVICE     - SCRN  HELP       - ON    STATUS     - OFF   
+CATALOG    - OFF   DOHISTORY  - OFF   HISTORY    - ON    STEP       - OFF   
+CENTURY    - OFF   ECHO       - OFF   INTENSITY  - ON    TALK       - ON    
+CONFIRM    - OFF   ESCAPE     - ON    MENU       - ON    TITLE      - ON    
+CONSOLE    - ON    EXACT      - OFF   PRINT      - OFF   UNIQUE     - OFF   
+DEBUG      - OFF   FIELDS     - OFF   
+
+Programmable function keys:
+F2  - assist;
+F3  - list;
+F4  - dir;
+F5  - display structure;
+F6  - display status;
+F7  - display memory;
+F8  - display;
+F9  - append;
+F10 - edit;
+
+ERR          1 File does not exist.
+.T.
+.T. C:NUMS.dbf
+.T.
+Rebuilding index - C:N1.ndx
+   00% indexed  100% indexed           3 Records indexed
+      2 records copied
+Rebuilding index - C:N1.ndx
+   00% indexed  100% indexed           2 Records indexed
+C:NUMS.dbf C:N1.ndx
+END

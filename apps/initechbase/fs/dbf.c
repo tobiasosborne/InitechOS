@@ -1369,6 +1369,8 @@ static int write_result(int32_t wr, uint32_t n)
 }
 
 const char *dbf_name(const dbf_table *tbl) { return tbl ? tbl->name : ""; }
+void dbf_name_drive(dbf_table *tbl, int drive)
+{ if (rt_strlen(tbl->name) + 3u <= sizeof tbl->name) ibase_name_drive(tbl->name, drive); }
 
 static int dbf_serialize(dbf_table *tbl, pal_fd fd)
 {

@@ -202,6 +202,9 @@ int          set_get_escape  (xb_interp *ip);   /* 1 = ON (default) */
  */
 const set_state *set_get_state(xb_interp *ip);
 int set_close_alternate(xb_interp *ip);
+/* Text the dot prompt shows outside the output stream: the prompt, the typed
+ * line and an error's lines, which genuine III+ also records. */
+void set_alternate_put(xb_interp *ip, const char *s);
 /* Record one executed program statement into the HISTORY ring when both
  * SET HISTORY and SET DOHISTORY are ON (flow.c, before macro expansion). */
 int set_history_record(xb_interp *ip, const char *line, uint32_t len, int *ec);

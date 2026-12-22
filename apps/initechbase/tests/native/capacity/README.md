@@ -12,6 +12,5 @@ runs the same program on the installed C: (tests/native/files.sh capacity)
 and compares the transcript byte for byte and BYNAME's records through the
 independent reader tests/dbf_ref.py.
 
-BYNAME is compared by its LASTNAME order and its set of rows. Genuine III+
-put the two tied Keegan rows in the opposite order to CLIENTS; that tie
-order is tracked on its own and not graded here.
+BYNAME is compared row by row. Genuine III+ puts the two tied Keegan rows in
+the opposite order to CLIENTS (audit-captures/initech-5bpat).

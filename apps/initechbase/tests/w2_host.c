@@ -224,6 +224,9 @@ static int mounted_rename(ibase_pal_t *pal,const char *from,const char *to)
     return rc;
 }
 static int mounted_drive(ibase_pal_t *pal) { (void)pal;return active->logged_drive; }
+/* The capture machine's drives are A: to E: (LASTDRIVE's default). */
+static void mounted_setdrive(ibase_pal_t *pal,int letter)
+{ (void)pal;active->logged_drive=letter>='A'&&letter<='E'?(char)letter:active->start_drive; }
 static int mounted_space(ibase_pal_t *pal,uint32_t *bytes)
 {
     int drive=drive_index(active->logged_drive);(void)pal;
@@ -244,13 +247,13 @@ int w2_host_bind(struct w2_host_env *env,ibase_pal_t *pal,const struct w2_host_c
     memset(env,0,sizeof *env);env->pal=pal;
     strcpy(env->roots[0],cfg->c_root);strcpy(env->roots[1],cfg->d_root);
     env->free_bytes[0]=cfg->c_free_bytes;env->free_bytes[1]=cfg->d_free_bytes;
-    env->logged_drive=upper(cfg->logged_drive);
+    env->logged_drive=env->start_drive=upper(cfg->logged_drive);
     env->open=pal->open;env->remove=pal->remove;env->rename=pal->rename;
     env->curdrive=pal->curdrive;env->diskspace=pal->diskspace;
     env->find=pal->find;env->drivespace=pal->drivespace;
     env->conin_line=pal->conin_line;env->conin_line_noecho=pal->conin_line_noecho;
     active=env;pal->open=mounted_open;pal->remove=mounted_remove;pal->rename=mounted_rename;
-    pal->curdrive=mounted_drive;pal->diskspace=mounted_space;
+    pal->curdrive=mounted_drive;pal->setdrive=mounted_setdrive;pal->diskspace=mounted_space;
     pal->find=mounted_find;pal->drivespace=mounted_drivespace;
     slot_scan(env->roots[0]);if(strcmp(env->roots[0],env->roots[1]))slot_scan(env->roots[1]);
     pal->conin_line=no_typed_commands;pal->conin_line_noecho=no_typed_commands;
@@ -260,7 +263,7 @@ void w2_host_unbind(struct w2_host_env *env)
 {
     if(active!=env)return;
     env->pal->open=env->open;env->pal->remove=env->remove;env->pal->rename=env->rename;
-    env->pal->curdrive=env->curdrive;env->pal->diskspace=env->diskspace;
+    env->pal->curdrive=env->curdrive;env->pal->setdrive=NULL;env->pal->diskspace=env->diskspace;
     env->pal->find=env->find;env->pal->drivespace=env->drivespace;
     slots_free();free(hits);hits=NULL;nhits=0;
     env->pal->conin_line=env->conin_line;env->pal->conin_line_noecho=env->conin_line_noecho;

@@ -100,6 +100,7 @@ extern int query_register(xb_interp *ip);
 extern int mutate_register(xb_interp *ip);
 extern int set_register(xb_interp *ip);
 extern int set_close_alternate(xb_interp *ip);
+extern void set_alternate_put(xb_interp *ip, const char *s);
 extern int proc_register(xb_interp *ip);
 extern int report_register(xb_interp *ip);   /* cmd/report.c (initech-airx) */
 extern int editor_register(xb_interp *ip);   /* cmd/editor.c: MODIFY COMMAND/FILE */
@@ -140,6 +141,13 @@ static int repl_isspace(char c)
 static void repl_puts(ibase_pal_t *pal, const char *s)
 {
     pal->conout(pal, s, rt_strlen(s));
+}
+
+/* Shown and, with SET ALTERNATE ON, recorded (screen-mint/forms-alt-on). */
+static void repl_show(ibase_pal_t *pal, xb_interp *ip, const char *s)
+{
+    repl_puts(pal, s);
+    set_alternate_put(ip, s);
 }
 
 /*
@@ -287,6 +295,7 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
     static char idxbuf[NDX_PER_AREA][REPL_TOK_CAP];
     int idx_defaulted[NDX_PER_AREA] = {0};
     int file_defaulted = 0;
+    int late = 0;   /* genuine III+ opens the table, then refuses the clause */
     const char *idx_source[NDX_PER_AREA];
     wa_index_list il;
     const char *have_alias = (const char *)0;
@@ -308,13 +317,10 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
     il.count = 0;
     for (;;) {
         char kw[REPL_TOK_CAP];
-        const char *save = p;
         if (repl_word(&p, kw, sizeof kw) == 0u) break;
         if (repl_verb_eq(kw, "ALIAS", (const char **)0)) {
-            if (repl_word(&p, alias, sizeof alias) == 0u) {
-                if (ec) *ec = 10;            /* Syntax error */
-                return -INTERP_ERR_SYNTAX;
-            }
+            if (repl_word(&p, alias, sizeof alias) == 0u) { late = 10; break; }
+            if (wa_alias_taken(env, area, alias)) { late = 24; break; }
             have_alias = alias;
         } else if (repl_verb_eq(kw, "INDEX", (const char **)0)) {
             char one[REPL_TOK_CAP];
@@ -330,11 +336,10 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
                 il.names[il.count] = idxbuf[il.count];
                 il.count++;
             }
+            if (il.count == 0) { late = 10; break; }
         } else {
-            /* an unrecognized USE clause word -- fail loud (CLAUDE.md, The constitution). */
-            (void)save;
-            if (ec) *ec = 36;                /* Unrecognized phrase/keyword */
-            return -INTERP_ERR_SYNTAX;
+            late = 36;                       /* Unrecognized phrase/keyword */
+            break;
         }
     }
 
@@ -355,18 +360,24 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
         }
     }
 
-    /* Ref: Using III+ U7-7, #3. Refuse before closing the selected area. */
-    if (wa_name_is_open(env,file,area)) { if(ec)*ec=3;return -INTERP_ERR_EVAL; }
-    /* dBASE USE replaces the table in the current area: close it first. */
+    /* dBASE USE replaces the table in the current area: close it first. A
+     * file already open elsewhere (#3) or missing (#1) leaves the area empty
+     * too (genuine III+ 1.1, audit-captures/initech-zzobo-use). */
     wa_nav_reset(area);
     wa_close(env, area);
+    if (wa_name_is_open(env,file,area)) { if(ec)*ec=3;return -INTERP_ERR_EVAL; }
     /* Ref: PRD S5.8; workarea.h wa_set_open_rw (7az.16 / 7az.19).
      * Open read-WRITE: dBASE USE opens the table for editing by default, so
      * REPLACE/APPEND/DELETE persist without the dbf_create + wa_adopt_table seam.
      * wa_set_open (read-only) is kept for tests/tooling that must NOT write to a
      * corpus golden; the dot prompt always opens rw. */
+    if (late) il.count = 0;
     rc = wa_set_open_rw(env, area, file, have_alias,
                         il.count > 0 ? &il : (const wa_index_list *)0);
+    /* An index that will not open leaves the table in use without one. */
+    if (rc != WA_OK && il.count > 0 &&
+        wa_set_open_rw(env, area, file, have_alias, (const wa_index_list *)0) == WA_OK)
+        wa_note_default_ext(env, area, file_defaulted);
     if (rc != WA_OK) {
         /* File open / codec faults: missing #1, inaccessible #29, malformed #15.
          * The engine returns negated wa/codec codes;
@@ -379,6 +390,7 @@ static int repl_do_use(xb_interp *ip, const char *args, int *ec)
     }
     wa_select(env, area);                     /* USE selects the area it opens */
     wa_note_default_ext(env, area, file_defaulted);
+    if (late) { if (ec) *ec = late; return -INTERP_ERR_SYNTAX; }
     /* III+ ndx/GOLD.OUT: USE INDEX displays the operand's supplied spelling. */
     for (int k = 0; k < il.count; k++) {
         char display[REPL_TOK_CAP];
@@ -421,7 +433,11 @@ static int repl_do_close(xb_interp *ip, const char *args, int *ec)
         wa_close_all(xb_interp_env(ip));
     } else if (k == 2) {                        /* INDEX */
         for(area=1;area<=WA_NAREAS;area++) { wa_close_indexes(xb_interp_env(ip),area);wa_nav_reset(area); }
-    } else if (k < 0) {                         /* not FORMAT/PROCEDURE/ALTERNATE */
+    } else if (k == 5) {
+        /* CLOSE ALTERNATE as SET ALTERNATE TO (screen-mint/forms-alt-on). */
+        int rc=set_close_alternate(ip);
+        if (rc) { if (ec) *ec = rc; return -INTERP_ERR_EVAL; }
+    } else if (k < 0) {                         /* not FORMAT/PROCEDURE */
         *ec=10;return -INTERP_ERR_SYNTAX;
     }
     return INTERP_OK;
@@ -508,7 +524,7 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip, const char *line)
      * as the program error question does (cmd/proc.c p_recover). */
     int row23=ctx->set_status && pal->message && pal_console_attached(pal);
     if(row23) pal->message(pal,25,0x0F,ask,(uint32_t)sizeof ask-1u,56);
-    else { repl_puts(pal,"\r\n");repl_puts(pal,ask); }
+    else { repl_show(pal,ip,"\r\n");repl_show(pal,ip,ask); }
     do {
         key=pal->conin_char(pal);
         if(key==0) (void)pal->conin_char(pal);
@@ -516,7 +532,7 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip, const char *line)
     if(row23) pal->message(pal,0,0,"",0u,0);
     if(key<0)return;
     /* Real III+ forms-help: Enter answers No. */
-    if(key=='N' || key=='n' || key=='\r') { if(!row23) repl_puts(pal,"No");return; }
+    if(key=='N' || key=='n' || key=='\r') { if(!row23) repl_show(pal,ip,"No");return; }
     repl_puts(pal,"Yes");
     ibase_help_command(ip,line);
 }
@@ -526,11 +542,11 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip, const char *line)
 static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line, int code)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
-    char message[128], marker[REPL_LINE_CAP+4];
+    char message[128], marker[REPL_LINE_CAP+5];
     const char *fault = ibase_report_fault(ctx->report_fault);
     ctx->report_fault = 0;
     if (fault) {
-        repl_puts(pal, "\r\n"); repl_puts(pal, fault);
+        repl_show(pal,ip,"\r\n"); repl_show(pal,ip,fault);
         return;
     }
     if (code == IBASE_MSG_REFUSED_VERB) {
@@ -551,8 +567,8 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
         return;
     }
     if(code==50 || code==54) {               /* no mark, no command, no help (q40) */
-        repl_puts(pal,"\r\n");
-        repl_puts(pal,message);
+        repl_show(pal,ip,"\r\n");
+        repl_show(pal,ip,message);
         return;
     }
     uint32_t len=rt_strlen(line);
@@ -569,14 +585,16 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     marker[col++]='?';
     marker[col++]='\r';
     marker[col++]='\n';
-    repl_puts(pal,"\r\n");
-    repl_puts(pal,message);
-    repl_puts(pal,"\r\n");
-    pal->conout(pal,marker,col);
+    marker[col]=0;
+    repl_show(pal,ip,"\r\n");
+    repl_show(pal,ip,message);
+    repl_show(pal,ip,"\r\n");
+    repl_show(pal,ip,marker);
     if(code==122 && ctx->error_tail>1u) {    /* FORM ?: genuine III+ cuts its line there (q60) */
-        for(len=0;line[len] && line[len]!='?';len++) ;
-        pal->conout(pal,line,len);
-    } else repl_puts(pal,line);
+        for(len=0;line[len] && line[len]!='?';len++) marker[len]=line[len];
+        marker[len]=0;
+        repl_show(pal,ip,marker);
+    } else repl_show(pal,ip,line);
     if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip,line);
 }
 
@@ -782,6 +800,10 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
         if (n > 0 && pal->conin_command) xb_interp_ctx(ip)->readkey = 271;
 
         s = repl_trim(line);
+        if (pal->conin_command && pal_console_attached(pal)) {
+            set_alternate_put(ip, "\r\n. ");
+            set_alternate_put(ip, line);
+        }
         if (s[0] == '\0') continue;           /* blank line -> re-prompt */
         { int hec = 0;
           if (set_history_typed(ip, line, (uint32_t)(s - line) + (uint32_t)rt_strlen(s), &hec)) {
@@ -876,6 +898,7 @@ int ibase_repl(ibase_pal_t *pal, xb_interp *ip)
     ibase_status_refresh(ip);
     if(!rc)repl_leave_page(pal,ip);
     wa_close_all(xb_interp_env(ip));
+    if(pal->setdrive)pal->setdrive(pal,0);
     return rc ? -INTERP_ERR_EVAL : INTERP_OK;
 }
 

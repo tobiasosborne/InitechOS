@@ -142,6 +142,13 @@ static void c_reset(ibase_pal_t *p, void *m) { ((cap_pal*)p)->inner->reset(((cap
 static void *c_acquire(ibase_pal_t *p, uint32_t n) { return ((cap_pal*)p)->inner->acquire(((cap_pal*)p)->inner,n); }
 static void c_release(ibase_pal_t *p, void *m) { ((cap_pal*)p)->inner->release(((cap_pal*)p)->inner,m); }
 
+/* The console's prompt takes a fresh row, as pal_dos.c's does. */
+static void c_prompt(ibase_pal_t *p, int scoreboard, int cleared)
+{
+    (void)scoreboard; (void)cleared;
+    size_t n = strlen(g.buf);
+    if (n && g.buf[n - 1] != '\n') c_conout(p, "\r\n", 2);
+}
 static ibase_pal_t *cap_make(ibase_pal_t *inner)
 {
     memset(&g, 0, sizeof g);
@@ -154,6 +161,7 @@ static ibase_pal_t *cap_make(ibase_pal_t *inner)
     g.pal.alloc = c_alloc; g.pal.reset = c_reset;
     g.pal.acquire = c_acquire; g.pal.release = c_release;
     g.pal.conin_escape = c_conin_escape; g.pal.curdrive = c_curdrive;
+    g.pal.prompt = c_prompt;
     return &g.pal;
 }
 
@@ -406,7 +414,7 @@ int main(int argc, char **argv)
         static const char *const l[] = {"QUIT"};
         static const long e[] = {40, 40};
         golden("ESC.TXT", gold, sizeof gold);
-        cut(gold, "*** INTERRUPTED ***", "Do cancelled\r\n", want, sizeof want);
+        cut(gold, "*** INTERRUPTED ***", "Do cancelled", want, sizeof want);
         session("ESC", l, 1, "IC", e, 2);
         expect_in(want, "L002 Esc/Ignore/Esc/Cancel transcript == real III+ (ESC.TXT)");
         CHECK(!strstr(g.buf, "NOTREACHED"), "L002 Cancel abandons the program");
@@ -417,7 +425,7 @@ int main(int argc, char **argv)
         static const char *const l[] = {"RESUME", "QUIT"};
         static const long e[] = {40, 40};
         golden("ESCS.TXT", gold, sizeof gold);
-        cut(gold, "*** INTERRUPTED ***", "Do cancelled\r\n", want, sizeof want);
+        cut(gold, "*** INTERRUPTED ***", "Do cancelled", want, sizeof want);
         session("ESCS", l, 2, "SC", e, 2);
         expect_in(want, "L002 Esc/Suspend/RESUME/Esc/Cancel == real III+ (ESCS.TXT)");
     }

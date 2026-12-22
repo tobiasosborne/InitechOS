@@ -1,0 +1,34 @@
+
+. ? "HI"
+HI
+. ? "ESCED"
+ESCED
+. DO P
+NUM 12
+Z
+GO Z
+        12 Z
+. ? "                                                              LONG" + "LINE WRAPS HERE"
+                                                              LONGLINE WRAPS HERE
+. SET CONSOLE OFF
+. ? "CONOFF"
+CONOFF
+. SET CONSOLE ON
+. SET HEADING OFF
+. USE NUMS
+. GO 2
+. SKIP
+. DISPLAY N3
+      3  999
+
+. COUNT
+. SET TALK ON
+. COUNT
+      3 records 
+. SUM N3
+      3 records summed
+  1001
+. USE
+. ERASE NUMS.BAK
+File does not exist.
+. QUIT

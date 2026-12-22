@@ -1,0 +1,17 @@
+
+ERR          1 File does not exist.
+1 
+ERR          3 File is already open.
+2 
+ERR          1 File does not exist.
+3 C:PARTS.dbf 
+ERR         10 Syntax error.
+4 C:PARTS.dbf
+ERR         24 ALIAS name already in use.
+5 C:PARTS.dbf
+6 C:PARTS.dbf
+AAA
+8 C:\PARTS.dbf
+ERR         10 Syntax error.
+9 C:PARTS.dbf
+END

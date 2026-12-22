@@ -93,6 +93,9 @@ static int     null_find(ibase_pal_t *p, const char *pattern, pal_find *f)
 static int     null_drivespace(ibase_pal_t *p, int drive, uint32_t *bytes)
 { (void)p; (void)drive; *bytes = 0u; return -PAL_EIO; }
 
+static void    null_setdrive(ibase_pal_t *p, int letter)
+{ (void)p; (void)letter; }                  /* no drive to change */
+
 static int32_t null_conin_poll(ibase_pal_t *p)
 { (void)p; return -1; }                      /* no keyboard FIFO: empty */
 
@@ -133,7 +136,7 @@ static int     null_insert_mode(ibase_pal_t *p, int set)
  * Designated initializers do not warn on an omitted slot, so completeness is
  * pinned by the slot count below: a member added to pal.h fails this build
  * until it is bound here AND counted (CLAUDE.md, The constitution: fail at compile time). */
-#define IBASE_PAL_SLOTS 38u
+#define IBASE_PAL_SLOTS 39u
 _Static_assert(sizeof(ibase_pal_t) == IBASE_PAL_SLOTS * sizeof(void (*)(void)),
                "ibase_pal gained or lost a slot: bind it in ibase_pal_null and update IBASE_PAL_SLOTS");
 
@@ -175,5 +178,6 @@ ibase_pal_t ibase_pal_null = {
 	.program_key       = null_program_key,
 	.message           = null_message,
 	.find              = null_find,
-	.drivespace        = null_drivespace
+	.drivespace        = null_drivespace,
+	.setdrive          = null_setdrive
 };

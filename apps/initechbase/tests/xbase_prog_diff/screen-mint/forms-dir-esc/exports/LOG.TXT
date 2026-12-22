@@ -1,0 +1,122 @@
+
+. DISPLAY FILES
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+T20.DBF                  3     03/02/92        1024
+T21.DBF                  3     03/02/92        1024
+T22.DBF                  3     03/02/92        1024
+Press any key to continue...
+*** INTERRUPTED ***
+. SET STATUS ON
+. DISPLAY FILES
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+Press any key to continue...
+T20.DBF                  3     03/02/92        1024
+T21.DBF                  3     03/02/92        1024
+T22.DBF                  3     03/02/92        1024
+T23.DBF                  3     03/02/92        1024
+T24.DBF                  3     03/02/92        1024
+T25.DBF                  3     03/02/92        1024
+
+  25138 bytes in    25 files.
+32880640 bytes remaining on drive.
+
+. DISPLAY STATUS
+
+Alternate file: C:LOG.txt
+File search path:   
+Default disk drive: C:
+Print destination:  PRN:
+Margin =     0
+Current work area =    1
+
+Press any key to continue...
+
+*** INTERRUPTED ***
+. DO P
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+Press any key to continue...
+*** INTERRUPTED ***
+Called from - C:P.prg
+Do cancelled
+. SET ESCAPE OFF
+. DISPLAY FILES
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+Press any key to continue...
+*** INTERRUPTED ***
+. CLOSE ALTERNATE

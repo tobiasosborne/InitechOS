@@ -1,0 +1,6 @@
+@ 5,5 SAY "AT"
+INPUT "NUM " TO N
+WAIT "" TO W
+WAIT "GO " TO W
+? N,W
+RETURN

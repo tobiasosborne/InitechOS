@@ -110,7 +110,9 @@ record count, last update and size, "not readable" or "dBASE 2.4 database"
 for other files; any other skeleton lists names four to a line; then the
 totals or None and the free bytes. They search through the PAL's find slot
 (INT 21h AH=4Eh/4Fh). The installed C: smoke runs tests/smoke/dir against
-genuine III+. Not yet: DISPLAY FILES paging (not captured).
+genuine III+. DIR and DISPLAY FILES pause after each screen of files; Esc
+there, or at a pause of DISPLAY STATUS, MEMORY, HISTORY or STRUCTURE, prints
+`*** INTERRUPTED ***` (`forms-dir-page`, `forms-dir-esc`).
 
 EDIT and CHANGE take a record number (or RECORD n) and FIELDS, and show
 genuine III+'s full-screen form (screen-mint forms-edit-nav, -ends, -keys,
@@ -181,13 +183,19 @@ DOW RECNO RECCOUNT EOF BOF FOUND DELETED FIELD DBF FILE LEFT RIGHT STUFF REPLICA
 AT ISALPHA ISUPPER ISLOWER TRANSFORM EXP LOG SQRT TIME LUPDATE NDX ROW COL PROW
 PCOL INKEY READKEY LASTKEY ISCOLOR FKLABEL OS VERSION GETENV DISKSPACE.
 
-33 SET spellings (32 distinct options because HEADING/HEADINGS are aliases):
+34 SET spellings (33 distinct options because HEADING/HEADINGS are aliases):
 
-ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DELETED FILTER RELATION
+ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DEFAULT DELETED FILTER
+RELATION
 TALK SAFETY ESCAPE HEADING HEADINGS HELP CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS.
 
+ALTERNATE records the dot prompt, each typed line and an error's lines as well
+as the output (`forms-alt-on`, `-off`, `-edit`). DEFAULT names the drive for
+file names without one; open files keep theirs (`initech-zzobo`).
+SORT leaves tied keys in genuine III+'s order, not source order
+(`initech-5bpat`).
 RELATION follows one child per work area by index key or record number.
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
@@ -208,7 +216,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   STRUCTURE TO): #36, `Unrecognized phrase/keyword in
   command.`, as genuine III+ answers any phrase of a known verb it does not
   accept.
-- SET DEFAULT, PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
+- SET PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
   CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - Unhandled errors in an interactive program show the active program and

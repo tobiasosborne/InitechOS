@@ -1423,26 +1423,28 @@ UPPER(<expC>)                 The string in capitals.
 @SET TO
 %names
 ~SET TO Commands
-         1 - SET ALTERNATE        6 - SET DEVICE          11 - SET MEMOWIDTH
-         2 - SET COLOR            7 - SET FILTER          12 - SET ORDER
-         3 - SET DATE             8 - SET HISTORY         13 - SET PRINT
-         4 - SET DECIMALS         9 - SET INDEX           14 - SET PROCEDURE
-         5 - SET DELIMITERS      10 - SET MARGIN          15 - SET RELATION
+         1 - SET ALTERNATE        7 - SET DEVICE          13 - SET ORDER
+         2 - SET COLOR            8 - SET FILTER          14 - SET PRINT
+         3 - SET DATE             9 - SET HISTORY         15 - SET PROCEDURE
+         4 - SET DECIMALS        10 - SET INDEX           16 - SET RELATION
+         5 - SET DEFAULT         11 - SET MARGIN
+         6 - SET DELIMITERS      12 - SET MEMOWIDTH
 #1 SET ALTERNATE
 #2 SET COLOR
 #3 SET DATE
 #4 SET DECIMALS
-#5 SET DELIMITERS
-#6 SET DEVICE
-#7 SET FILTER
-#8 SET HISTORY
-#9 SET INDEX
-#10 SET MARGIN
-#11 SET MEMOWIDTH
-#12 SET ORDER
-#13 SET PRINT
-#14 SET PROCEDURE
-#15 SET RELATION
+#5 SET DEFAULT
+#6 SET DELIMITERS
+#7 SET DEVICE
+#8 SET FILTER
+#9 SET HISTORY
+#10 SET INDEX
+#11 SET MARGIN
+#12 SET MEMOWIDTH
+#13 SET ORDER
+#14 SET PRINT
+#15 SET PROCEDURE
+#16 SET RELATION
 
 @SET ALTERNATE
 %info
@@ -1498,6 +1500,17 @@ UPPER(<expC>)                 The string in capitals.
 %info
 ~SET DELIMITERS
  Syntax      :  SET DELIMITERS TO [<one or two characters> / DEFAULT]
+@SET DEFAULT
+%info
+~SET DEFAULT
+ Syntax      :  SET DEFAULT TO [<drive>]
+
+ Description :  Sets the disk drive on which files are looked for and made when
+                their names do not give one. Files already open stay as they
+                are. Without a drive it is the one InitechBase started on.
+
+ See also    :  DIR, FILES, USE
+
                 SET DELIMITERS ON/OFF
 
  Description :  Sets the marks that stand on either side of an entry cell in

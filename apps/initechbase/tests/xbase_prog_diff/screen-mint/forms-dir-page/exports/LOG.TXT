@@ -1,0 +1,139 @@
+
+. DIR
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+T20.DBF                  3     03/02/92        1024
+T21.DBF                  3     03/02/92        1024
+T22.DBF                  3     03/02/92        1024
+Press any key to continue...
+
+  22066 bytes in    22 files.
+32514048 bytes remaining on drive.
+
+. DIR F*.DOC
+F01.DOC            F02.DOC            F03.DOC            F04.DOC            
+F05.DOC            F06.DOC            F07.DOC            F08.DOC            
+F09.DOC            F10.DOC            F11.DOC            F12.DOC            
+F13.DOC            F14.DOC            F15.DOC            F16.DOC            
+F17.DOC            F18.DOC            F19.DOC            F20.DOC            
+F21.DOC            F22.DOC            F23.DOC            F24.DOC            
+F25.DOC            F26.DOC            F27.DOC            F28.DOC            
+F29.DOC            F30.DOC            F31.DOC            F32.DOC            
+F33.DOC            F34.DOC            F35.DOC            F36.DOC            
+F37.DOC            F38.DOC            F39.DOC            F40.DOC            
+F41.DOC            F42.DOC            F43.DOC            F44.DOC            
+F45.DOC            F46.DOC            F47.DOC            F48.DOC            
+F49.DOC            F50.DOC            F51.DOC            F52.DOC            
+F53.DOC            F54.DOC            F55.DOC            F56.DOC            
+F57.DOC            F58.DOC            F59.DOC            F60.DOC            
+F61.DOC            F62.DOC            F63.DOC            F64.DOC            
+F65.DOC            F66.DOC            F67.DOC            F68.DOC            
+F69.DOC            F70.DOC            F71.DOC            F72.DOC            
+F73.DOC            F74.DOC            F75.DOC            F76.DOC            
+F77.DOC            F78.DOC            F79.DOC            F80.DOC            
+F81.DOC            F82.DOC            F83.DOC            F84.DOC            
+F85.DOC            F86.DOC            F87.DOC            F88.DOC            
+
+  44545 bytes in    88 files.
+32514048 bytes remaining on drive.
+
+. DISPLAY FILES LIKE *.DOC
+F01.DOC            F02.DOC            F03.DOC            F04.DOC            
+F05.DOC            F06.DOC            F07.DOC            F08.DOC            
+F09.DOC            F10.DOC            F11.DOC            F12.DOC            
+F13.DOC            F14.DOC            F15.DOC            F16.DOC            
+F17.DOC            F18.DOC            F19.DOC            F20.DOC            
+F21.DOC            F22.DOC            F23.DOC            F24.DOC            
+F25.DOC            F26.DOC            F27.DOC            F28.DOC            
+F29.DOC            F30.DOC            F31.DOC            F32.DOC            
+F33.DOC            F34.DOC            F35.DOC            F36.DOC            
+F37.DOC            F38.DOC            F39.DOC            F40.DOC            
+F41.DOC            F42.DOC            F43.DOC            F44.DOC            
+F45.DOC            F46.DOC            F47.DOC            F48.DOC            
+F49.DOC            F50.DOC            F51.DOC            F52.DOC            
+F53.DOC            F54.DOC            F55.DOC            F56.DOC            
+F57.DOC            F58.DOC            F59.DOC            F60.DOC            
+F61.DOC            F62.DOC            F63.DOC            F64.DOC            
+F65.DOC            F66.DOC            F67.DOC            F68.DOC            
+F69.DOC            F70.DOC            F71.DOC            F72.DOC            
+F73.DOC            F74.DOC            F75.DOC            F76.DOC            
+F77.DOC            F78.DOC            F79.DOC            F80.DOC            
+F81.DOC            F82.DOC            F83.DOC            F84.DOC            
+F85.DOC            F86.DOC            F87.DOC            F88.DOC            
+Press any key to continue...
+G01.DOC            G02.DOC            G03.DOC            G04.DOC            
+G05.DOC            G06.DOC            G07.DOC            G08.DOC            
+G09.DOC            G10.DOC            G11.DOC            G12.DOC            
+G13.DOC            G14.DOC            G15.DOC            G16.DOC            
+G17.DOC            G18.DOC            G19.DOC            G20.DOC            
+G21.DOC            G22.DOC            G23.DOC            G24.DOC            
+G25.DOC            G26.DOC            G27.DOC            G28.DOC            
+G29.DOC            G30.DOC            G31.DOC            G32.DOC            
+G33.DOC            G34.DOC            G35.DOC            G36.DOC            
+G37.DOC            G38.DOC            G39.DOC            G40.DOC            
+G41.DOC            G42.DOC            G43.DOC            G44.DOC            
+G45.DOC            G46.DOC            G47.DOC            G48.DOC            
+G49.DOC            G50.DOC            G51.DOC            G52.DOC            
+G53.DOC            G54.DOC            G55.DOC            G56.DOC            
+G57.DOC            G58.DOC            G59.DOC            G60.DOC            
+G61.DOC            G62.DOC            G63.DOC            G64.DOC            
+G65.DOC            G66.DOC            G67.DOC            G68.DOC            
+G69.DOC            G70.DOC            G71.DOC            G72.DOC            
+G73.DOC            G74.DOC            G75.DOC            G76.DOC            
+G77.DOC            G78.DOC            G79.DOC            G80.DOC            
+G81.DOC            G82.DOC            G83.DOC            G84.DOC            
+G85.DOC            G86.DOC            G87.DOC            G88.DOC            
+G89.DOC            G90.DOC            G91.DOC            G92.DOC            
+Press any key to continue...
+G93.DOC            G94.DOC            G95.DOC            G96.DOC            
+
+  93697 bytes in   184 files.
+32507904 bytes remaining on drive.
+
+. LIST FILES
+Database Files    # Records    Last Update     Size
+T01.DBF                  3     03/02/92         562
+T02.DBF                  3     03/02/92        1024
+T03.DBF                  3     03/02/92        1024
+T04.DBF                  3     03/02/92        1024
+T05.DBF                  3     03/02/92        1024
+T06.DBF                  3     03/02/92        1024
+T07.DBF                  3     03/02/92        1024
+T08.DBF                  3     03/02/92        1024
+T09.DBF                  3     03/02/92        1024
+T10.DBF                  3     03/02/92        1024
+T11.DBF                  3     03/02/92        1024
+T12.DBF                  3     03/02/92        1024
+T13.DBF                  3     03/02/92        1024
+T14.DBF                  3     03/02/92        1024
+T15.DBF                  3     03/02/92        1024
+T16.DBF                  3     03/02/92        1024
+T17.DBF                  3     03/02/92        1024
+T18.DBF                  3     03/02/92        1024
+T19.DBF                  3     03/02/92        1024
+T20.DBF                  3     03/02/92        1024
+T21.DBF                  3     03/02/92        1024
+T22.DBF                  3     03/02/92        1024
+
+  22066 bytes in    22 files.
+32507904 bytes remaining on drive.
+
+. SET ALTERNATE OFF

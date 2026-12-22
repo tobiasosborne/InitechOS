@@ -611,6 +611,11 @@ static void compare_exports(const char *dir, const char *work)
             if (gn >= 0) while (i < gn && i < wn && got[i] == want[i]) i++;
             snprintf(detail, sizeof detail, "%ld bytes vs %ld; first difference at %ld", gn, wn, i);
         }
+        if (getenv("REPLAY_KEEP") && gn >= 0) {
+            snprintf(got_path, sizeof got_path, "build/replay-%s-%s", case_name, line);
+            FILE *keep = fopen(got_path, "wb");
+            if (keep) { fwrite(got, 1, (size_t)gn, keep); fclose(keep); }
+        }
         judge(item, agrees, inside, spec, detail);
         free(got); free(want);
     }
@@ -743,7 +748,7 @@ int main(void)
     while (fgets(line, sizeof line, f)) {
         char a[64], b[64], c[96];
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 512) snprintf(cases[ncases++], 64, "%s", a); continue; }
+        if (sscanf(line, "case %63s", a) == 1) { if (ncases == 512) screen_die("too many replay cases"); snprintf(cases[ncases++], 64, "%s", a); continue; }
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&

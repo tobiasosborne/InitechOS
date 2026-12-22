@@ -3186,6 +3186,8 @@ static IBASE_OVL_TEXT(status) void qi_pad(q_inspection *q, unsigned width)
 { while(q->n<width) qi_text(q," "); }
 static IBASE_OVL_TEXT(status) void qi_uint(q_inspection *q, unsigned n, int width)
 { q_append_uint_rj(q->line,&q->n,sizeof q->line,n,width); }
+/* q_inspection.stopped: 1 = no keyboard, QI_ESCAPED = Esc at the pause. */
+#define QI_ESCAPED 2
 static IBASE_OVL_TEXT(status) void qi_pause(q_inspection *q, int blank)
 {
     ibase_pal_t *pal=xb_interp_pal(q->ip);
@@ -3195,7 +3197,7 @@ static IBASE_OVL_TEXT(status) void qi_pause(q_inspection *q, int blank)
      * variables; STATUS pauses after two areas and before its SET grid. */
     q_putn(q->ip,"\r\nPress any key to continue...",30);
     key=pal->conin_char?pal->conin_char(pal):-1;
-    q->stopped=key<0 || key==27;
+    q->stopped=key==27?QI_ESCAPED:key<0;
     if(blank)q_putn(q->ip,"\r\n",2);
     q->rows=0;
 }
@@ -3307,7 +3309,7 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
         if(++areas%2==0 && a<last_area)qi_pause(q,1);
         qi_line(q);
     }
-    if(ss && ss->alternate>=0) { qi_text(q,"Alternate file: ");qi_file(q,ss->alternate_name,(const char *)0,0);qi_line(q); }
+    if(ss && ss->alternate>=0) { qi_text(q,"Alternate file: ");qi_file(q,ss->alternate_name,(const char *)0,1);qi_line(q); }
     qi_text(q,"File search path:   ");qi_line(q);
     qi_text(q,"Default disk drive: ");
     { ibase_pal_t *pal=xb_interp_pal(ip);int d=pal->curdrive?pal->curdrive(pal):-1;
@@ -3405,6 +3407,7 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
         if(e){qi_text(&q,e);qi_line(&q);}
         slots++;
     }
+    if(q.stopped==QI_ESCAPED)return QI_ESCAPED;
     q_putn(ip,"\r\n",2);
     return INTERP_OK;
 }
@@ -3419,6 +3422,9 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
  * table) and the size. Any other skeleton lists the names four to a line.
  * Then the byte and file totals (or "None") and the free bytes on the
  * drive; a drive or directory that does not exist gives "None" alone. DIR
+ * and DISPLAY FILES pause after 22 lines of files and then after every 23
+ * (19 and 20 with STATUS ON): a table's line pauses once it is out, a line
+ * of names when the next is due (xbase_prog_diff/screen-mint/forms-dir-page). DIR
  * reads one word; FILES takes LIKE and ON in either order, a stray first
  * word as the skeleton, and ignores the rest. */
 static IBASE_OVL_TEXT(status) const char *qd_word(const char *s, char *out, unsigned cap)
@@ -3429,7 +3435,7 @@ static IBASE_OVL_TEXT(status) const char *qd_word(const char *s, char *out, unsi
     out[n]=0;
     return s;
 }
-static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *tail, int *ec)
+static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, int display, const char *tail, int *ec)
 {
     ibase_pal_t *pal=xb_interp_pal(ip);
     xb_ctx *ctx=xb_interp_ctx(ip);
@@ -3437,7 +3443,7 @@ static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *ta
     char skel[80]="",drive[80]="",word[80],path[168];
     unsigned n=0,leaf=0,count=0,i;
     uint32_t total=0,free_bytes;
-    int db=0,rc,dot=0;
+    int db=0,rc,dot=0,page=ctx->set_status?20:23,left=page-1;
     pal_find f;
     if(dir) qd_word(tail,skel,sizeof skel);
     else for(;;) {
@@ -3462,7 +3468,7 @@ static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *ta
     if(leaf==n) { rt_memcpy(path+n,"*.DBF",5);n+=5;db=1; }
     else if(!dot) { rt_memcpy(path+n,".DBF",4);n+=4;db=1; }
     path[n]=0;
-    q.ip=ip;q.n=0;q.rows=0;q.display=0;q.stopped=0;
+    q.ip=ip;q.n=0;q.rows=0;q.display=display;q.stopped=0;
     if(db) { qi_text(&q,"Database Files    # Records    Last Update     Size");qi_line(&q); }
     rc=pal->find?pal->find(pal,path,&f):-PAL_ENOPATH;
     while(rc==PAL_OK) {
@@ -3482,13 +3488,20 @@ static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *ta
                 qi_text(&q,"     ");q_append(q.line,&q.n,sizeof q.line,date,k);
             } else qi_text(&q,got>0 && h[0]==2?"dBASE 2.4 database  ":"not readable        ");
             qi_uint(&q,f.size,12);qi_line(&q);
+            if(--left==0) { qi_pause(&q,0);left=page; }
         } else {
-            if(count%4u==0u)q_putn(ip,"\r\n",2);
+            if(count%4u==0u) {
+                if(left--==0) { qi_pause(&q,0);left=page-1; }
+                if(!q.stopped)q_putn(ip,"\r\n",2);
+            }
+            if(q.stopped)break;
             qi_text(&q,f.name);qi_pad(&q,19);q_putn(ip,q.line,q.n);q.n=0;
         }
+        if(q.stopped)break;
         count++;total+=f.size;
         rc=pal->find(pal,0,&f);
     }
+    if(q.stopped)return q.stopped==QI_ESCAPED?QI_ESCAPED:INTERP_OK;
     q_putn(ip,"\r\n",2);
     if(rc!=-PAL_ENOENT) { q_putn(ip,"\r\n\r\nNone\r\n",10);return INTERP_OK; }
     if(count) {
@@ -3505,11 +3518,12 @@ static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, const char *ta
 static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display, const char *tail, int *ec)
 {
     q_inspection q;
-    if(what>=4)return q_files(ip,what==5,tail,ec);
+    if(what>=4)return q_files(ip,what==5,display,tail,ec);
     if(what==2)return q_history(ip,tail,display,ec);
     if(what!=3 && *q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
     q.ip=ip;q.n=0;q.rows=0;q.display=display?(what==1?2:1):0;q.stopped=0;
     if(what==3)qi_structure(&q);else if(what==0)qi_status(&q);else qi_memory(&q);
+    if(q.stopped==QI_ESCAPED)return QI_ESCAPED;
     q_putn(ip,"\r\n",2);
     return INTERP_OK;
 }
@@ -3718,6 +3732,19 @@ IBASE_OVL_HEADER(forms, IBASE_OVL_FORMS, forms_ovl_entry);
 /* Verb handlers, one per row of query_verbs.def (initech-1x6x2.4); a handler is called as
  * fn(ip, [state,] [verb,] args, err_code) from the row-driven switch in the hook. Each returns
  * the hook's final code (CMD_OK == INTERP_OK == 0, so no mapping is needed). */
+/* Run an inspection in its overlay. Esc at one of its pauses interrupts even
+ * with SET ESCAPE OFF: a program asks as it does between two statements, the
+ * dot prompt only says so (genuine III+ 1.1, screen-mint/forms-dir-esc). */
+static __attribute__((noinline)) int q_inspect_call(xb_interp *ip, int k, const char *tail, int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    int rc=IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,k,ip,tail,ec);
+    if(rc!=QI_ESCAPED)return rc;
+    q_putn(ip,"\r\n",2);
+    if(!ctx->dot_command && ctx->on_escape)return ctx->on_escape(ip);
+    q_putn(ip,"*** INTERRUPTED ***",19);
+    return INTERP_OK;
+}
 static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, int is_display, int *err_code)
 {
     query_clauses qc;
@@ -3727,17 +3754,17 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
     int inspection=rt_kw_word(tail,"STATUS\0MEMORY\0HISTORY\0",(int *)0);
     if(inspection>=0) {
         while(*tail && !q_isspace(*tail))tail++;
-        return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,inspection*2+is_display,ip,tail,err_code);
+        return q_inspect_call(ip,inspection*2+is_display,tail,err_code);
     }
     if(rt_kw_word(tail,"STRUCTURE\0",(int *)0)==0) {
         int rc=xb_interp_ensure_table(ip,err_code);
         if(rc<=0)return rc;
         while(*tail && !q_isspace(*tail))tail++;
-        return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,3*2+is_display,ip,tail,err_code);
+        return q_inspect_call(ip,3*2+is_display,tail,err_code);
     }
     if(rt_kw_word(tail,"FILES\0",(int *)0)>=0) {
         while(*tail && !q_isspace(*tail))tail++;
-        return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,4*2+is_display,ip,tail,err_code);
+        return q_inspect_call(ip,4*2+is_display,tail,err_code);
     }
     {
         int rc = q_split_clauses(args, &qc);
@@ -3841,7 +3868,7 @@ static inline __attribute__((always_inline)) int qv_clear(xb_interp *ip, query_s
     return rc;
 }
 static inline __attribute__((always_inline)) int qv_dir(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
-{ (void)qs; (void)verb; return IBASE_OVL_CALL(IBASE_OVL_STATUS,query_ovl_entry,5*2,ip,args,ec); }
+{ (void)qs; (void)verb; return q_inspect_call(ip,5*2+1,args,ec); }
 static inline __attribute__((always_inline)) int qv_read(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 { (void)qs; (void)verb; return q_read(ip, args, ec); }
 

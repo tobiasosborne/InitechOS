@@ -13,6 +13,14 @@ typedef struct {
     char name[260];
     char stage[260], backup[260];
 } ibase_file_write;
+/* Name the drive in a file name that has none; the buffer has two bytes left. */
+static inline void ibase_name_drive(char *name,int drive)
+{
+    uint32_t n=rt_strlen(name)+1u;
+    if(n<2u || name[1]==':')return;
+    while(n--)name[n+2u]=name[n];
+    name[0]=(char)drive;name[1]=':';
+}
 static inline int ibase_file_begin(ibase_file_write *t,ibase_pal_t *p,const char *name)
 {
     unsigned dir=0,i,j;pal_fd f;

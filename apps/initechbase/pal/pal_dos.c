@@ -1000,6 +1000,25 @@ static int dos_curdrive(ibase_pal_t *p)
     return 'A' + (int)(int21(0x19u, 0u, 0u, 0u, 0u, 0u, (int *)0) & 0xFFu);
 }
 
+/* IBM DOS 3.30 TR, AH=0Eh SELECT DISK: a drive past LASTDRIVE changes
+ * nothing. Genuine III+ keeps DOS on the starting drive for RUN and after
+ * QUIT, and takes a bad letter as that drive (audit-captures/initech-zzobo). */
+static uint8_t dos_start_drive;   /* 'A'.., or 0 while it is the current one */
+static void dos_select(int letter)
+{
+    (void)int21(0x0Eu, 0u, 0u, 0u, (uint32_t)(letter - 'A'), 0u, (int *)0);
+}
+static void dos_setdrive(ibase_pal_t *p, int letter)
+{
+    int start = dos_start_drive ? dos_start_drive : dos_curdrive(p);
+    dos_start_drive = 0u;
+    if (letter && letter != start) {
+        dos_select(letter);
+        if (dos_curdrive(p) == letter) { dos_start_drive = (uint8_t)start; return; }
+    }
+    dos_select(start);
+}
+
 /* DOS 3.30 environment capture (kernel/tests/fixtures/dos33_env): INT 21h
  * AH=62h returns the PSP paragraph in BX. PSP:2Ch is the environment segment. */
 static const char *dos_environment(void)
@@ -1226,6 +1245,7 @@ static int32_t dos_exec(ibase_pal_t *p, const char *cmdline)
     uint8_t tail[128];
     struct { uint32_t env_block, cmd_tail, fcb1, fcb2; } blk;
     uint32_t eax, ebx, ecx, edx, esi, edi, n = 0u, i;
+    int away = 0;
     int32_t spec_len = dos_getenv(p, "COMSPEC", path, sizeof path);
     if (spec_len == -(int32_t)PAL_ENOENT || spec_len == 0) {
         const char *program = dos_program_path();
@@ -1246,6 +1266,7 @@ static int32_t dos_exec(ibase_pal_t *p, const char *cmdline)
     blk.cmd_tail = (uint32_t)(uintptr_t)tail;
     blk.fcb1 = blk.fcb2 = 0u;
 
+    if (dos_start_drive) { away = dos_curdrive(p); dos_select(dos_start_drive); }
     eax = 0x4B00u; ebx = (uint32_t)(uintptr_t)&blk; edx = (uint32_t)(uintptr_t)path;
     ecx = esi = edi = 0u;
     /* sbb leaves ECX = -CF (the command.c dos_exec idiom). */
@@ -1253,6 +1274,7 @@ static int32_t dos_exec(ibase_pal_t *p, const char *cmdline)
                          : "+a"(eax), "+b"(ebx), "+c"(ecx), "+d"(edx),
                            "+S"(esi), "+D"(edi)
                          : : "cc", "memory");
+    if (away) dos_select(away);
     if (ecx != 0u) return -(int32_t)dos_err_to_pal(eax);
     return (int32_t)(int21(0x4Du, 0x00u, 0u, 0u, 0u, 0u, (int *)0) & 0xFFu);
 }
@@ -1509,6 +1531,8 @@ ibase_pal_t *pal_dos_make(void)
     st->program_scan = 0;
     dos_guard_set();
     st->vtable.curdrive   = dos_curdrive;
+    st->vtable.setdrive   = dos_setdrive;
+    dos_start_drive = 0u;
     st->vtable.diskspace  = dos_diskspace;
     st->vtable.drivespace = dos_drivespace;
     st->vtable.find       = dos_find;

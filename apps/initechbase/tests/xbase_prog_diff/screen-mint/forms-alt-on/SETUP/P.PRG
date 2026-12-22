@@ -1,0 +1,5 @@
+? "IN PROG"
+ACCEPT "NAME " TO N
+? N
+WAIT
+RETURN

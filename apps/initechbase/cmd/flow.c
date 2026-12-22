@@ -790,6 +790,16 @@ static void fl_talk_value(xb_interp *ip, const xb_val *v)
     xb_interp_output(ip, line, pos);
 }
 
+/* STORE and = refuse a memo field and leave the variable as it was
+ * (genuine III+ 1.1, audit-captures/initech-iisps). */
+static int fl_assign(flow_state *fs, const char *name, const xb_val *v, int *ec)
+{
+    int rc;
+    if (v->t == XB_M) { if (ec) *ec = XBEE_MEMO_EXPR; return -INTERP_ERR_EVAL; }
+    rc = memvar_set(fs, name, v);
+    return rc == INTERP_OK ? rc : fl_memvar_fail(rc, ec);
+}
+
 static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 {
     char exprbuf[FLOW_MAX_LINELEN + 1];
@@ -835,8 +845,8 @@ static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
         nm[n] = '\0';
         if (n == 0u)
             return -INTERP_ERR_SYNTAX;
-        rc = memvar_set(fs, nm, &v);
-        if (rc != INTERP_OK) return fl_memvar_fail(rc, ec);
+        rc = fl_assign(fs, nm, &v, ec);
+        if (rc != INTERP_OK) return rc;
         /* skip blanks to a comma or end. */
         while (*namelist != '\0' && fl_isspace(*namelist))
             namelist++;
@@ -1266,8 +1276,8 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
         rc = xb_interp_eval(ip, rhs, &v, ec);
         if (rc != INTERP_OK)
             return rc;
-        rc = memvar_set(fs, name, &v);
-        if (rc != INTERP_OK) return fl_memvar_fail(rc, ec);
+        rc = fl_assign(fs, name, &v, ec);
+        if (rc != INTERP_OK) return rc;
         fl_talk_value(ip, &v);
         return INTERP_OK;
     }

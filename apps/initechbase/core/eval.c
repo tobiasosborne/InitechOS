@@ -492,8 +492,7 @@ static int eval_binop(xb_ctx *ctx, xb_token_type op,
             *out = xb_n(cancel_sum(a->u.n + b->u.n, a->u.n, b->u.n));
             *err = XBEE_OK; return 0;
         }
-        if ((ta == XB_C || ta == XB_M) &&
-            (tb == XB_C || tb == XB_M)) {               /* C+C -> C (concat)  */
+        if (ta == XB_C && tb == XB_C) {                 /* C+C -> C (concat)  */
             return concat_plus(ctx, a, b, out, err);    /* R_concat_plus      */
         }
         if (ta == XB_D && tb == XB_N) {                 /* D+N -> D           */
@@ -530,8 +529,7 @@ static int eval_binop(xb_ctx *ctx, xb_token_type op,
             }
             *err = XBEE_OK; return 0;
         }
-        if ((ta == XB_C || ta == XB_M) &&
-            (tb == XB_C || tb == XB_M)) {               /* C-C -> C (reloc)   */
+        if (ta == XB_C && tb == XB_C) {                 /* C-C -> C (reloc)   */
             return concat_minus(ctx, a, b, out, err);   /* R_concat_minus     */
         }
         /* C-N, N-D, ... -> error #9. xbase_coercion.json C-N, N-D result:"error".
@@ -585,8 +583,7 @@ static int eval_binop(xb_ctx *ctx, xb_token_type op,
 
     /* ---- $ substring -> L (C-only; ignores SET EXACT) -------------------- */
     case XBT_DOLLAR:
-        if ((ta == XB_C || ta == XB_M) &&
-            (tb == XB_C || tb == XB_M)) {               /* C $ C -> L         */
+        if (ta == XB_C && tb == XB_C) {                 /* C $ C -> L         */
             uint8_t res = 0;
             c_substr(a, b, &res);                       /* R_substr           */
             *out = xb_l(res);
@@ -656,6 +653,16 @@ static int eval_unop(xb_token_type op, const xb_val *a, xb_val *out, int *err)
 static int eval_node(const xb_node *pool, int idx, xb_ctx *ctx,
                      xb_val *out, int *err);
 
+/* IIF refuses a memo field in either branch, the unselected one too, which
+ * is not evaluated otherwise (audit-captures/initech-iisps). */
+static int memo_name(const xb_node *pool, int idx, xb_ctx *ctx)
+{
+    xb_val v;
+    int err;
+    return idx >= 0 && pool[idx].type == XBN_IDENT &&
+           eval_node(pool, idx, ctx, &v, &err) == 0 && v.t == XB_M;
+}
+
 /* name_eq_ci: case-insensitive compare of a name slice vs a NUL-terminated
  * upper-case keyword (used here only to special-case IIF). */
 static int name_eq_ci(const char *name, uint16_t len, const char *kw)
@@ -717,6 +724,9 @@ static int eval_call(const xb_node *pool, const xb_node *call, xb_ctx *ctx,
         /* Evaluate the condition; it MUST be Logical (no truthiness, III+). */
         rc = eval_node(pool, pool[a_cond].kid[0], ctx, &cond, err);
         if (rc != 0) return rc;
+        if (cond.t == XB_M || memo_name(pool, pool[a_then].kid[0], ctx) ||
+            memo_name(pool, pool[a_else].kid[0], ctx))
+            return fail(err, XBEE_MEMO_EXPR);
         if (cond.t != XB_L) return fail(err, XBEE_NOT_LOGICAL);
 
         /* Evaluate ONLY the selected branch (lazy). */
@@ -795,6 +805,7 @@ static int eval_node(const xb_node *pool, int idx, xb_ctx *ctx,
             ctx->ident_failed = 1;
             return fail(err, XBEE_VAR_NOT_FOUND);
         }
+        if (v.t == XB_M && n->num_dec) return fail(err, XBEE_MEMO_EXPR);
         *out = v;
         *err = XBEE_OK; return 0;
     }
@@ -803,6 +814,7 @@ static int eval_node(const xb_node *pool, int idx, xb_ctx *ctx,
         xb_val a;
         int rc = eval_node(pool, n->kid[0], ctx, &a, err);
         if (rc != 0) return rc;
+        if (a.t == XB_M) return fail(err, XBEE_MEMO_EXPR);
         rc=eval_unop(n->op, &a, out, err);
         if(!rc && out->t==XB_N) { out->num_width=a.num_width+(n->op==XBT_MINUS); out->num_dec=a.num_dec; }
         return rc;
@@ -814,6 +826,10 @@ static int eval_node(const xb_node *pool, int idx, xb_ctx *ctx,
         if (rc != 0) return rc;
         rc = eval_node(pool, n->kid[1], ctx, &b, err);
         if (rc != 0) return rc;
+        /* Genuine III+ 1.1 (audit-captures/initech-iisps) stops at a memo
+         * name: an operator after it is #36, a memo after one is #34. */
+        if (a.t == XB_M) return fail(err, XBEE_PHRASE);
+        if (b.t == XB_M) return fail(err, XBEE_MEMO_EXPR);
         rc=eval_binop(ctx, n->op, &a, &b, out, err);
         /* Real III+ PROG-expr; Using U5-15 calculation example. Width is
          * expression metadata, not the number of digits in the result. */

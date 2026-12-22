@@ -1,0 +1,38 @@
+
+. ? "HELLO"
+HELLO
+. STORE 5 TO X
+. 
+. LIST NEXT 2
+Record#  NAME      N3       N8          N12   N52            N154                N191 D        L
+      1  ONE        7    12345           99  1.25          3.1416                10.5 03/02/92 .T.
+      2 *TWO       -5        1      1000000 99.99          2.0000                 0.3 12/31/91 .F.
+
+.   ? "BLANKS"
+BLANKS
+. USE NOSUCH
+File does not exist.
+           ?
+USE NOSUCH
+Do you want some help? (Y/N) No
+. FOO
+*** Unrecognized command verb.
+     ?
+FOO
+Do you want some help? (Y/N) No
+. SET TALK ON
+. STORE 6 TO X
+6
+. DO P
+IN PROG
+NAME BOB
+BOB
+Press any key to continue...Q
+. WAIT
+Press any key to continue...Q
+. SET ALTERNATE OFF
+. ? "AGAIN"
+AGAIN
+. CLEAR
+. ?? "SAME"SAME
+. CLOSE ALTERNATE

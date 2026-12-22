@@ -86,6 +86,16 @@ case forms-f32-dot-history
 case forms-f33-zap-ask
 case forms-f34-wait
 case forms-f35-display-all
+case forms-alt-on
+case forms-alt-off
+case forms-alt-edit
+case forms-dir-page
+case forms-dir-esc
+# The free space is the capture disk's, not the replay's.
+differs forms-dir-page dump:d2 rows:22 free bytes of the capture disk
+differs forms-dir-page export:LOG.TXT lines:29+lines:56+lines:109+lines:137 free bytes of the capture disk
+differs forms-dir-esc dump:e2 rows:7 free bytes of the capture disk
+differs forms-dir-esc export:LOG.TXT lines:59 free bytes of the capture disk
 differs forms-f33-zap-ask quit rows:1 real III+ prints its END RUN banner there; deferred to Release 2 (initech-eaav)
 
 # Known disagreements, each with its cause.
@@ -290,7 +300,7 @@ differs forms-h05-command dump:list rows:8-21 the text of the screen is InitechB
 differs forms-h05-command dump:modify rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h05-command dump:substr rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h05-command dump:talk rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
-differs forms-h05-command dump:setto rows:8-21 III+ lists 24 SET TO options, InitechBase its own 15
+differs forms-h05-command dump:setto rows:8-21 III+ lists 24 SET TO options, InitechBase its own 16
 differs forms-h06-abbreviations dump:dis rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h06-abbreviations dump:d rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h06-abbreviations dump:mod rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked

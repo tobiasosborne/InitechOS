@@ -268,6 +268,8 @@ ibase_pal_t *wa_env_pal(const wa_env *env);
 int wa_name_is_open(const wa_env *env, const char *name, int except_area);
 /* Destructive output must not replace any open DBF, memo or index. */
 int wa_output_is_open(const wa_env *env, const char *name);
+/* Before the default drive changes: name `drive` in the open files' names. */
+void wa_name_drive(wa_env *env, int drive);
 int wa_set_open(wa_env *env, int area, const char *name,
                 const char *alias, const wa_index_list *idx);
 
@@ -419,6 +421,8 @@ int wa_select(wa_env *env, int area);
  * Ref: HELP.DBS @SELECT (by alias or letter); plan S5.1.
  */
 int wa_select_alias(wa_env *env, const char *alias);
+/* 1 when USE in `area` may not take `alias`: it names another area. */
+int wa_alias_taken(const wa_env *env, int area, const char *alias);
 
 /*
  * wa_set_order: set the MASTER index order for area `area`.

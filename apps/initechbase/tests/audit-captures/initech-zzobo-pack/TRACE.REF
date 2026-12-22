@@ -1,0 +1,28 @@
+
+ERR         36 Unrecognized phrase/keyword in command.
+1 C:PARTS.dbf
+ERR         24 ALIAS name already in use.
+2 C:PARTS.dbf
+3 C:PARTS.dbf
+ERR          3 File is already open.
+4 
+ERR         24 ALIAS name already in use.
+5 C:PARTS.dbf
+6 C:PARTS.dbf
+   00% indexed  100% indexed           3 Records indexed
+   00% indexed  100% indexed           3 Records indexed
+Rebuilding index - C:N1.ndx
+   00% indexed  100% indexed           3 Records indexed
+Rebuilding index - C:N2.ndx
+   00% indexed  100% indexed           3 Records indexed
+ERR          1 File does not exist.
+7  
+      2 records copied
+      2 records deleted
+No records copied
+Rebuilding index - C:N1.ndx
+   00% indexed  100% indexed           0 Records indexed
+No records copied
+Rebuilding index - C:N1.ndx
+   00% indexed  100% indexed           0 Records indexed
+END

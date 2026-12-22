@@ -1444,7 +1444,7 @@ static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore, int row2
         if (row23 && (k < 0 || c == 'C' || c == 'I' || c == 'S'))
             pal->message(pal, 0, 0, "", 0u, 0);
         if (k < 0 || c == 'C') {
-            p_out(ip, row23 ? "\r\nDo cancelled\r\n" : "Cancel\r\nDo cancelled\r\n");
+            p_out(ip, row23 ? "\r\nDo cancelled" : "Cancel\r\nDo cancelled");
             return INTERP_RC_CANCEL;
         }
         if (c == 'I') {
@@ -1452,7 +1452,7 @@ static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore, int row2
             return INTERP_OK;
         }
         if (c == 'S') {
-            if (!row23) p_out(ip, "Suspend\r\nDo suspended\r\n");
+            if (!row23) p_out(ip, "Suspend\r\nDo suspended");
             if (!ps->suspend)
                 return INTERP_OK;
             return ps->suspend(ip);
@@ -1492,8 +1492,12 @@ static int proc_escape(void *vip)
         return INTERP_OK;                   /* the trap ran; resume */
     }
     p_out(ip, "*** INTERRUPTED ***\r\n");
-    p_call_trace(ip, ps, 0);
-    return p_recover(ip, ps, "Ignore\r\n", 0);
+    {
+        /* STATUS ON asks on row 23, as after an error (screen-mint/forms-dir-esc). */
+        int row23 = p_row23(ip);
+        p_call_trace(ip, ps, row23);
+        return p_recover(ip, ps, "Ignore\r\n", row23);
+    }
 }
 
 /* Genuine III+'s report faults without a catalogue number (q44, q45). The dot
