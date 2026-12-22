@@ -271,8 +271,8 @@ DO and SET PROCEDURE end a program at its first 1Ah, wherever that stands
 (`cmd-m26-eofmark`). Known differences are `differs` lines in
 `tests/forms_replay.cases`.
 
-Insert mode is one state for the dot prompt, this editor, READ and the
-record forms: Ins or Ctrl-V in any of them turns it on or off for all, and
+Insert mode is one state for the dot prompt, this editor, READ, the
+record forms, the designers and the structure editor (forms-q61): Ins or Ctrl-V in any of them turns it on or off for all, and
 "Ins" stands on the bar at column 66, or with STATUS OFF and SCOREBOARD ON
 on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`).
 
@@ -531,7 +531,7 @@ The period rollover bug is enforced.
 with each cell edited by READ's field editor (`include/ibase/forms.h`).
 Every screen, key, message and file is pinned by a twice-minted real III+
 capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
-`struct-s53-*/` and replayed by `test-ibase-forms-replay`:
+`struct-s55-*/` and replayed by `test-ibase-forms-replay`:
 
 - The page (s01): Bytes remaining, the menu box (F1 hides and shows it,
   s13), two columns of field rows (8 rows each under the box, 15 without),

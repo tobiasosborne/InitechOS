@@ -797,6 +797,7 @@ static int sx_edit(sx_state *s)
         }
         if (k == IBASE_KEY_INS || k == 22) {
             (void)pal_insert(s->pal, !pal_insert(s->pal, -1));
+            sx_blank(s, 0);                 /* no scoreboard on this page (s54) */
             sx_status(s);
             sx_recursor(s);
             continue;
@@ -893,6 +894,7 @@ static void sx_clear(sx_state *s)
     for (r = 0; r < 25; r++) sx_blank(s, r);
     /* struct-s01 done: the page is cleared and the prompt comes on row 24. */
     sx_cursor(s, 24, 0);
+    ibase_status_repaint(s->ip);        /* under STATUS ON (struct-s55) */
 }
 /* path with its extension replaced by `ext` (".BAK", ".DBT", ".TBK"). */
 static void sx_with_ext(char *out, const char *path, const char *ext)
@@ -1173,11 +1175,16 @@ static int sx_other_form(const char *w, int n)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) if (sx_word(w, n, forms[i])) return 1;
     return 0;
 }
-/* The page is cleared before these messages (struct-s22, s28, s29). */
+/* The page is cleared before these messages (struct-s22, s28, s29), but for
+ * the bar and the line below it under STATUS ON (s55). */
 static int sx_fail(xb_interp *ip, int *ec, int code)
 {
+    int i;
     S.ip = ip; S.pal = xb_interp_pal(ip);
-    if (S.pal->paint) { sx_clear(&S); sx_cursor(&S, 0, 0); }
+    if (S.pal->paint) {
+        for (i = 0; i < (xb_interp_ctx(ip)->set_status ? 22 : 25); i++) sx_blank(&S, i);
+        sx_cursor(&S, 0, 0);
+    }
     *ec = code;
     return -INTERP_ERR_EVAL;
 }

@@ -804,7 +804,7 @@ static IBASE_OVL_DATA(generate) const char rg_help[3][80] = {
 
 static struct {
     int dim[6], size, menu, sel[5], help, modify, v07, changed, report;
-    int ins, zoom;                              /* Ins on; ^PgDn's line 21 in use */
+    int zoom;                                   /* ^PgDn's line 21 in use */
     char shown[40];                             /* the entry window ^PgDn left behind (q05) */
     char rem[LG_W], line[16][LG_W + 1], name[16];
 } G;
@@ -899,7 +899,7 @@ static IBASE_OVL_TEXT(generate) void lg_status(int k, int n)
         if (k >= 10) b[54] = (char)('0' + k / 10);
         b[k >= 10 ? 55 : 54] = (char)('0' + k % 10);
         b[65] = (char)0xBA; b[72] = (char)0xBA;
-        if (G.ins) rt_memcpy(b + 66, "Ins", 3);
+        if (pal_insert(R.pal, -1)) rt_memcpy(b + 66, "Ins", 3);
         lg_put(22, 0, 0x70, b, 80);
         return;
     }
@@ -910,7 +910,7 @@ static IBASE_OVL_TEXT(generate) void lg_status(int k, int n)
     if (n >= 10) b[p++] = (char)('0' + n / 10);
     b[p] = (char)('0' + n % 10);
     b[65] = (char)0xBA; b[72] = (char)0xBA;
-    if (G.ins) rt_memcpy(b + 66, "Ins", 3);                 /* q11, q27: it stays on */
+    if (pal_insert(R.pal, -1)) rt_memcpy(b + 66, "Ins", 3);                 /* q11, q27: it stays on */
     lg_put(22, 0, 0x70, b, 80);
 }
 static IBASE_OVL_TEXT(generate) void lg_optrow(int i, int a)
@@ -1107,15 +1107,16 @@ static IBASE_OVL_TEXT(generate) int gen_edit(char *b, int max, int row, int col,
         k = lg_key();
         for (e = max; e && b[e - 1] == ' '; e--) ;          /* the end of the text */
         if (k >= 32 && k < 127) {
-            if (G.ins) for (j = last; j > pos; j--) b[j] = b[j - 1];
+            if (pal_insert(R.pal, -1)) for (j = last; j > pos; j--) b[j] = b[j - 1];
             b[pos] = (char)k;
             if (pos == last) { k = GL_FULL; break; }
             pos++;
         } else if ((k == 0x14B || k == 19) && pos) pos--;
         else if ((k == 0x14D || k == 4) && pos < last) pos++;
         else if (k == 0x152 || k == 22) {
-            G.ins = !G.ins;
-            lg_put(22, 66, 0x70, G.ins ? "Ins" : "   ", 3);
+            (void)pal_insert(R.pal, !pal_insert(R.pal, -1));
+            lg_put(22, 66, 0x70, pal_insert(R.pal, -1) ? "Ins" : "   ", 3);
+            lg_put(0, 40, 0x0F, "   ", 3);          /* no scoreboard on this page (q11) */
         } else if (k == 0x153 || k == 7 || (k == 8 && pos)) {
             if (k == 8) pos--;
             for (j = pos; j < last; j++) b[j] = b[j + 1];
@@ -1308,8 +1309,9 @@ static IBASE_OVL_TEXT(generate) void gen_begin(int report, int modify)
     int i;
     G.report = report; G.modify = modify;
     G.menu = 0; for (i = 0; i < 5; i++) G.sel[i] = 0;
-    G.help = 1; G.v07 = 0; G.changed = 0; G.ins = G.zoom = 0;
+    G.help = 1; G.v07 = 0; G.changed = 0; G.zoom = 0;
     lg_fill(0, 0, 7, ' ', 80);
+    lg_fill(21, 0, 7, ' ', 80);             /* the prompt's row under STATUS ON (q61) */
 }
 /* The keys both designers' menus share. 2: another of the m menus (Left,
  * Right, Home the first, End the last, or its initial letter; q13, q14, q30),
@@ -1392,6 +1394,7 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
     for (i = 0; i < 25; i++) lg_fill(i, 0, 7, ' ', 80);
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
     lg_cursor(0, 0);
+    ibase_status_repaint(R.ip);             /* under STATUS ON (q61) */
     return *ec ? -1 : 0;
 }
 
@@ -2004,6 +2007,7 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
     for (i = 0; i < 25; i++) lg_fill(i, 0, 7, ' ', 80);
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
     lg_cursor(0, 0);
+    ibase_status_repaint(R.ip);             /* under STATUS ON (q61) */
     return *ec ? -1 : 0;
 }
 
@@ -2038,9 +2042,11 @@ static void gen_clear(xb_interp *ip)
     if (!p->paint || !p->set_attr) return;
     rt_memset(b, ' ', 80);
     p->set_attr(p, 7);
-    for (i = 0; i < 25; i++) (void)p->paint(p, (uint8_t)i, 0, b, 80);
+    /* Under STATUS ON the bar and the line below it stay (q62). */
+    for (i = 0; i < (x->set_status ? 22 : 25); i++) (void)p->paint(p, (uint8_t)i, 0, b, 80);
     (void)p->paint(p, 0, 0, "", 0);
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
+    ibase_status_repaint(ip);
 }
 /* A form file's name typed at the console: its first word (q09), the key that
  * ended it. */

@@ -457,3 +457,7 @@ case struct-s48-midblank
 case struct-s51-blankenter
 case struct-s52-blankenter2
 case struct-s53-menukeys
+case forms-q61-insert-label
+case struct-s54-scoreboard
+case forms-q62-status-report
+case struct-s55-statusfail
