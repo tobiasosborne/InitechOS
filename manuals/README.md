@@ -36,8 +36,17 @@ initech-ipu5.
 the books named in the Makefile's REPLAYED list on it
 (`screens/replay.sh`: QEMU, the installed C: disk, the practice diskette
 minted from `screens/disk` as drive A, the console read back exactly),
-then compares each capture byte for byte with the screen the book prints.
+then compares each capture with the screen the book prints. The page prints
+the capture as it is; the comparison (`tests/screens.sh`) leaves two kinds of
+number free: the running clock of InitechBase's designer screens, and, on
+screens of the installed C: disk, the space the shipped files take and leave
+free, which moves with every program. Everything else is compared byte for
+byte. `SCREENS_ONLY="name ..."` replays only the screens named.
 A book joins the list when its replay under initech-ipu5 is done.
+A screen of disk kind `samples` is taken inside InitechBase, with the Sample
+Programs and Utilities diskette in drive A; `screens/replay.sh` lists the
+kinds and the names of the keys. `\Screen[from=N,rows=N]` prints a part of a
+screen and refuses to leave out a row that holds text.
 It then runs `tests/turbo.sh` on the Turbo Initech books: every program
 they print is compiled by Free Pascal (the independent reader) and by the
 shipped compiler source, and the output both print must equal the book's;
@@ -57,7 +66,8 @@ out as INITBASE.EXE's console does. `make smoke` runs every session in
 INITBASE.EXE on the shipped image (`screens/ibase-replay.sh`) and compares
 the screen with the printed transcript (`tests/ibase-screens.sh`). Each
 session is its own boot; REPLAY_JOBS of them (default 32) run at once from
-one queue, about four minutes for both books. A
+one queue, about four minutes for both books;
+`REPLAY_ONLY="stem ..."` runs only the sessions named. A
 transcript the image does not yet reproduce is listed with its product fault
 in `tests/ibase-known.txt`.
 

@@ -6,11 +6,11 @@ C:\SAMPLES>DIR *.DBF
  Volume in drive C is INITECH
  Directory of  C:\SAMPLES
 
-CLIENTS  DBF      223   1-01-80
-INVOICE  DBF      334   1-01-80
-PARTS    DBF      170   1-01-80
-TPS      DBF      940   1-01-80
-        4 File(s)   6733824 bytes free
+CLIENTS  DBF      223   2-17-92  12:00p
+INVOICE  DBF      334   2-17-92  12:00p
+PARTS    DBF      170   2-17-92  12:00p
+TPS      DBF      940   2-17-92  12:00p
+        4 File(s)   6705152 bytes free
 
 C:\SAMPLES>
 
