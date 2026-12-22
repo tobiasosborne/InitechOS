@@ -1592,7 +1592,14 @@ int xb_interp_eval_str(xb_interp *ip, const char *expr, uint32_t len,
     ntok = xb_lex(expr, len, toks, (uint32_t)INTERP_MAX_TOKS, &ec);
     if (ntok < 0) {
         if (err_code) *err_code = ec;
-        return -INTERP_ERR_LEX;
+        if (ec != XBLE_UNTERM_STR) return -INTERP_ERR_LEX;
+        /* III+ meets the open quote only when it gets there: ? 5 "AB is #36
+         * at the operand it does not expect (audit-captures/initech-nma0q). */
+        for (ntok = 0; toks[ntok].type != XBT_ERROR; ntok++) { }
+        (void)xb_parse(toks, (uint32_t)ntok + 1u, pool, (uint32_t)INTERP_MAX_NODES, &ec);
+        if (ec != XBPE_TRAILING) return -INTERP_ERR_LEX;
+        if (err_code) *err_code = ec;
+        return -INTERP_ERR_PARSE;
     }
 
     root = xb_parse(toks, (uint32_t)ntok, pool, (uint32_t)INTERP_MAX_NODES, &ec);

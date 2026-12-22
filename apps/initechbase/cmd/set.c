@@ -959,10 +959,10 @@ static IBASE_OVL_TEXT(set) int set_opt_intensity(xb_interp *ip, set_state *ss, c
     ss->intensity = on;
     return CMD_OK;
 }
-/* SET DELIMITERS ON|OFF and SET DELIMITERS TO [<expC>] [DEFAULT]
+/* SET DELIMITERS ON|OFF and SET DELIMITERS TO <expC> | DEFAULT
  * (set-commands.md 3.3x): one character brackets both sides, two are
- * left/right; TO with no operand or DEFAULT restores ':'. Real III+
- * pages: forms-f06a (default pair), forms-f06c (TO "[]"). */
+ * left/right; DEFAULT or "" restores ':' and TO with no operand is #10. Real
+ * III+: forms-f06a, forms-f06c (TO "[]"), audit-captures/initech-k7ar5. */
 static IBASE_OVL_TEXT(set) int set_opt_delimiters(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     int on;
@@ -971,7 +971,8 @@ static IBASE_OVL_TEXT(set) int set_opt_delimiters(xb_interp *ip, set_state *ss, 
         xb_val v;
         int rc;
         s = s_skip_ws(s + 2);
-        if (!*s || rt_kw_word(s, "DEFAULT\0", (int *)0) == 0) {
+        if (!*s) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
+        if (rt_kw_word(s, "DEFAULT\0", (int *)0) == 0) {
             ss->delim_l = ss->delim_r = ':';
             return CMD_OK;
         }
@@ -1187,6 +1188,7 @@ static IBASE_OVL_TEXT(set) int set_opt_device(xb_interp *ip, set_state *ss, cons
     device=rt_kw_index(s_skip_ws(s+2),"SCREEN\0PRINT\0");
     if(device<0) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
     xb_interp_ctx(ip)->device_print=(uint8_t)device;
+    if(device)xb_interp_ctx(ip)->printer_used=1;    /* STATUS names LPT1: from now on */
     return CMD_OK;
 }
 

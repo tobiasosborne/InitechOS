@@ -1,0 +1,103 @@
+
+> STORE 1 TO AB,ABC,B1,C1,C2,C3
+> RELEASE AB ABC
+> DISPLAY MEMORY
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+C1          priv  N           1  (         1.00000000)            C:CAP.prg
+C2          priv  N           1  (         1.00000000)            C:CAP.prg
+C3          priv  N           1  (         1.00000000)            C:CAP.prg
+    4 variables defined,       36 bytes used
+  252 variables available,   5964 bytes available
+
+> RELEASE ABC;
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+> DISPLAY MEMORY
+C1          priv  N           1  (         1.00000000)            C:CAP.prg
+C2          priv  N           1  (         1.00000000)            C:CAP.prg
+C3          priv  N           1  (         1.00000000)            C:CAP.prg
+    3 variables defined,       27 bytes used
+  253 variables available,   5973 bytes available
+
+> RELEASE ,C1
+ERR         10 Syntax error.
+> RELEASE C1.
+ERR         10 Syntax error.
+> RELEASE 5
+ERR         10 Syntax error.
+> RELEASE C-1
+ERR         10 Syntax error.
+> DISPLAY MEMORY
+C2          priv  N           1  (         1.00000000)            C:CAP.prg
+C3          priv  N           1  (         1.00000000)            C:CAP.prg
+    2 variables defined,       18 bytes used
+  254 variables available,   5982 bytes available
+
+> RELEASE ALL LIKE
+> DISPLAY MEMORY
+C2          priv  N           1  (         1.00000000)            C:CAP.prg
+C3          priv  N           1  (         1.00000000)            C:CAP.prg
+    2 variables defined,       18 bytes used
+  254 variables available,   5982 bytes available
+
+> RELEASE ALL EXCEPT
+> DISPLAY MEMORY
+    0 variables defined,        0 bytes used
+  256 variables available,   6000 bytes available
+
+> STORE 1 TO AB,ABC,B1,C1,C2,C3
+> RELEASE ALL LIKE C1 C2
+> RELEASE ALL LIKE *1
+> DISPLAY MEMORY
+    0 variables defined,        0 bytes used
+  256 variables available,   6000 bytes available
+
+> RELEASE ALL LIKE 'AB'
+> RELEASE ALL LIKE AB,ABC
+> RELEASE ALL LIKE C2 EXCEPT B1
+> DISPLAY MEMORY
+    0 variables defined,        0 bytes used
+  256 variables available,   6000 bytes available
+
+> STORE 1 TO AB,ABC,B1,C1,C2,C3
+> STORE 7 TO AB,ABC XY
+ERR         10 Syntax error.
+> STORE 7 TO B1,
+ERR         10 Syntax error.
+> STORE 7 TO B1-C1
+ERR         10 Syntax error.
+> STORE 7 TO B1,5X,C1
+ERR         10 Syntax error.
+> STORE 7 TO B1,ABCDEFGHIJKL
+ERR         10 Syntax error.
+> STORE 7 TO B1+C1
+ERR         10 Syntax error.
+> DISPLAY MEMORY
+AB          priv  N           7  (         7.00000000)            C:CAP.prg
+ABC         priv  N           7  (         7.00000000)            C:CAP.prg
+B1          priv  N           7  (         7.00000000)            C:CAP.prg
+C1          priv  N           1  (         1.00000000)            C:CAP.prg
+C2          priv  N           1  (         1.00000000)            C:CAP.prg
+C3          priv  N           1  (         1.00000000)            C:CAP.prg
+ABCDEFGHIJ  priv  N           7  (         7.00000000)            C:CAP.prg
+    7 variables defined,       63 bytes used
+  249 variables available,   5937 bytes available
+
+> C1=9 9
+ERR         10 Syntax error.
+> C2=9 JUNK
+ERR         10 Syntax error.
+> C3='A' 'B
+ERR         10 Syntax error.
+> DISPLAY MEMORY
+AB          priv  N           7  (         7.00000000)            C:CAP.prg
+ABC         priv  N           7  (         7.00000000)            C:CAP.prg
+B1          priv  N           7  (         7.00000000)            C:CAP.prg
+C1          priv  N           9  (         9.00000000)            C:CAP.prg
+C2          priv  N           9  (         9.00000000)            C:CAP.prg
+C3          priv  C  "A"                                          C:CAP.prg
+ABCDEFGHIJ  priv  N           7  (         7.00000000)            C:CAP.prg
+    7 variables defined,       57 bytes used
+  249 variables available,   5943 bytes available
+
+END

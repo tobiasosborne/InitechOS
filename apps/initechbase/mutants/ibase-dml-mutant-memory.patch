@@ -1,9 +1,9 @@
 # test: test_ibase_dml
 --- a/cmd/flow.c
 +++ b/cmd/flow.c
-@@ -1755,6 +1755,7 @@
-         out->is_public = v->is_public;
-         out->hidden = !v->live;
+@@ -2085,6 +2085,7 @@
+         out->hidden = v->hid_by != 0;
+         out->alias = v->alias >= 0 ? fs->vars[v->alias].name : (const char *)0;
          out->level = v->level;
 +        out->is_public = !out->is_public; /* expose the wrong scope */
          return 1;

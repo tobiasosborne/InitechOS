@@ -476,10 +476,10 @@ static void test_inspection(ibase_pal_t *pal)
     xb_interp_release_all(ip);
     CHECK(xb_interp_declare_public(ip,"SHADOW")==0 && xb_interp_store(ip,"SHADOW",&v)==0,
           "inspection: public outer value");
-    CHECK(xb_interp_scope_enter(ip)>0 && xb_interp_declare_private(ip,"SHADOW")==0,
+    CHECK(xb_interp_scope_enter(ip)>0 && xb_interp_private(ip,"SHADOW",NULL)==0,
           "inspection: hide public");
     v=xb_n(123.5);CHECK(xb_interp_store(ip,"SHADOW",&v)==0,"inspection: private value");
-    CHECK(xb_interp_declare_private(ip,"UNSET")==0,"inspection: unassigned private");
+    CHECK(xb_interp_private(ip,"UNSET",NULL)==0,"inspection: unassigned private");
     cursor=0;
     CHECK(xb_interp_memvar_next(ip,&cursor,&mv) && !strcmp(mv.name,"SHADOW") &&
           mv.is_public && mv.hidden && mv.value.t==XB_C && mv.value.u.c.len==5,

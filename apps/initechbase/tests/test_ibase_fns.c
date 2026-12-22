@@ -31,7 +31,8 @@ static unsigned used;
 #ifndef IBASE_W2
 static unsigned input_line;
 #endif
-static const char *driver[]={"SET TALK OFF","SET SAFETY OFF","ON ERROR ? \"MINT-ERROR\", ERROR(), MESSAGE()","SET ALTERNATE TO GOLD.OUT","SET ALTERNATE ON","DO FNSTEST",NULL,"SET ALTERNATE TO","QUIT"};
+/* The mints' CONFIG.DB, typed. */
+static const char *driver[]={"SET TALK OFF","SET BELL OFF","SET SAFETY OFF","ON ERROR ? \"MINT-ERROR\", ERROR(), MESSAGE()","SET ALTERNATE TO GOLD.OUT","SET ALTERNATE ON","DO FNSTEST",NULL,"SET ALTERNATE TO","QUIT"};
 #ifdef IBASE_W2
 /* Raw LPT capture seam: bytes the program sends to the printer are appended to
  * PRINTER.OUT in the (cleaned) run directory, diffed against the real III+
@@ -276,7 +277,7 @@ int main(int argc,char **argv)
     /* Preserve a mint wrapper's explicit end marker after an early RETURN.
      * Ref: real returnarg/MINT.PRG; never synthesize one for other captures. */
     snprintf(path,sizeof path,"%s/MINT.PRG",gold);readfile(path,current,sizeof current);
-    driver[6]=strstr(current,"\n? \"[FNS-END]\"")?"? \"[FNS-END]\"":NULL;
+    driver[7]=strstr(current,"\n? \"[FNS-END]\"")?"? \"[FNS-END]\"":NULL;
     snprintf(cmd,sizeof cmd,"for source_prg in tests/xbase_prog_diff/corpus/fns/%s/*.PRG; do [ -f \"$source_prg\" ] || continue; cmp -s \"$source_prg\" %s/\"${source_prg##*/}\" || exit 1; done",name,gold);
     if(command(cmd))return 2;
     snprintf(dir,sizeof dir,"build/ibasefns/%s-%s",mode,name);

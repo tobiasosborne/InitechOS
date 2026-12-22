@@ -817,7 +817,7 @@ typedef struct xb_ctx {
     int (*on_escape)(void *ip);
     /* Read-only procedure metadata for LIST STATUS/MEMORY (Using U5-108/109).
      * NULL without a procedure module. Buffers belong to that module. */
-    const char *program_name, *on_error_text, *on_escape_text;
+    const char *program_name, *on_error_text, *on_escape_text, *on_key_text;
 } xb_ctx;
 
 /*

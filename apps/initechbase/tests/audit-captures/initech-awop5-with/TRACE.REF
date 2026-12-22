@@ -1,0 +1,84 @@
+
+> no args
+ERR         16 *** Unrecognized command verb.
+in U1
+> no PARAMETERS line
+ERR         93 No PARAMETER statement found.
+> alias twice
+         2          2
+str str
+A           priv  (hidden)  C  "str"                              C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+X           priv  @  A
+Y           priv  @  A
+    5 variables defined,       23 bytes used
+  251 variables available,   5977 bytes available
+
+main str          1          1
+> same name
+         5
+A           priv  (hidden)  N           5  (         5.00000000)  C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+A           priv  @  A
+    4 variables defined,       27 bytes used
+  252 variables available,   5973 bytes available
+
+main          5          1          1
+> nested alias
+         2          1
+A           priv  (hidden)  C  "deep"                             C:CAP.prg
+B           priv  (hidden)  N           9  (         9.00000000)  C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+X           priv  (hidden)  @  A
+Y           priv  (hidden)  @  B
+Y           priv  @  A
+X           priv  @  B
+    7 variables defined,       24 bytes used
+  249 variables available,   5976 bytes available
+
+deep          9
+main deep          9          1
+> unknown
+ERR         12 Variable not found.
+ERR         10 Syntax error.
+ERR         36 Unrecognized phrase/keyword in command.
+ERR         10 Syntax error.
+ERR         36 Unrecognized phrase/keyword in command.
+> field
+AAA
+in U6 AAA
+changed
+AAA
+> release
+deep
+U N
+        66         67
+A           priv  (hidden)  C  "deep"                             C:CAP.prg
+B           priv  (hidden)  N          67  (        67.00000000)  C:CAP.prg
+C           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+X           priv  N          66  (        66.00000000)             C:U7.prg
+Y           priv  @  B
+    5 variables defined,       33 bytes used
+  251 variables available,   5967 bytes available
+
+U U
+main C N          1
+> late
+N N
+in U8
+A           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+X           priv  @  A
+Y           priv  @  B
+    5 variables defined,       27 bytes used
+  251 variables available,   5973 bytes available
+
+main          1          1
+ERR         94 Wrong number of parameters.
+main          1          1
+ERR         16 *** Unrecognized command verb.
+after
+END

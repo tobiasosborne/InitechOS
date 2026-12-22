@@ -248,10 +248,10 @@ static void test_eval(ibase_pal_t *p)
     CHECK(xb_interp_get_memvar(ip,"K",&out)==0 && out.t==XB_C && out.u.c.len==4 && !memcmp(out.u.c.p,"keep",4),
           "MEMVAR_RECLAIM: other live value preserved");
     CHECK(ibase_do(ip,"RELEASE ALL\nSTORE 'outer' TO S\n")==0,"MEMVAR_RECLAIM: outer value");
-    CHECK(xb_interp_scope_enter(ip)==1 && xb_interp_declare_private(ip,"S")==0,
+    CHECK(xb_interp_scope_enter(ip)==1 && xb_interp_private(ip,"S",NULL)==0,
           "MEMVAR_RECLAIM: first private scope");
     CHECK(ibase_do(ip,"STORE 'first' TO S\n")==0,"MEMVAR_RECLAIM: first private value");
-    CHECK(xb_interp_scope_enter(ip)==2 && xb_interp_declare_private(ip,"S")==0,
+    CHECK(xb_interp_scope_enter(ip)==2 && xb_interp_private(ip,"S",NULL)==0,
           "MEMVAR_RECLAIM: second private scope");
     CHECK(ibase_do(ip,"STORE 'second' TO S\nSTORE 0 TO I\nDO WHILE I<100\nSTORE SPACE(200) TO B\nI=I+1\nENDDO\n")==0,
           "MEMVAR_RECLAIM: compact with two hidden ancestors");

@@ -1,0 +1,70 @@
+
+         1          2
+A           priv  (hidden)  N          11  (        11.00000000)  C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+G           pub   N           7  (         7.00000000)
+X           priv  @  A
+Y           priv  N          12  (        12.00000000)             C:T1.prg
+    6 variables defined,       45 bytes used
+  250 variables available,   5955 bytes available
+
+main         11          1          1          7
+> fewer
+ERR         94 Wrong number of parameters.
+> more
+ERR         94 Wrong number of parameters.
+> T2
+ERR         36 Unrecognized phrase/keyword in command.
+main         11          1          1          7
+> T3
+ERR         94 Wrong number of parameters.
+main         11          1          1          7
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+U L N
+A           priv  (hidden)  N          11  (        11.00000000)  C:CAP.prg
+B           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+G           pub   (hidden)  N           7  (         7.00000000)
+Q1          pub   (hidden)  L  .F.
+Q2          pub   N           3  (         3.00000000)
+G           priv  N           8  (         8.00000000)             C:T4.prg
+    7 variables defined,       56 bytes used
+  249 variables available,   5944 bytes available
+
+U U
+main         11          1          1          7 L U
+A           priv  (hidden)  N          11  (        11.00000000)  C:CAP.prg
+B           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+G           pub   (hidden)  N           7  (         7.00000000)
+Q1          pub   (hidden)  L  .F.
+S1          priv  (hidden)  C  "XXXXXXXXXXXXXXXXXXXXXXXXXXXX
+                               XXXXXXXXXXXX"                 C:LONGNAME.prg
+S2          priv  (hidden)  C  "YYYYYYYYYYYYYYYYYYYYYYYYYYYY
+                               YYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+                               YYY"                          C:LONGNAME.prg
+S3          priv  C  "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+                     ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+                     ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ
+                     ZZZZ"                                   C:LONGNAME.prg
+S4          priv  (hidden)  N  123456789012  (123456789012.000000)C:LONGNAM
+                                                                      E.prg
+S5          priv  N           0.33  (         0.33333333)    C:LONGNAME.prg
+S6          priv  N           0  (         0.00000000)       C:LONGNAME.prg
+S7          priv  (hidden)  L  .T.                           C:LONGNAME.prg
+   12 variables defined,      293 bytes used
+  244 variables available,   5707 bytes available
+
+         0.33
+U
+A           priv  N          11  (        11.00000000)            C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+G           pub   N           7  (         7.00000000)
+Q1          pub   L  .F.
+    5 variables defined,       38 bytes used
+  251 variables available,   5962 bytes available
+
+END

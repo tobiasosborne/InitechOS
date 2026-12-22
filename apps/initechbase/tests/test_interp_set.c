@@ -510,6 +510,9 @@ int main(int argc, char **argv)
 {
     const char *corpus = (argc > 1) ? argv[1] : "../dbase3-decomp";
 
+    /* SET INDEX without a table asks for a file name on stdin: give it an end,
+     * whatever make was started with (initech-bi9mc, initech-qoxeh). */
+    if (!freopen("/dev/null", "r", stdin)) return 2;
     printf("test_interp_set: S5.6 SET state oracle\n");
 
     run_set_tests(corpus);

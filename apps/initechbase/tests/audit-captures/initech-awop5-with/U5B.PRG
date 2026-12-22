@@ -1,0 +1,6 @@
+PARAMETERS Y,X
+? Y,X
+Y="deep"
+X=9
+LIST MEMORY
+RETURN

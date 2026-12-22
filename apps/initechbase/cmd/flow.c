@@ -56,7 +56,7 @@
 
 #define FLOW_MAX_MEMVARS   256   /* live memory variables */
 #ifndef FLOW_MEMVAR_ARENA
-#define FLOW_MEMVAR_ARENA  16384u/* host stress profile; target uses III+ 6000 */
+#define FLOW_MEMVAR_ARENA  6000u   /* III+ MVARSIZ default */
 #endif
 #define FLOW_MAX_NAME      11    /* dBASE memvar name: 10 chars + NUL */
 #define FLOW_MAX_TOKS      128   /* per-expression token pool */
@@ -82,17 +82,15 @@
 /* ===================================================================== */
 
 /* Memvar scope (S5.7).
- *   level     : the DO-call nesting depth at which this memvar was created.
- *               0 = the top (dot-prompt / main program) level. Auto-private,
- *               PRIVATE, and PARAMETERS vars are released when their level is
- *               left (xb_interp_scope_leave); PUBLIC vars (is_public=1) are
- *               LEVEL-0 globals never released by a RETURN.
- *   is_public : 1 = a PUBLIC global (survives RETURN); 0 = a level-scoped local.
- *   shadows   : >=0 = the slot index of the SAME-named memvar this one HIDES
- *               (a PRIVATE declaration shadowing a lower-level / PUBLIC var).
- *               The hidden slot's `live` is cleared while shadowed and RESTORED
- *               on scope leave; -1 = shadows nothing. (memory-variables.md sec 3.3:
- *               "PRIVATE hides higher-level definitions ... restored on RETURN".)
+ *   level     : the DO-call depth that created it; 0 is the dot prompt, whose
+ *               variables are PUBLIC. A routine's own go when it returns.
+ *   is_public : 1 = PUBLIC, never released by a RETURN.
+ *   hid_by    : the level whose PRIVATE (or PARAMETERS by name) hides it, 0 =
+ *               visible. PRIVATE creates nothing: a later assignment does, at
+ *               the level that makes it, and the return uncovers what is hidden.
+ *   alias     : a parameter passed by name IS the caller's variable: the slot
+ *               it stands for, or -1.
+ * All from genuine III+ 1.1 (audit-captures/initech-awop5).
  */
 typedef struct {
     char     name[FLOW_MAX_NAME];  /* upper-cased, NUL-terminated */
@@ -101,7 +99,8 @@ typedef struct {
     int      live;                 /* 0 = released slot */
     int      level;                /* DO-call depth at creation (0 = top) */
     int      is_public;            /* 1 = PUBLIC global (survives RETURN) */
-    int      shadows;             /* slot a PRIVATE decl hid; -1 = none */
+    int      hid_by;               /* level that hides it; 0 = visible */
+    int      alias;                /* slot a by-name parameter stands for */
 } memvar;
 
 typedef struct {
@@ -180,7 +179,8 @@ static void flow_reset(flow_state *fs)
         fs->vars[i].live      = 0;
         fs->vars[i].level     = 0;
         fs->vars[i].is_public = 0;
-        fs->vars[i].shadows   = -1;
+        fs->vars[i].hid_by    = 0;
+        fs->vars[i].alias     = -1;
     }
 }
 
@@ -297,26 +297,25 @@ static int fl_ci_eq_n(const char *a, const char *b, uint32_t blen)
 /* Memvar table                                                           */
 /* ===================================================================== */
 
-/* memvar_find: index of a live memvar named `name`(NUL-term), or -1. */
-static int memvar_find(flow_state *fs, const char *name)
+/* memvar_find_n: the variable the visible name (name,len) stands for, or -1;
+ * memvar_record: the record itself, which may be a parameter's alias. */
+static int memvar_record(flow_state *fs, const char *name, uint32_t len)
 {
     int i;
     for (i = 0; i < fs->nvars; i++) {
-        if (fs->vars[i].live && fl_ci_eq(fs->vars[i].name, name))
+        if (fs->vars[i].live && !fs->vars[i].hid_by && fl_ci_eq_n(fs->vars[i].name, name, len))
             return i;
     }
     return -1;
 }
-
-/* memvar_find_n: index of a live memvar matching the byte-slice (name,len). */
 static int memvar_find_n(flow_state *fs, const char *name, uint32_t len)
 {
-    int i;
-    for (i = 0; i < fs->nvars; i++) {
-        if (fs->vars[i].live && fl_ci_eq_n(fs->vars[i].name, name, len))
-            return i;
-    }
-    return -1;
+    int slot = memvar_record(fs, name, len);
+    return slot >= 0 && fs->vars[slot].alias >= 0 ? fs->vars[slot].alias : slot;
+}
+static int memvar_find(flow_state *fs, const char *name)
+{
+    return memvar_find_n(fs, name, rt_strlen(name));
 }
 
 /*
@@ -324,24 +323,6 @@ static int memvar_find_n(flow_state *fs, const char *name, uint32_t len)
  * into the memvar arena (so the memvar outlives the eval scratch). Returns
  * INTERP_OK or a negative interp_err.
  */
-/* Retain hidden PRIVATE ancestors as well as visible variables. Ref:
- * memory-variables.md ss3.3, Using III+ U1-2 (current value + overhead,
- * not cumulative STORE history). initech-frei. */
-static int memvar_retained(const flow_state *fs, int slot)
-{
-    int i;
-    if (fs->vars[slot].live) return 1;
-    for (i = 0; i < fs->nvars; i++) {
-        int at = i, depth = 0;
-        if (!fs->vars[i].live) continue;
-        while (at >= 0 && at < fs->nvars && depth++ < FLOW_MAX_MEMVARS) {
-            at = fs->vars[at].shadows;
-            if (at == slot) return 1;
-        }
-    }
-    return 0;
-}
-
 static void memvar_program(memvar *v, const char *s)
 {
     unsigned n = 0;
@@ -361,7 +342,7 @@ static int memvar_reclaim(flow_state *fs, int slot, xb_val *value)
     /* Preflight before moving anything: exhaustion leaves every value intact. */
     for (i = 0; i < fs->nvars; i++) {
         const xb_val *v = &fs->vars[i].val;
-        if (i != slot && memvar_retained(fs, i) && (v->t == XB_C || v->t == XB_M))
+        if (i != slot && fs->vars[i].live && (v->t == XB_C || v->t == XB_M))
             used += v->u.c.len;
     }
     if (value->t == XB_C || value->t == XB_M) used += value->u.c.len;
@@ -369,7 +350,7 @@ static int memvar_reclaim(flow_state *fs, int slot, xb_val *value)
     used = 0u;
     for (i = 0; i < fs->nvars; i++) {
         xb_val *v = &fs->vars[i].val;
-        if (i != slot && memvar_retained(fs, i) && (v->t == XB_C || v->t == XB_M)) {
+        if (i != slot && fs->vars[i].live && (v->t == XB_C || v->t == XB_M)) {
             if (v->u.c.len) rt_memcpy(compact + used, v->u.c.p, v->u.c.len);
             v->u.c.p = fs->arena + used;
             used += v->u.c.len;
@@ -387,66 +368,66 @@ static int memvar_reclaim(flow_state *fs, int slot, xb_val *value)
     return INTERP_OK;
 }
 
+/* A free slot for a new variable, or -1: a released one if any. */
+static int memvar_slot(flow_state *fs)
+{
+    int i;
+    for (i = 0; i < fs->nvars; i++)
+        if (!fs->vars[i].live) return i;
+    return fs->nvars < FLOW_MAX_MEMVARS ? fs->nvars++ : -1;
+}
+/* Make `slot` the current level's variable `name`. */
+static void memvar_create(flow_state *fs, int slot, const char *name)
+{
+    memvar *m = &fs->vars[slot];
+    uint32_t i;
+    for (i = 0; name[i]; i++) m->name[i] = fl_up1(name[i]);
+    m->name[i]   = '\0';
+    m->live      = 1;
+    m->level     = fs->cur_level;
+    m->is_public = !fs->cur_level;
+    m->hid_by    = 0;
+    m->alias     = -1;
+    memvar_program(m, m->is_public ? (const char *)0 : fs->program);
+}
+static int memvar_name_ok(const char *name)
+{
+    /* Using III+ U1-2: a name begins with a letter (STORE 1 TO 5 is #10,
+     * real III+ 1.1 SF-errors) and has at most 10 characters. */
+    return (unsigned)((name[0] | 32) - 'a') <= 25u && rt_strlen(name) < FLOW_MAX_NAME;
+}
+
 static int memvar_set(flow_state *fs, const char *name, const xb_val *v)
 {
-    int slot, i;
-    uint32_t nlen;
+    int slot;
     xb_val value = *v;
 
-    /* validate the name length (dBASE memvar names are <= 10 chars). */
-    for (nlen = 0; name[nlen] != '\0'; nlen++) { }
-    /* Using III+ U1-2: a name begins with a letter (STORE 1 TO 5 is #10,
-     * real III+ 1.1 SF-errors). */
-    if (nlen == 0u || nlen >= FLOW_MAX_NAME ||
-        (unsigned)((name[0] | 32) - 'a') > 25u)
-        return -INTERP_ERR_SYNTAX;
+    if (!memvar_name_ok(name)) return -INTERP_ERR_SYNTAX;
 
     slot = memvar_find(fs, name);
     if (slot < 0) {
-        /* reuse a released slot if any, else extend. */
-        for (i = 0; i < fs->nvars; i++) {
-            if (!memvar_retained(fs, i)) { slot = i; break; }
-        }
-        if (slot < 0) {
-            if (fs->nvars >= FLOW_MAX_MEMVARS)
-                return -INTERP_ERR_DEPTH;
-            slot = fs->nvars++;
-        }
+        /* A name not visible is created private to the current level; a visible
+         * one is changed where it is (memory-variables.md sec 3.1). */
+        slot = memvar_slot(fs);
+        if (slot < 0) return -INTERP_ERR_DEPTH;
+        fs->vars[slot].val = xb_u();
         if (memvar_reclaim(fs, slot, &value) != INTERP_OK)
             return -INTERP_ERR_NOMEM;
-        /* copy the (upper-cased) name into the slot. */
-        for (i = 0; (uint32_t)i < nlen; i++)
-            fs->vars[slot].name[i] = fl_up1(name[i]);
-        fs->vars[slot].name[nlen] = '\0';
-        fs->vars[slot].live = 1;
-        /* A NEWLY-created memvar (the name was not visible) is auto-PRIVATE to
-         * the current DO-call level (memory-variables.md sec 3.1 rule 2). If
-         * the name WAS visible, slot>=0 above and we keep that var's existing
-         * level/scope -- the assignment modifies the visible var (rule 1). */
-        fs->vars[slot].level     = fs->cur_level;
-        fs->vars[slot].is_public = 0;
-        fs->vars[slot].shadows   = -1;
-        memvar_program(&fs->vars[slot], fs->program);
-    } else {
-        if (memvar_reclaim(fs, slot, &value) != INTERP_OK)
-            return -INTERP_ERR_NOMEM;
+        memvar_create(fs, slot, name);
+    } else if (memvar_reclaim(fs, slot, &value) != INTERP_OK) {
+        return -INTERP_ERR_NOMEM;
     }
 
     /* copy the value; for C/M, copy the bytes into the memvar arena. */
     fs->vars[slot].val = value;
-    /* Real III+ DML-02/03 and PROG-04/05: ten integer columns regardless of
-     * the assigning literal. Keep this outside the arena-reclaim branches. */
+    /* A stored number has ten integer columns whatever the literal (real III+
+     * DML-02/03, PROG-04/05). One of 1E10 or more keeps its own width there,
+     * and so do infinity and NaN (argpicture/GOLD.OUT: LOG(-100) 7 -> 10);
+     * the decimals are added again (audit-captures/initech-nfxpx). */
     if (fs->vars[slot].val.t == XB_N) {
         xb_val *stored = &fs->vars[slot].val;
         unsigned dec = stored->num_dec, columns = 10;
-        union { double n; uint64_t bits; } picture;
-        picture.n = stored->u.n;
-        /* Real argpicture/GOLD.OUT: STORE and PARAMETERS both extend an
-         * overflow value's existing picture by its decimal suffix (LOG(-100)
-         * 7 -> 10, SQRT(-1) 5 -> 8). Finite values use ten integer columns.
-         * IEEE exponent all-ones covers both infinity and NaN, independent
-         * of the function or error code that produced the value. */
-        if ((picture.bits >> 52 & 0x7ffu) == 0x7ffu)
+        if (!(stored->u.n < 1e10 && stored->u.n > -1e10))
             columns = stored->num_width;
         columns += dec ? dec + 1 : 0;
         stored->num_width = (uint16_t)(columns > 255 ? 255 : columns);
@@ -769,13 +750,46 @@ static int find_to_kw(const char *s, uint32_t *to_at)
         /* match a whole-word " TO " (blank-delimited). */
         if ((fl_isspace(prev)) &&
             (fl_up1(c) == 'T') && (fl_up1(s[i + 1]) == 'O') &&
-            (fl_isspace(s[i + 2]))) {
+            (!s[i + 2] || fl_isspace(s[i + 2]))) {
             *to_at = i;
             return 1;
         }
         prev = c;
     }
     return 0;
+}
+
+/* The variable name at *p: a letter, then up to 10 letters, digits and
+ * underscores in all. *p moves past it and the blanks after; 0 if none. */
+uint32_t ibase_take_name(const char **p, char *nm)
+{
+    const char *q = *p;
+    uint32_t n = 0;
+    if ((unsigned)((*q | 32) - 'a') <= 25u)
+        while (n < FLOW_MAX_NAME - 1 &&
+               ((unsigned)((*q | 32) - 'a') <= 25u || (*q >= '0' && *q <= '9') || *q == '_'))
+            nm[n++] = fl_up1(*q++);
+    nm[n] = '\0';
+    while (fl_isspace(*q)) q++;
+    *p = q;
+    return n;
+}
+/* RELEASE, PUBLIC and PRIVATE take names parted by a comma or a blank, act on
+ * each as it is read and stop with #10 at anything else
+ * (audit-captures/initech-jyobe). No name at all is no error. */
+int ibase_name_list(xb_interp *ip, const char *p,
+                    int (*each)(xb_interp *, const char *, int *), int *ec)
+{
+    char nm[FLOW_MAX_NAME];
+    while (fl_isspace(*p)) p++;
+    while (*p) {
+        int rc;
+        if (!ibase_take_name(&p, nm)) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+        rc = each(ip, nm, ec);
+        if (rc != INTERP_OK) return rc;
+        if (*p == ',') { p++; while (fl_isspace(*p)) p++; }
+    }
+    return INTERP_OK;
 }
 
 /* Genuine III+ 1.1 (tests/audit-captures/initech-qdkwh): with TALK ON an
@@ -802,6 +816,20 @@ static int fl_assign(flow_state *fs, const char *name, const xb_val *v, int *ec)
     return rc == INTERP_OK ? rc : fl_memvar_fail(rc, ec);
 }
 
+/* Evaluate the first complete expression of `s`: 1 when more follows it. */
+static int fl_eval_first(xb_interp *ip, const char *s, xb_val *v, int *ec)
+{
+    char part[FLOW_MAX_LINELEN + 1];
+    const char *end = s + rt_strlen(s), *stop = xb_expr_end(s, end);
+    int rc;
+    rt_memcpy(part, s, (uint32_t)(stop - s));
+    part[stop - s] = '\0';
+    rc = xb_interp_eval(ip, part, v, ec);
+    if (rc != INTERP_OK) return rc;
+    while (stop < end && fl_isspace(*stop)) stop++;
+    return stop < end;
+}
+
 static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 {
     char exprbuf[FLOW_MAX_LINELEN + 1];
@@ -811,15 +839,19 @@ static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
     int rc;
 
     if (!find_to_kw(args, &to_at)) {
-        if (ec) *ec = 0;
-        return -INTERP_ERR_SYNTAX;       /* STORE without TO */
+        /* The value comes first, then the missing TO (#36). */
+        rc = fl_eval_first(ip, args, &v, ec);
+        if (rc < 0) return rc;
+        if (ec) *ec = 36;
+        return -INTERP_ERR_SYNTAX;
     }
 
     /* expression = args[0 .. to_at), trimmed. */
     elen = to_at;
     while (elen > 0u && fl_isspace(args[elen - 1]))
         elen--;
-    if (elen == 0u || elen > FLOW_MAX_LINELEN)
+    if (elen == 0u) { if (ec) *ec = 12; return -INTERP_ERR_EVAL; }  /* TO is taken for a variable */
+    if (elen > FLOW_MAX_LINELEN)
         return -INTERP_ERR_SYNTAX;
     rt_memcpy(exprbuf, args, elen);
     exprbuf[elen] = '\0';
@@ -829,32 +861,21 @@ static int exec_store(xb_interp *ip, flow_state *fs, const char *args, int *ec)
         return rc;
 
     /* namelist = past " TO " . */
-    namelist = args + to_at + 3;        /* skip "TO " (T,O,space) */
+    namelist = args + to_at + 2;        /* skip TO */
     while (*namelist != '\0' && fl_isspace(*namelist))
         namelist++;
 
-    /* store to each comma-separated name. */
+    /* Each name is stored as it is read (audit-captures/initech-jyobe). */
     for (;;) {
         char nm[FLOW_MAX_NAME];
-        uint32_t n = 0;
-        while (*namelist != '\0' && fl_isspace(*namelist))
-            namelist++;
-        while (*namelist != '\0' && *namelist != ',' && !fl_isspace(*namelist)) {
-            if (n < FLOW_MAX_NAME - 1)
-                nm[n++] = fl_up1(*namelist);
-            namelist++;
-        }
-        nm[n] = '\0';
-        if (n == 0u)
-            return -INTERP_ERR_SYNTAX;
+        if (!ibase_take_name(&namelist, nm)) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
         rc = fl_assign(fs, nm, &v, ec);
         if (rc != INTERP_OK) return rc;
-        /* skip blanks to a comma or end. */
-        while (*namelist != '\0' && fl_isspace(*namelist))
-            namelist++;
-        if (*namelist == ',') { namelist++; continue; }
-        break;
+        if (*namelist != ',') break;
+        namelist++;
+        while (fl_isspace(*namelist)) namelist++;
     }
+    if (*namelist) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
     fl_talk_value(ip, &v);
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -1016,30 +1037,71 @@ static int find_top_level(flow_prog *fp, int from, int to,
 /* SAVE/RESTORE scalar records. Using III+ U5-180/181/187; DML-09/10
  * and mint-001 .MEM bytes. 0x12 is the real DO level (DML-09 = 2),
  * not an invented reserved zero. Transient pool pointers are never written. */
+/* The skeleton of ALL LIKE/EXCEPT in RELEASE, SAVE and PRIVATE: ? any one character, * any rest
+ * (Using III+ U5-195). The name is upper case; the skeleton is folded. */
+static int fl_skel_match(const char *k, const char *name)
+{
+    for (; *k && !fl_isspace(*k); k++, name++) {
+        if (*k == '*') return 1;
+        if (!*name) return 0;
+        if (*k != '?' && fl_up1(*k) != *name) return 0;
+    }
+    return *name == 0;
+}
 static IBASE_OVL_TEXT(memfile) int fl_memfail(int *ec,int code) {if(ec)*ec=code;return -INTERP_ERR_EVAL;}
+/* SAVE takes TO <file> and ALL LIKE|EXCEPT <skeleton>, RESTORE takes FROM <file>
+ * and ADDITIVE, in any order; anything else is #36 (audit-captures/initech-cu7ix).
+ * Returns the error number, 0 for none. */
+static IBASE_OVL_TEXT(memfile) int fl_memclauses(const char *s,int restore,char *name,int *dot,
+                                                 const char **skel,int *flag)
+{
+    unsigned n=0;
+    int k;
+    *dot=0;*skel=0;*flag=0;name[0]=0;
+    while(fl_isspace(*s))s++;
+    while(*s) {
+        if(!n && rt_kw_word(s,restore?"FROM\0":"TO\0",(int *)0)==0) {
+            while(*s && !fl_isspace(*s))s++;
+            while(fl_isspace(*s))s++;
+            while(*s && !fl_isspace(*s)) {
+                if(n+5>=128)return 18;
+                if(*s=='.')*dot=1;
+                name[n++]=fl_up1(*s++);
+            }
+            name[n]=0;
+            if(!n)return 10;
+        } else if(restore && !*flag && rt_kw_word(s,"ADDITIVE\0",(int *)0)==0) {
+            *flag=1;
+            while(*s && !fl_isspace(*s))s++;
+        } else if(!restore && !*skel && rt_kw_word(s,"ALL\0",(int *)0)==0) {
+            s+=3;while(fl_isspace(*s))s++;
+            k=rt_kw_word(s,"LIKE\0EXCEPT\0",(int *)0);
+            if(k<0)return 36;
+            *flag=k;
+            while(*s && !fl_isspace(*s))s++;
+            while(fl_isspace(*s))s++;
+            *skel=s;
+            while(*s && !fl_isspace(*s))s++;
+        } else return 36;
+        while(fl_isspace(*s))s++;
+    }
+    return n?0:10;
+}
 static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const char *args,int restore,int *ec)
 {
-    ibase_pal_t *p=xb_interp_pal(ip);char word[16],name[128];
-    const char *s;unsigned n=0;int dot=0,add=0,rc=0;pal_fd fd;
-    char typed[128];int asked=0;
-    split_verb(args,word,sizeof word,&s);
-    if(*word && !fl_ci_eq(word,restore?"FROM":"TO"))return fl_memfail(ec,10);
-    while(fl_isspace(*s))s++;
-    if(restore && !*s) {                                     /* cmd-p05-more */
-        if(xb_interp_ask(ip,"Enter file name to restore from: ",typed,sizeof typed)<=0)return INTERP_OK;
-        for(s=typed;fl_isspace(*s);)s++;
+    ibase_pal_t *p=xb_interp_pal(ip);char name[128];
+    const char *skel;int dot,flag,add,rc,asked=0;pal_fd fd;
+    rc=fl_memclauses(args,restore,name,&dot,&skel,&flag);
+    add=flag;
+    if(restore && rc==10) {                                  /* cmd-p05-more */
+        char typed[128]="FROM ";
+        if(xb_interp_ask(ip,"Enter file name to restore from: ",typed+5,sizeof typed-5)<=0)return INTERP_OK;
+        rc=fl_memclauses(typed,1,name,&dot,&skel,&flag);
+        add|=flag;
         asked=1;
     }
-    while(*s && !fl_isspace(*s)) {
-        if(n+5>=sizeof name)return fl_memfail(ec,18);
-        if(*s=='.')dot=1;
-        name[n++]=fl_up1(*s++);
-    }
-    name[n]=0;
-    if(!n)return fl_memfail(ec,10);
-    if(!dot) {rt_memcpy(name+n,".MEM",5);}
-    while(fl_isspace(*s))s++;
-    if(*s) {if(!restore || rt_kw_index(s,"ADDITIVE\0")<0)return fl_memfail(ec,10);add=1;}
+    if(rc)return fl_memfail(ec,rc);
+    if(!dot)rt_memcpy(name+rt_strlen(name),".MEM",5);
     if(restore) {
         unsigned char *b;int32_t size;unsigned at=0;
         fd=p->open(p,name,PAL_RD);
@@ -1062,7 +1124,8 @@ static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const
             at+=32+len;
         }
         if(!rc && (at+1!=(unsigned)size || b[at]!=26))rc=55;
-        if(!rc && !add)xb_interp_release_all(ip);
+        /* A file with no variable in it releases none (initech-cu7ix). */
+        if(!rc && !add && b[0]!=26)xb_interp_release_all(ip);
         at=0;
         while(!rc && b[at]!=26) {
             xb_val v;char variable[11];unsigned type=b[at+11]&127;
@@ -1077,7 +1140,6 @@ static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const
                 v=type=='D'?xb_d(d):xb_n(d);
                 if(type=='N'){v.num_width=b[at+16];v.num_dec=b[at+17];}
             }
-            if(fs->cur_level==0)xb_interp_declare_public(ip,variable);
             if(memvar_set(fs,variable,&v))rc=21;
             at+=32+len;
         }
@@ -1091,16 +1153,16 @@ static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const
         else if(fd!=-PAL_ENOENT)return fl_memfail(ec,29);
         if(ibase_file_begin(&tx,p,name))return fl_memfail(ec,29);
         fd=tx.fd;
-        for(int i=0;!rc && i<fs->nvars;i++)if(fs->vars[i].live && memvar_find(fs,fs->vars[i].name)==i) {
+        for(int i=0;!rc && i<fs->nvars;i++)if(fs->vars[i].live && !fs->vars[i].hid_by && fs->vars[i].alias<0) {
             xb_val *v=&fs->vars[i].val;unsigned type=(unsigned char)xb_type_char(v->t),len;
             union {double d;unsigned char b[8];} x;unsigned char text[255];const void *payload;
-            if(v->t==XB_U)continue;
+            if(skel && fl_skel_match(skel,fs->vars[i].name)==flag)continue;
             rt_memset(h,0,sizeof h);rt_memcpy(h,fs->vars[i].name,rt_strlen(fs->vars[i].name));
             h[11]=(unsigned char)(type|128);
             /* EXTRA-12/13: PUBLIC is zero, private variables retain their
              * declaring level (including outer variables saved by a callee).
              * The real mint's main routine is level 2 (DML-09). */
-            h[18]=fs->vars[i].is_public?0:(unsigned char)(fs->vars[i].level+2);
+            h[18]=fs->vars[i].is_public?0:(unsigned char)(fs->vars[i].level+1);
             if(type=='C') {
                 len=v->u.c.len+1;if(len>sizeof text){rc=21;break;}
                 rt_memcpy(text,v->u.c.p,len-1);text[len-1]=0;payload=text;
@@ -1167,81 +1229,63 @@ static inline __attribute__((always_inline)) int fv_select(xb_interp *ip, flow_s
     return INTERP_OK;
 }
 
-/* RELEASE ALL LIKE/EXCEPT skeleton: ? any one character, * any rest
- * (Using III+ U5-195). The name is upper case; the skeleton is folded. */
-static int fl_skel_match(const char *k, const char *name)
+/* After RELEASE or PRIVATE, `ALL [LIKE | EXCEPT <skeleton>]`: 1 with the
+ * skeleton (null for a bare ALL) and the EXCEPT flag; 0 for a list of names;
+ * -1 for ALL and anything else, which is #10. */
+static int fl_all_clause(const char *s, const char **skel, int *except)
 {
-    for (; *k && !fl_isspace(*k); k++, name++) {
-        if (*k == '*') return 1;
-        if (!*name) return 0;
-        if (*k != '?' && fl_up1(*k) != *name) return 0;
-    }
-    return *name == 0;
+    int k;
+    *skel = 0; *except = 0;
+    while (fl_isspace(*s)) s++;
+    if (rt_kw_word(s, "ALL\0", (int *)0) != 0) return 0;
+    s += 3;
+    while (fl_isspace(*s)) s++;
+    if (!*s) return 1;
+    k = rt_kw_word(s, "LIKE\0EXCEPT\0", (int *)0);
+    if (k < 0) return -1;
+    *except = k;
+    while (*s && !fl_isspace(*s)) s++;
+    while (fl_isspace(*s)) s++;
+    *skel = s;
+    return 1;
+}
+static int fl_release_name(xb_interp *ip, const char *name, int *ec)
+{
+    flow_state *fs = flow_lookup(ip);
+    int slot = memvar_record(fs, name, rt_strlen(name));
+    (void)ec;
+    if (slot >= 0) fs->vars[slot].live = 0;     /* what it hid stays hidden */
+    return INTERP_OK;
 }
 static inline __attribute__((always_inline)) int fv_release(xb_interp *ip, flow_state *fs, const char *args, int *ec)
 {
-    (void)ip; (void)ec;
-    char w2[16];
-    const char *a2;
-    (void)split_verb(args, w2, sizeof(w2), &a2);
-    if (fl_ci_eq(w2, "ALL") || w2[0] == '\0') {
-        int i, except = 0, all = 1;
-        const char *skel = (const char *)0;
-        char w3[16];
-        const char *a3;
-        (void)split_verb(a2, w3, sizeof(w3), &a3);
-        if (fl_ci_eq(w3, "LIKE") || (except = fl_ci_eq(w3, "EXCEPT")) != 0) {
-            skel = a3;
-            while (*skel && fl_isspace(*skel)) skel++;
-            all = 0;
-        }
-        /* Real III+ base-caps/initech-qar80: in a program RELEASE ALL [LIKE |
-         * EXCEPT] drops only the routine's own private variables: PUBLICs
-         * and a caller's privates survive, and each released one uncovers
-         * what it hid, as on RETURN. Typed at the dot prompt it drops every
-         * variable (Using III+ U5-195). */
-        if (all && xb_interp_ctx(ip)->dot_command) {
-            for (i = 0; i < fs->nvars; i++)
-                fs->vars[i].live = 0;
-            fs->nvars = 0;
-            fs->arena_used = 0u;
-            return INTERP_OK;
-        }
-        for (i = 0; i < fs->nvars; i++) {
-            memvar *m = &fs->vars[i];
-            if (!m->live) continue;
-            if (!xb_interp_ctx(ip)->dot_command &&
-                (m->is_public || m->level != fs->cur_level)) continue;
-            if (skel && fl_skel_match(skel, m->name) == except) continue;
-            m->live = 0;
-            if (m->shadows >= 0 && m->shadows < fs->nvars)
-                fs->vars[m->shadows].live = 1;
-        }
+    const char *skel;
+    int i, except, all = fl_all_clause(args, &skel, &except);
+    if (all < 0) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    if (!all) {
+        i = rt_kw_word(args, "MODULE\0", (int *)0) == 0 ? 6 : 0;
+        while (i && fl_isspace(args[i])) i++;
+        /* Nothing is ever LOADed, so any module named is #91. */
+        if (i && args[i] && args[i] != ',') { if (ec) *ec = 91; return -INTERP_ERR_EVAL; }
+        return ibase_name_list(ip, args, fl_release_name, ec);
+    }
+    /* Real III+ base-caps/initech-qar80: in a program RELEASE ALL [LIKE |
+     * EXCEPT] drops only the routine's own private variables: PUBLICs and a
+     * caller's privates survive. Typed at the dot prompt it drops every
+     * variable (Using III+ U5-195). */
+    if (!skel && xb_interp_ctx(ip)->dot_command) {
+        xb_interp_release_all(ip);
         return INTERP_OK;
     }
-    /* RELEASE <namelist> */
-    {
-        const char *q = args;
-        for (;;) {
-            char nm[FLOW_MAX_NAME];
-            uint32_t n = 0;
-            int slot;
-            while (*q != '\0' && fl_isspace(*q)) q++;
-            while (*q != '\0' && *q != ',' && !fl_isspace(*q)) {
-                if (n < FLOW_MAX_NAME - 1) nm[n++] = fl_up1(*q);
-                q++;
-            }
-            nm[n] = '\0';
-            if (n > 0u) {
-                slot = memvar_find(fs, nm);
-                if (slot >= 0) fs->vars[slot].live = 0;
-            }
-            while (*q != '\0' && fl_isspace(*q)) q++;
-            if (*q == ',') { q++; continue; }
-            break;
-        }
-        return INTERP_OK;
+    for (i = 0; i < fs->nvars; i++) {
+        memvar *m = &fs->vars[i];
+        if (!m->live) continue;
+        if (!xb_interp_ctx(ip)->dot_command &&
+            (m->is_public || m->level != fs->cur_level)) continue;
+        if (skel && fl_skel_match(skel, m->name) == except) continue;
+        m->live = 0;
     }
+    return INTERP_OK;
 }
 
 /* Rows come from flow_verbs.def: FLOW_VERB(KEYWORD, handler). Row order is the
@@ -1299,11 +1343,19 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
     /* (1) assignment? */
     if (detect_assign(line, name, sizeof(name), &rhs)) {
         xb_val v;
+        int more = 0;
         rc = xb_interp_eval(ip, rhs, &v, ec);
+        if (rc != INTERP_OK && ec && (*ec == 36 || *ec == 35)) {
+            /* X = 5 6 stores the 5, then is #10 (initech-jyobe). */
+            rc = fl_eval_first(ip, rhs, &v, ec);
+            more = rc > 0;
+            if (more) rc = INTERP_OK;
+        }
         if (rc != INTERP_OK)
             return rc;
         rc = fl_assign(fs, name, &v, ec);
         if (rc != INTERP_OK) return rc;
+        if (more) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
         fl_talk_value(ip, &v);
         return INTERP_OK;
     }
@@ -2075,12 +2127,13 @@ int xb_interp_memvar_next(xb_interp *ip, unsigned *cursor, xb_memvar_info *out)
     while (*cursor < (unsigned)fs->nvars) {
         unsigned slot = (*cursor)++;
         memvar *v = &fs->vars[slot];
-        if (!memvar_retained(fs, (int)slot) || v->val.t == XB_U) continue;
+        if (!v->live) continue;
         out->name = v->name;
         out->program = v->program;
         out->value = v->val;
         out->is_public = v->is_public;
-        out->hidden = !v->live;
+        out->hidden = v->hid_by != 0;
+        out->alias = v->alias >= 0 ? fs->vars[v->alias].name : (const char *)0;
         out->level = v->level;
         return 1;
     }
@@ -2113,21 +2166,10 @@ void xb_interp_scope_leave(xb_interp *ip)
         return;
     lvl = fs->cur_level;
 
-    /* Release every memvar created AT the leaving level (PRIVATE, PARAMETERS,
-     * auto-private). PUBLIC vars are level-0 globals and is_public, so they are
-     * never at lvl>=1 and never released here. As each level-var dies, RESTORE
-     * the var it shadowed (a PRIVATE that hid a caller/PUBLIC var). */
     for (i = 0; i < fs->nvars; i++) {
-        if (!fs->vars[i].live)
-            continue;
-        if (fs->vars[i].is_public)
-            continue;
-        if (fs->vars[i].level == lvl) {
-            int sh = fs->vars[i].shadows;
-            fs->vars[i].live = 0;
-            if (sh >= 0 && sh < fs->nvars)
-                fs->vars[sh].live = 1;     /* un-hide the shadowed var */
-        }
+        memvar *m = &fs->vars[i];
+        if (!m->is_public && m->level == lvl) m->live = 0;
+        if (m->hid_by == lvl) m->hid_by = 0;
     }
     fs->cur_level--;
 }
@@ -2136,103 +2178,79 @@ int xb_interp_declare_public(xb_interp *ip, const char *name)
 {
     flow_state *fs = flow_state_for(ip);
     int slot, i;
-    uint32_t nlen;
     if (!fs || !name)
         return -INTERP_ERR_NOMEM;
     flow_mark_inuse(ip, fs);
-
-    /* If the name is already visible, PUBLIC is a no-op (it must precede the
-     * first assignment; memory-variables.md sec 3.2). */
-    if (memvar_find(fs, name) >= 0)
-        return INTERP_OK;
-
-    for (nlen = 0; name[nlen] != '\0'; nlen++) { }
-    if (nlen == 0u || nlen >= FLOW_MAX_NAME)
-        return -INTERP_ERR_SYNTAX;
-
-    /* allocate a slot (reuse a released one, else extend). */
-    slot = -1;
-    for (i = 0; i < fs->nvars; i++) {
-        if (!memvar_retained(fs, i)) { slot = i; break; }
-    }
-    if (slot < 0) {
-        if (fs->nvars >= FLOW_MAX_MEMVARS)
-            return -INTERP_ERR_DEPTH;
-        slot = fs->nvars++;
-    }
-    for (i = 0; (uint32_t)i < nlen; i++)
-        fs->vars[slot].name[i] = fl_up1(name[i]);
-    fs->vars[slot].name[nlen] = '\0';
-    fs->vars[slot].live      = 1;
-    fs->vars[slot].level     = 0;          /* PUBLIC is a level-0 global */
+    if (!memvar_name_ok(name)) return -INTERP_ERR_SYNTAX;
+    /* A PUBLIC again keeps its value. A private of that name is #10, a hidden
+     * one too (audit-captures/initech-awop5). */
+    for (i = 0; i < fs->nvars; i++)
+        if (fs->vars[i].live && fl_ci_eq(fs->vars[i].name, name))
+            return fs->vars[i].is_public ? INTERP_OK : -INTERP_ERR_SYNTAX;
+    slot = memvar_slot(fs);
+    if (slot < 0) return -INTERP_ERR_DEPTH;
+    memvar_create(fs, slot, name);
+    fs->vars[slot].level     = 0;
     fs->vars[slot].is_public = 1;
-    fs->vars[slot].shadows   = -1;
     fs->vars[slot].program[0] = 0;
     /* Real III+ memory mint, MEMORY-DECLARED (Using U5-108): PUBLIC starts
-     * Logical false, unlike an unassigned PRIVATE declaration. */
+     * Logical false. */
     fs->vars[slot].val       = xb_l(0);
     return INTERP_OK;
 }
 
-int xb_interp_declare_private(xb_interp *ip, const char *name)
+/* Hide a variable of an outer level until this one returns. The routine's own
+ * are left alone, and typed at the dot prompt PRIVATE does nothing. */
+static void memvar_hide(flow_state *fs, memvar *m)
+{
+    if (m->live && !m->hid_by && fs->cur_level && (m->is_public || m->level < fs->cur_level))
+        m->hid_by = fs->cur_level;
+}
+static int fl_private_name(xb_interp *ip, const char *name, int *ec)
 {
     flow_state *fs = flow_state_for(ip);
-    int slot, i, hidden;
-    uint32_t nlen;
-    if (!fs || !name)
-        return -INTERP_ERR_NOMEM;
-    flow_mark_inuse(ip, fs);
-
-    for (nlen = 0; name[nlen] != '\0'; nlen++) { }
-    if (nlen == 0u || nlen >= FLOW_MAX_NAME)
-        return -INTERP_ERR_SYNTAX;
-
-    /* HIDE any currently-visible same-named var (caller's or PUBLIC) by clearing
-     * its live flag; it is restored on scope_leave. */
-    hidden = memvar_find(fs, name);
-
-    /* allocate the fresh level-current PRIVATE var. */
-    slot = -1;
-    for (i = 0; i < fs->nvars; i++) {
-        if (!memvar_retained(fs, i) && i != hidden) { slot = i; break; }
-    }
-    if (slot < 0) {
-        if (fs->nvars >= FLOW_MAX_MEMVARS) {
-            return -INTERP_ERR_DEPTH;
-        }
-        slot = fs->nvars++;
-    }
-    /* Reserve the slot before hiding: its live chain protects ALL hidden
-     * ancestors from reuse, including a second PRIVATE of the same name. */
-    if (hidden >= 0) fs->vars[hidden].live = 0;
-    for (i = 0; (uint32_t)i < nlen; i++)
-        fs->vars[slot].name[i] = fl_up1(name[i]);
-    fs->vars[slot].name[nlen] = '\0';
-    fs->vars[slot].live      = 1;
-    fs->vars[slot].level     = fs->cur_level;
-    fs->vars[slot].is_public = 0;
-    fs->vars[slot].shadows   = hidden;     /* restore this on scope_leave */
-    memvar_program(&fs->vars[slot], xb_interp_ctx(ip)->program_name);
-    /* Uninitialized PRIVATE value GATED: XB_U (memory-variables.md Open-q 3). */
-    fs->vars[slot].val       = xb_u();
+    int slot = fs ? memvar_record(fs, name, rt_strlen(name)) : -1;
+    (void)ec;
+    if (slot >= 0) memvar_hide(fs, &fs->vars[slot]);
+    return INTERP_OK;
+}
+int xb_interp_private(xb_interp *ip, const char *args, int *ec)
+{
+    flow_state *fs = flow_state_for(ip);
+    const char *skel;
+    int i, except, all = fl_all_clause(args, &skel, &except);
+    if (!fs) return -INTERP_ERR_NOMEM;
+    if (all < 0) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    if (!all) return ibase_name_list(ip, args, fl_private_name, ec);
+    for (i = 0; i < fs->nvars; i++)
+        if (!skel || fl_skel_match(skel, fs->vars[i].name) != except)
+            memvar_hide(fs, &fs->vars[i]);
     return INTERP_OK;
 }
 
-int xb_interp_store_param(xb_interp *ip, const char *name, const xb_val *v)
+int xb_interp_memvar_ref(xb_interp *ip, const char *name, uint32_t len)
+{
+    flow_state *fs = flow_lookup(ip);
+    return fs ? memvar_record(fs, name, len) : -1;
+}
+
+int xb_interp_store_param(xb_interp *ip, const char *name, const xb_val *v, int ref)
 {
     flow_state *fs = flow_state_for(ip);
-    int rc;
+    int slot;
     if (!fs || !name || !v)
         return -INTERP_ERR_NOMEM;
     flow_mark_inuse(ip, fs);
-    /* PARAMETERS binds a fresh level-current PRIVATE var (a by-value copy). It
-     * deliberately HIDES any visible same-named caller/PUBLIC var (positional,
-     * not by name -- control-flow-and-procedures.md sec 8.3). declare_private
-     * does the hide + fresh-slot; then store the value into it. */
-    rc = xb_interp_declare_private(ip, name);
-    if (rc != INTERP_OK)
-        return rc;
-    return memvar_set(fs, name, v);        /* fills the fresh PRIVATE slot */
+    if (!memvar_name_ok(name)) return -INTERP_ERR_SYNTAX;
+    (void)fl_private_name(ip, name, (int *)0);
+    if (ref < 0) return memvar_set(fs, name, v);
+    slot = memvar_slot(fs);
+    if (slot < 0) return -INTERP_ERR_DEPTH;
+    memvar_create(fs, slot, name);
+    fs->vars[slot].val   = xb_u();
+    fs->vars[slot].alias = fs->vars[ref].alias >= 0 ? fs->vars[ref].alias : ref;
+    memvar_hide(fs, &fs->vars[ref]);
+    return INTERP_OK;
 }
 
 void xb_interp_release_all(xb_interp *ip)

@@ -1,6 +1,12 @@
 # test: test_ibase_dml
 --- a/cmd/flow.c
 +++ b/cmd/flow.c
-@@ -987 +987 @@
--        if(!rc && !add)xb_interp_release_all(ip);
-+        (void)add; /* retain old variables, incorrectly additive every time */
+@@ -1113,7 +1113,7 @@
+         }
+         if(!rc && (at+1!=(unsigned)size || b[at]!=26))rc=55;
+         /* A file with no variable in it releases none (initech-cu7ix). */
+-        if(!rc && !add && b[0]!=26)xb_interp_release_all(ip);
++        ;/* retain old variables, incorrectly additive every time */
+         at=0;
+         while(!rc && b[at]!=26) {
+             xb_val v;char variable[11];unsigned type=b[at+11]&127;

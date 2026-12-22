@@ -640,6 +640,7 @@ static void test_session_do_file(ibase_pal_t *pal)
     fputs("* GREET.PRG -- a tiny disk program run via DO from the dot prompt.\n", f);
     fputs("? 'HELLO FROM A DISK PROGRAM'\n", f);
     fputs("* the STORE is LAST so a truncated DO-read drops it (mutant bite):\n", f);
+    fputs("PUBLIC GREETED\n", f);          /* a private one would go at the end */
     fputs("STORE 1234 TO GREETED\n", f);
     fclose(f);
 

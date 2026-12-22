@@ -631,8 +631,11 @@ const char *xb_expr_end(const char *s, const char *end)
     xb_token toks[255];
     int i, ec, depth = 0, operand = 0, name = 0;
     int nt = xb_lex(s, (uint32_t)(end - s), toks, 255, &ec);
+    if (nt < 0) nt = 255;       /* the tokens up to the one in error are good */
     for (i = 0; i < nt; i++) {
         xb_token_type t = toks[i].type;
+        if (t == XBT_EOI) break;
+        if (t == XBT_ERROR) return depth == 0 && operand ? s + toks[i].offset : end;
         int starts = t == XBT_IDENT || t == XBT_LIT_C || t == XBT_LIT_N ||
                      t == XBT_LIT_L || t == XBT_NOT || (t == XBT_LPAREN && !name);
         if (depth == 0 && (t == XBT_COMMA || (operand && starts)))

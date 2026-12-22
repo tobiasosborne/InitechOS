@@ -1,0 +1,9 @@
+PRIVATE A,B
+A=50
+RELEASE A
+? "S5",TYPE("A"),TYPE("B")
+A=51
+? A
+RELEASE A,B,C
+? "S5",TYPE("A"),TYPE("B"),TYPE("C")
+RETURN

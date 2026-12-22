@@ -3174,28 +3174,59 @@ static IBASE_OVL_TEXT(status) void qi_file(q_inspection *q, const char *name, co
     }
     if(extension)qi_text(q,extension);
 }
+/* The creating program, ending at column 75. A name too long for what is left
+ * of the line folds in the same columns; a full line has none at all
+ * (audit-captures/initech-awop5, initech-nfxpx). */
+static IBASE_OVL_TEXT(status) void qi_program(q_inspection *q, const char *program)
+{
+    unsigned at=q->n,room=at<75u?75u-at:0u,n,i;
+    char name[24];
+    qi_file(q,program,".prg",0);
+    n=q->n-at;
+    if(n>sizeof name)n=sizeof name;
+    rt_memcpy(name,q->line+at,n);
+    q->n=at;
+    if(!room)return;
+    for(i=0;n-i>room;i+=room) {
+        qi_pad(q,at);
+        q_append(q->line,&q->n,sizeof q->line,name+i,room);
+        qi_line(q);if(q->stopped)return;
+    }
+    qi_pad(q,75u-(n-i));
+    q_append(q->line,&q->n,sizeof q->line,name+i,n-i);
+}
 static IBASE_OVL_TEXT(status) void qi_memory(q_inspection *q)
 {
     xb_memvar_info mv;
     unsigned cursor=0,count=0,bytes=0,cap=xb_interp_memvar_capacity();
     while(xb_interp_memvar_next(q->ip,&cursor,&mv)) {
         xb_val *v=&mv.value;
-        char type=xb_type_char(v->t);
-        count++;bytes+=v->t==XB_C||v->t==XB_M?v->u.c.len+2u:v->t==XB_L?2u:9u;
+        int text=v->t==XB_C||v->t==XB_M;
+        char type=mv.alias?'@':xb_type_char(v->t);
+        count++;
+        if(!mv.alias)bytes+=text?v->u.c.len+2u:v->t==XB_L?2u:9u;
         qi_text(q,mv.name);qi_pad(q,12);
         qi_text(q,mv.is_public?"pub   ":"priv  ");
         if(mv.hidden)qi_text(q,"(hidden)  ");
         q_append(q->line,&q->n,sizeof q->line,&type,1);qi_text(q,"  ");
-        if(v->t==XB_C||v->t==XB_M)qi_text(q,"\"");
-        q_render_val(q->line,&q->n,sizeof q->line,v,xb_interp_ctx(q->ip),1);
-        if(v->t==XB_C||v->t==XB_M)qi_text(q,"\"");
-        if(v->t==XB_N) {
-            char raw[19];dec_format(v->u.n,19,8,raw);
-            qi_text(q,"  (");q_append(q->line,&q->n,sizeof q->line,raw,19);qi_text(q,")");
+        if(mv.alias)qi_text(q,mv.alias);
+        else if(text) {
+            /* The quoted text folds at column 60, under its opening quote. */
+            unsigned left=q->n,at=0,end=v->u.c.len+2u;
+            for(;at<end;at++) {
+                char c=at==0||at==end-1u?'"':v->u.c.p[at-1u];
+                if(q->n==60u) { qi_line(q);if(q->stopped)return;qi_pad(q,left); }
+                q_append(q->line,&q->n,sizeof q->line,&c,1);
+            }
+        } else q_render_val(q->line,&q->n,sizeof q->line,v,xb_interp_ctx(q->ip),1);
+        if(!mv.alias && v->t==XB_N) {
+            /* The value again in 19 columns, with up to 8 decimals. */
+            char raw[19];xb_val wide=*v;int dec=8;
+            while(dec_format(v->u.n,19,dec,raw),raw[0]=='*' && dec)dec--;
+            wide.num_width=19;wide.num_dec=(uint16_t)dec;
+            qi_text(q,"  (");q_render_val(q->line,&q->n,sizeof q->line,&wide,xb_interp_ctx(q->ip),1);qi_text(q,")");
         }
-        if(!mv.is_public && mv.program[0]) {
-            qi_pad(q,62);qi_file(q,mv.program,".prg",0);
-        }
+        if(!mv.alias && !mv.is_public && mv.program[0])qi_program(q,mv.program);
         qi_line(q);
         if(q->stopped)return;
     }
@@ -3208,8 +3239,9 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     wa_env *env=xb_interp_env(ip);
     xb_ctx *ctx=xb_interp_ctx(ip);
     const set_state *ss=set_get_state(ip);
-    /* Immutable defaults for options not accepted by this command processor;
-     * live supported options below come from the owning SET/work-area state. */
+    /* The options as they are set; CARRY, CATALOG, STEP, ECHO, MENU, TITLE,
+     * DEBUG and FIELDS cannot be changed here and show genuine III+'s
+     * defaults (audit-captures/initech-k7ar5). */
     static const char names[]="ALTERNATE\0DELETED\0FIXED\0SAFETY\0"
         "BELL\0DELIMITERS\0HEADING\0SCOREBOARD\0CARRY\0DEVICE\0HELP\0STATUS\0"
         "CATALOG\0DOHISTORY\0HISTORY\0STEP\0CENTURY\0ECHO\0INTENSITY\0TALK\0"
@@ -3218,8 +3250,9 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     unsigned areas=0;
     int last_area=WA_NAREAS;
     int values[30]={ss?ss->alternate_on:0,wa_get_deleted(env),ctx->set_fixed,set_get_safety(ip),
-        0,0,ctx->set_heading,1,0,0,1,ctx->set_status,0,0,1,0,ctx->set_century,0,1,
-        set_get_talk(ip),0,set_get_escape(ip),1,1,ctx->set_console,ctx->set_exact,ctx->set_print,ss?ss->unique:0,0,0};
+        ss?ss->bell:1,ss?ss->delimiters:0,ctx->set_heading,!ctx->scoreboard_off,0,0,!ctx->help_off,ctx->set_status,
+        0,ss?ss->dohistory:0,ss?ss->history_on:1,0,ctx->set_century,0,ss?ss->intensity:1,set_get_talk(ip),
+        ss?ss->confirm:0,set_get_escape(ip),1,1,ctx->set_console,ctx->set_exact,ctx->set_print,ss?ss->unique:0,0,0};
     qi_line(q);
     while(last_area>0 && !wa_is_open(env,last_area)) last_area--;
     for(int a=1;a<=WA_NAREAS;a++)if(wa_is_open(env,a)) {
@@ -3269,16 +3302,22 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
      * nothing printed (audit-captures/initech-hc3ox, initech-avnfn-a/b). */
     qi_text(q,ctx->set_print||ctx->printer_used?
               "Print destination:  LPT1:":"Print destination:  PRN:");qi_line(q);
-    qi_text(q,"Margin = ");qi_uint(q,0,5);qi_line(q);
-    qi_text(q,"Current work area = ");qi_uint(q,(unsigned)wa_selected(env),4);qi_line(q);
+    qi_text(q,"Margin = ");qi_uint(q,ctx->set_margin,5);qi_line(q);
+    qi_text(q,"Current work area = ");qi_uint(q,(unsigned)wa_selected(env),4);
+    if(ss && ss->delimiters) {
+        qi_text(q,"   Delimiters are '");q_append(q->line,&q->n,sizeof q->line,&ss->delim_l,1);
+        qi_text(q,"' and '");q_append(q->line,&q->n,sizeof q->line,&ss->delim_r,1);qi_text(q,"'");
+    }
     qi_line(q);
-    if(ctx->on_error_text && *ctx->on_error_text) { qi_text(q,"On Error:      ");qi_text(q,ctx->on_error_text);qi_line(q); }
+    qi_line(q);
+    if(ctx->on_key_text && *ctx->on_key_text) { qi_text(q,"On Keystroke:  ");qi_text(q,ctx->on_key_text);qi_line(q); }
     if(ctx->on_escape_text && *ctx->on_escape_text) { qi_text(q,"On Escape:     ");qi_text(q,ctx->on_escape_text);qi_line(q); }
+    if(ctx->on_error_text && *ctx->on_error_text) { qi_text(q,"On Error:      ");qi_text(q,ctx->on_error_text);qi_line(q); }
     qi_pause(q,1);
     for(unsigned i=0;i<30;i++) {
         unsigned col=q->n;
         qi_text(q,name);qi_pad(q,col+11);qi_text(q,"- ");
-        qi_text(q,i==9?"SCRN":values[i]?"ON":"OFF");qi_pad(q,col+19);
+        qi_text(q,i==9?ctx->device_print?"PRINT":"SCRN":values[i]?"ON":"OFF");qi_pad(q,col+19);
         name+=rt_strlen(name)+1;
         if(i%4==3 || i==29)qi_line(q);
     }

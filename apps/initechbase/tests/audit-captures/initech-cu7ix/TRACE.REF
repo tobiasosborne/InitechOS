@@ -1,0 +1,105 @@
+
+> STORE 1 TO AB,ABC,AXC,B1
+> STORE 'X' TO BX,ABCDEFGHIJ
+> SAVE TO M1 ALL LIKE A*
+> SAVE TO M2 ALL EXCEPT A*
+> SAVE ALL LIKE A?C TO M3
+> SAVE TO M4 ALL
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE ALL TO M5
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO M6 LIKE A*
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO M7 ALL LIKE
+> SAVE TO M8 ALL EXCEPT
+> SAVE TO M9 ALL LIKE Q*
+> SAVE TO MA ALL LIKE A* EXCEPT AB
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO MB ALL LIKE 'A*'
+> SAVE TO MC AB,B1
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO MD ALL LIKE A* JUNK
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO ME ALL LIKE A*,B*
+> SAVE TO MF ALL LIKE *C
+> SAVE TO MG ALL LIKE a*
+> SAVE TO MH JUNK
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE ALL EXCEPT ?? TO MI
+> SAVE EXCEPT A* TO MJ
+ERR         36 Unrecognized phrase/keyword in command.
+> SAVE TO MK ALL EXCEPT *
+> SAVE M5
+ERR         36 Unrecognized phrase/keyword in command.
+> RELEASE ALL
+.T. .T. .T. .T. .F. .T. .F. .F.
+> RESTORE FROM M1
+> DISPLAY MEMORY
+AB          priv  N           1  (         1.00000000)            C:CAP.prg
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+ABCDEFGHIJ  priv  C  "X"                                          C:CAP.prg
+    4 variables defined,       30 bytes used
+  252 variables available,   5970 bytes available
+
+> RESTORE FROM M2
+> DISPLAY MEMORY
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+BX          priv  C  "X"                                          C:CAP.prg
+    2 variables defined,       12 bytes used
+  254 variables available,   5988 bytes available
+
+> RESTORE FROM M3
+> DISPLAY MEMORY
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+    2 variables defined,       18 bytes used
+  254 variables available,   5982 bytes available
+
+> RESTORE FROM M9
+> DISPLAY MEMORY
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+    2 variables defined,       18 bytes used
+  254 variables available,   5982 bytes available
+
+> RESTORE FROM MF
+> DISPLAY MEMORY
+AB          priv  N           1  (         1.00000000)            C:CAP.prg
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+BX          priv  C  "X"                                          C:CAP.prg
+ABCDEFGHIJ  priv  C  "X"                                          C:CAP.prg
+    6 variables defined,       42 bytes used
+  250 variables available,   5958 bytes available
+
+> RESTORE FROM MG
+> DISPLAY MEMORY
+AB          priv  N           1  (         1.00000000)            C:CAP.prg
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+ABCDEFGHIJ  priv  C  "X"                                          C:CAP.prg
+    4 variables defined,       30 bytes used
+  252 variables available,   5970 bytes available
+
+> RESTORE FROM MI
+> DISPLAY MEMORY
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+AXC         priv  N           1  (         1.00000000)            C:CAP.prg
+ABCDEFGHIJ  priv  C  "X"                                          C:CAP.prg
+    3 variables defined,       21 bytes used
+  253 variables available,   5979 bytes available
+
+> RESTORE FROM M1 JUNK
+ERR         36 Unrecognized phrase/keyword in command.
+> RESTORE FROM M1 ADDITIVE
+> RESTORE ADDITIVE FROM M1
+> RESTORE M1
+ERR         36 Unrecognized phrase/keyword in command.
+> RESTORE FROM NOSUCH
+ERR          1 File does not exist.
+> RESTORE FROM M1 ADDI
+> RESTORE FROM M1 ADDITIVE JUNK
+ERR         36 Unrecognized phrase/keyword in command.
+END

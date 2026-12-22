@@ -1,15 +1,12 @@
 # test: test_interp_proc
 --- a/cmd/proc.c
 +++ b/cmd/proc.c
-@@ -568,6 +568,11 @@
-             for (k = 0; nm[k] && k + 1 < P_REF_NAME; k++) pb->byref->param[pb->idx][k] = nm[k];
-             pb->byref->param[pb->idx][k] = 0;
-         }
-+        /* MUTANT (CLAUDE.md, The constitution -- mutants/proc-mutate-param-order.patch): bind the args in REVERSE
-+         * positional order. PARAMETERS is positional (control-flow-and-
-+         * procedures.md sec 8.3), so a reversed bind swaps the param values ->
-+         * the oracle's "param N has the N-th WITH value" check goes RED. */
-+        v = pb->args[pb->nargs - 1 - pb->idx];
-         pb->idx++;
-         return xb_interp_store_param(ip, nm, &v);
-     }
+@@ -535,7 +535,7 @@
+         for (k = 0;; q = p_skip_ws(q + 1)) {
+             if (!ibase_take_name(&q, nm)) { k = -1; break; }    /* a comma and no name */
+             if (pass) {
+-                rc = xb_interp_store_param(ip, nm, &args[k], refs[k]);
++                rc = xb_interp_store_param(ip, nm, &args[nargs - 1 - k], refs[nargs - 1 - k]); /* reversed */
+                 if (rc != INTERP_OK) { *ec = rc == -INTERP_ERR_DEPTH ? 22 : rc == -INTERP_ERR_NOMEM ? 21 : 10; return (const char *)0; }
+             }
+             k++;

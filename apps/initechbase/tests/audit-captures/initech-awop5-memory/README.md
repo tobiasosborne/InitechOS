@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 under DOS 3.30, 22 December 2026: parameters passed by name are listed as @ and the variable they stand for; a wrong count is #94 at the DO; LIST MEMORY folds long text at column 60 and the program's name at 75.

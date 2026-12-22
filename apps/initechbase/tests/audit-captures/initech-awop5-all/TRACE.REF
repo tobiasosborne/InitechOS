@@ -1,0 +1,107 @@
+
+> PRIVATE ALL LIKE C*
+AB          priv  N           1  (         1.00000000)            C:CAP.prg
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+    4 variables defined,       36 bytes used
+  252 variables available,   5964 bytes available
+
+ERR         12 Variable not found.
+> PRIVATE ALL EXCEPT B*
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+    4 variables defined,       36 bytes used
+  252 variables available,   5964 bytes available
+
+ERR         12 Variable not found.
+> PRIVATE ALL
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+    4 variables defined,       36 bytes used
+  252 variables available,   5964 bytes available
+
+ERR         12 Variable not found.
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  N          22  (        22.00000000)           C:CAP2.prg
+AB          priv  N          23  (        23.00000000)           C:CAP2.prg
+NEW         priv  N           1  (         1.00000000)           C:CAP2.prg
+    7 variables defined,       63 bytes used
+  249 variables available,   5937 bytes available
+
+> PRIVATE X1 X2
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  N          22  (        22.00000000)           C:CAP2.prg
+AB          priv  N          23  (        23.00000000)           C:CAP2.prg
+NEW         priv  N           1  (         1.00000000)           C:CAP2.prg
+X1          priv  N           1  (         1.00000000)           C:CAP2.prg
+X2          priv  N           2  (         2.00000000)           C:CAP2.prg
+    9 variables defined,       81 bytes used
+  247 variables available,   5919 bytes available
+
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  N          22  (        22.00000000)           C:CAP2.prg
+AB          priv  N          23  (        23.00000000)           C:CAP2.prg
+NEW         priv  N           1  (         1.00000000)           C:CAP2.prg
+X1          priv  N           1  (         1.00000000)           C:CAP2.prg
+X2          priv  N           2  (         2.00000000)           C:CAP2.prg
+P1          pub   L  .F.
+P2          pub   L  .F.
+P3          pub   L  .F.
+   12 variables defined,       87 bytes used
+  244 variables available,   5913 bytes available
+
+> PUBLIC AB
+ERR         10 Syntax error.
+> PUBLIC P1 again
+         5
+> PUBLIC 5X
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+ERR         10 Syntax error.
+AB          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+ABC         priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C1          priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B1          priv  N          22  (        22.00000000)           C:CAP2.prg
+AB          priv  N          23  (        23.00000000)           C:CAP2.prg
+NEW         priv  N           1  (         1.00000000)           C:CAP2.prg
+X1          priv  N           1  (         1.00000000)           C:CAP2.prg
+X2          priv  N           2  (         2.00000000)           C:CAP2.prg
+P1          pub   (hidden)  N           5  (         5.00000000)
+P2          pub   L  .F.
+P3          pub   L  .F.
+P5          pub   L  .F.
+P7          pub   L  .F.
+   14 variables defined,       98 bytes used
+  242 variables available,   5902 bytes available
+
+         1          1          1
+main end
+AB          priv  N           1  (         1.00000000)            C:CAP.prg
+ABC         priv  N           1  (         1.00000000)            C:CAP.prg
+B1          priv  N           1  (         1.00000000)            C:CAP.prg
+C1          priv  N           1  (         1.00000000)            C:CAP.prg
+P1          pub   N           5  (         5.00000000)
+P2          pub   L  .F.
+P3          pub   L  .F.
+P5          pub   L  .F.
+P7          pub   L  .F.
+    9 variables defined,       53 bytes used
+  247 variables available,   5947 bytes available
+
+END

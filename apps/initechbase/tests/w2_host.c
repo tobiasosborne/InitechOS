@@ -274,6 +274,12 @@ int w2_host_startup(ibase_pal_t *pal,xb_interp *ip,const char *file)
     uint32_t len=0;int ec=0,rc;char *source;
     if(!pal||!ip||active==NULL||active->pal!=pal)return -INTERP_ERR_NOMEM;
     rc=repl_register_modules(ip);if(rc)return rc;
+    /* The one CONFIG.DB line a capture depends on; the product reads none. */
+    { char line[64];FILE *f=fopen("CONFIG.DB","r");
+      while(f && fgets(line,sizeof line,f))
+          if(!strncmp(line,"BELL=OFF",8) && ibase_do(ip,"SET BELL OFF"))rc=-INTERP_ERR_NOMEM;
+      if(f)fclose(f);
+      if(rc)return rc; }
     xb_interp_ctx(ip)->message=ibase_message;
     xb_interp_ctx(ip)->dot_command=0;
     proc_set_suspend(ip,repl_suspend);

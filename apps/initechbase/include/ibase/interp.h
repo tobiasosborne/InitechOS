@@ -413,12 +413,13 @@ int xb_interp_store_width(xb_interp *ip, const char *name, const xb_val *v);
 int xb_interp_get_memvar(xb_interp *ip, const char *name, xb_val *out);
 
 /* Using III+ U5-108/146; real dml/memory mint: include retained hidden values,
- * omit unassigned PRIVATE declarations. Cursor is a slot index, initially 0;
+ * a PRIVATE declaration alone is no variable. Cursor is a slot index, initially 0;
  * returns 1 per entry, 0 at end. Borrowed strings/values; no state mutation. */
 typedef struct {
     const char *name, *program;
     xb_val value;
     int is_public, hidden, level;
+    const char *alias;          /* the variable a by-name parameter stands for */
 } xb_memvar_info;
 int xb_interp_memvar_next(xb_interp *, unsigned *cursor, xb_memvar_info *);
 unsigned xb_interp_memvar_capacity(void);
@@ -460,12 +461,12 @@ const char *ibase_refused_verb(xb_interp *ip);
  *   - PUBLIC <list>  : declares level-0 GLOBALS that survive RETURN
  *     (xb_interp_declare_public), initially Logical .F. (real III+ 1.1
  *     dml/memory mint, MEMORY-DECLARED; Using U5-108).
- *   - PRIVATE <list> : creates a FRESH level-current var that HIDES any visible
- *     same-named caller/PUBLIC var until scope_leave (xb_interp_declare_private).
- *   - PARAMETERS <list> + DO ... WITH : binds the WITH values BY POSITION into
- *     fresh level-current PRIVATE vars (xb_interp_store_param). GATED: by-REF
- *     write-back exactness (memory-variables.md Open-question 5) -- not modelled;
- *     the oracle loud-skips it. The bound values are by-VALUE copies.
+ *   - PRIVATE <list> | ALL [LIKE|EXCEPT <skeleton>] : HIDES the outer levels'
+ *     and PUBLIC variables of those names until scope_leave. It creates none
+ *     (xb_interp_private).
+ *   - PARAMETERS <list> + DO ... WITH : binds the arguments BY POSITION; one
+ *     that is a variable's name alone becomes an alias of that variable
+ *     (xb_interp_store_param). The dot prompt's own variables are PUBLIC.
  *   - auto-private: a STORE/= to a name NOT currently visible creates it at the
  *     current level (handled inside xb_interp_store; sec 3.1 rule 2). A STORE/=
  *     to a VISIBLE name modifies that var (rule 1) -- this is how a callee writes
@@ -506,23 +507,24 @@ void xb_interp_scope_leave(xb_interp *ip);
  */
 int xb_interp_declare_public(xb_interp *ip, const char *name);
 
-/*
- * xb_interp_declare_private: declare `name` PRIVATE to the current level. Any
- * currently-visible same-named var (a caller's or a PUBLIC) is HIDDEN until the
- * current level is left; a fresh, UNINITIALIZED (XB_U) level-current var of that
- * name is created. Returns INTERP_OK or a negative interp_err.
- * (memory-variables.md sec 3.3.)
- */
-int xb_interp_declare_private(xb_interp *ip, const char *name);
+/* PRIVATE's arguments, a list of names or ALL [LIKE|EXCEPT <skeleton>]. */
+int xb_interp_private(xb_interp *ip, const char *args, int *ec);
 
-/*
- * xb_interp_store_param: bind a DO ... WITH argument value into a PARAMETERS
- * name BY POSITION, as a fresh level-current PRIVATE var (a by-VALUE copy; the
- * by-reference write-back is GATED -- see the scope header). Same storage
- * contract as xb_interp_store (C/M bytes copied to the memvar arena). Returns
- * INTERP_OK or a negative interp_err. (control-flow-and-procedures.md sec 8.)
- */
-int xb_interp_store_param(xb_interp *ip, const char *name, const xb_val *v);
+/* The slot of the visible variable of that name, or -1: what a parameter
+ * passed by name is bound to. Good until a variable is released. */
+int xb_interp_memvar_ref(xb_interp *ip, const char *name, uint32_t len);
+
+/* Bind one DO ... WITH argument to a PARAMETERS name at the current level: an
+ * alias of the variable in slot `ref`, or with -1 a new variable holding *v. */
+int xb_interp_store_param(xb_interp *ip, const char *name, const xb_val *v, int ref);
+
+/* A variable name at *p (at most 10 characters) into nm[11], folded to upper
+ * case; *p moves past it and the blanks after. Its length, 0 for none. */
+uint32_t ibase_take_name(const char **p, char *nm);
+/* Call `each` for every name of a list parted by commas or blanks; #10 at
+ * anything that is not a name. */
+int ibase_name_list(xb_interp *ip, const char *p,
+                    int (*each)(xb_interp *, const char *, int *), int *ec);
 
 /*
  * ibase_write_field: write one field of one record through the same

@@ -1,0 +1,66 @@
+
+U U
+S2 U
+A           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+A           priv  N          20  (        20.00000000)             C:S2.prg
+D           priv  N          21  (        21.00000000)             C:S2.prg
+E           priv  N          22  (        22.00000000)             C:S2.prg
+    6 variables defined,       54 bytes used
+  250 variables available,   5946 bytes available
+
+S1 U U U
+A           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+    3 variables defined,       27 bytes used
+  253 variables available,   5973 bytes available
+
+main          1          1          1 U U
+A           priv  N           1  (         1.00000000)            C:CAP.prg
+B           priv  N           1  (         1.00000000)            C:CAP.prg
+C           priv  N           1  (         1.00000000)            C:CAP.prg
+    3 variables defined,       27 bytes used
+  253 variables available,   5973 bytes available
+
+> level 2 callee assigns a name the caller declared
+N
+A           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+A           priv  N          32  (        32.00000000)             C:S4.prg
+    4 variables defined,       36 bytes used
+  252 variables available,   5964 bytes available
+
+S3 U U U
+A           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+B           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+C           priv  (hidden)  N           1  (         1.00000000)  C:CAP.prg
+    3 variables defined,       27 bytes used
+  253 variables available,   5973 bytes available
+
+main          1          1          1 U U
+> release
+S5 U U
+        51
+S5 U U U
+ERR         12 Variable not found.
+S6 U U U
+S6 N U U
+A           priv  (hidden)  N           5  (         5.00000000)  C:CAP.prg
+B           priv  (hidden)  N           5  (         5.00000000)  C:CAP.prg
+A           priv  N          61  (        61.00000000)             C:S6.prg
+    3 variables defined,       27 bytes used
+  253 variables available,   5973 bytes available
+
+ERR         12 Variable not found.
+         5
+         5
+ERR         12 Variable not found.
+A           priv  N           5  (         5.00000000)            C:CAP.prg
+B           priv  N           5  (         5.00000000)            C:CAP.prg
+    2 variables defined,       18 bytes used
+  254 variables available,   5982 bytes available
+
+END

@@ -157,7 +157,7 @@ void ibase_ovl_require_resident(uintptr_t p,const char *where)
 #define CTX_FIELDS(F) \
     F(mirror_output) F(mirror_user) F(resolve) F(user) F(scratch) F(dbcur) \
     F(dbcur_user) F(file_pal) F(record_size) F(on_error) F(message) \
-    F(on_escape) F(program_name) F(on_error_text) F(on_escape_text)
+    F(on_escape) F(program_name) F(on_error_text) F(on_escape_text) F(on_key_text)
 #define CURSOR_FIELDS(F) \
     F(recno) F(reccount) F(eof) F(bof) F(found) F(deleted) F(field_name) \
     F(dbf_name) F(file_exists) F(last_update) F(index_name)

@@ -28,8 +28,8 @@ static int inspection_drive(ibase_pal_t *p) { (void)p;return 'A'; }
 static int32_t inspection_key(ibase_pal_t *p) { (void)p;inspection_keys++;return ' '; }
 static int32_t input(ibase_pal_t *p,char *s,uint32_t n)
 {
-    /* The real III+ DML mints enter DMLTEST with TALK OFF. */
-    static const char *const commands[] = {"SET TALK OFF", "DO DMLTEST", "QUIT"};
+    /* The real III+ DML mints enter DMLTEST with TALK and BELL OFF (CONFIG.DB). */
+    static const char *const commands[] = {"SET TALK OFF", "SET BELL OFF", "DO DMLTEST", "QUIT"};
     (void)p;
     if (input_line >= sizeof(commands)/sizeof(commands[0])) return -1;
     snprintf(s,n,"%s",commands[input_line++]);

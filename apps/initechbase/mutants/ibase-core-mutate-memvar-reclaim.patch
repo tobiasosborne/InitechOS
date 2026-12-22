@@ -1,12 +1,13 @@
 # test: test_ibase_core
 --- a/cmd/flow.c
 +++ b/cmd/flow.c
-@@ -342,47 +342,13 @@
+@@ -330,39 +330,16 @@
      v->program[n] = 0;
  }
  
--static int memvar_reclaim(flow_state *fs, int slot, xb_val *value)
--{
++/* The old append-only arena: nothing is ever reclaimed. */
+ static int memvar_reclaim(flow_state *fs, int slot, xb_val *value)
+ {
 -    int i;
 -    uint32_t used = 0u;
 -    /* Bounded scratch on the 64 KiB program stack (memory_map.h); no second
@@ -15,7 +16,7 @@
 -    /* Preflight before moving anything: exhaustion leaves every value intact. */
 -    for (i = 0; i < fs->nvars; i++) {
 -        const xb_val *v = &fs->vars[i].val;
--        if (i != slot && memvar_retained(fs, i) && (v->t == XB_C || v->t == XB_M))
+-        if (i != slot && fs->vars[i].live && (v->t == XB_C || v->t == XB_M))
 -            used += v->u.c.len;
 -    }
 -    if (value->t == XB_C || value->t == XB_M) used += value->u.c.len;
@@ -23,7 +24,7 @@
 -    used = 0u;
 -    for (i = 0; i < fs->nvars; i++) {
 -        xb_val *v = &fs->vars[i].val;
--        if (i != slot && memvar_retained(fs, i) && (v->t == XB_C || v->t == XB_M)) {
+-        if (i != slot && fs->vars[i].live && (v->t == XB_C || v->t == XB_M)) {
 -            if (v->u.c.len) rt_memcpy(compact + used, v->u.c.p, v->u.c.len);
 -            v->u.c.p = fs->arena + used;
 -            used += v->u.c.len;
@@ -38,52 +39,13 @@
 -    }
 -    rt_memcpy(fs->arena, compact, used);
 -    fs->arena_used = used;
--    return INTERP_OK;
--}
++    char *dst = fs->arena + fs->arena_used;
++    (void)slot;
++    if (value->t != XB_C && value->t != XB_M) return INTERP_OK;
++    if (value->u.c.len > fs->arena_cap - fs->arena_used) return -INTERP_ERR_NOMEM;
++    if (value->u.c.len) rt_memcpy(dst, value->u.c.p, value->u.c.len);
++    value->u.c.p = dst;
++    fs->arena_used += value->u.c.len;
+     return INTERP_OK;
+ }
  
- static int memvar_set(flow_state *fs, const char *name, const xb_val *v)
- {
-     int slot, i;
-     uint32_t nlen;
-     xb_val value = *v;
-+    (void)value;
- 
-     /* validate the name length (dBASE memvar names are <= 10 chars). */
-     for (nlen = 0; name[nlen] != '\0'; nlen++) { }
-@@ -403,8 +369,6 @@
-                 return -INTERP_ERR_DEPTH;
-             slot = fs->nvars++;
-         }
--        if (memvar_reclaim(fs, slot, &value) != INTERP_OK)
--            return -INTERP_ERR_NOMEM;
-         /* copy the (upper-cased) name into the slot. */
-         for (i = 0; (uint32_t)i < nlen; i++)
-             fs->vars[slot].name[i] = fl_up1(name[i]);
-@@ -419,12 +383,24 @@
-         fs->vars[slot].shadows   = -1;
-         memvar_program(&fs->vars[slot], fs->program);
-     } else {
--        if (memvar_reclaim(fs, slot, &value) != INTERP_OK)
--            return -INTERP_ERR_NOMEM;
-     }
- 
-     /* copy the value; for C/M, copy the bytes into the memvar arena. */
--    fs->vars[slot].val = value;
-+    if (v->t == XB_C || v->t == XB_M) {
-+        uint16_t len = v->u.c.len;
-+        char *dst;
-+        if ((uint32_t)len > fs->arena_cap - fs->arena_used)
-+            return -INTERP_ERR_NOMEM;
-+        dst = fs->arena + fs->arena_used;
-+        if (len > 0u && v->u.c.p)
-+            rt_memcpy(dst, v->u.c.p, (uint32_t)len);
-+        fs->arena_used += (uint32_t)len;
-+        fs->vars[slot].val.t = v->t;
-+        fs->vars[slot].val.u.c.p = dst;
-+        fs->vars[slot].val.u.c.len = len;
-+    } else {
-+        fs->vars[slot].val = *v;
-+    }
-     /* Real III+ DML-02/03 and PROG-04/05: ten integer columns regardless of
-      * the assigning literal. Keep this outside the arena-reclaim branches. */
-     if (fs->vars[slot].val.t == XB_N) {

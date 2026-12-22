@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 under DOS 3.30, 22 December 2026: PRIVATE hides the outer variables until the routine returns, ALL, LIKE and EXCEPT too; a callee's assignment is the callee's own; RELEASE uncovers nothing.
