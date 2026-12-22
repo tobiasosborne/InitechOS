@@ -2253,6 +2253,11 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             cur--;g=q_form_get(ctx,rf,cur);if(pos>g->width-1)pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
+        /* In a record form End takes a number to its last cell at once
+         * (forms-edit-end t7). */
+        if(form&&(k==QK_END||k==6)&&g->type==XB_N&&pos<g->width-1) {
+            pos=g->width-1;q_get_edit_cursor(ip,g,(unsigned)pos);continue;
+        }
         {
             ibase_get_edit st;int r;
             st.pos=pos;st.insert=insert;
@@ -2313,6 +2318,18 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_END||k==6) {
+            /* In a record form End stops on the last cell too, then goes to
+             * the next field's first (forms-edit-end t1-t8). */
+            if(form) {
+                int w;
+                if(g->kind!=4&&pos<g->width-1) { pos=g->width-1;q_get_edit_cursor(ip,g,(unsigned)pos);continue; }
+                w=q_get_write(ip,g,ec);
+                if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
+                if(w==-2)return -INTERP_ERR_EVAL;
+                if(cur+1>=hi){code=3;done=1;break;}
+                cur++;g=q_form_get(ctx,rf,cur);pos=0;
+                q_get_edit_cursor(ip,g,0u);continue;
+            }
             /* End chain (F02d/F18c): at the end of the field's content to
              * the next field; at the end of the last GET it exits READ
              * with READKEY 3. */
