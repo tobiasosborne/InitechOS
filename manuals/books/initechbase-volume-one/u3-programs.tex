@@ -62,9 +62,8 @@ be left out:
 \DotExample{examples/u3-run}
 The program runs from its first line.  It ends at a \cmd{RETURN}, at its first
 \cmd{PROCEDURE} line or after its last line, and InitechBase displays the dot
-prompt.  The memory variables the main program created remain after it ends,
-as if they had been created at the dot prompt; those created by its
-procedures are released when the procedures return.
+prompt.  The memory variables a program or procedure created are released
+when it returns, except those declared \cmd{PUBLIC}.
 
 When a command of the program cannot be carried out, the program stops at
 that command.  InitechBase displays the message of the error (Chapter~7) on a
@@ -89,9 +88,9 @@ memory variable declared \cmd{PUBLIC}, as \file{RAISE.PRG} does:
 \DotExample{examples/u3-proc}
 
 \section{Memory Variables in Programs}
-A memory variable created by a procedure is \term{private} to it: the
+A memory variable created by a program or procedure is \term{private} to it: the
 procedures it calls can use and change it, but it is released when the
-procedure that created it returns.  \cmd{PRIVATE} creates private
+program or procedure that created it returns.  \cmd{PRIVATE} creates private
 memory variables explicitly, hiding any of the same names that the callers
 have; \cmd{PUBLIC} creates memory variables that every program can use and
 that remain after the program ends.  \cmd{RELEASE} removes memory variables at

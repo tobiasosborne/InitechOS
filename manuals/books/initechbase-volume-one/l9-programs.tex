@@ -59,8 +59,10 @@ the end of the file the loop ends and the program prints the count.
 to the \cmd{DO WHILE} at once, so a record marked for deletion is skipped and
 not counted.  \cmd{IF} \ldots{} \cmd{ELSE} \ldots{} \cmd{ENDIF} adds each
 salary to one total or the other.  \fn{STR()} turns the totals into characters
-of a fixed width, so that the columns line up.  The memory variables of the
-program remain after it ends, so you can look at them at the dot prompt.
+of a fixed width, so that the columns line up.  The memory variables a
+program creates are released when it ends.  \cmd{PUBLIC} \texttt{MCOUNT, MEXEMPT},
+typed before the program is run, keeps these two, so you can look at them at
+the dot prompt.
 
 \ATEHead{Decisions}
 \file{DEPTNAME.PRG} names the department of the current employee.  \cmd{DO CASE}

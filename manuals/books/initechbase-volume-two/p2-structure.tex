@@ -102,8 +102,9 @@ ledger:
 never ends by its condition, \cmd{DO WHILE .T.}: \cmd{EXIT} ends it when the
 clerk chooses to leave.
 
-The memory variables of the program remain after it ends, so you can look at
-them at the dot prompt:
+The memory variables of a program are released when it ends, unless they were
+declared \cmd{PUBLIC} (Chapter~3).  Declare \texttt{MCOUNT} before the run, and
+you can look at it at the dot prompt:
 \DotExample{examples/p2-openinv}
 
 \ATEHead{Leaving a Loop Early}

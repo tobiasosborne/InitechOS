@@ -1,4 +1,5 @@
 . USE INVOICE
+. PUBLIC MTOTAL
 . DO BADTOTAL
 0
 Variable not found.

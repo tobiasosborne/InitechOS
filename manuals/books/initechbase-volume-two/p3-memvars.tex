@@ -46,10 +46,9 @@ keeps two totals:
 \DotExample{examples/p3-invtotal}
 
 \ATEHead{Public and Private Memory Variables}
-The memory variables created by the main program of a file remain after it
-ends, as if you had created them at the dot prompt.  Those created inside a
-procedure (Chapter~4) are private to it: they are released when the procedure
-returns.
+The memory variables a program creates are private to it: they are released
+when it ends.  Those created inside a procedure (Chapter~4) are released when
+the procedure returns.  Only those created at the dot prompt remain there.
 
 \cmd{PUBLIC} declares memory variables that every part of every program can use
 and that remain until they are released.  \file{INVTOTAL.PRG} declares its two
@@ -77,6 +76,6 @@ Chapter~4 divides a program into procedures and passes values to them.
 \item A memory variable takes the type of its value; \fn{TYPE()} tells it.
 \item A total starts at zero and grows for each record.
 \item \cmd{PUBLIC} memory variables remain; \cmd{PRIVATE} ones belong to their
-  procedure.
+  program or procedure.
 \item \cmd{RELEASE} removes memory variables.
 \end{enumerate}

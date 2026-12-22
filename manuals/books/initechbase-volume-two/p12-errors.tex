@@ -35,8 +35,9 @@ When a command of a program fails, the program stops at that command.
 InitechBase displays the message, the command, the line \type{Called from -}
 with the name of the program, and asks \type{Cancel, Ignore, or Suspend? (C,
 I, or S)}.  \key{C}, or \key{Enter}, ends the program and returns to the dot prompt.  The
-memory variables the program created remain, and the record pointer stays where it was; both help
-you find the command at fault (Chapter~13).
+memory variables the program created are released, except those declared
+\cmd{PUBLIC}; the record pointer stays where it was, which helps you find the
+command at fault (Chapter~13).
 
 \file{BADTOTAL.PRG} totals the ledger, but its programmer misspelled the field
 \texttt{AMOUNT}:
@@ -50,6 +51,7 @@ program goes on with the command that follows the one that failed.  A program
 uses it to record the error:
 \begin{Steps}
 \item Type \type{USE INVOICE}.
+\item Type \type{PUBLIC MERR}, so that the number remains after the program.
 \item Type \type{ON ERROR STORE ERROR() TO MERR}.
 \item Type \type{DO BADTOTAL}.
 \item Type \type{? MERR, RECNO()}, then \type{ON ERROR} to remove the trap.
@@ -75,7 +77,8 @@ Chapter~13 shows how to find and correct the mistake.
 \begin{enumerate}
 \item An error message gives its text and the command; Using InitechBase,
   Chapter~7, explains each, with the number \fn{ERROR()} returns for it.
-\item A program stops at the command that fails; its memory variables remain.
+\item A program stops at the command that fails; its \cmd{PUBLIC} memory
+  variables remain.
 \item \cmd{ON ERROR} \xp{command} runs a command when an error occurs;
   \fn{ERROR()} gives its number.
 \end{enumerate}

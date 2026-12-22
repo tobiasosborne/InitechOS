@@ -1,7 +1,7 @@
 % Programming with InitechBase, Chapter 13: Testing and Debugging (AN-16;
 % annex Sec 8.2 P15).  Panels replayed (examples/p13-*.dot); the program
-% BADTOTAL.PRG; the memory variables of a main program remain after it
-% (cmd/flow.c level 0, observed).
+% BADTOTAL.PRG; the memory variables of a program go when it ends,
+% PUBLIC ones remain (genuine III+ 1.1, audit-captures/initech-awop5-memory).
 \chapter{Testing and Debugging}
 \Gates{test-pubs-examples, test-interp-proc}
 A program that runs is not yet a program that is right.  This chapter gives the
@@ -25,14 +25,16 @@ at once.  Keep a copy of the files as they were before the test, so that you can
 run it again from the same start.
 
 \ATEHead{Looking After the Run}
-The memory variables a program creates remain after it ends, and so does the
-record pointer.  Look at them with \cmd{?}:
+The memory variables a program declares \cmd{PUBLIC}, as \file{INVTOTAL.PRG}
+does its totals, remain after it ends, and the record pointer stays where it
+was.  Look at them with \cmd{?}:
 \DotExample{examples/p13-check}
 \fn{TYPE()} tells you whether a memory variable has the type you meant; a total
 that turns out to be of type C was given a character value somewhere.
 
 \ATEHead{Finding the Command at Fault}
-\file{BADTOTAL.PRG}, listed in Chapter~12, stops with a message:
+\file{BADTOTAL.PRG}, listed in Chapter~12, stops with a message.  Its total is
+not \cmd{PUBLIC}, so declare it before the run:
 \DotExample{examples/p13-bad}
 The message says that a name was not found.  \texttt{MTOTAL} is still 0 and the
 record pointer is on record 1: the program stopped inside the loop, on the
@@ -58,7 +60,7 @@ Chapter~14 works with two databases at once.
 \ATEHead{Summary}
 \begin{enumerate}
 \item Test on copies of the databases.
-\item Memory variables and the record pointer remain after a program; look at
+\item \cmd{PUBLIC} memory variables and the record pointer remain after a program; look at
   them with \cmd{?} and \fn{TYPE()}.
 \item The message, the record number and the memory variables lead you to the
   command at fault.
