@@ -449,3 +449,7 @@ case forms-q61-insert-label
 case struct-s54-scoreboard
 case forms-q62-status-report
 case struct-s55-statusfail
+case forms-q63-fkey-label
+case forms-q64-fkey-report
+case struct-s56-fkey
+case struct-s57-fkey-error

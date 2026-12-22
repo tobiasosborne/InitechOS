@@ -48,6 +48,7 @@ typedef struct {
     int n, cur, cell, top, menu, modify;
     char base[24];           /* the status bar's file name */
     xb_get g; ibase_get_edit st; int live;
+    const char *typed;       /* what a function key has still to type */
 } sx_state;
 
 static sx_state S;
@@ -772,10 +773,23 @@ static int sx_name_key(int k, int pos)
     if (pos > 0 && ((k >= '0' && k <= '9') || k == '_')) return k;
     return 0;   /* struct-s03 digit, chars: refused, nothing moves */
 }
+/* A key for a cell: F2 to F10 type their text, Enter for its semicolon
+ * (struct-s56, s57); messages and the menu take the key itself. */
+static int sx_typed(sx_state *s)
+{
+    int k;
+    while (!s->typed || !*s->typed) {
+        k = sx_key(s);
+        if (k < IBASE_KEY_F2 || k > IBASE_KEY_F10) return k;
+        for (s->typed = ibase_function_keys; k > IBASE_KEY_F2; k--) s->typed += rt_strlen(s->typed) + 1;
+    }
+    k = *s->typed++;
+    return k == ';' ? IBASE_KEY_ENTER : k;
+}
 static int sx_edit(sx_state *s)
 {
     for (;;) {
-        int k = sx_key(s), rc = SX_GO;
+        int k = sx_typed(s), rc = SX_GO;
         sx_field *f = &s->f[s->cur];
         if (k < 0) return SX_EOF;
         if (k == 0 || k >= IBASE_KEY_F2) continue;

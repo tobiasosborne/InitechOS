@@ -804,6 +804,7 @@ static IBASE_OVL_DATA(generate) const char rg_help[3][80] = {
 
 static struct {
     int dim[6], size, menu, sel[5], help, modify, v07, changed, report;
+    const char *typed;                          /* what a function key has still to type */
     int zoom;                                   /* ^PgDn's line 21 in use */
     char shown[40];                             /* the entry window ^PgDn left behind (q05) */
     char rem[LG_W], line[16][LG_W + 1], name[16];
@@ -1084,6 +1085,19 @@ static IBASE_OVL_TEXT(generate) int lg_valid(const char *s)
  * it comes back: any key the line does not use, the ones that would leave it
  * at either end, and GL_FULL for a character typed in the last cell. */
 #define GL_FULL 0x200
+/* A key for a text field: F2 to F9 type their text there, Enter for its
+ * semicolon (q63, q64); the menus and the questions ignore them. */
+static IBASE_OVL_TEXT(generate) int gen_typed(void)
+{
+    int k;
+    while (!G.typed || !*G.typed) {
+        k = lg_key();
+        if (k < 0x13C || k > 0x143) return k;
+        for (G.typed = ibase_function_keys; k > 0x13C; k--) G.typed += lg_len(G.typed) + 1;
+    }
+    k = *G.typed++;
+    return k == ';' ? 13 : k;
+}
 static IBASE_OVL_TEXT(generate) void gen_trim(char *b, int n)
 {
     while (n && b[n - 1] == ' ') n--;
@@ -1104,7 +1118,7 @@ static IBASE_OVL_TEXT(generate) int gen_edit(char *b, int max, int row, int col,
             lg_put(row, col, 0x70, b + off, w);
         } else lg_put(21, 0, 0x70, b + off, w);
         lg_cursor(G.zoom ? 21 : row, (G.zoom ? 0 : col) + pos - off);
-        k = lg_key();
+        k = gen_typed();
         for (e = max; e && b[e - 1] == ' '; e--) ;          /* the end of the text */
         if (k >= 32 && k < 127) {
             if (pal_insert(R.pal, -1)) for (j = last; j > pos; j--) b[j] = b[j - 1];
@@ -1309,7 +1323,7 @@ static IBASE_OVL_TEXT(generate) void gen_begin(int report, int modify)
     int i;
     G.report = report; G.modify = modify;
     G.menu = 0; for (i = 0; i < 5; i++) G.sel[i] = 0;
-    G.help = 1; G.v07 = 0; G.changed = 0; G.zoom = 0;
+    G.help = 1; G.v07 = 0; G.changed = 0; G.zoom = 0; G.typed = 0;
     lg_fill(0, 0, 7, ' ', 80);
     lg_fill(21, 0, 7, ' ', 80);             /* the prompt's row under STATUS ON (q61) */
 }

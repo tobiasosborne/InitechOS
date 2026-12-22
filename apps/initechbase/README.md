@@ -346,8 +346,9 @@ page eject before and after printing and after each group, plain page, memo
 columns, date and numeric groups (q42 ... q46 against genuine output files).
 Its messages for a bad group or column expression have no error number; as in
 genuine III+ they print alone and `ON ERROR` does not see them. A form file
-that is cut short is `End of file encountered.` (q40). Not yet: a function key typing
-its SET FUNCTION text into a designer's field.
+that is cut short is `End of file encountered.` (q40). In a text
+field F2 to F9 type their text, as at the dot prompt (q63, q64); the menus
+ignore them.
 
 ### Full-screen forms (initech-p3nn0)
 
@@ -523,7 +524,7 @@ The period rollover bug is enforced.
 with each cell edited by READ's field editor (`include/ibase/forms.h`).
 Every screen, key, message and file is pinned by a twice-minted real III+
 capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
-`struct-s55-*/` and replayed by `test-ibase-forms-replay`:
+`struct-s57-*/` and replayed by `test-ibase-forms-replay`:
 
 - The page (s01): Bytes remaining, the menu box (F1 hides and shows it,
   s13), two columns of field rows (8 rows each under the box, 15 without),
@@ -542,7 +543,8 @@ capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
   Ctrl-U deletes one; Up, Home and PgUp from a blank row drop it (s43, s45);
   Enter on a blank name in the last row saves (s51); Right and Left run on
   across cells and rows. Home and End go by cells (s33, s37), Ctrl-T deletes
-  a word, and Ins shows on the bar (s20). A row is not left while its name,
+  a word, and Ins shows on the bar (s20). F2 to F10 type their text into a
+  cell (s56, s57). A row is not left while its name,
   width or decimals are wrong (s26, s38, s42).
   "Bytes remaining" is recounted only when the cursor changes row (s06).
 - Errors, each with "Press any key to continue..." (s03, s06, s08, s13):
