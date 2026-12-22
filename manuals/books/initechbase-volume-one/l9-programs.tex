@@ -5,9 +5,9 @@
 \chapter{From Commands to Programs}
 \Gates{test-pubs-examples, test-interp-proc, test-interp-flow}
 Everything you have typed at the dot prompt can be written in a file and
-carried out again with one command.  Such a file is a program.  In this last
-lesson you run three programs from the sample diskette and read them, so that
-you can follow how they do their work.
+carried out again with one command.  Such a file is a program.  In this
+lesson you run three programs from the sample diskette, read them so that you can
+follow how they do their work, and write one yourself.
 
 \begin{ChapterCovers}
 \item Running a program with \cmd{DO}
@@ -74,9 +74,27 @@ is true:
 
 \ATEHead{Writing Your Own Programs}
 A program file is a text file with the extension \file{.PRG}, one command on
-each line.  Write it with any text editor, such as the InitechDOS line editor
-\file{EDLIN}, and run it with \cmd{DO}.  Begin with a copy of one of the sample
-programs and change it a little at a time.
+each line.  \cmd{MODIFY COMMAND} opens the editor of InitechBase, in which you
+write it.  This program finds an employee's extension:
+\begin{Steps}[resume]
+\item Type \type{MODIFY COMMAND PHONE}.
+\ATEResponse{The editor is shown.  There is no program of that name yet, so the
+screen is empty.}
+\item Type the ten lines of the figure, with \key{Enter} after each.
+\end{Steps}
+\Screen[label=fig:l9write]{screens/l9-write.txt}{A program of your own}
+\cmd{LOCATE} looks for the first employee of that name, and \fn{FOUND()} tells
+whether there is one.
+\begin{Steps}[resume]
+\item Hold down \key{Ctrl} and press \key{W} to save the program.
+\item Type \type{CLEAR}, then \type{USE STAFF}.
+\item Type \type{DO PHONE}, and answer \type{waddams}.
+\item Type \type{DO PHONE} again, and answer \type{harris}.
+\end{Steps}
+\Screen[from=14, label=fig:l9try]{screens/l9-try.txt}{The program is tried twice}
+To change the program, type \type{MODIFY COMMAND PHONE} again.  A copy of a sample
+program is also a good beginning: change it a little at a time, and try it after
+each change.
 
 \ATEHead{Where Do You Go From Here?}
 \doctitle{Programming with InitechBase}, in Volume Two, teaches you to write
@@ -91,5 +109,7 @@ section closes the lessons with the habits that keep your records safe.
 \item \cmd{ACCEPT} asks a question in a program; \cmd{?} prints a line.
 \item \cmd{DO WHILE} \ldots{} \cmd{ENDDO} repeats; \cmd{IF} \ldots{}
   \cmd{ENDIF} and \cmd{DO CASE} \ldots{} \cmd{ENDCASE} decide.
+\item \cmd{MODIFY COMMAND} \xp{program} opens a program in the editor;
+  \key{Ctrl-W} saves it.
 \item Comments begin with an asterisk; \cmd{RETURN} ends the program.
 \end{enumerate}

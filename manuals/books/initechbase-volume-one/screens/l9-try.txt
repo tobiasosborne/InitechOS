@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+. USE STAFF
+. DO PHONE
+Last name: waddams
+
+WADDAMS
+MILTON WADDAMS        1402
+. DO PHONE
+Last name: harris
+
+HARRIS
+There is no such employee.
+.

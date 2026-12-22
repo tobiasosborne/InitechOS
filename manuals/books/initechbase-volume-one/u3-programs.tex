@@ -1,10 +1,10 @@
 % Using InitechBase, Chapter 3: About Program Files (annex Sec 8.2 U3).
 % Sources: ibase_main.c repl_try_do_file / repl_load_prg (DO <name> loads
-% <name>.PRG, 8191-byte cap); cmd/proc.c proc_run (main program up to the
-% first PROCEDURE; DO of a procedure of the same source; scope model);
-% cmd/flow.c (one command per line, comments, structures, 512 lines); the
-% REPL-owned verbs USE/CLOSE/QUIT/EXIT and DO <file> are dot prompt only
-% (observed: in a program they are #16).
+% <name>.PRG; memory bounds its size); cmd/proc.c proc_run (main program up to
+% the first PROCEDURE; DO of a procedure of the same source; scope model);
+% cmd/flow.c (one command per line, comments, structures, ; continues). USE,
+% CLOSE DATABASES and DO <file> in a program: observed on the image, and
+% tests/xbase_prog_diff/do-file-mint (genuine III+).
 \chapter{About Program Files}
 \Gates{test-pubs-examples, test-interp-proc, test-interp-flow}
 A \term{program} is a list of InitechBase commands kept in a file.  When you
@@ -14,12 +14,13 @@ them, until the program ends.  The work you do often -- a month-end report, a
 search, a correction of many records -- is done most surely by a program.
 
 \section{Writing a Program File}
-A program file is a text file with the extension \file{.PRG}.  Write it with
-any editor that saves plain text, such as the InitechDOS line editor
-\file{EDLIN} (\doctitle{InitechDOS Reference}).
+A program file is a text file with the extension \file{.PRG}.  \cmd{MODIFY
+COMMAND} opens one in the editor of InitechBase; any other editor that saves
+plain text will also do.
 
-Each line of the file holds one command, of up to 254 characters.  A program
-file may hold up to 512 lines and 8,191 characters.  Blank lines are allowed,
+Each line of the file holds one command, of up to 254 characters.  A command that
+is too long for one line of the screen can be continued: end the line with a
+semicolon and go on in the next.  Blank lines are allowed,
 and so is indentation: InitechBase ignores the blanks at the beginning of a
 line, so indent the commands inside \cmd{IF}, \cmd{DO WHILE} and
 \cmd{DO CASE} to show the structure of the program.  A line that begins with
@@ -27,12 +28,12 @@ an asterisk or \cmd{NOTE} is a comment, and two ampersands begin a comment at
 the end of a command.
 
 \section{The Commands of a Program}
-A program may use every command of Chapter~5 except those that belong to the
-dot prompt: \cmd{USE}, \cmd{CLOSE}, \cmd{QUIT} and \cmd{EXIT}, and \cmd{DO} of
-another program file.  A program works on the databases that are open when it
-is run: open them at the dot prompt with \cmd{USE}, and select the work area
-the program expects, before you type \cmd{DO}.  The program may select other
-work areas with \cmd{SELECT}.
+A program may use every command of Chapter~5.  It can open its databases with
+\cmd{USE}, choose work areas with \cmd{SELECT}, run another program file with
+\cmd{DO} and leave InitechBase with \cmd{QUIT}.  A program that does not open a
+database works on the one in USE when it is run, as the sample programs do: open
+it at the dot prompt before you type \cmd{DO}.  A database the program has
+opened stays open when the program ends, unless the program closes it.
 
 Three structures exist only in programs: \cmd{IF} \ldots{} \cmd{ENDIF}
 chooses between two groups of commands, \cmd{DO CASE} \ldots{} \cmd{ENDCASE}

@@ -1,0 +1,110 @@
+% Learning InitechBase, Chapter 11: A Database of Your Own. Screens replayed
+% (screens/c-create*, l11-*); sources cmd/struct.c (CREATE, MODIFY STRUCTURE),
+% cmd/edit.c (APPEND, BROWSE).
+\chapter{A Database of Your Own}
+\Gates{test-ibase-forms-replay}
+Until now you have worked with databases that were made for you.  In this lesson
+you make one: a telephone list for the new employees, who are not in the staff
+roster yet.  You describe its fields, type in the records, correct one of them
+and, when it turns out that a field is missing, add it.
+
+\begin{ChapterCovers}
+\item Describing a database with \cmd{CREATE}
+\item Typing in records
+\item Correcting records with \cmd{BROWSE}
+\item Changing the structure with \cmd{MODIFY STRUCTURE}
+\end{ChapterCovers}
+
+\ATEHead{Preparing for This Chapter}
+Decide first what the database is to hold.  The telephone list has three fields,
+all of them characters: the last name, the first name and the extension.  An
+extension is a number, but nobody adds extensions up; a field you do not
+calculate with is a character field.
+
+Start InitechBase with a fresh copy of the sample files.
+
+\ATEHead{Describing the Fields}
+\begin{Steps}
+\item Type \type{CREATE PHONES} and press \key{Enter}.
+\ATEResponse{InitechBase shows the structure screen.  The cursor waits for the
+name of the first field.}
+\item Type \type{LASTNAME} and press \key{Enter}.
+\item Press \key{C} for a character field.
+\item Type \type{14}, the width, and press \key{Enter}.
+\item Describe \texttt{FIRSTNAME} in the same way, with a width of 10.
+\item Type \type{EXT} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l11create]{screens/c-create.txt}{Two fields are complete and the third is begun}
+\begin{Steps}[resume]
+\item Press \key{C}, type \type{4} and press \key{Enter}.
+\item Hold down \key{Ctrl} and press \key{End}, then press \key{Enter} to confirm.
+\ATEResponse{InitechBase saves the database and asks whether you want to enter
+records now.}
+\item Press \key{Y}.
+\end{Steps}
+
+\ATEHead{Typing In the Records}
+InitechBase shows a blank record.  Each field is shaded to its full width.
+\begin{Steps}[resume]
+\item Type \type{HARRIS} and press \key{Enter}, then \type{JOAN} and press
+\key{Enter}.
+\item Type \type{1432}.
+\ATEResponse{The extension fills its field.  InitechBase saves the record and
+shows the next blank one without waiting for \key{Enter}.}
+\item Type \type{NOWAK}, press \key{Enter}, type \type{PETER} and press
+\key{Enter}.
+\end{Steps}
+\Screen[label=fig:l11append]{screens/l11-append.txt}{The second record}
+\begin{Steps}[resume]
+\item Type \type{1433}, then press \key{Ctrl-End} to finish.
+\item Type \type{CLEAR}, then \type{LIST}.
+\end{Steps}
+\Screen[from=19, label=fig:l11list]{screens/l11-list.txt}{The telephone list}
+Later, \cmd{USE PHONES} opens the list again, and \cmd{APPEND} shows the next
+blank record.
+
+\ATEHead{Correcting a Record}
+Peter Nowak has moved to extension 1435.
+\begin{Steps}[resume]
+\item Type \type{GO TOP}, then \type{BROWSE}.
+\ATEResponse{The records are shown in rows, one below the other.}
+\item Press \key{Down} to go to the second record, then \key{End} twice to go to
+the extension.
+\item Type \type{1435}.
+\ATEResponse{InitechBase saves the record.  It was the last one, so InitechBase
+asks whether you want to add more.}
+\end{Steps}
+\Screen[label=fig:l11browse]{screens/l11-browse.txt}{The extension has been corrected}
+\begin{Steps}[resume]
+\item Press \key{N}, then \key{Ctrl-End}.
+\end{Steps}
+
+\ATEHead{Adding a Field}
+The list should also say where the new employees sit.
+\begin{Steps}[resume]
+\item Type \type{MODIFY STRUCTURE}.
+\item Press \key{Down} until the cursor is below the last field.
+\item Type \type{ROOM} and press \key{Enter}, press \key{C}, type \type{5} and
+press \key{Enter}.
+\item Press \key{Ctrl-End}, then \key{Enter}.
+\item Type \type{LIST}.
+\end{Steps}
+\Screen[from=19, label=fig:l11room]{screens/l11-modstruc.txt}{The list has a new, empty field}
+The records are all there.  The database as it was before the change is kept in
+the file \file{PHONES.BAK}.
+
+\ATEHead{Where Do You Go From Here?}
+You have finished \doctitle{Learning InitechBase}.  \doctitle{Using
+InitechBase}, the next section of this volume, describes every command and
+function in full, and \doctitle{Programming with InitechBase}, in Volume Two,
+teaches you to write programs.
+
+\ATEHead{Summary}
+\begin{enumerate}
+\item \cmd{CREATE} \xp{file} makes a database; you give each field a name, a type
+  and a width.
+\item \cmd{APPEND} shows blank records to be filled in; \key{Ctrl-End} finishes.
+\item \cmd{BROWSE} shows the records in rows, and \cmd{EDIT} shows one record, so
+  that you can change them.
+\item \cmd{MODIFY STRUCTURE} changes the fields and keeps the records.
+\end{enumerate}

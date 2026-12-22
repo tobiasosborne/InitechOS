@@ -1,7 +1,7 @@
 % Programming with InitechBase, Chapter 4: Procedures and Parameters
 % (AN-16; annex Sec 8.2 P4).  Panels replayed (examples/p4-*.dot); sources
 % cmd/proc.c (PROCEDURE, DO ... WITH by value, PARAMETERS, RETURN, PUBLIC),
-% ibase_main.c (DO of a disk program only at the dot prompt).
+% proc_load_program (DO of a program file from a program).
 \chapter{Procedures and Parameters}
 \Gates{test-pubs-examples, test-interp-proc}
 A calculation that a program needs more than once, or that makes the program
@@ -24,9 +24,10 @@ begins with a \cmd{PROCEDURE} line that names it and ends with \cmd{RETURN}.
 The main program ends at the first \cmd{PROCEDURE} line, so a procedure runs only
 when \cmd{DO} calls it.
 
-A program calls the procedures of its own file.  A program file is run from the
-dot prompt; one program does not run another program file.  The main menu of
-the system (Chapter~11) therefore holds its procedures in its own file.
+\cmd{DO} looks for a procedure of that name in the program's own file.  If there is
+none, it runs the program file of that name from the disk, so one program can
+also run another.  The main menu of the system (Chapter~11) holds its procedures
+in its own file: there is then one file to copy, and nothing can be missing.
 
 \ATEHead{Passing Values}
 \kw{WITH} after the name of the procedure gives the values to pass, separated by

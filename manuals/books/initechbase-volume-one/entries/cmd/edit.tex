@@ -1,0 +1,51 @@
+% EDIT -- apps/initechbase/cmd/edit.c. Genuine dBASE III PLUS 1.1 captures:
+% tests/xbase_prog_diff/screen-mint/forms-edit-*.
+\begin{XbaseEntry}{EDIT}{command}
+Shows a record on the screen so that you can change it.
+\Syntax
+\SyntaxLine{\kw{EDIT} \opt{\opt{\kw{RECORD}} \xp{n}} \opt{\kw{FIELDS} \xp{field list}}}
+\Defaults
+Without a number, the current record is shown.  Without \kw{FIELDS}, every field is
+shown.
+\Usage
+\cmd{EDIT} shows one record, with the name of each field and its contents:
+\Screen[label=fig:edit]{screens/c-edit.txt}{Record 6 of the staff database}
+Type over the contents of a field to change them.  \key{Enter}, or typing the last
+character of a field, moves to the next field.  After the last field of a record
+the next record is shown, and \cmd{EDIT} ends after the last record of the
+database.  A record with more fields than the screen holds is shown in pages.
+
+A changed record is written to the disk, and the index files in use are brought
+up to date, when you leave the record with any key but \key{Esc}.
+
+\ATEHead{Keys of the Record Screen}
+\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Up}, \key{Down} & To the field above or below\\
+\key{Left}, \key{Right} & One character to the left or right\\
+\key{Home}, \key{End} & One word to the left or right\\
+\key{PgUp}, \key{PgDn} & To the record before or after\\
+\key{Ins} & Inserting characters on or off\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-Y} & Clears the field from the cursor to its end\\
+\key{Ctrl-U} & Marks the record for deletion, or removes the mark\\
+\key{Ctrl-Home} & Opens the text of a memo field\\
+\key{F1} & Hides or shows the box of keys\\
+\key{Ctrl-End}, \key{Ctrl-W} & Saves the record and ends\\
+\key{Esc}, \key{Ctrl-Q} & Ends without saving the record on the screen\\
+\hline
+\end{tabular}
+
+\ATEHead{Memo Fields}
+A memo field shows only the word \texttt{memo}.  Move to it and press
+\key{Ctrl-Home} to read or change its text, on the screen and with the keys of
+\cmd{MODIFY COMMAND}:
+\Screen[label=fig:editmemo]{screens/c-editmemo.txt}{The remark of record 6}
+\key{Ctrl-W} or \key{Ctrl-End} saves the text and \key{Esc} leaves it as it was.
+Both return to the record.
+\Options
+\kw{FIELDS} \xp{field list} shows only the fields named, in the order named.
+\SeeAlso{APPEND, BROWSE, CHANGE, REPLACE, MODIFY COMMAND}
+\end{XbaseEntry}

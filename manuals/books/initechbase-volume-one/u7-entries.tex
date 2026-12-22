@@ -124,9 +124,11 @@ A database is encrypted.
 Open the database with an index, \cmd{USE STAFF INDEX STAFFNAM}, or select an index with \cmd{SET ORDER TO}, and repeat the search.
 \end{XbaseMessageEntry}
 
-% 41 -- not raised: no source line sets ordinal 41 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{41}{.DBT file cannot be opened.}
-The memo file that belongs to a database cannot be opened.
+% 41 -- apps/initechbase/ibase_main.c (USE: the .DBT is missing). Observed: ERASE STAFF.DBT, USE STAFF
+\begin{XbaseMessageEntry}{41}{.DBT file cannot be opened.}
+\cmd{USE} was given a database with memo fields, and its memo file is not on the disk.
+
+Copy the memo file, of the same name with the extension \file{.DBT}, to the directory of the database.
 \end{XbaseMessageEntry}
 
 % 56 -- apps/initechbase/cmd/mutate.c:130 (-DBF_ERR_NOSPC); apps/initechbase/ibase_main.c:426
@@ -409,11 +411,11 @@ A keyword that a command requires was not found.
 The file named in \cmd{LABEL FORM} is not a dBASE III PLUS label form, or its label sizes are out of range.
 \end{XbaseMessageEntry}
 
-% 18 -- apps/initechbase/ibase_main.c:650 (DO: program file of 8,192 bytes or more); apps/initechbase/cmd/report.c:430 (command text of 256 or more characters)
+% 18 -- the dot prompt (a command of more than 254 characters); apps/initechbase/cmd/report.c (command text of 256 or more characters)
 \begin{XbaseMessageEntry}{18}{Line exceeds maximum of 254 characters.}
-\cmd{DO} was given a program file of 8,192 bytes or more, which is too large to load. \cmd{REPORT FORM} reports the same message for a command whose text is too long.
+The command typed is longer than 254 characters.  It is not carried out.
 
-Divide the program into smaller files that call one another with \cmd{DO}, and keep each command line within 254 characters.
+Shorten the command, or keep part of it in a memory variable and use a macro.
 \end{XbaseMessageEntry}
 
 % 100 -- not raised: no source line sets ordinal 100 for the condition the message names (checked os/samir)
@@ -616,9 +618,11 @@ A query cannot be used in the present environment.
 A record is in use by another user.
 \end{XbaseMessageEntry}
 
-% 20 -- not raised: no source line sets ordinal 20 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{20}{Record is not in index.}
-A record of the database has no entry in the index in use.
+% 20 -- apps/initechbase/cmd/mutate.c (re-keying a record that a UNIQUE index left out; genuine III+: screen-mint data-d09-uniqueomitted)
+\begin{XbaseMessageEntry}{20}{Record is not in index.}
+The key of a record was changed, and an index file in use does not hold the record.  An index made with SET UNIQUE ON leaves out records whose key is already there.  The record keeps its old value.
+
+Make the change without that index file, and use \cmd{REINDEX} afterward.
 \end{XbaseMessageEntry}
 
 % 25 -- not raised: no source line sets ordinal 25 for the condition the message names (checked os/samir)

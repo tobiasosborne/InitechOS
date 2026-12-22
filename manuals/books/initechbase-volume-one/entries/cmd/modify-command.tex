@@ -1,0 +1,63 @@
+% MODIFY COMMAND, MODIFY FILE (forms of MODIFY, compound) -- apps/initechbase/
+% cmd/editor.c. Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/
+% screen-mint/cmd-m*. Screens replayed: screens/c-modcom*.keys.
+\begin{XbaseEntry}{MODIFY COMMAND}{compound}
+Opens a program file, or any text file, in the editor.
+\Syntax
+\SyntaxLine{\kw{MODIFY COMMAND} \opt{\xp{file}}}
+\par or\par
+\SyntaxLine{\kw{MODIFY FILE} \opt{\xp{file}}}
+\Defaults
+\cmd{MODIFY COMMAND} adds the extension \file{.PRG} when none is given.  \cmd{MODIFY
+FILE} adds nothing.  Without a file name, InitechBase asks for one.
+\Usage
+The file is shown on the screen, below the box of keys.  If there is no file of
+that name, you begin with an empty screen.
+\Screen[label=fig:modcom]{screens/c-modcom.txt}{A program in the editor}
+Type to change the text.  The character you type replaces the one at the cursor;
+press \key{Ins} to insert characters instead, and \key{Ins} again to return to
+replacing.  \texttt{<} at the right edge marks the end of a line.
+
+\ATEHead{Keys of the Editor}
+\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Up}, \key{Down} & One line up or down\\
+\key{Left}, \key{Right} & One character to the left or right\\
+\key{Home}, \key{End} & One word to the left or right\\
+\key{Ctrl-Left}, \key{Ctrl-Right} & To the beginning or the end of the line\\
+\key{PgUp}, \key{PgDn} & One screen up or down\\
+\key{Tab} & To the next tab stop; there is one every four columns\\
+\key{Ins} & Inserting characters on or off\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Backspace} & Deletes the character before the cursor\\
+\key{Ctrl-T} & Deletes the word at the cursor\\
+\key{Ctrl-Y} & Deletes the line\\
+\key{Ctrl-N} & Inserts a line\\
+\key{Ctrl-K} \key{F} & Finds a text you type\\
+\key{Ctrl-K} \key{L} & Finds the same text again\\
+\key{Ctrl-K} \key{B} & Fills the lines of a paragraph again\\
+\key{Ctrl-K} \key{R} & Reads another file in at the cursor\\
+\key{Ctrl-K} \key{W} & Writes the text to another file\\
+\key{F1} & Hides or shows the box of keys\\
+\key{Ctrl-W}, \key{Ctrl-End} & Saves the file and ends\\
+\key{Esc} & Ends without saving\\
+\hline
+\end{tabular}
+
+\par When a file is saved, the file as it was before is kept with the extension
+\file{.BAK}.  If you have changed the text, \key{Esc} asks whether to give the
+changes up:
+\Screen[label=fig:modcom2]{screens/c-modcom2.txt}{The file is not saved if you press Y}
+
+A line that grows past the right edge is continued on the next line at the last
+blank.
+
+The editor holds about 5,000 characters.  When a longer file is opened, it
+displays \texttt{File too large, some data may be lost.}
+\Tips
+End every program with \cmd{RETURN}.  If the file is longer than the editor holds,
+leave it with \key{Esc} and use a larger text editor.
+\SeeAlso{DO, TYPE, EDIT}
+\end{XbaseEntry}

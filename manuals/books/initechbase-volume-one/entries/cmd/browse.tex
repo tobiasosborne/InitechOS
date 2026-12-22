@@ -1,0 +1,42 @@
+% BROWSE -- apps/initechbase/cmd/edit.c. Genuine dBASE III PLUS 1.1 captures:
+% tests/xbase_prog_diff/screen-mint/forms-browse-a, -b, -c.
+\begin{XbaseEntry}{BROWSE}{command}
+Shows the records in rows on the screen so that you can change them.
+\Syntax
+\SyntaxLine{\kw{BROWSE} \opt{\kw{FIELDS} \xp{field list}}}
+\Defaults
+Without \kw{FIELDS}, the fields are shown in the order of the structure.
+\Usage
+\cmd{BROWSE} shows one record on each row, beginning with the current record, and
+the fields side by side:
+\Screen[label=fig:browse]{screens/c-browse.txt}{The telephone extensions of the staff}
+Type over the contents of a field to change them.  The change is written when you
+move to another record.
+
+\ATEHead{Keys of the BROWSE Screen}
+\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Up}, \key{Down} & To the record above or below\\
+\key{Left}, \key{Right} & One character to the left or right\\
+\key{Home}, \key{End} & To the field on the left or right\\
+\key{PgUp}, \key{PgDn} & A screen of records up or down\\
+\key{Ins} & Inserting characters on or off\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-Y} & Clears the field from the cursor to its end\\
+\key{Ctrl-U} & Marks the record for deletion, or removes the mark\\
+\key{F1} & Hides or shows the box of keys\\
+\key{Ctrl-End}, \key{Ctrl-W} & Saves the record and ends\\
+\key{Esc} & Ends without saving the record at the cursor\\
+\hline
+\end{tabular}
+
+\par \key{Down} on the last record asks \texttt{Add new records? (Y/N)}.  \key{Y} opens
+a blank row in which a new record can be typed.
+\Options
+\kw{FIELDS} \xp{field list} shows only the fields named, in the order named.
+\Tips
+Name the fields you need, so that they fit side by side on the screen.
+\SeeAlso{EDIT, APPEND, LIST}
+\end{XbaseEntry}

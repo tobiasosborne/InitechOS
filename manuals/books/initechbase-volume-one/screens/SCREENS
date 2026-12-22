@@ -9,3 +9,15 @@ gs-dir|bytes free|c
 c-create||samples|{esc}YQUIT\n
 c-create-2||samples|N\nQUIT\n
 c-modstruc||samples|{esc}YQUIT\n
+c-append||samples|{esc}QUIT\n
+c-edit||samples|{esc}QUIT\n
+c-editmemo||samples|{esc}{esc}QUIT\n
+c-browse||samples|{esc}QUIT\n
+l11-append||samples|{esc}QUIT\n
+l11-list||samples|QUIT\n
+l11-browse||samples|N{ctrl-end}QUIT\n
+l11-modstruc||samples|QUIT\n
+c-modcom||samples|{esc}QUIT\n
+c-modcom2||samples|{esc}YQUIT\n
+l9-write||samples|{ctrl-w}QUIT\n
+l9-try||samples|QUIT\n

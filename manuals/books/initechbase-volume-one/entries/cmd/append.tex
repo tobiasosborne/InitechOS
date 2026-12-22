@@ -8,15 +8,27 @@
 % another type, 9; every open index rebuilt).  Lane samirdml 14a8fc75.
 % Gates: test-samir-dml, test-samir-dml-emu.
 \begin{XbaseEntry}{APPEND}{command}
-Adds records to the end of the database in USE: one blank record, or the
-records of another database.
+Adds records to the end of the database in USE: records typed on the screen, one
+blank record, or the records of another database.
 \Syntax
+\SyntaxLine{\kw{APPEND}}
+\par or\par
 \SyntaxLine{\kw{APPEND BLANK}}
 \par or\par
 \SyntaxLine{\kw{APPEND FROM} \xp{file}}
 \Defaults
 \kw{APPEND FROM} assumes the extension \file{.DBF}.
 \Usage
+\cmd{APPEND} shows a blank record on the screen of \cmd{EDIT}, with the same keys.
+Fill in the fields.  When the last field is complete, the record is added and the
+next blank record is shown:
+\Screen[label=fig:append]{screens/c-append.txt}{A new department is typed in}
+\key{Ctrl-End} saves the record on the screen and returns to the dot prompt.
+\key{Enter} at the first field of a blank record also ends \cmd{APPEND}.
+\key{Esc} leaves without the record on the screen.  A blank record in which
+nothing was typed is not added.  \key{PgUp} goes back to the records before it,
+which can be changed.
+
 \cmd{APPEND BLANK} adds one record to the end of the database in the selected
 work area and makes it the current record.  Every field of the new record is
 empty: character fields are blanks, numeric fields are zero, date fields are
@@ -53,6 +65,6 @@ The batch of new invoices on the sample diskette, \file{ARBATCH.DBF}, has the
 fields of the ledger in another order, and no \texttt{PAID} field.  Its three
 records are added to \file{INVOICE.DBF}:
 \DotExample{examples/c-append-2}
-\SeeAlso{REPLACE, RECCOUNT(), DELETE, COPY FILE}
+\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, RECCOUNT(), DELETE, COPY FILE}
 \end{XbaseEntry}
 

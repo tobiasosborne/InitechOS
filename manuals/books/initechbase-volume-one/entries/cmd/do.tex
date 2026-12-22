@@ -1,7 +1,7 @@
 % DO -- apps/initechbase/cmd/proc.c proc_load_program / p_do / p_call (one loader
 % for the dot prompt and for a program; a SET PROCEDURE file wins over a
-% same-named disk program. Current-source precedence is not captured. 8191-byte
-% cap, #18; WITH arguments by value).  Real III+ 1.1 captures:
+% same-named disk program. Current-source precedence is not captured. No
+% byte cap: memory bounds a program, #43; WITH arguments by value).  Real III+ 1.1 captures:
 % xbase_prog_diff/do-file-mint/{basic,depth,handler,master,missing,
 % parameters,precedence,close} (initech-104j3).  Gates: test-interp-do-file,
 % test-samir-canon-y2k, test-interp-proc.
@@ -16,8 +16,8 @@ At the dot prompt, \cmd{DO} \xp{program} reads the program file
 \xp{program}\texttt{.PRG} from the disk and runs it.  You need not type the
 extension.  The program runs from its first line until it reaches
 \cmd{RETURN}, its first \cmd{PROCEDURE} or its last line; then the dot prompt
-returns.  A program file may hold at most 8,191 characters; a larger file is
-refused with \xmsg{18}{Line exceeds maximum of 254 characters.}
+returns.  A program file may be as long as the memory allows; one that does not fit is
+refused with \xmsg{43}{Insufficient memory.}
 
 In a program, \cmd{DO} \xp{name} can run a procedure in the open procedure
 file (see \cmd{SET PROCEDURE}), a procedure in the same program file, or
@@ -41,12 +41,12 @@ In a program, a name found in none of those places is refused with
 \xmsg{1}{File does not exist.}; at the dot prompt the refusal is
 \xmsg{16}{*** Unrecognized command verb.}
 \Tips
-The programs that come with InitechBase work on the database already in USE:
-open it at the dot prompt with \cmd{USE} before you type \cmd{DO}.
+The programs that come with InitechBase work on the database already in USE;
+they do not open it themselves.  Open it at the dot prompt with \cmd{USE} before you type \cmd{DO}.
 \Examples
 \file{RAISE.PRG} calls its procedure \texttt{NEWSAL} with two values:
 \ProgramListing{RAISE.PRG}
 \DotExample{examples/c-do}
-\SeeAlso{PARAMETERS, PROCEDURE, RETURN, PUBLIC, PRIVATE}
+\SeeAlso{MODIFY COMMAND, PARAMETERS, PROCEDURE, RETURN, PUBLIC, PRIVATE}
 \end{XbaseEntry}
 

@@ -1,0 +1,25 @@
+Record No.      6
+╔══════════════════╦═════════════════════╦══════════════╦════════════════════╗
+║ CURSOR   <-- --> ║         UP   DOWN   ║    DELETE    ║ Insert Mode:  Ins  ║
+║  Char:     ␛  ␚  ║ Field:   ␘     ␙    ║ Char:   Del  ║ Exit/Save:   ^End  ║
+║  Word:  Home End ║ Page:  PgUp  PgDn   ║ Field:  ^Y   ║ Abort:        Esc  ║
+║                  ║ Help:   F1          ║ Record: ^U   ║ Memo:        ^Home ║
+╚══════════════════╩═════════════════════╩══════════════╩════════════════════╝
+EMPNO       1006
+LASTNAME    SMYKOWSKI
+FIRSTNAME   TOM
+DEPT        CUST
+EXT         1425
+HIRED       08/18/75
+SALARY       34200.00
+EXEMPT      F
+NOTES       memo
+
+
+
+
+
+
+
+
+

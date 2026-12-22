@@ -6,12 +6,12 @@
 %% line-drawing characters and arrows of the screen (initech-screen.lua), so a
 %% hand-edited or truncated capture cannot reach print.
 %%
-%%   \Screen[rows=N, label=key]{file}{caption}
+%%   \Screen[from=N, rows=N, label=key]{file}{caption}
 %%
 %% The text is 80 columns wide in the 142 mm full-block figure measure.
 %% Cursor is 7.5/8.5 (NT-21). rows=N prints only the top
-%% N rows, as period manuals printed partial screens; the rows left out must be
-%% blank, so cropping can never hide output.  Caption below in 8 pt Helvetica
+%% N rows, as period manuals printed partial screens, and from=N leaves out
+%% the rows above row N; the rows left out must be blank, so cropping can never hide output.  Caption below in 8 pt Helvetica
 %% (PUB-REF-0001 NT-20..23).
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{initech-screen}[1992/03/01 Initech screen reproductions]
@@ -29,7 +29,8 @@
 \directlua{
 initech_screen = {}
 initech_screen.cells = dofile(kpse.find_file("initech-screen.lua", "tex"))
-function initech_screen.typeset(path, rows)
+function initech_screen.typeset(path, rows, from)
+  from = from or 1
   local f = io.open(path, "rb")
   if not f then
     tex.error("initech-screen: cannot open screen capture " .. path)
@@ -57,13 +58,13 @@ function initech_screen.typeset(path, rows)
         return
       end
     end
-    if i > rows and string.find(line, "[^ ]") then
-      tex.error("initech-screen: " .. path .. " rows=" .. rows ..
+    if (i > rows or i < from) and string.find(line, "[^ ]") then
+      tex.error("initech-screen: " .. path .. " from=" .. from .. " rows=" .. rows ..
         " would hide text on line " .. i)
       return
     end
   end
-  for i = 1, rows do
+  for i = from, rows do
     local out = {}
     local line = {}
     for _, c in utf8.codes(lines[i]) do line[\string#line + 1] = c end
@@ -220,6 +221,8 @@ end
 \ExplSyntaxOn
 \keys_define:nn { initech / screen }
   {
+    from  .int_set:N = \l__initech_screen_from_int ,
+    from  .initial:n = 1 ,
     rows  .int_set:N = \l__initech_screen_rows_int ,
     rows  .initial:n = 25 ,
     label .tl_set:N  = \l__initech_screen_label_tl ,
@@ -232,6 +235,8 @@ end
     \keys_set:nn { initech / screen } { #1 }
     \int_compare:nNnT { \l__initech_screen_rows_int } < { 1 }
       { \PackageError{initech-screen}{rows~must~be~1..25}{} }
+    \int_compare:nNnT { \l__initech_screen_from_int } < { 1 }
+      { \PackageError{initech-screen}{from~must~be~1..25}{} }
     \int_compare:nNnT { \l__initech_screen_rows_int } > { 25 }
       { \PackageError{initech-screen}{rows~must~be~1..25}{} }
     \par\addvspace{6.5pt}
@@ -241,7 +246,8 @@ end
       \setlength\fboxrule{0.5pt}\setlength\fboxsep{2mm}
       \im@screenframe{\vbox{\imScreenFont\spaceskip=0.6em\xspaceskip=0.6em
         \directlua{initech_screen.typeset("\luaescapestring{#2}",
-          \int_use:N \l__initech_screen_rows_int)}}}
+          \int_use:N \l__initech_screen_rows_int,
+          \int_use:N \l__initech_screen_from_int)}}}
       \par\vspace{4pt}
       \refstepcounter{figure}
       \tl_if_empty:NF \l__initech_screen_label_tl

@@ -1,0 +1,1 @@
+MODIFY COMMAND PHONE\n* PHONE.PRG -- find an extension\nACCEPT "Last name: " TO MNAME\nMNAME = UPPER(MNAME)\nLOCATE FOR LASTNAME = MNAME\nIF FOUND()\n   ? TRIM(FIRSTNAME), LASTNAME, EXT\nELSE\n   ? "There is no such employee."\nENDIF\nRETURN\n

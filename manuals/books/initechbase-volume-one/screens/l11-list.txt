@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+. LIST
+Record#  LASTNAME       FIRSTNAME  EXT
+      1  HARRIS         JOAN       1432
+      2  NOWAK          PETER      1433
+
+.

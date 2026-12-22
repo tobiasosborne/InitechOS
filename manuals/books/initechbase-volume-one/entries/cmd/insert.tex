@@ -1,0 +1,27 @@
+% INSERT -- apps/initechbase/cmd/edit.c. Genuine dBASE III PLUS 1.1 captures:
+% tests/xbase_prog_diff/screen-mint/forms-insert-a, -b, -memo.
+\begin{XbaseEntry}{INSERT}{command}
+Adds one record at the place of the current record.
+\Syntax
+\SyntaxLine{\kw{INSERT} \opt{\kw{BLANK}} \opt{\kw{BEFORE}}}
+\Defaults
+The new record comes after the current record.
+\Usage
+\cmd{INSERT} shows a blank record on the screen of \cmd{EDIT}.  When you leave it,
+the record is put in its place and the records after it are renumbered.
+\key{Esc} inserts nothing.
+
+While an index is in use, and when the record pointer is at the end of the file,
+the new record is added at the end of the database.
+\Options
+\kw{BLANK} inserts a blank record without showing it.  \cmd{REPLACE} or \cmd{EDIT}
+fills it in.
+
+\kw{BEFORE} puts the new record before the current record.
+\Tips
+Every record after the new one is moved, which takes time in a large database.
+Add records with \cmd{APPEND}, and let an index put them in order.
+\Examples
+\DotExample{examples/c-insert}
+\SeeAlso{APPEND, EDIT, INDEX}
+\end{XbaseEntry}

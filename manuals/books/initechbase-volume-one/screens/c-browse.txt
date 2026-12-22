@@ -1,0 +1,25 @@
+
+╔══════════════════╦═════════════════════╦══════════════╦════════════════════╗
+║ CURSOR   <-- --> ║         UP   DOWN   ║    DELETE    ║ Insert Mode:  Ins  ║
+║  Char:     ␛  ␚  ║ Record:  ␘     ␙    ║ Char:   Del  ║ Exit:        ^End  ║
+║  Field: Home End ║ Page:  PgUp  PgDn   ║ Field:  ^Y   ║ Abort:        Esc  ║
+║  Pan:     ^␛ ^␚  ║ Help:   F1          ║ Record: ^U   ║ Set Options: ^Home ║
+╚══════════════════╩═════════════════════╩══════════════╩════════════════════╝
+LASTNAME------ FIRSTNAME- DEPT EXT-
+LUMBERGH       BILL       SOFT 1401
+GIBBONS        PETER      SOFT 1417
+BOLTON         MICHAEL    SOFT 1418
+NAGHEENANAJAR  SAMIR      SOFT 1419
+WADDAMS        MILTON     FACL 1402
+SMYKOWSKI      TOM        CUST 1425
+PORTER         DOM        ADMN 1400
+ALBRIGHT       NINA       ADMN 1403
+DELGADO        ANDREW     SOFT 1420
+FENWICK        LAURA      CUST 1426
+OKAFOR         DANIEL     SOFT 1421
+
+
+
+BROWSE          ║<A:>║STAFF                  ║Rec: 1/13          ║      ║
+
+                             View and edit fields.

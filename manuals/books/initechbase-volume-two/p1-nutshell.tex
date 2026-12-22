@@ -38,15 +38,17 @@ does the typing and the deciding for you.
 
 \ATEHead{Program Files}
 A program file is a text file with the extension \file{.PRG}, with one
-InitechBase command on each line.  You write it with any editor that saves
-plain text, such as the InitechDOS line editor \file{EDLIN}.  The commands are
+InitechBase command on each line.  You write it with \cmd{MODIFY COMMAND}, which
+opens the editor of InitechBase, or with any editor that saves plain text.  The
+commands are
 those you use at the dot prompt, with a few more that exist only in programs:
 \cmd{IF}, \cmd{DO CASE} and \cmd{DO WHILE}, which decide and repeat, and
 \cmd{PROCEDURE} and \cmd{RETURN}, which divide a program into parts.
 
-A program uses the databases that are open when it runs.  Open them at the dot
-prompt with \cmd{USE} before you run the program: \cmd{USE}, \cmd{CLOSE} and
-\cmd{QUIT} are dot prompt commands, and a program does not use them.
+A program can open its databases itself with \cmd{USE}.  The programs of this
+manual do not: they use the databases that are open when they run, so that you
+can try each on a copy of your own.  Open the databases at the dot prompt before
+you run the program.
 
 Here is a very small program.  It sets the decimal places, stores a salary in
 a memory variable and displays it with an allowance added:

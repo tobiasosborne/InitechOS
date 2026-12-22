@@ -1,0 +1,25 @@
+
+╔══════════════════╦═════════════════════╦══════════════╦════════════════════╗
+║ CURSOR   <-- --> ║         UP   DOWN   ║    DELETE    ║ Insert Mode:  Ins  ║
+║  Char:     ␛  ␚  ║ Record:  ␘     ␙    ║ Char:   Del  ║ Exit:        ^End  ║
+║  Field: Home End ║ Page:  PgUp  PgDn   ║ Field:  ^Y   ║ Abort:        Esc  ║
+║  Pan:     ^␛ ^␚  ║ Help:   F1          ║ Record: ^U   ║ Set Options: ^Home ║
+╚══════════════════╩═════════════════════╩══════════════╩════════════════════╝
+LASTNAME------ FIRSTNAME- EXT-
+HARRIS         JOAN       1432
+NOWAK          PETER      1435
+
+
+
+
+
+
+
+
+
+
+
+
+BROWSE          ║<A:>║PHONES                 ║Rec: 2/2           ║      ║
+                          ===> Add new records? (Y/N)
+                             View and edit fields.
