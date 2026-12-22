@@ -151,7 +151,8 @@ columns 2 to 78, which slide with the cursor (`cmd-n01-recall` to
 keys edit it (Left, Right, Home, End, Ins, Del, Backspace, ^Y) and ^T deletes
 a word; Home at the start, End at the end, PgUp and PgDn keep the text and go
 to its first cell, and Esc returns to the text last kept. Typing past cell
-254 overwrites that cell. A redirected line longer than 254 characters is
+254 overwrites that cell. F1 is HELP; F2 to F10 type the commands DISPLAY
+STATUS lists for them (`cmd-n12-fkeys`). A redirected line longer than 254 characters is
 consumed and reports #18 before the next prompt. During a running program,
 ON KEY runs its command and leaves the triggering key available to INKEY().
 

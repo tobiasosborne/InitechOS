@@ -1,12 +1,12 @@
 # target: native-keys
 --- a/ibase_main.c
 +++ b/ibase_main.c
-@@ -645,7 +645,7 @@
-     rt_memset(c.shown, ' ', CL_VIEW);
-     for (;;) {
+@@ -650,7 +650,7 @@
          const char *old;
--        int i, k = ibase_get_read_key(pal);
-+        int i, k = (int)pal->conin_char(pal);
+         int i, k;
+         if (*typed) k = *typed == ';' ? IBASE_KEY_ENTER : *typed, typed++;
+-        else k = ibase_get_read_key(pal);
++        else k = (int)pal->conin_char(pal);
          if (k < 0) return -1;
-         /* F1 is HELP, whatever stands on the line (forms-h10-program). */
-         if (k == IBASE_KEY_F1) { rt_memcpy(line, "HELP", 5); return 4; }
+         if (k >= IBASE_KEY_F2 && k <= IBASE_KEY_F10) {
+             typed = ibase_function_keys;

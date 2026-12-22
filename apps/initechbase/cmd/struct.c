@@ -558,7 +558,7 @@ static int sx_edit(sx_state *s)
         int k = sx_key(s), rc = SX_GO;
         sx_field *f = &s->f[s->cur];
         if (k < 0) return SX_EOF;
-        if (k == 0) continue;
+        if (k == 0 || k >= IBASE_KEY_F2) continue;
         if (k == IBASE_KEY_F1) { if (sx_toggle_menu(s)) return SX_EOF; continue; }
         if (k == IBASE_KEY_ESC) {
             /* struct-s02 escempty, escask: row 24 keeps its guidance. */

@@ -58,6 +58,8 @@ static unsigned key(const char *s)
         {"PGUP",0x4900}, {"PGDN",0x5100}, {"TAB",0x0f09}, {"BACKSPACE",0x0e08},
         {"DELETE",0x5300}, {"CTRL-Y",0x1519}, {"CTRL-END",0x7500},
         {"CTRL-HOME",0x7700}, {"F1",0x3b00}, {"F2",0x3c00}, {"F10",0x4400},
+        {"F3",0x3d00}, {"F4",0x3e00}, {"F5",0x3f00}, {"F6",0x4000},
+        {"F7",0x4100}, {"F8",0x4200}, {"F9",0x4300},
         /* IBM BIOS words (scan<<8|ASCII) for the forms captures: Insert,
          * Shift-Tab and Ctrl-letter chords (Ctrl-W 0x1117, Ctrl-Q 0x1011). */
         {"INSERT",0x5200}, {"SHIFT-TAB",0x0f00},

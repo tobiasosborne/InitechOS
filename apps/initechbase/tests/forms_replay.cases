@@ -171,6 +171,7 @@ case cmd-n08-esc
 case cmd-n09-end
 case cmd-n10-keys
 case cmd-n11-wrap
+case cmd-n12-fkeys
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)

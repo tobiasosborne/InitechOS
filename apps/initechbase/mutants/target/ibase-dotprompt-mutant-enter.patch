@@ -1,7 +1,7 @@
 # target: native-enter
 --- a/ibase_main.c
 +++ b/ibase_main.c
-@@ -709,7 +709,7 @@
+@@ -719,7 +719,7 @@
          c.pos = 0;
          cl_show(&c);
      }

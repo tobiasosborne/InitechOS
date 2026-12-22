@@ -577,7 +577,9 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
  * keys are READ's, plus Ctrl-T; Up and Down bring back the lines of HISTORY,
  * newest first. A key that leaves a field in READ (Home at the start, End at
  * the far end, PgUp, PgDn) comes back to its first cell and keeps the text;
- * Esc returns to the text last kept. Enter shows the whole line. */
+ * Esc returns to the text last kept. Enter shows the whole line. F2 to F10
+ * type the commands DISPLAY STATUS lists, over what stands at the cursor
+ * (cmd-n12-fkeys). */
 #define CL_WIDTH 254
 #define CL_VIEW  77
 typedef struct {
@@ -635,6 +637,7 @@ static const char *cl_history(xb_interp *ip, uint32_t back)
 static int32_t repl_command_line(ibase_pal_t *pal, xb_interp *ip, char *line)
 {
     command_line c;
+    const char *typed = "";     /* what a function key has still to type */
     uint32_t back = 0;
     int n;
     c.pal = pal;
@@ -645,8 +648,15 @@ static int32_t repl_command_line(ibase_pal_t *pal, xb_interp *ip, char *line)
     rt_memset(c.shown, ' ', CL_VIEW);
     for (;;) {
         const char *old;
-        int i, k = ibase_get_read_key(pal);
+        int i, k;
+        if (*typed) k = *typed == ';' ? IBASE_KEY_ENTER : *typed, typed++;
+        else k = ibase_get_read_key(pal);
         if (k < 0) return -1;
+        if (k >= IBASE_KEY_F2 && k <= IBASE_KEY_F10) {
+            typed = ibase_function_keys;
+            for (i = IBASE_KEY_F2; i < k; i++) typed += rt_strlen(typed) + 1;
+            continue;
+        }
         /* F1 is HELP, whatever stands on the line (forms-h10-program). */
         if (k == IBASE_KEY_F1) { rt_memcpy(line, "HELP", 5); return 4; }
         if (k == IBASE_KEY_ENTER || k == IBASE_KEY_CTRLEND || k == 23) break;

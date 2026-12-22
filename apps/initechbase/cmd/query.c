@@ -1888,6 +1888,7 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
 #define QK_SHTAB IBASE_KEY_SHTAB
 #define QK_F1    IBASE_KEY_F1
 #define QK_CTRLHOME IBASE_KEY_CTRLHOME
+const char ibase_function_keys[]="assist;\0list;\0dir;\0display structure;\0display status;\0display memory;\0display;\0append;\0edit;\0";
 int ibase_get_read_key(ibase_pal_t *pal)
 {
     int32_t c;
@@ -1906,7 +1907,7 @@ int ibase_get_read_key(ibase_pal_t *pal)
         case 0x75:return QK_CTRLEND; case 0x0F:return QK_SHTAB;
         case 0x3B:return QK_F1; case 0x77:return QK_CTRLHOME;
         case 0x73:return IBASE_KEY_CTRLLEFT; case 0x74:return IBASE_KEY_CTRLRIGHT;
-        default:return 0;
+        default:return s>=0x3C&&s<=0x44?IBASE_KEY_F2+(int)s-0x3C:0;
         }
     }
     if(c==13)return QK_ENTER;
@@ -3191,8 +3192,7 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
         if(i%4==3 || i==29)qi_line(q);
     }
     qi_line(q);qi_text(q,"Programmable function keys:");qi_line(q);
-    { static const char keys[]="assist;\0list;\0dir;\0display structure;\0display status;\0display memory;\0display;\0append;\0edit;\0";
-      const char *s=keys;
+    { const char *s=ibase_function_keys;
       for(unsigned i=2;i<=10;i++){qi_text(q,"F");qi_uint(q,i,0);qi_pad(q,4);qi_text(q,"- ");qi_text(q,s);qi_line(q);s+=rt_strlen(s)+1;}}
 }
 
