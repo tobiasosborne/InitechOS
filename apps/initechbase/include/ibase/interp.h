@@ -375,6 +375,11 @@ void xb_interp_show_command(xb_interp *, const char *, uint32_t prompt_width);
 /* 1: a table is open; 0: the command is cancelled; <0: its error, with the
  * catalogue number in *ec, or the unwind code of a cancelled program. */
 int xb_interp_ensure_table(xb_interp *, int *ec);
+int32_t xb_interp_ask(xb_interp *ip, const char *prompt, char *buf, uint32_t cap);
+/* Esc on an input line interrupts the program or the command. */
+void xb_interp_line_escape_handler(xb_interp *, int (*handler)(xb_interp *));
+int xb_interp_line_escape(xb_interp *ip);
+int xb_interp_say(xb_interp *ip, int code);
 
 /*
  * xb_interp_set_cmd_hook: CLEAR the chain, then register (hook,user) as its sole

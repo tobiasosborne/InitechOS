@@ -2301,19 +2301,20 @@ static int fn_row_stub(xb_ctx *ctx, const xb_val *args, int nargs,
     (void)args;
     if(nargs) return fn_fail(err, XBEE_INVALID_ARG);
     *out=xb_n(ctx ? ctx->screen_row : 0);
-    out->num_width=4;
+    out->num_width=3;
     return 0;
 }
 
 /* Ref: system-and-database-functions.md COL; real fns-mint/col.
- * Printer functions have width four in the independent III+ transcript. */
+ * The screen's row and column print three wide (cmd-p10-typetabs), the
+ * printer's four (verb-mint/eject). */
 static int fn_col_stub(xb_ctx *ctx, const xb_val *args, int nargs,
                         xb_val *out, int *err)
 {
     (void)args;
     if(nargs) return fn_fail(err, XBEE_INVALID_ARG);
     *out=xb_n(ctx ? ctx->screen_col : 0);
-    out->num_width=4;
+    out->num_width=3;
     return 0;
 }
 

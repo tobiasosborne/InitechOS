@@ -378,7 +378,6 @@ static void p_record_answer(xb_interp *ip, const char *line, int32_t len)
     xb_interp_output(ip, "\r", 1u);
 }
 
-static int p_line_escape(xb_interp *ip);
 static void p_out(xb_interp *ip, const char *s);
 
 /* read one cooked line into buf (cap), stripping a trailing newline. Returns the
@@ -426,7 +425,7 @@ static int p_accept(xb_interp *ip, const char *args, int *ec)
     rc = xb_interp_store(ip, nm, &v);
     if (rc != INTERP_OK) { if (ec) *ec = 0; return rc; }
     if (ec) *ec = 0;
-    return esc ? p_line_escape(ip) : INTERP_OK;
+    return esc ? xb_interp_line_escape(ip) : INTERP_OK;
 }
 
 /* The expression `line` begins with: genuine III+ takes 12DIR as 12. What
@@ -482,7 +481,7 @@ static int p_input(xb_interp *ip, const char *args, int *ec)
     }
     if (len == -PAL_EESC) {                  /* the variable stays as it was */
         if (ec) *ec = 0;
-        return p_line_escape(ip);
+        return xb_interp_line_escape(ip);
     }
     /* End of a redirected input: a null Character string, so that the
      * memvar exists (AUTHORED). */
@@ -1636,6 +1635,7 @@ int proc_register(xb_interp *ip)
 
     rc = xb_interp_add_cmd_hook(ip, proc_cmd_hook, (void *)0);
     if (!rc) xb_interp_program_error(ip, proc_program_error);
+    if (!rc) xb_interp_line_escape_handler(ip, p_line_escape);
     return rc;
 }
 

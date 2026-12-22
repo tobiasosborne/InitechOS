@@ -198,6 +198,17 @@ case cmd-o13-nodb2
 case cmd-o14-recnumber
 case cmd-o15-askname
 case cmd-o16-bareverbs
+case cmd-p01-bare
+case cmd-p02-answers
+case cmd-p03-index
+case cmd-p04-bare2
+case cmd-p05-more
+case cmd-p06-esc
+case cmd-p07-missing
+case cmd-p08-sort
+case cmd-p09-typebytes
+case cmd-p10-typetabs
+case cmd-p11-nooperand
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)
@@ -407,3 +418,4 @@ case forms-q57-label-prompt
 case forms-q58-label-sample
 case forms-q59-label-blank
 case forms-q60-form-clauses
+differs cmd-p10-typetabs dump:d2 rows:23 ROW() at a typed command is the row of the prompt in real III+; here rows are counted from the first output
