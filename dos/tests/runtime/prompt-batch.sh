@@ -15,9 +15,14 @@ for cpu in ${DOS_PROMPT_BATCH_EMULATORS:-qemu bochs}; do
     printf '@echo off\r\necho PROMPT-BATCH-READY\r\n' > "$d/AUTOEXEC.BAT"
     mcopy -o -i "$media_work" "$d/AUTOEXEC.BAT" ::AUTOEXEC.BAT
     "$out/keys-tool" < "$ref/commands.txt" > "$d/keys"
+    # End on the output line, not on the echoed "echo prompt-batch-done"
+    # before it (3bktu). QEMU's harness finds text anywhere, so its marker
+    # carries the line's own ends; Bochs's matches complete lines only.
+    finish=prompt-batch-done
+    [ "$cpu" = bochs ] || finish=$(printf '\nprompt-batch-done\r\n')
     media_run "$cpu" "build/factory/${cpu}_harness" \
         --keys-after SHELL-READY --keys "$(cat "$d/keys")" \
-        --expect prompt-batch-done --quit-after prompt-batch-done --timeout-ms 60000 \
+        --expect "$finish" --quit-after "$finish" --timeout-ms 60000 \
         --out "$d" --name run > "$d/stdout" 2> "$d/report" ||
         { cat "$d/report" >&2; exit 2; }
     grep -F 'OK=1' "$d/report" >/dev/null
