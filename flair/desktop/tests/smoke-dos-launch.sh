@@ -29,6 +29,12 @@ for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
         await_marker 'FLAIR-TEXT name=INITBASE.EXE'
         inject 'kshift-slash,kspc,k3,k1,k4,k1,k5,kret'
         base_command 'copy file \apps\ledger.txt to \apps\zznew.txt'
+        # More mouse motion than the desktop's 256-event ring holds, with
+        # Shift down until after it: the release must survive (ut5oi).
+        if [ "$emulator" = qemu ]; then
+            inject Kshift:1; awk 'BEGIN {for (i = 0; i < 300; i++) printf "m%d:0,", i % 2 ? 1 : -1}'
+            inject Kshift:0
+        fi
         base_command 'quit'
         await_marker 'FLAIR-TEXT-EXIT rc=0'
         await_marker FLAIR-RESUME
@@ -48,6 +54,11 @@ for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
         fail "$emulator open, QUIT and return to the APPS window"
     tr -d '\r' < "$out/$emulator.serial" | grep -q '^31415[.] copy file' ||
         fail "$emulator result of InitechBase command ? 31415"
+    # Set 1 make code 2C and the letter: 7A is z, 5A would be Z.
+    tr -d '\r' < "$out/$emulator.serial" | sed -n '/^FLAIR-RESUME$/,$p' > "$out/$emulator.resumed"
+    grep -q '^FLAIR-EVT what=3 .*2C7A$' "$out/$emulator.resumed" ||
+        fail "$emulator Finder key after the DOS program is not a plain z: $(grep -m1 'what=3' "$out/$emulator.resumed")"
+    ! grep -q 'FLAIR-EVT-DROP' "$out/$emulator.serial" || fail "$emulator desktop event ring overflowed"
     if [ "$emulator" = bochs ]; then
         boot=$(sed -n 's/^\[bochs\] private_boot=//p' "$out/$emulator.report")
         [ -f "$boot" ] || fail "$emulator missing retained boot clone"

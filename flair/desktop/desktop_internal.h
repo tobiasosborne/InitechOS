@@ -106,6 +106,8 @@ __attribute__((unused))
 void flair_live_kbd_post(uint8_t sc);
 __attribute__((unused))
 void flair_live_mouse_post(int dx, int dy, uint8_t buttons);
+void flair_live_dos_input_begin(const kbd_state_t *keys);
+void flair_live_dos_input_end(void);
 void flair_live_yield(void);
 void flair_live_emit_evt(const EventRecord *ev);
 void flair_live_cursor_track(const EventRecord *ev);

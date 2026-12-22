@@ -3,7 +3,7 @@ COMPONENT := flair/desktop
 include $(TOP)/mk/config.mk
 INCLUDES := -I. -I$(TOP)/flair/include -I$(TOP)/flair/include/assets -I$(TOP)/flair/region/include -I$(TOP)/sdk/include -I$(TOP)/kernel/include -I$(TOP)/build/flair/generated
 TARGET_INCLUDES := $(INCLUDES)
-SOURCES := platform desktop scene input tracking finder_glue launch volumes volume_binding volume_db dialogs start finder_fs finder_actions finder_cmd finder_desktop finder_icon finder_menu finder_ops finder_windows desktop_db shell apple_menu power about_box about_format
+SOURCES := platform desktop scene input dos_input tracking finder_glue launch volumes volume_binding volume_db dialogs start finder_fs finder_actions finder_cmd finder_desktop finder_icon finder_menu finder_ops finder_windows desktop_db shell apple_menu power about_box about_format
 OBJECTS := $(addprefix $(OUT)/,$(addsuffix .o,$(SOURCES))) $(OUT)/tbx_gate.o
 all: $(OUT)/libdesktop.a
 $(OUT)/%.o: %.c FORCE | $(OUT)
@@ -32,6 +32,7 @@ HOST_TESTS += test_volume_persist
 HOST_TESTS += test_volume_db_disk
 HOST_TESTS += test_finder_fs_volumes
 HOST_TESTS += test_menubar_clock
+HOST_TESTS += test_dos_input
 $(foreach t,$(HOST_TESTS),$(eval $(t)_SRCS := tests/$(t).c))
 $(foreach t,$(HOST_TESTS),$(eval $(t)_DEPS := $(OUT)/libdesktop-host.a))
 $(foreach t,$(HOST_TESTS),$(eval $(t)_LIBS := $(OUT)/libdesktop-host.a -lpng))
@@ -50,6 +51,7 @@ test_finder_storage_ARGS := $(OUT)/host/storage
 test_finder_storage_CFLAGS := -ffunction-sections -fdata-sections -Wl,--gc-sections
 test_finder_storage_ENV := sh tests/finder-storage.sh
 test_frame_desktop_ARGS := data/DESKTOP.DB
+test_dos_input_SRCS += dos_input.c
 test_apple_menu_ARGS := $(SYSTEM7_DECOMP)
 test_desk_icons_ARGS := $(SYSTEM7_DECOMP)/goldens/captures
 # The menu bar clock against the Mac OS 8 capture's "12:56 am" and the

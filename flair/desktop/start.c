@@ -19,6 +19,7 @@ static void flair_critical_surface(int prompting)
         g_critical_cursor = g_flair_cursor_visible;
         if (g_critical_cursor) flair_cursor_hide();
         __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
+        flair_live_dos_input_begin(&g_flair_consumed_keys);
         kbd_set_input_owner(KBD_OWNER_DOS);
         int21_conin_handoff();
         __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
@@ -27,9 +28,7 @@ static void flair_critical_surface(int prompting)
     if (!g_critical_lent) return;
     g_critical_lent = 0;
     __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
-    EventRecord ignored;
-    while (g_flair_kbd_ring.tail != g_flair_kbd_ring.head)
-        (void)GetNextEvent(&g_flair_kbd_ring, 0u, &ignored);
+    flair_live_dos_input_end();
     kbd_set_input_owner(KBD_OWNER_GUI);
     int21_conin_handoff();
     __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");

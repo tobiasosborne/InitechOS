@@ -1,5 +1,6 @@
 /* Extracted production input; reference: legacy-final kmain.c. */
 #include "desktop_internal.h"
+#include "dos_input.h"
 
 void flair_consumed_key(uint8_t sc)
 {
@@ -23,54 +24,59 @@ static void kbd_post_byte(uint8_t sc)
     (void)flair_raw_post(&g_flair_kbd_ring, &raw);
 }
 
-/* Shift, Ctrl, Alt and Caps Lock, make or break (scan code set 1: IBM PC AT
- * Technical Reference, keyboard appendix). */
-static int kbd_modifier_code(uint8_t sc)
-{
-    sc = (uint8_t)(sc & 0x7Fu);
-    return sc == 0x2Au || sc == 0x36u || sc == 0x1Du || sc == 0x38u || sc == 0x3Au;
-}
-
-/* While a DOS program owns input, the desktop needs from the keyboard only
- * what its modifier state must follow on resumption: modifier makes and
- * breaks, an E0 prefix kept with its byte, E1 (Pause) sequences skipped
- * whole as the cook skips them. Every other key is the program's. Posting
- * every scancode filled the 256-event ring in a long session (InitechBase:
- * USE, APPEND BLANK, a three-field REPLACE, QUIT), the full ring dropped
- * the newest events, the last Shift release among them, and the Finder
- * then typed capitals (initech-2c6mm). */
-static uint8_t g_dos_e0, g_dos_e1;
-
-__attribute__((unused))
-void flair_live_kbd_post(uint8_t sc)
-{
-    if (kbd_input_owner() == KBD_OWNER_DOS) {
-        int ext;
-        if (g_dos_e1) { g_dos_e1--; return; }
-        if (sc == 0xE1u) { g_dos_e1 = 2u; g_dos_e0 = 0u; return; }
-        if (sc == 0xE0u) { g_dos_e0 = 1u; return; }
-        ext = g_dos_e0;
-        g_dos_e0 = 0u;
-        if (!kbd_modifier_code(sc)) return;
-        if (ext) kbd_post_byte(0xE0u);
-        kbd_post_byte(sc);
-        return;
-    }
-    g_dos_e0 = 0u;
-    g_dos_e1 = 0u;
-    kbd_post_byte(sc);
-}
-
-__attribute__((unused))
-void flair_live_mouse_post(int dx, int dy, uint8_t buttons)
+static int mouse_post_raw(int dx, int dy, uint8_t buttons)
 {
     flair_raw_event_t raw;
     raw.kind = (uint32_t)FLAIR_RAW_MOUSE;
     raw.tick = flair_tick_count();
     raw.payload = mouse_pack_raw_payload(dx, dy, buttons);
-    if (flair_raw_post(&g_flair_kbd_ring, &raw)) {
-        g_flair_mouse_activity++;
-    }
+    return flair_raw_post(&g_flair_kbd_ring, &raw);
+}
+
+/* A DOS program owns input: only the state the desktop resumes with is kept
+ * (dos_input.h). */
+static dos_input_t g_dos_input;
+
+/* Both run with interrupts off, around a change of input owner. */
+void flair_live_dos_input_begin(const kbd_state_t *keys)
+{
+    dos_input_begin(&g_dos_input, keys->caps_down);
+}
+
+/* Cooked, not dropped: the Event Manager keeps its modifier state. */
+static void drain_queued(void)
+{
+    uint32_t end = g_flair_kbd_ring.head;
+    EventRecord ignored;
+    while (g_flair_kbd_ring.tail != end)
+        (void)GetNextEvent(&g_flair_kbd_ring, 0u, &ignored);
+}
+
+/* Cook the events queued before the DOS program, then what its session did
+ * to the modifiers and the buttons, delivering none of it. */
+void flair_live_dos_input_end(void)
+{
+    uint8_t bytes[DOS_INPUT_REPLAY_MAX];
+    unsigned n = dos_input_replay(&g_dos_input, bytes);
+    drain_queued();
+    for (unsigned i = 0u; i < n; i++) kbd_post_byte(bytes[i]);
+    if (g_dos_input.buttons_seen)
+        mouse_post_raw(0, 0, g_dos_input.buttons);
+    drain_queued();
+}
+
+__attribute__((unused))
+void flair_live_kbd_post(uint8_t sc)
+{
+    if (kbd_input_owner() == KBD_OWNER_DOS) dos_input_key(&g_dos_input, sc);
+    else kbd_post_byte(sc);
+}
+
+__attribute__((unused))
+void flair_live_mouse_post(int dx, int dy, uint8_t buttons)
+{
+    if (kbd_input_owner() == KBD_OWNER_DOS) dos_input_mouse(&g_dos_input, buttons);
+    else if (mouse_post_raw(dx, dy, buttons)) g_flair_mouse_activity++;
 }
 
 void flair_live_yield(void)

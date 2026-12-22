@@ -122,6 +122,7 @@ static void finder_run_dos(flair_live_ctx_t *ctx, const boot_info_t *bi,
         if (raw->kind == FLAIR_RAW_KEYBOARD)
             kbd_console_replay(&replay, (uint8_t)raw->payload);
     }
+    flair_live_dos_input_begin(&replay);
     __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
 
     serial_puts("FLAIR-TEXT name=");
@@ -139,9 +140,7 @@ static void finder_run_dos(flair_live_ctx_t *ctx, const boot_info_t *bi,
 
     __asm__ __volatile__("pushf; pop %0; cli" : "=r"(flags) : : "memory");
     /* Cook physical releases while suppressing delivery to the Finder. */
-    EventRecord ignored;
-    while (g_flair_kbd_ring.tail != g_flair_kbd_ring.head)
-        (void)GetNextEvent(&g_flair_kbd_ring, 0u, &ignored);
+    flair_live_dos_input_end();
     kbd_set_input_owner(KBD_OWNER_GUI);
     int21_conin_handoff();
     __asm__ __volatile__("push %0; popf" : : "r"(flags) : "memory", "cc");
