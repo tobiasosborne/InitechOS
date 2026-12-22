@@ -1890,34 +1890,6 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
 #define QK_SHTAB IBASE_KEY_SHTAB
 #define QK_F1    IBASE_KEY_F1
 #define QK_CTRLHOME IBASE_KEY_CTRLHOME
-const char ibase_function_keys[]="assist;\0list;\0dir;\0display structure;\0display status;\0display memory;\0display;\0append;\0edit;\0";
-int ibase_get_read_key(ibase_pal_t *pal)
-{
-    int32_t c;
-    if(!pal||!pal->conin_char)return -1;
-    c=pal->conin_char(pal);
-    if(c<0)return -1;
-    if(c==0) { /* DOS extended key: scan code follows */
-        int32_t s=pal->conin_char(pal);
-        if(s<0)return -1;
-        switch(s) {
-        case 0x48:return QK_UP; case 0x50:return QK_DOWN;
-        case 0x4B:return QK_LEFT; case 0x4D:return QK_RIGHT;
-        case 0x47:return QK_HOME; case 0x4F:return QK_END;
-        case 0x49:return QK_PGUP; case 0x51:return QK_PGDN;
-        case 0x52:return QK_INS; case 0x53:return QK_DEL;
-        case 0x75:return QK_CTRLEND; case 0x0F:return QK_SHTAB;
-        case 0x3B:return QK_F1; case 0x77:return QK_CTRLHOME;
-        case 0x73:return IBASE_KEY_CTRLLEFT; case 0x74:return IBASE_KEY_CTRLRIGHT;
-        default:return s>=0x3C&&s<=0x44?IBASE_KEY_F2+(int)s-0x3C:0;
-        }
-    }
-    if(c==13)return QK_ENTER;
-    if(c==27)return QK_ESC;
-    if(c==8)return QK_BS;
-    if(c==9)return QK_TAB;
-    return (int)c; /* printable or Ctrl-letter byte (1..26) */
-}
 /* READ's per-key body for one GET (include/ibase/forms.h): the record
  * editors and the structure form apply their keys through it, so every
  * full-screen cell edits as READ does. The facts are the captures named at

@@ -834,6 +834,7 @@ static void dos_guard_check(ibase_pal_t *p)
 static int32_t dos_conin_line(ibase_pal_t *p, char *buf, uint32_t cap)
 {
     dos_guard_check(p);
+    if(dos_is_console(0) && dos_is_console(1)) return -PAL_EKEYS;
     /* Type-ahead captured by the Esc poll must not be lost to the kernel's
      * cooked editor: replay it through the PAL editor (initech-39e5). */
     if((state_of(p)->screen.active || state_of(p)->ta_n) && dos_is_console(0))

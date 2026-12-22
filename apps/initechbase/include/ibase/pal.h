@@ -90,7 +90,8 @@ typedef enum {
 	PAL_ENOSPC = 28,   /* device full (no free space) */
 	PAL_EIO    = 29,   /* I/O error (short read/write, device fault) */
 	PAL_ELONG  = 34,   /* command line consumed but too long */
-	PAL_EKEYS  = 35    /* conin_command: edit the line from conin_char's keys */
+	PAL_EKEYS  = 35,   /* conin_command, conin_line: take the line from conin_char's keys */
+	PAL_EESC   = 36    /* xb_interp_read_line: Esc left the line, which is in the buffer */
 } pal_err;
 
 enum { PAL_KEY_NONE, PAL_KEY_ESCAPE, PAL_KEY_QUEUED, PAL_KEY_CONSOLE };

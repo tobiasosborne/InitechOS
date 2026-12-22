@@ -33,6 +33,7 @@
 
 #include "ibase/workarea.h"
 #include "ibase/interp.h"
+#include "ibase/forms.h"
 #include "ibase/dbf.h"
 #include "ibase/dbt.h"
 #include "ibase/ndx.h"
@@ -1875,11 +1876,76 @@ void xb_interp_show_command(xb_interp *ip, const char *line, uint32_t prompt_wid
     xb_interp_output(ip, line, n);
     xb_interp_output(ip, "\r\n", 2);
 }
+const char ibase_function_keys[]="assist;\0list;\0dir;\0display structure;\0display status;\0display memory;\0display;\0append;\0edit;\0";
+int ibase_get_read_key(ibase_pal_t *pal)
+{
+    int32_t c;
+    if(!pal||!pal->conin_char)return -1;
+    c=pal->conin_char(pal);
+    if(c<0)return -1;
+    if(c==0) { /* DOS extended key: scan code follows */
+        int32_t s=pal->conin_char(pal);
+        if(s<0)return -1;
+        switch(s) {
+        case 0x48:return IBASE_KEY_UP; case 0x50:return IBASE_KEY_DOWN;
+        case 0x4B:return IBASE_KEY_LEFT; case 0x4D:return IBASE_KEY_RIGHT;
+        case 0x47:return IBASE_KEY_HOME; case 0x4F:return IBASE_KEY_END;
+        case 0x49:return IBASE_KEY_PGUP; case 0x51:return IBASE_KEY_PGDN;
+        case 0x52:return IBASE_KEY_INS; case 0x53:return IBASE_KEY_DEL;
+        case 0x75:return IBASE_KEY_CTRLEND; case 0x0F:return IBASE_KEY_SHTAB;
+        case 0x3B:return IBASE_KEY_F1; case 0x77:return IBASE_KEY_CTRLHOME;
+        case 0x73:return IBASE_KEY_CTRLLEFT; case 0x74:return IBASE_KEY_CTRLRIGHT;
+        default:return s>=0x3C&&s<=0x44?IBASE_KEY_F2+(int)s-0x3C:0;
+        }
+    }
+    if(c==13)return IBASE_KEY_ENTER;
+    if(c==27)return IBASE_KEY_ESC;
+    if(c==8)return IBASE_KEY_BS;
+    if(c==9)return IBASE_KEY_TAB;
+    return (int)c; /* printable or Ctrl-letter byte (1..26) */
+}
+/* The input line of ACCEPT, INPUT and the file-name prompts at a keyboard
+ * (genuine III+ 1.1, screen-mint/cmd-o01-accept to cmd-o07-input). It only
+ * grows and shrinks at its end: Backspace, Left and ^S rub out a letter,
+ * Down, ^X and ^U the line. F2 to F10 type their text as at the dot prompt,
+ * F1 replaces the line by Help. The other editing keys do nothing. */
+static int32_t wa_key_line(ibase_pal_t *p,char *buf,uint32_t cap)
+{
+    const char *typed="";
+    uint32_t n=0,over=0,rub;
+    int i,k;
+    if(cap<2)return -1;
+    for(;;) {
+        if(*typed) { k=*typed==';'?IBASE_KEY_ENTER:*typed;typed++; }
+        else k=ibase_get_read_key(p);
+        if(k<0)return -1;
+        if(k==IBASE_KEY_ENTER||k==10||k==IBASE_KEY_ESC)break;
+        rub=k==IBASE_KEY_BS||k==IBASE_KEY_LEFT||k==19?1u:
+            k==IBASE_KEY_DOWN||k==24||k==21||k==IBASE_KEY_F1?n+over:0u;
+        for(;rub&&n+over;rub--) {
+            if(over)over--; else { n--;p->conout(p,"\b \b",3u); }
+        }
+        if(k==IBASE_KEY_F1)typed="Help;";
+        else if(k>=IBASE_KEY_F2&&k<=IBASE_KEY_F10) {
+            typed=ibase_function_keys;
+            for(i=IBASE_KEY_F2;i<k;i++)typed+=rt_strlen(typed)+1u;
+        } else if(k>=32&&k<127) {
+            if(n+1u<cap) { buf[n]=(char)k;p->conout(p,buf+n,1u);n++; }
+            else if(over<UINT32_MAX)over++;
+        }
+    }
+    buf[n]=0;
+    p->conout(p,"\r",1u);
+    if(k==IBASE_KEY_ESC)return -PAL_EESC;
+    return over?-PAL_ELONG:(int32_t)n;
+}
 int32_t xb_interp_read_line(xb_interp *ip,char *buf,uint32_t cap)
 {
     ibase_pal_t *p=xb_interp_pal(ip);
+    int32_t n;
     if(!p) return -1;
     if(!xb_interp_console_visible(ip) && p->conin_line_noecho)
         return p->conin_line_noecho(p,buf,cap);
-    return p->conin_line ? p->conin_line(p,buf,cap) : -1;
+    n=p->conin_line ? p->conin_line(p,buf,cap) : -1;
+    return n==-PAL_EKEYS ? wa_key_line(p,buf,cap) : n;
 }

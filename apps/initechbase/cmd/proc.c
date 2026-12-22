@@ -378,14 +378,18 @@ static void p_record_answer(xb_interp *ip, const char *line, int32_t len)
     xb_interp_output(ip, "\r", 1u);
 }
 
+static int p_line_escape(xb_interp *ip);
+static void p_out(xb_interp *ip, const char *s);
+
 /* read one cooked line into buf (cap), stripping a trailing newline. Returns the
- * length (>=0), or <0 on EOF. */
+ * length (>=0), -PAL_EESC with the text in buf when Esc left it, or -1 on EOF. */
 static int32_t p_readline(xb_interp *ip, char *buf, uint32_t cap)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
     int32_t n;
     if (!pal || !pal->conin_line) { buf[0] = '\0'; return -1; }
     n = xb_interp_read_line(ip,buf,cap);
+    if (n == -PAL_EESC) return n;
     if (n < 0) { buf[0] = '\0'; return -1; }
     if ((uint32_t)n >= cap) n = (int32_t)(cap - 1u);
     buf[n] = '\0';
@@ -402,6 +406,8 @@ static int p_accept(xb_interp *ip, const char *args, int *ec)
     xb_val v;
     int rc;
 
+    int esc = 0;
+
     if (!p_split_prompt_to(args, pbuf, sizeof(pbuf), nm)) {
         if (ec) *ec = 0;                     /* ACCEPT without TO <m> */
         return -INTERP_ERR_SYNTAX;
@@ -411,6 +417,8 @@ static int p_accept(xb_interp *ip, const char *args, int *ec)
 
     len = p_readline(ip, line, sizeof(line));
     p_record_answer(ip, line, len);
+    /* Esc leaves the first letter in the variable (cmd-o05-escline). */
+    if (len == -PAL_EESC) { esc = 1; len = line[0] ? 1 : 0; }
     if (len < 0) len = 0;                    /* EOF -> "" (null string) */
     /* ACCEPT is ALWAYS Character (programming-and-io.md sec 8). xb_interp_store
      * copies the C bytes into the memvar arena, so `line` may be on the stack. */
@@ -418,7 +426,21 @@ static int p_accept(xb_interp *ip, const char *args, int *ec)
     rc = xb_interp_store(ip, nm, &v);
     if (rc != INTERP_OK) { if (ec) *ec = 0; return rc; }
     if (ec) *ec = 0;
-    return INTERP_OK;
+    return esc ? p_line_escape(ip) : INTERP_OK;
+}
+
+/* The expression `line` begins with: genuine III+ takes 12DIR as 12. What
+ * follows a complete expression is #36 to the evaluator, so it is cut off
+ * from the end until the rest stands alone. */
+static int p_eval_first(xb_interp *ip, char *line, xb_val *v, int *ec)
+{
+    uint32_t n = rt_strlen(line);
+    int rc = xb_interp_eval(ip, line, v, ec);
+    while (rc == -INTERP_ERR_PARSE && ec && *ec == 36 && n > 1u) {
+        line[--n] = '\0';
+        rc = xb_interp_eval(ip, line, v, ec);
+    }
+    return rc;
 }
 
 /* INPUT [<prompt>] TO <memvar>: EVALUATE the line; the var takes its type. */
@@ -435,28 +457,39 @@ static int p_input(xb_interp *ip, const char *args, int *ec)
         if (ec) *ec = 0;
         return -INTERP_ERR_SYNTAX;
     }
-    rc = p_emit_prompt(ip, pbuf, "\r\n", ec);
-    if (rc != INTERP_OK) return rc;
-
-    len = p_readline(ip, line, sizeof(line));
-    p_record_answer(ip, line, len);
-    if (len <= 0) {
-        /* Empty input: III+ exact behavior is GATED (programming-and-io.md sec 9
-         * Open-q). We store a null Character string so the memvar exists. */
-        v = xb_c(line, 0);
-        rc = xb_interp_store(ip, nm, &v);
-        if (rc != INTERP_OK) { if (ec) *ec = 0; return rc; }
-        if (ec) *ec = 0;
-        return INTERP_OK;
+    /* An empty line asks again, and so does an expression that fails, after
+     * its message alone: ON ERROR does not see it (cmd-o07-input,
+     * cmd-o09-inputerr). */
+    for (;;) {
+        char message[128];
+        rc = p_emit_prompt(ip, pbuf, "\r\n", ec);
+        if (rc != INTERP_OK) return rc;
+        len = p_readline(ip, line, sizeof(line));
+        p_record_answer(ip, line, len);
+        if (len < 0) break;
+        if (!*p_skip_ws(line)) continue;
+        /* The typed text is an expression: "12.5"->N, .T.->L, 'abc'->C. */
+        rc = p_eval_first(ip, line, &v, ec);
+        if (rc == INTERP_OK) {
+            rc = xb_interp_store(ip, nm, &v);
+            if (ec) *ec = 0;
+            return rc;
+        }
+        if (!xb_interp_ctx(ip)->message ||
+            !xb_interp_ctx(ip)->message((unsigned)(ec ? *ec : 0), message, sizeof message)) return rc;
+        p_out(ip, "\r\n");
+        p_out(ip, message);
     }
-    /* The typed text is an expression: "12.5"->N, .T.->L, 'abc'/"abc"->C. */
-    rc = xb_interp_eval(ip, line, &v, ec);
-    if (rc != INTERP_OK)
-        return rc;                          /* a bad expression fails loud */
+    if (len == -PAL_EESC) {                  /* the variable stays as it was */
+        if (ec) *ec = 0;
+        return p_line_escape(ip);
+    }
+    /* End of a redirected input: a null Character string, so that the
+     * memvar exists (AUTHORED). */
+    v = xb_c(line, 0);
     rc = xb_interp_store(ip, nm, &v);
-    if (rc != INTERP_OK) { if (ec) *ec = 0; return rc; }
     if (ec) *ec = 0;
-    return INTERP_OK;
+    return rc;
 }
 
 /* WAIT [<prompt>] [TO <memvarC>]: read ONE key -> 1-char Character (or ""). */
@@ -1435,12 +1468,13 @@ static int p_recover(xb_interp *ip, proc_state *ps, const char *ignore, int row2
     /* STATUS ON (forms-susp error, kfe45-status-on): row 23 from col 19 in
      * attribute 0F, cursor at col 62; after the key row 23 is blank and no
      * answer word is echoed. C then prints Do cancelled on its own line;
-     * I and S print nothing. */
+     * I and S print nothing. Enter is C too (cmd-o04-escprog,
+     * cmd-o11-errenter). */
     if (row23) pal->message(pal, 19, 0x0F, ask, (uint32_t)sizeof ask - 1u, 62);
     else p_out(ip, ask);
     for (;;) {
         int32_t k = (pal && pal->conin_char) ? pal->conin_char(pal) : -1;
-        char c = (char)p_up1((char)k);
+        char c = k == '\r' || k == '\n' ? 'C' : (char)p_up1((char)k);
         if (row23 && (k < 0 || c == 'C' || c == 'I' || c == 'S'))
             pal->message(pal, 0, 0, "", 0u, 0);
         if (k < 0 || c == 'C') {
@@ -1510,6 +1544,21 @@ const char *ibase_report_fault(int n)
         "Syntax error in field expression.", "Label contents must be Character type.",
         "Syntax error in contents expression." };
     return n >= 1 && n <= 7 ? t[n - 1] : 0;
+}
+
+/* Esc on the input line of ACCEPT or INPUT interrupts whatever SET ESCAPE
+ * says; at the dot prompt there is no program to ask about (cmd-o04-escprog,
+ * cmd-o05-escline). */
+static int p_line_escape(xb_interp *ip)
+{
+    proc_state *ps = proc_state_for(ip);
+    int row23 = p_row23(ip);
+    if (!ps || ps->has_onesc) return proc_escape(ip);
+    p_out(ip, "\r\n*** INTERRUPTED ***");
+    if (!ps->do_depth) return INTERP_OK;
+    p_out(ip, "\r\n");
+    p_call_trace(ip, ps, row23);
+    return p_recover(ip, ps, "Ignore", row23);
 }
 
 /* Phase 4 III+ DO BAD capture. Pause while the command and its active

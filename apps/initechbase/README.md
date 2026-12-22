@@ -164,7 +164,15 @@ a word; Home at the start, End at the end, PgUp and PgDn keep the text and go
 to its first cell, and Esc returns to the text last kept. Typing past cell
 254 overwrites that cell. F1 is HELP; F2 to F10 type the commands DISPLAY
 STATUS lists for them (`cmd-n12-fkeys`). A redirected line longer than 254 characters is
-consumed and reports #18 before the next prompt. During a running program,
+consumed and reports #18 before the next prompt.
+ACCEPT, INPUT and the file-name prompts have III+'s simpler line
+(`cmd-o01-accept` to `cmd-o11-errenter`): Backspace, Left and ^S rub out a
+letter, Down, ^X and ^U the line, F1 to F10 type their commands and the other
+editing keys do nothing. Esc prints `*** INTERRUPTED ***`, in a program with
+the Cancel, Ignore or Suspend question (Enter is Cancel); ACCEPT then keeps
+the first letter typed and INPUT leaves its variable alone. INPUT takes the
+expression the line begins with, and after an empty or a bad one asks again.
+During a running program,
 ON KEY runs its command and leaves the triggering key available to INKEY().
 
 Assignments, macro substitution, comments, IF/ELSE/ENDIF, DO WHILE/ENDDO,

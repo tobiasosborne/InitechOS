@@ -681,7 +681,7 @@ static void replay(const char *dir)
     pal->message = h_message; pal->insert_mode = h_insert;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;
-    pal->conin_command = h_dot_command; pal->conin_line = h_command;
+    pal->conin_command = h_dot_command; pal->conin_line = h_dot_command;
     host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today; pal->time = h_time;
     clock_y = 1992; clock_m = 3; clock_d = 2;
     page_init();
