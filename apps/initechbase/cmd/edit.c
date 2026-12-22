@@ -354,7 +354,10 @@ static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
                 xb_interp_ctx(ip)->menu_off = !f->menu;  /* the next editor too (forms-menu-b) */
                 ed_page(ip, f);
                 rf->cur = (uint32_t)f->top; rf->pos = 0;
-            } else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
+            } else if (rf->key == 21) {
+                /* Not on a record not yet added (forms-app-a a1, a7). */
+                if (!blank) { f->del = !f->del; ed_status(ip, f); }
+            }
             else {   /* Ctrl-Home, or Ctrl-PgDn (forms-edit-memo2 m3) */
                 rc = ed_memo(ip, f, blank, rf, ec);
                 if (rc) return rc;
@@ -650,7 +653,9 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
             if (clause[EC_RECORD]) f.left = 1;
         }
     } else if (clause[EC_ALL] || (f.only && !f.during && !clause[EC_REST])) (void)wa_nav_go_top(env, f.area);
-    /* forms-append-b p6: EDIT on an empty table, End of file encountered. */
+    /* Past the last record EDIT begins on the last (forms-app-c c5); on an
+     * empty table it is End of file encountered. (forms-append-b p6). */
+    if (wa_eof(env, f.area) && wa_nrec(env, f.area)) (void)wa_nav_go_bottom(env, f.area);
     if (wa_eof(env, f.area)) { if (ec) *ec = 4; return -INTERP_ERR_EVAL; }
     rc = ed_wanted(ip, &f, &shown, ec);
     if (rc == INTERP_OK && !shown) rc = ed_move(ip, &f, 1, &shown, ec);

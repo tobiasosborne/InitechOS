@@ -303,6 +303,9 @@ case forms-keys-b
 case forms-keys-c
 case forms-keys-d
 case forms-keys-e
+case forms-app-a
+case forms-app-b
+case forms-app-c
 case forms-append-memo
 case forms-p01-menus
 case forms-p02-options
