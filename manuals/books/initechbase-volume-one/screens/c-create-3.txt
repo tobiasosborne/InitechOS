@@ -1,0 +1,25 @@
+ Bottom          Top          Field #         Save         Abandon  09:30:18 am
+
+                                                       Bytes remaining:   3972
+
+╔═════════════════╦═════════════╦══════════════╦══════════════════════╗
+║ CURSOR  <-- --> ║    INSERT   ║     DELETE   ║  Up a field:    ␘    ║
+║  Char:    ␛ ␚   ║  Char:  Ins ║  Char:   Del ║  Down a field:  ␙    ║
+║  Word: Home End ║  Field: ^N  ║  Word:  ^Y   ║  Exit/Save:    ^End  ║
+║  Pan:    ^␛ ^␚  ║  Help:  F1  ║  Field: ^U   ║  Abort:         Esc  ║
+╚═════════════════╩═════════════╩══════════════╩══════════════════════╝
+     Field Name  Type     Width  Dec             Field Name  Type     Width  Dec
+     ═══════════════════════════════             ═══════════════════════════════
+  1  LASTNAME    Character   14
+  2  FIRSTNAME   Character   10
+  3  EXT         Character    4
+
+
+
+
+
+
+
+CREATE          ║<A:>║PHONES                 ║Field: 3/3         ║      ║
+               Position selection bar with ␛␚.  Select with ␑─┘.
+                  Go to the last field in the file structure.

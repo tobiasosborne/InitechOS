@@ -8,6 +8,7 @@
 gs-dir|bytes free|c
 c-create||samples|{esc}YQUIT\n
 c-create-2||samples|N\nQUIT\n
+c-create-3||samples|{esc}{esc}YQUIT\n
 c-modstruc||samples|{esc}YQUIT\n
 c-append||samples|{esc}QUIT\n
 c-edit||samples|{esc}QUIT\n

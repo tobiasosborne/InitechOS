@@ -31,17 +31,35 @@ characters of a record that is still free.
 \hline
 \key{Up}, \key{Down} & To the field above or below\\
 \key{Left}, \key{Right} & One character to the left or right\\
+\key{Home}, \key{End} & One column to the left or right\\
+\key{Ctrl-Left}, \key{Ctrl-Right} & To the half of the screen on the left or right\\
+\key{PgUp}, \key{PgDn} & A screen of fields back or on\\
 \key{Ins} & Inserting characters on or off\\
 \key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-T} & Deletes from the cursor to the next word\\
 \key{Ctrl-N} & Inserts a field above the cursor\\
 \key{Ctrl-U} & Deletes the field at the cursor\\
+\key{Ctrl-Home} & Opens or closes the options menu\\
 \key{F1} & Hides or shows the box of keys\\
 \key{Ctrl-End} & Saves the structure\\
 \key{Esc} & Abandons it\\
 \hline
 \end{tabular}
 
-\par To finish, press \key{Ctrl-End}, or press \key{Enter} at a blank field name.
+\par A field is checked before the cursor leaves its row.  A name that is not allowed, a
+name used twice or a width that is not allowed is reported, as in \texttt{Illegal field
+name}; press any key and correct it.
+
+\ATEHead{The Options Menu}
+\key{Ctrl-Home} opens a menu at the top of the screen.  Choose with \key{Left} and
+\key{Right} and press \key{Enter}:
+\Screen[label=fig:create3]{screens/c-create-3.txt}{The options menu of CREATE}
+\texttt{Bottom} and \texttt{Top} go to the last and the first field, and
+\texttt{Field \#} to the field whose number you type.  \texttt{Save} saves the structure,
+as \key{Ctrl-End} does, and \texttt{Abandon} gives it up without a question.
+
+\ATEHead{Saving the Structure}
+To finish, press \key{Ctrl-End}, or press \key{Enter} at a blank field name.
 InitechBase asks you to confirm with \key{Enter}, writes the database, leaves it in
 USE and asks whether you want to enter records:
 \Screen[label=fig:create2]{screens/c-create-2.txt}{The new database is saved}
