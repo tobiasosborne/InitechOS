@@ -1,0 +1,28 @@
+% HELP -- apps/initechbase/help/help.txt, packed into HELP.DBS. Genuine dBASE III
+% PLUS 1.1 captures of the screens' working: tests/xbase_prog_diff/screen-mint/
+% forms-h01 to h10. Screens replayed: screens/c-help*.keys.
+\begin{XbaseEntry}{HELP}{command}
+Shows help on the screen.
+\Syntax
+\SyntaxLine{\kw{HELP} \opt{\xp{subject}}}
+\Usage
+\cmd{HELP} shows the Help Main Menu.  \key{F1}, pressed at the dot prompt, does the same.
+\Screen[label=fig:help1]{screens/c-help1.txt}{The main menu of the help screens}
+Press \key{Up} or \key{Down} to move the bar to a line and \key{Enter} to select
+it, or type its number.  A menu leads to other menus, to a list of commands or to a screen of text.
+
+\cmd{HELP} \xp{subject} goes at once to the screen of a command, a SET option or a
+function:
+\Screen[label=fig:help2]{screens/c-help2.txt}{The answer to HELP SEEK}
+At \texttt{ENTER >} you can type the name of another subject.  \key{PgUp} returns to the
+screen before and \key{F10} to the last menu.  \key{Esc} leaves the help screens; the dot
+prompt appears and nothing has been changed.
+
+When a command is not understood, InitechBase asks \type{Do you want some help?
+(Y/N)}.  \key{Y} shows the screen of that command.
+
+The text is kept in the file \file{HELP.DBS}, in the directory of
+\file{INITBASE.EXE}.  If the file is not there, InitechBase displays
+\texttt{HELP text not found.}
+\SeeAlso{SET HELP}
+\end{XbaseEntry}

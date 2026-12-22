@@ -18,6 +18,7 @@ InitechBase reads each command, and each answer to \cmd{ACCEPT} and
 \key{Enter} & Ends the line.  InitechBase carries out the command, or takes the
   answer.\\
 \key{Backspace} & Erases the character before the cursor.\\
+\key{F1} & Shows the help screens (\cmd{HELP}).\\
 Letters, digits, punctuation, \key{Space} & Typed into the line, up to 254
   characters.\\
 \hline
@@ -33,6 +34,9 @@ Editing Keys'').
 The commands that work on the whole screen have keys of their own.  They are listed
 with \cmd{CREATE}, \cmd{EDIT} and \cmd{BROWSE} in Chapter~5, and in the box at the
 top of each screen, which \key{F1} hides and shows.
+
+\key{Ins}, or \key{Ctrl-V}, turns inserting on or off for all of these screens together; while it is
+on, \texttt{Ins} is displayed.
 
 \section{Answering WAIT}
 \cmd{WAIT} takes the first key pressed, without \key{Enter}.  \key{Enter}

@@ -1,0 +1,25 @@
+
+                                                                           SEEK
+
+
+                                 SEEK
+                                 ════
+
+
+ Syntax      :  SEEK <expression>
+
+ Description :  Looks in the master index for the first key that agrees with
+                the value and goes to its record. The value must be of the type
+                of the key.
+
+ See also    :  FIND, INDEX, LOCATE, FOUND()
+
+
+
+
+
+
+
+HELP            ║<A:>║                       ║                   ║      ║
+ Previous screen - PgUp. Previous menu - F10. Exit with Esc or enter a command.
+                    ENTER >

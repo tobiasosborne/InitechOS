@@ -1,0 +1,25 @@
+
+                                                                      MAIN MENU
+
+
+                            Help Main Menu
+                            ══════════════
+
+
+                            1 - Getting Started
+                            2 - What Is a ...
+                            3 - How Do I ...
+                            4 - Creating a Database File
+                            5 - Using an Existing Database File
+                            6 - Commands and Functions
+
+
+
+
+
+
+
+
+HELP            ║<A:>║                       ║                   ║      ║
+  Position selection bar - ␘␙. Select - ␑─┘. Exit with Esc or enter a command.
+                    ENTER >

@@ -30,3 +30,5 @@ l7-cols||samples|{esc}YQUIT\n
 l7-made||samples|QUIT\n
 c-read1||samples|{ctrl-w}QUIT\n
 c-read2||samples|{esc}QUIT\n
+c-help1||samples|{esc}QUIT\n
+c-help2||samples|{esc}QUIT\n
