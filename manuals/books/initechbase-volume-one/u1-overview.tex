@@ -120,20 +120,27 @@ command; the table names the commands of each task.
 \hline
 \textsf{\textbf{Task}} & \textsf{\textbf{Commands}}\\
 \hline
+Making databases & \cmd{CREATE}, \cmd{MODIFY STRUCTURE}, \cmd{COPY STRUCTURE}\\
 Opening and closing files & \cmd{USE}, \cmd{SELECT}, \cmd{CLOSE}, \cmd{QUIT}\\
 Looking at records & \cmd{LIST}, \cmd{DISPLAY}, \cmd{?}, \cmd{??}\\
+Looking at files & \cmd{DIR}, \cmd{LIST STRUCTURE}, \cmd{TYPE}\\
 Moving the record pointer & \cmd{GO}, \cmd{SKIP}\\
 Finding records & \cmd{LOCATE}, \cmd{CONTINUE}, \cmd{SEEK}, \cmd{FIND}\\
-Adding and changing records & \cmd{APPEND BLANK}, \cmd{REPLACE}\\
+Adding and changing records & \cmd{APPEND}, \cmd{INSERT}, \cmd{EDIT}, \cmd{BROWSE},
+  \cmd{REPLACE}\\
 Deleting records & \cmd{DELETE}, \cmd{RECALL}, \cmd{PACK}, \cmd{ZAP}\\
-Reports & \cmd{REPORT FORM}\\
+Calculating & \cmd{COUNT}, \cmd{SUM}, \cmd{AVERAGE}, \cmd{TOTAL}\\
+Copying and combining databases & \cmd{COPY TO}, \cmd{SORT}, \cmd{JOIN}, \cmd{UPDATE}\\
+Reports and labels & \cmd{CREATE REPORT}, \cmd{REPORT FORM}, \cmd{CREATE LABEL},
+  \cmd{LABEL FORM}\\
 Memory variables & \cmd{STORE}, \cmd{RELEASE}, \cmd{PUBLIC}, \cmd{PRIVATE}\\
 Questions to the user & \cmd{ACCEPT}, \cmd{INPUT}, \cmd{WAIT}\\
-Programs & \cmd{DO}, \cmd{PROCEDURE}, \cmd{PARAMETERS}, \cmd{RETURN},
+Programs & \cmd{MODIFY COMMAND}, \cmd{DO}, \cmd{PROCEDURE}, \cmd{PARAMETERS}, \cmd{RETURN},
   \cmd{IF}, \cmd{DO CASE}, \cmd{DO WHILE}, \cmd{NOTE}, \cmd{ON ERROR}\\
 The environment & the SET commands: SET CENTURY, SET DATE, SET DECIMALS, SET
   DELETED, SET EXACT, SET FILTER, SET HEADING, SET ORDER, SET SAFETY, SET
   STATUS and the others of Chapter~5\\
+Help & \cmd{HELP}\\
 \hline
 \end{tabular}
 
