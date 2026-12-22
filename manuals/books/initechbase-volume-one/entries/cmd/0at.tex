@@ -2,10 +2,12 @@
 % real III+ fns-mint/{row,col,prow,pcol}/GOLD.OUT; @...TO, @...CLEAR and bare @
 % real III+ screen-mint/at-to-{a,b,c}, at-clear-{a,b}.
 \begin{XbaseEntry}{@}{command}
-Displays an expression at a specified row and column of the current device,
+Displays an expression or an entry field at a specified row and column,
 draws a box or line, or erases part of the screen.
 \Syntax
-\SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \kw{SAY} \xp{expression}}
+\SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \opt{\kw{SAY} \xp{expression}
+  \opt{\kw{PICTURE} \xp{expC}}} \opt{\kw{GET} \xp{variable}
+  \opt{\kw{PICTURE} \xp{expC}}}}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \kw{TO} \xp{row2}\kw{,}\xp{column2} [\kw{DOUBLE}]}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \kw{CLEAR} [\kw{TO} \xp{row2}\kw{,}\xp{column2}]}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column}}
@@ -22,6 +24,12 @@ then stands immediately after the displayed value.  SET DEVICE TO PRINT
 sends the positioned output to the printer instead, moving its print head.
 Positioned output is not copied to the SET ALTERNATE file.
 
+GET shows a memory variable or a field of the database at the position, so that
+it can be changed on the screen.  Nothing can be typed until \cmd{READ}, which
+goes through all the entry fields declared since the last one.  The variable
+must exist; its present value sets the width of the entry field.  When a SAY and a GET are given
+together, the entry field stands one column after the value.
+
 TO draws a single-line box, or a double-line box with DOUBLE, leaving its
 interior as it was.  When the two rows or the two columns are equal it draws a
 plain line.  The cursor then stands just past the last corner.  CLEAR blanks
@@ -32,8 +40,28 @@ above or to the left of the first raises \xmsg{46}{Illegal value.}.  TO and CLEA
 always act on the screen, whatever SET DEVICE says; the form with no keyword
 moves the print head instead when the device is the printer.
 
-A PICTURE clause on SAY raises
-\xmsg{36}{Unrecognized phrase/keyword in command.}.
+\Options
+\kw{PICTURE} gives the form of the value.  Each character of the picture stands for
+one position; a character that is not in the table is displayed as it is.
+
+\noindent\begin{tabular}{@{}p{20mm}p{86mm}@{}}
+\hline
+\textsf{\textbf{Picture}} & \textsf{\textbf{In an entry field}}\\
+\hline
+\texttt{X} & Takes any character\\
+\texttt{!} & Takes any character and makes a letter a capital\\
+\texttt{A} & Takes a letter\\
+\texttt{N} & Takes a letter or a digit\\
+\texttt{9} & Takes a digit, or a sign in a number\\
+\texttt{\#} & Takes a digit, a blank or a sign\\
+\texttt{L} & Takes a logical value\\
+\texttt{Y} & Takes Y or N\\
+\texttt{.}\quad\texttt{,} & Decimal point and thousands comma of a number\\
+\hline
+\end{tabular}
+
+\par A picture that begins with \texttt{@} applies to the whole value:
+\texttt{"@!"} makes every letter a capital.  \fn{TRANSFORM()} describes these functions.
 \Tips
 \fn{ROW()} and \fn{COL()} report the position \cmd{@} leaves only until other
 output moves the cursor.  Store them before displaying anything with \cmd{?}.
@@ -45,5 +73,5 @@ after the 23 that the first \cmd{STORE} displayed.  Type \cmd{SET TALK OFF} firs
 At the dot prompt, the next dot prompt is displayed on the bottom line of the
 screen and the line of the \cmd{@} command is blanked, so the command does not
 stay on the screen.
-\SeeAlso{CLEAR, SET DEVICE, ROW(), COL(), PROW(), PCOL(), ?}
+\SeeAlso{READ, CLEAR, SET DEVICE, TRANSFORM(), ROW(), COL(), PROW(), PCOL(), ?}
 \end{XbaseEntry}

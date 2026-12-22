@@ -1,0 +1,1 @@
+USE STAFF\nGO 6\nMODIFY COMMAND CHGEXT\n* CHGEXT.PRG -- change the extension of the current employee\nCLEAR\n@ 4,10 SAY "CHANGE AN EXTENSION"\n@ 6,10 SAY "Name:       " + TRIM(FIRSTNAME) + " " + LASTNAME\n@ 8,10 SAY "Extension: " GET EXT PICTURE "9999"\n@ 9,10 SAY "Department:" GET DEPT PICTURE "!!!!"\nREAD\nRETURN\n{ctrl-w}DO CHGEXT\n1455

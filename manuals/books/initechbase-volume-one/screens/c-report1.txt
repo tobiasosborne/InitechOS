@@ -1,0 +1,25 @@
+ Options         Groups         Columns         Locate        Exit  09:30:09 am
+╔════════════════════════════════════╗
+║ Page title                 INITECH ║
+║ Page width (positions)      80     ║
+║ Left margin                  2     ║
+║ Right margin                 0     ║
+║ Lines per page              58     ║
+║ Double space report        No      ║
+║ Page eject before printing No      ║
+║ Page eject after printing  No      ║
+║ Plain page                 No      ║
+╚════════════════════════════════════╝
+
+
+
+
+╔══════════════════╦════════════════════╦═══════════════════╦═════════════════╗
+║ CURSOR   <-- --> ║ Delete char:   Del ║ Insert column: ^N ║ Insert:   Ins   ║
+║  Char:     ␛  ␚  ║ Delete word:    ^T ║ Report format: F1 ║ Zoom in:  ^PgDn ║
+║  Word:  Home End ║ Delete column:  ^U ║ Abandon:      Esc ║ Zoom out: ^PgUp ║
+╚══════════════════╩════════════════════╩═══════════════════╩═════════════════╝
+
+MODIFY REPORT   ║<A:>║STAFFRPT.FRM           ║Opt: 1/9           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+ Enter up to four lines of text to be displayed at the top of each report page.

@@ -1,0 +1,25 @@
+ Options                       Contents                       Exit  09:30:09 am
+╔═══════════════════════════════════════════════════════╗
+║ Predefined size:       3 1/2 x 15/16 by 1             ║
+║───────────────────────────────────────────────────────║
+║ Label width:            24                            ║
+║ Label height:            3                            ║
+║ Left margin:             0                            ║
+║ Lines between labels:    1                            ║
+║ Spaces between labels:   2                            ║
+║ Labels across page:      3                            ║
+╚═══════════════════════════════════════════════════════╝
+
+
+
+
+
+╔══════════════════╦══════════════════╦═════════════════════╦═════════════════╗
+║CURSOR:   <-- --> ║ Delete char: Del ║ Insert row:      ^N ║ Insert:    Ins  ║
+║  Char:     ␛  ␚  ║ Delete word:  ^T ║ Toggle menu:     F1 ║ Zoom in:  ^PgDn ║
+║  Word:  Home End ║ Delete row:   ^U ║ Abandon:        Esc ║ Zoom out: ^PgUp ║
+╚══════════════════╩══════════════════╩═════════════════════╩═════════════════╝
+
+MODIFY LABEL    ║<A:>║STAFFLBL.LBL           ║Opt: 1/7           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+        Select a standard label size: (Width x Height by Number across).

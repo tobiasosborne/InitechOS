@@ -1,0 +1,14 @@
+% SET CONFIRM -- apps/initechbase/cmd/set.c; the forms captures of genuine dBASE III
+% PLUS 1.1: tests/xbase_prog_diff/screen-mint/forms-f05, f06, f14, f27.
+\begin{XbaseEntry}{CONFIRM}{set}
+Determines whether \key{Enter} is needed to leave a full entry field.
+\Syntax
+\SyntaxLine{\kw{SET CONFIRM} \kw{ON}/\kw{OFF}}
+\Defaults
+OFF.
+\Usage
+With SET CONFIRM OFF, typing the last character of a character or numeric entry field moves
+the cursor to the next, unless the field has a \kw{PICTURE}.  With SET CONFIRM ON, the cursor always stays until
+\key{Enter}, or another key that moves it, is pressed.
+\SeeAlso{READ, SET BELL}
+\end{XbaseEntry}

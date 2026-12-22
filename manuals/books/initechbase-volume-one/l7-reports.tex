@@ -7,7 +7,7 @@ A report arranges the records of a database in columns, under a title and
 headings, with totals.  The layout of a report is kept in a report form file,
 so the same report can be produced again whenever the data changes.  In this
 lesson you produce the staff salary report of Initech from the report form on
-the sample diskette.
+the sample diskette, and make a report form of your own.
 
 \begin{ChapterCovers}
 \item Report forms
@@ -16,6 +16,7 @@ the sample diskette.
 \item Choosing records for a report
 \item \kw{PLAIN}, \kw{SUMMARY} and \kw{HEADING}
 \item Writing a report to a file
+\item Making a report form with \cmd{CREATE REPORT}
 \end{ChapterCovers}
 
 \ATEHead{Preparing for This Chapter}
@@ -80,8 +81,38 @@ ledger:
 \end{Steps}
 \DotExample{examples/l7-tofile}
 
+\ATEHead{Making a Report Form}
+A list of the departments and their managers needs a report form of its own.
+\begin{Steps}[resume]
+\item Type \type{USE DEPTS}, then \type{CREATE REPORT DEPTLIST}.
+\ATEResponse{InitechBase shows five menus across the top of the screen.
+\texttt{Options} is open, and the bar is at \texttt{Page title}.}
+\item Press \key{Enter}, type \type{INITECH DEPARTMENTS} and press \key{Ctrl-End}.
+\item Press \key{Right} twice.
+\ATEResponse{The \texttt{Columns} menu opens, for the first column.}
+\item Press \key{Enter}, type \type{DEPTNAME} and press \key{Enter}.
+\ATEResponse{InitechBase takes the width of the column from the field.}
+\item Press \key{Down} to go to \texttt{Heading}, press \key{Enter}, type
+\type{Department} and press \key{Ctrl-End}.
+\item Press \key{PgDn} for the second column and \key{Up} to go to
+\texttt{Contents}.
+\item Give the second column the contents \type{MANAGER} and the heading
+\type{Manager} in the same way.
+\item The heading is longer than the field.  Press \key{Down} to go to
+\texttt{Width}, press \key{Enter}, type \type{7} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l7cols]{screens/l7-cols.txt}{The second column; the report as it will be printed is shown below}
+\begin{Steps}[resume]
+\item Press \key{Right} twice to open the \texttt{Exit} menu, and \key{Enter} to
+save the report form.
+\item Type \type{CLEAR}, then \type{REPORT FORM DEPTLIST PLAIN}.
+\end{Steps}
+\Screen[from=13, label=fig:l7made]{screens/l7-made.txt}{The report}
+The managers are listed by employee number.  To change the report form, type
+\cmd{MODIFY REPORT DEPTLIST}.
+
 \ATEHead{Where Do You Go From Here?}
-You can produce a report from a report form, for all the records or some of
+You can make a report form and produce a report from it, for all the records or some of
 them.  In Chapter~8 you work with two databases at once.
 
 \ATEHead{Summary}
@@ -94,4 +125,6 @@ them.  In Chapter~8 you work with two databases at once.
   marked records.
 \item \kw{PLAIN}, \kw{SUMMARY} and \kw{HEADING} change the layout.
 \item \kw{TO FILE} \xp{file} writes the report to a text file.
+\item \cmd{CREATE REPORT} \xp{form} makes a report form and \cmd{MODIFY REPORT}
+  \xp{form} changes one.
 \end{enumerate}

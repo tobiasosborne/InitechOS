@@ -1,0 +1,13 @@
+% SET BELL -- apps/initechbase/cmd/set.c; the forms captures of genuine dBASE III
+% PLUS 1.1: tests/xbase_prog_diff/screen-mint/forms-f05, f06, f14, f27.
+\begin{XbaseEntry}{BELL}{set}
+Determines whether the bell sounds while records and forms are filled in.
+\Syntax
+\SyntaxLine{\kw{SET BELL} \kw{ON}/\kw{OFF}}
+\Defaults
+ON.
+\Usage
+With SET BELL ON, the bell sounds when a key is refused, when a date is not valid
+and when the end of an entry field is reached.  With SET BELL OFF there is no sound.
+\SeeAlso{READ, SET CONFIRM}
+\end{XbaseEntry}

@@ -1,0 +1,16 @@
+% SET DELIMITERS -- apps/initechbase/cmd/set.c; the forms captures of genuine dBASE III
+% PLUS 1.1: tests/xbase_prog_diff/screen-mint/forms-f05, f06, f14, f27.
+\begin{XbaseEntry}{DELIMITERS}{set}
+Determines whether marks are shown before and after an entry field, and which.
+\Syntax
+\SyntaxLine{\kw{SET DELIMITERS} \kw{ON}/\kw{OFF}}
+\SyntaxLine{\kw{SET DELIMITERS TO} \opt{\xp{expC}}}
+\Defaults
+OFF.  The mark is a colon.
+\Usage
+With SET DELIMITERS ON, every entry field of \cmd{@} \ldots{} \kw{GET} stands between
+two marks.  SET DELIMITERS TO chooses them: one character is used on both sides, and the first
+and second of two characters on the left and the right, as in \type{SET DELIMITERS TO "[]"}.
+Without an expression, the mark is a colon again.
+\SeeAlso{@, READ, SET INTENSITY}
+\end{XbaseEntry}

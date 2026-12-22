@@ -1,0 +1,52 @@
+% CREATE REPORT, MODIFY REPORT (compound) -- apps/initechbase/cmd/report.c, the
+% report designer. Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/
+% screen-mint/forms-p01 to p10. Screens replayed: screens/c-report*.keys.
+\begin{XbaseEntry}{CREATE REPORT}{compound}
+\XAlso{MODIFY REPORT}{MODIFY REPORT}%
+Makes or changes a report form, which \cmd{REPORT FORM} prints.
+\Syntax
+\SyntaxLine{\kw{CREATE REPORT} \xp{file}}
+\par or\par
+\SyntaxLine{\kw{MODIFY REPORT} \xp{file}}
+\Defaults
+If no extension is given, \file{.FRM} is assumed.
+\Usage
+Open the database first: the report form is made for its fields.  If the file
+exists, it is shown so that you can change it; if not, you begin with a new form.
+The two commands do the same.
+
+The screen has five menus across the top.  \key{Left} and \key{Right} go from one
+menu to the next, \key{Up} and \key{Down} move the bar within a menu, and \key{Enter}
+selects the line at the bar.  A line that holds \texttt{Yes} or \texttt{No} changes
+when it is selected.  At any other line, type the value and press \key{Enter}
+again; a title or a column heading may have up to four lines, and \key{Ctrl-End}
+finishes it.
+
+\ATEHead{Options}
+This menu gives the title, the size of the page and the way it is printed.
+\Screen[label=fig:report1]{screens/c-report1.txt}{The options of the report form STAFFRPT}
+
+\ATEHead{Groups}
+This menu divides the report into groups with subtotals.  The records must be in the
+order of the group, through an index.
+\Screen[label=fig:report3]{screens/c-report3.txt}{The staff report is grouped by department}
+
+\ATEHead{Columns}
+This menu describes one column at a time: the field or expression it shows, its
+heading, its width and, for a number, its decimal places and whether it is totalled.
+\key{PgDn} goes to the next column, or to a new one after the last, and \key{PgUp}
+to the one before.
+\Screen[label=fig:report2]{screens/c-report2.txt}{The first column, and the lines of the report as they will be printed}
+The Report Format box shows the headings and, below them, the place of each column.
+\texttt{X} stands for a character and \texttt{\#} for a digit, \texttt{>} for the left
+margin, and \texttt{-} for the part of the line that is still free.  \key{F1}
+shows the box of keys in its place.
+
+\ATEHead{Locate}
+This menu lists the columns.  Select one to go to it.
+
+\ATEHead{Exit}
+\texttt{Save} writes the report form and \texttt{Abandon} gives it up.  \key{Esc} in a
+menu also gives it up; InitechBase asks you to confirm.
+\SeeAlso{REPORT FORM, CREATE LABEL, USE, INDEX}
+\end{XbaseEntry}

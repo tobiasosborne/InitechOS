@@ -1,0 +1,14 @@
+% SET INTENSITY -- apps/initechbase/cmd/set.c; the forms captures of genuine dBASE III
+% PLUS 1.1: tests/xbase_prog_diff/screen-mint/forms-f05, f06, f14, f27.
+\begin{XbaseEntry}{INTENSITY}{set}
+Determines whether entry fields are shaded.
+\Syntax
+\SyntaxLine{\kw{SET INTENSITY} \kw{ON}/\kw{OFF}}
+\Defaults
+ON.
+\Usage
+With SET INTENSITY ON, the entry fields of \cmd{@} \ldots{} \kw{GET} are displayed in reverse,
+black on white.  With SET INTENSITY OFF, they look like the rest of the screen; use SET DELIMITERS to
+show where they begin and end.
+\SeeAlso{@, READ, SET COLOR, SET DELIMITERS}
+\end{XbaseEntry}

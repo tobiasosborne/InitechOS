@@ -1,0 +1,43 @@
+% CREATE LABEL, MODIFY LABEL (compound) -- apps/initechbase/cmd/report.c, the
+% label designer. Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/
+% screen-mint/forms-l01 to l09. Screens replayed: screens/c-label*.keys.
+\begin{XbaseEntry}{CREATE LABEL}{compound}
+\XAlso{MODIFY LABEL}{MODIFY LABEL}%
+Makes or changes a label form, which \cmd{LABEL FORM} prints.
+\Syntax
+\SyntaxLine{\kw{CREATE LABEL} \xp{file}}
+\par or\par
+\SyntaxLine{\kw{MODIFY LABEL} \xp{file}}
+\Defaults
+If no extension is given, \file{.LBL} is assumed.
+\Usage
+Open the database first: the label form is made for its fields.  If the file
+exists, it is shown so that you can change it; if not, you begin with a new form.
+The two commands do the same.
+
+The screen has three menus across the top, \texttt{Options}, \texttt{Contents} and
+\texttt{Exit}.  \key{Left} and \key{Right} go from one menu to the next, \key{Up} and
+\key{Down} move the bar within a menu, and \key{Enter} selects the line at the bar.
+Two lines at the bottom of the screen explain the selection.
+
+\ATEHead{Options}
+This menu gives the size of the label.
+\Screen[label=fig:label1]{screens/c-label1.txt}{The options of the label form STAFFLBL}
+At \texttt{Predefined size}, each press of \key{Enter} shows the next of five standard sizes and
+fills in the lines below.  To give a size of your own, go to a line, press
+\key{Enter}, type the number and press \key{Enter} again.
+
+\ATEHead{Contents}
+This menu has one line for each line of the label.
+\Screen[label=fig:label2]{screens/c-label2.txt}{The contents of the label form STAFFLBL}
+Press \key{Enter} at a line, type a field, an expression or a list of them separated
+by commas, and press \key{Enter} again.  The values of a list are printed with a blank
+between them.  InitechBase checks the expression when you have typed it.
+
+\ATEHead{Exit}
+\texttt{Save} writes the label form and \texttt{Abandon} gives it up.  \key{Esc} in a
+menu also gives it up; InitechBase asks you to confirm.
+
+\key{F1} hides and shows the box of keys.
+\SeeAlso{LABEL, CREATE REPORT, USE}
+\end{XbaseEntry}

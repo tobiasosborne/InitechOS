@@ -1,0 +1,25 @@
+ Options         Groups         Columns         Locate        Exit  09:30:31 am
+                    ╔══════════════════════════════════════════════════════════╗
+                    ║ Contents             MANAGER                             ║
+                    ║ Heading              Manager                             ║
+                    ║ Width                  7                                 ║
+                    ║ Decimal places                                           ║
+                    ║ Total this column                                        ║
+                    ╚══════════════════════════════════════════════════════════╝
+
+
+
+
+
+┌───Report Format──────────────────────────────────────────────────────────────┐
+│>>>>>>>>Department               Manager -------------------------------------│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+├──────────────────────────────────────────────────────────────────────────────┤
+│        XXXXXXXXXXXXXXXXXXXXXXXX XXXX                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+CREATE REPORT   ║<A:>║DEPTLIST.FRM           ║Column: 2          ║      ║
+   Position selection bar - ␘␙.  Select - ␑─┘.  Prev/Next column - PgUp/PgDn.
+              Enter the number of characters for the column width.

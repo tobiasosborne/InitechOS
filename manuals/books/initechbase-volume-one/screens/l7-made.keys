@@ -1,0 +1,1 @@
+USE DEPTS\nCREATE REPORT DEPTLIST\n\nINITECH DEPARTMENTS{ctrl-end}{right}{right}\nDEPTNAME\n{down}\nDepartment{ctrl-end}{pgdn}{up}\nMANAGER\n{down}\nManager{ctrl-end}{down}\n7\n{right}{right}\nCLEAR\nREPORT FORM DEPTLIST PLAIN\n

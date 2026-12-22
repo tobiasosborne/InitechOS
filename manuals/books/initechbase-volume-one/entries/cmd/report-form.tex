@@ -15,7 +15,8 @@ The scope is \kw{ALL}.  The extension of the report form file is
 \Usage
 A report form file describes a report: its title, its columns, the expression
 and heading of each column, which columns are totalled, and whether the
-records are grouped.  The report forms \file{STAFFRPT.FRM} and
+records are grouped.  \cmd{CREATE REPORT} makes a report form and \cmd{MODIFY
+REPORT} changes one.  The report forms \file{STAFFRPT.FRM} and
 \file{INVRPT.FRM} are on the Sample Programs and Utilities diskette.
 
 \cmd{REPORT FORM} prints a page heading -- the page number, the date and the
@@ -51,6 +52,6 @@ The whole register, without page headings:
 \DotExample{examples/c-report-2}
 Subtotals only, with a heading:
 \DotExample{examples/c-report-3}
-\SeeAlso{LIST, SET HEADING, USE}
+\SeeAlso{CREATE REPORT, LIST, SET HEADING, USE}
 \end{XbaseEntry}
 

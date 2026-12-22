@@ -1,0 +1,52 @@
+% READ -- the forms editor. Genuine dBASE III PLUS 1.1 captures: tests/
+% xbase_prog_diff/screen-mint/forms-f01 to f24. Screens replayed:
+% screens/c-read*.keys.
+\begin{XbaseEntry}{READ}{command}
+Lets the user fill in the entry fields shown with \cmd{@} \ldots{} \kw{GET}.
+\Syntax
+\SyntaxLine{\kw{READ}}
+\Usage
+A program puts its form on the screen with \cmd{@}: titles and questions with
+\kw{SAY}, and entry fields with \kw{GET}.  \cmd{READ} then places the cursor in the first
+entry field.  When the user has gone through the last one, or has pressed one of the keys
+that end the form, the new values are in the variables and fields, and the
+program goes on.
+
+A field of the database is changed in the record that is current when \cmd{READ}
+is carried out, and the index files in use are brought up to date.
+
+\ATEHead{Keys of a Form}
+\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Enter} & To the next entry field; at the last, ends the form\\
+\key{Up}, \key{Down} & To the entry field before or after\\
+\key{Left}, \key{Right} & One character to the left or right\\
+\key{Home}, \key{End} & One word to the left or right\\
+\key{Ins} & Inserting characters on or off\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-Y} & Clears the entry field from the cursor to its end\\
+\key{Ctrl-W}, \key{Ctrl-End} & Ends the form and keeps the values\\
+\key{PgUp}, \key{PgDn} & Ends the form and keeps the values\\
+\key{Esc}, \key{Ctrl-Q} & Ends the form; the entry field at the cursor keeps
+its old value\\
+\hline
+\end{tabular}
+
+\par While SET CONFIRM is OFF, a character or numeric entry field without a
+\kw{PICTURE} is left as soon as it is full.  \fn{READKEY()} tells the program which key ended the form.
+
+A date that is not valid is not taken: InitechBase sounds the bell and the
+cursor stays in the field.
+
+\cmd{READ} with no entry field waiting takes one key and goes on.
+\Examples
+This program, written with \cmd{MODIFY COMMAND}, changes the extension and the
+department of the current employee:
+\Screen[label=fig:read1]{screens/c-read1.txt}{A program that shows a form}
+With \cmd{USE STAFF} and \cmd{GO 6}, \cmd{DO CHGEXT} shows the form for Tom Smykowski.  Here a new
+extension has been typed:
+\Screen[from=4, rows=11, label=fig:read2]{screens/c-read2.txt}{The form, while it is filled in}
+\SeeAlso{@, CLEAR, READKEY(), SET CONFIRM, ACCEPT, EDIT}
+\end{XbaseEntry}

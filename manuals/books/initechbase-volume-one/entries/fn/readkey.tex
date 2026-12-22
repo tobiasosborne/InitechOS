@@ -5,12 +5,30 @@ Returns the number representing the key used to leave a full-screen command.
 \Syntax
 \SyntaxLine{\kw{READKEY()}}
 \Usage
+The keys that end a form, a record or a text give these numbers:
+
+\noindent\begin{tabular}{@{}p{44mm}p{20mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Number}}\\
+\hline
+\key{Up} & 4\\
+\key{Down} & 5\\
+\key{PgUp} & 6\\
+\key{PgDn} & 7\\
+\key{Esc}, \key{Ctrl-Q} & 12\\
+\key{Ctrl-End}, \key{Ctrl-W} & 14\\
+\key{Enter} & 15\\
+\hline
+\end{tabular}
+
+\par If a value was changed, 256 is added to the number.
+
 Before a full-screen command has run, the result is 0. Repeated calls leave
 the value unchanged. The function takes no argument; an argument raises
 \xmsg{11}{Invalid function argument.}.
 \Examples
 With no full-screen command having run:
 \DotExample{examples/fn-readkey}
-\SeeAlso{TYPE()}
+\SeeAlso{READ, INKEY(), TYPE()}
 \end{XbaseEntry}
 

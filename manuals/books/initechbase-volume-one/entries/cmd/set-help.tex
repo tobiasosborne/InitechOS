@@ -1,0 +1,13 @@
+% SET HELP -- apps/initechbase/cmd/set.c; the forms captures of genuine dBASE III
+% PLUS 1.1: tests/xbase_prog_diff/screen-mint/forms-f05, f06, f14, f27.
+\begin{XbaseEntry}{HELP}{set}
+Determines whether InitechBase offers help after an error.
+\Syntax
+\SyntaxLine{\kw{SET HELP} \kw{ON}/\kw{OFF}}
+\Defaults
+ON.
+\Usage
+With SET HELP ON, the message of an error at the dot prompt is followed by the
+question \type{Do you want some help? (Y/N)}.  With SET HELP OFF, the dot prompt returns at once.
+\SeeAlso{ON ERROR}
+\end{XbaseEntry}

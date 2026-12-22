@@ -1,0 +1,25 @@
+ Options         Groups         Columns         Locate        Exit  09:30:11 am
+                ╔═══════════════════════════════════════════════════╗
+                ║ Group on expression      DEPT                     ║
+                ║ Group heading            Department               ║
+                ║ Summary report only      No                       ║
+                ║ Page eject after group   No                       ║
+                ║ Sub-group on expression                           ║
+                ║ Sub-group heading                                 ║
+                ╚═══════════════════════════════════════════════════╝
+
+
+
+
+
+
+
+╔══════════════════╦════════════════════╦═══════════════════╦═════════════════╗
+║ CURSOR   <-- --> ║ Delete char:   Del ║ Insert column: ^N ║ Insert:   Ins   ║
+║  Char:     ␛  ␚  ║ Delete word:    ^T ║ Report format: F1 ║ Zoom in:  ^PgDn ║
+║  Word:  Home End ║ Delete column:  ^U ║ Abandon:      Esc ║ Zoom out: ^PgUp ║
+╚══════════════════╩════════════════════╩═══════════════════╩═════════════════╝
+
+MODIFY REPORT   ║<A:>║STAFFRPT.FRM           ║Opt: 1/6           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+Enter a field or expression on which to break for the first level of subtotals.

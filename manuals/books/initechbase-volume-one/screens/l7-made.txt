@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+
+
+
+
+. REPORT FORM DEPTLIST PLAIN
+                                  INITECH DEPARTMENTS
+
+        Department               Manager
+
+
+        Administration           1007
+        Software Development     1001
+        Customer Relations       1006
+        Accounting               1012
+        Facilities               1007
+
+.

@@ -1,0 +1,25 @@
+ Options         Groups         Columns         Locate        Exit  09:30:11 am
+                    ╔══════════════════════════════════════════════════════════╗
+                    ║ Contents             LASTNAME                            ║
+                    ║ Heading              Last Name                           ║
+                    ║ Width                 14                                 ║
+                    ║ Decimal places                                           ║
+                    ║ Total this column                                        ║
+                    ╚══════════════════════════════════════════════════════════╝
+
+
+
+
+
+┌───Report Format──────────────────────────────────────────────────────────────┐
+│>>Last Name      First Name Hired    Salary     ------------------------------│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+├──────────────────────────────────────────────────────────────────────────────┤
+│  XXXXXXXXXXXXXX XXXXXXXXXX XXXXXXXX  ######.##                               │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+MODIFY REPORT   ║<A:>║STAFFRPT.FRM           ║Column: 1          ║      ║
+   Position selection bar - ␘␙.  Select - ␑─┘.  Prev/Next column - PgUp/PgDn.
+     Enter a field or expression to display in the indicated report column.

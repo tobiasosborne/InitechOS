@@ -17,8 +17,9 @@ label.
 \kw{TO FILE} writes the labels to a text file instead of the screen;
 \file{.TXT} is assumed.
 
-InitechBase prints label forms made with dBASE III PLUS; it does not create
-them.  A form that is not a valid label form is reported as
+\cmd{CREATE LABEL} makes a label form and \cmd{MODIFY LABEL} changes one.  Label
+forms made with dBASE III PLUS can be used as they are.  A file that is not a
+valid label form is reported as
 \xmsg{54}{Label file invalid.}
 \Examples
 The label form \file{STAFFLBL.LBL} on the sample diskette prints three
@@ -26,6 +27,6 @@ interoffice mail labels across, each three lines high: the name, the
 telephone extension and the department.  With \file{STAFFDPT.NDX} as the
 master index the labels come in department order:
 \DotExample{examples/c-label}
-\SeeAlso{REPORT FORM}
+\SeeAlso{CREATE LABEL, REPORT FORM}
 \end{XbaseEntry}
 

@@ -21,3 +21,12 @@ c-modcom||samples|{esc}QUIT\n
 c-modcom2||samples|{esc}YQUIT\n
 l9-write||samples|{ctrl-w}QUIT\n
 l9-try||samples|QUIT\n
+c-label1||samples|{esc}YQUIT\n
+c-label2||samples|{esc}YQUIT\n
+c-report1||samples|{esc}YQUIT\n
+c-report2||samples|{esc}YQUIT\n
+c-report3||samples|{esc}YQUIT\n
+l7-cols||samples|{esc}YQUIT\n
+l7-made||samples|QUIT\n
+c-read1||samples|{ctrl-w}QUIT\n
+c-read2||samples|{esc}QUIT\n
