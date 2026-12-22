@@ -1,0 +1,17 @@
+
+GONE .F.          1 .F.
+NOSUCH .F.
+OPEN .T. .F.
+NOEXT .T. .F.
+ABBR .F. .F.
+ERASE NOSUCH
+ERASE OPEN .T.
+ERASE NOEXT .T.
+TALK
+File has been deleted.
+File does not exist.
+Cannot erase a file which is open.
+File has been deleted.
+File does not exist.
+Cannot erase a file which is open.
+END .F. .F. .F.

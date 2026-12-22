@@ -2406,6 +2406,17 @@ static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
 
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
  * real DML-11..14: TYPE stops at DOS EOF, COPY FILE preserves every byte. */
+/* ERASE and DELETE FILE: a missing or an open file is no error to genuine III+
+ * (ON ERROR does not see it); SET TALK ON says what happened and OFF is
+ * silent (screen-mint/data-d11-deletefile). */
+static IBASE_OVL_TEXT(file) int d_erase_says(xb_interp *ip,const char *text)
+{
+    if(set_get_talk(ip)) {
+        xb_interp_output(ip,"\r\n",2);
+        xb_interp_output(ip,text,rt_strlen(text));
+    }
+    return INTERP_OK;
+}
 /* kind: 0 TYPE, 1 RENAME, 2 ERASE, 3 COPY (mutate_cmd_hook's table order). */
 static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,int *ec)
 {
@@ -2424,12 +2435,16 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
     if(*p)return d_fail(ec,10);
     for(int a=1;a<=WA_NAREAS;a++) {
         dbf_table *t=wa_table(xb_interp_env(ip),a);
-        if(t && m_ci_eq(src,dbf_name(t)))return d_fail(ec,3);
+        if(t && m_ci_eq(src,dbf_name(t)))
+            return erase?d_erase_says(ip,"Cannot erase a file which is open."):d_fail(ec,3);
     }
-    in=pal->open(pal,src,PAL_RD);if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
+    in=pal->open(pal,src,PAL_RD);
+    if(in==-PAL_ENOENT && erase)return d_erase_says(ip,"File does not exist.");
+    if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
     if(erase) {
         pal->close(pal,in);
-        rc=pal->remove(pal,src);return rc?d_fail(ec,29):INTERP_OK;
+        rc=pal->remove(pal,src);
+        return rc?d_fail(ec,29):d_erase_says(ip,"File has been deleted.");
     }
     if(!copy && !type) {
         pal->close(pal,in);
@@ -2874,7 +2889,11 @@ static inline __attribute__((always_inline)) int mv_append(xb_interp *ip, const 
 }
 static inline __attribute__((always_inline)) int mv_delete(xb_interp *ip, const char *args, int *ec)
 {
-    int rc = m_delete_recall(ip, args, /*want_delete=*/1, ec);
+    const char *s = m_skip_ws(args);
+    int rc;
+    if (m_match_kw(s, "FILE"))  /* DELETE FILE is ERASE, never the record */
+        return mutate_cold(ip, s + m_match_kw(s, "FILE"), ec, MUT_OP_ERASE);
+    rc = m_delete_recall(ip, args, /*want_delete=*/1, ec);
     return (rc == INTERP_OK) ? CMD_OK : rc;
 }
 static inline __attribute__((always_inline)) int mv_recall(xb_interp *ip, const char *args, int *ec)
