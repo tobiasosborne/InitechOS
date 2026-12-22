@@ -6,8 +6,8 @@ Lists the commands kept by SET HISTORY, oldest first.
 \SyntaxLine{\kw{LIST HISTORY} [\kw{LAST} <expN>]}
 \SyntaxLine{\kw{DISPLAY HISTORY} [\kw{LAST} <expN>]}
 \Usage
-LAST limits the listing to the newest <expN> commands.  In this version
-DISPLAY HISTORY does not pause at the end of a screen.
+LAST limits the listing to the newest <expN> commands.  \kw{DISPLAY HISTORY}
+waits for a key after every sixteen commands.
 
 At the dot prompt, \key{Up} brings the same commands back one at a time, newest
 first, to be changed or run again (Appendix~A).
