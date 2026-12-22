@@ -2,10 +2,10 @@
 # Down starts the next field at its first cell (forms-f21b keeps the offset).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1665,7 +1665,7 @@
+@@ -2324,7 +2324,7 @@
               * keep the cursor's offset (real III+ forms-f21b: cell 2 of C to
               * cell 2 of D and back with Ctrl-E). */
-             cur++;g=&ctx->gets[cur];
+             cur++;g=q_form_get(ctx,rf,cur);
 -            if(k==QK_ENTER)pos=0; else if(pos>g->width-1)pos=g->width-1;
 +            pos=0; /* MUTANT */
              q_get_edit_cursor(ip,g,(unsigned)pos);continue;

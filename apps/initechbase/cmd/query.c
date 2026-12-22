@@ -1284,15 +1284,22 @@ static void q_bell(xb_interp *ip)
 static unsigned q_get_cell(const xb_get *g,unsigned offset)
 {
     if(g->col>=80)return 25u*80;
+    if(g->view)offset-=g->shift;
     unsigned width=80u-g->col;
     return (g->row+offset/width)*80u+g->col+offset%width;
 }
+static uint8_t q_quiet; /* ibase_gets_quiet */
+void ibase_gets_quiet(int quiet) { q_quiet=(uint8_t)(quiet!=0); }
 static void q_get_paint_span(xb_interp *ip,const xb_get *g,unsigned first,unsigned end)
 {
     ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);
     uint8_t std=ss?(uint8_t)ss->color_standard:0x07;
     uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:0x70);
-    if(!pal||!pal->paint)return;
+    if(!pal||!pal->paint||q_quiet)return;
+    if(g->view) { /* only the cells shown (forms-phrase-c w5) */
+        if(first<g->shift)first=g->shift;
+        if(end>(unsigned)g->shift+g->view)end=(unsigned)g->shift+g->view;
+    }
     /* A new record's blank logical cell stays blank (real III+
      * forms-fill-append a1, a4). */
     int logical_blank=g->type==XB_L&&g->buf[0]==' '&&g->kind!=5;
@@ -1330,8 +1337,14 @@ static void q_get_cursor(xb_interp *ip,int row,int col)
     ctx->screen_row=(uint16_t)row;ctx->screen_col=(uint16_t)col;
     if(pal&&pal->paint)(void)pal->paint(pal,(uint8_t)row,(uint8_t)(col<79?col:79),"",0);
 }
-static void q_get_edit_cursor(xb_interp *ip,const xb_get *g,unsigned pos)
+static void q_get_edit_cursor(xb_interp *ip,xb_get *g,unsigned pos)
 {
+    /* The cells shown move so that the cursor's is the last or the first of
+     * them (forms-phrase-a d4, forms-phrase-c w6, w7). */
+    if(g->view&&(pos<g->shift||pos>=(unsigned)g->shift+g->view)) {
+        g->shift=(uint16_t)(pos<g->shift?pos:pos-g->view+1u);
+        q_get_paint(ip,g);
+    }
     unsigned cell=q_get_cell(g,pos);
     if(cell<25u*80)q_get_cursor(ip,(int)(cell/80u),(int)(cell%80u));
 }
@@ -2191,7 +2204,7 @@ void ibase_get_paint(xb_interp *ip,const xb_get *g)
 {
     if(g&&g->buf)q_get_paint(ip,g);
 }
-void ibase_get_cursor(xb_interp *ip,const xb_get *g,int pos)
+void ibase_get_cursor(xb_interp *ip,xb_get *g,int pos)
 {
     if(g&&pos>=0)q_get_edit_cursor(ip,g,(unsigned)pos);
 }
@@ -2227,6 +2240,11 @@ static int q_bad_date(xb_interp *ip,const ibase_read_form *rf,const xb_get *g)
     q_get_cursor(ip,g->row,g->col);
     return 0;
 }
+/* The GET a form's place `i` stands for (ibase_read_form.map). */
+static xb_get *q_form_get(xb_ctx *ctx,const ibase_read_form *rf,uint32_t i)
+{
+    return &ctx->gets[rf->map?rf->map[i]:i];
+}
 /* READ's key loop over the pending GETs, from GET rf->cur at offset rf->pos
  * (include/ibase/forms.h ibase_read_form_run). In a form (the record editors)
  * F1, Ctrl-Home and Ctrl-U also end it, with rf->code 0 and the key in
@@ -2242,11 +2260,18 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
     rf->key=0;
     while(!done) {
         int k=ibase_get_read_key(pal);
-        xb_get *g=ctx->ngets?&ctx->gets[cur]:(xb_get *)0;
+        xb_get *g=ctx->ngets?q_form_get(ctx,rf,cur):(xb_get *)0;
         if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
         /* A record form leaves on F1 (help box), Ctrl-Home (memo) and Ctrl-U
          * (delete mark): real III+ forms-edit-nav a2, forms-edit-move m5. */
         if(form&&(k==QK_F1||k==QK_CTRLHOME||k==21)) { rf->key=k;code=0;done=1;break; }
+        /* BROWSE pans on Ctrl-Left and Ctrl-Right (forms-pan-a a2-a8). */
+        if(form&&rf->browse&&g&&(k==IBASE_KEY_CTRLLEFT||k==IBASE_KEY_CTRLRIGHT)) {
+            int w=q_get_write(ip,g,ec);
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
+            if(w==-2)return -INTERP_ERR_EVAL;
+            rf->key=k;code=0;done=1;break;
+        }
         if(k==0||k>=QK_F1)continue; /* F1, ^Home, ^Left, ^Right: no READ meaning */
         /* Exit keys shared by empty and active READs (F01/F03). */
         if(k==QK_ESC||k==17) { code=12;save_cur=0;done=1;break; }
@@ -2285,7 +2310,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             if(w==-2)return -INTERP_ERR_EVAL;
             if(k==QK_HOME||k==1) { if(cur==lo) { code=4;done=1;break; } cur--; }
             else { if(cur+1>=hi) { code=5;done=1;break; } cur++; }
-            g=&ctx->gets[cur];pos=0;q_get_edit_cursor(ip,g,0u);continue;
+            g=q_form_get(ctx,rf,cur);pos=0;q_get_edit_cursor(ip,g,0u);continue;
         }
         if(k==QK_ENTER||k==QK_DOWN||k==24) {
             int w;
@@ -2301,7 +2326,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             /* Enter starts the next field at its first cell; Down and Ctrl-X
              * keep the cursor's offset (real III+ forms-f21b: cell 2 of C to
              * cell 2 of D and back with Ctrl-E). */
-            cur++;g=&ctx->gets[cur];
+            cur++;g=q_form_get(ctx,rf,cur);
             if(k==QK_ENTER)pos=0; else if(pos>g->width-1)pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
@@ -2314,7 +2339,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2)return -INTERP_ERR_EVAL;
             if(cur==lo||(form&&rf->browse)) { code=4;done=1;break; }
-            cur--;g=&ctx->gets[cur];if(pos>g->width-1)pos=g->width-1;
+            cur--;g=q_form_get(ctx,rf,cur);if(pos>g->width-1)pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         {
@@ -2338,7 +2363,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
                 else if(cur+1>=hi){code=form&&rf->browse?5:15;done=1;break;}
                 else {
                     /* To its first slot (forms-fill-pic p3: past the bracket). */
-                    cur++;g=&ctx->gets[cur];pos=q_get_next(g,0);
+                    cur++;g=q_form_get(ctx,rf,cur);pos=q_get_next(g,0);
                     if(pos<0)pos=0;
                 }
                 q_get_edit_cursor(ip,g,(unsigned)pos);continue;
@@ -2359,7 +2384,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
                 code=!form?right:rf->browse?4+right:2+right;done=1;break;
             }
             if(right)cur++;else cur--;
-            g=&ctx->gets[cur];pos=right?q_get_next(g,0):q_get_prev(g,g->width);
+            g=q_form_get(ctx,rf,cur);pos=right?q_get_next(g,0):q_get_prev(g,g->width);
             if(pos<0)pos=0;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
@@ -2373,7 +2398,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             if(cur==lo){code=2;done=1;break;}
             /* Previous field, at its last cell even when blank
              * (F19 h2 CURSOR 05 13 on a SPACE(4) field). */
-            cur--;g=&ctx->gets[cur];pos=g->width-1;
+            cur--;g=q_form_get(ctx,rf,cur);pos=g->width-1;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_END||k==6) {
@@ -2384,7 +2409,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
             if(cur+1>=hi){code=3;done=1;break;}
-            cur++;g=&ctx->gets[cur];
+            cur++;g=q_form_get(ctx,rf,cur);
             e=g->width-1;while(e>0&&g->buf[e]==' ')e--;
             pos=(g->buf[e]==' ')?e:(e<g->width-1?e+1:e);
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;
@@ -2392,7 +2417,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
         q_get_edit_cursor(ip,g,(unsigned)pos);
     }
     if(ctx->ngets&&save_cur) {
-        int w=q_get_write(ip,&ctx->gets[cur],ec);
+        int w=q_get_write(ip,q_form_get(ctx,rf,cur),ec);
         if(w==-2)return -INTERP_ERR_EVAL;
         /* A save-exit on an unparseable current field keeps the old value:
          * the buffer is dropped with the list below. */
@@ -2405,9 +2430,9 @@ int ibase_read_form_run(xb_interp *ip,ibase_read_form *rf,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
     if(!ctx->ngets) { if(ec)*ec=0;return -INTERP_ERR_EVAL; }
-    if(rf->cur>=ctx->ngets) { rf->cur=ctx->ngets-1u;rf->pos=0; }
-    if(rf->pos<0||rf->pos>=ctx->gets[rf->cur].width)rf->pos=0;
-    q_get_edit_cursor(ip,&ctx->gets[rf->cur],(unsigned)rf->pos);
+    if(rf->cur>=(rf->map?rf->hi:ctx->ngets)) { rf->cur=(rf->map?rf->hi:ctx->ngets)-1u;rf->pos=0; }
+    if(rf->pos<0||rf->pos>=q_form_get(ctx,rf,rf->cur)->width)rf->pos=0;
+    q_get_edit_cursor(ip,q_form_get(ctx,rf,rf->cur),(unsigned)rf->pos);
     q_defer=(uint8_t)(rf->defer!=0);
     {
         int rc=q_read_loop(ip,rf,1,ec);

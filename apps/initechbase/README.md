@@ -141,10 +141,16 @@ records, Down and Up between records keeping the field, Home and End
 between fields, PgDn and PgUp ten records, Ctrl-U, F1, Ctrl-End and
 Ctrl-W to store and leave, Esc to leave without the record; Down past the
 last record asks to add records and Y opens a new row. The bar shows
-under STATUS OFF too. Not yet: panning across fields wider than the
-screen, the Set Options menu (Ctrl-Home), the other phrases (#36), and the
-rows without the help box beyond the three-record capture. On an
-empty table it reports #4, as EDIT does: not captured.
+under STATUS OFF too. Ctrl-Right and Ctrl-Left pan by one field, and what
+was typed in a field panned away is kept (forms-pan-a, -b); a field wider
+than the screen is shown alone on several rows (forms-phrase-c). PgDn near
+the end puts the last record on the first row (forms-pan-c). Ctrl-Home
+opens the Set Options menu: Bottom, Top, Lock, Record No. and Freeze
+(forms-opt-a to -d). The phrases FIELDS, LOCK, FREEZE, NOFOLLOW, NOMENU,
+WIDTH and NOAPPEND come in any order (forms-phrase-a to -f). With an index,
+a record whose new key moves it goes to the first row; under NOFOLLOW the
+page goes on from where the record was (forms-phrase-b, -d). An empty table
+returns to the dot prompt without a word (forms-empty-a).
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).

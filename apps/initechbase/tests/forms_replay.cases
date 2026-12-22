@@ -309,3 +309,24 @@ differs forms-h08-offer dump:what rows:8-21 the text of the screen is InitechBas
 differs forms-h08-offer dump:assign rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h08-offer dump:set rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
 differs forms-h10-program dump:prog rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+case forms-pan-a
+case forms-pan-b
+case forms-pan-c
+case forms-opt-a
+case forms-opt-b
+case forms-opt-c
+case forms-opt-d
+case forms-phrase-a
+case forms-phrase-b
+case forms-phrase-c
+case forms-phrase-d
+case forms-phrase-e
+case forms-empty-a
+case forms-phrase-f
+# The offer of help after an error: III+ takes any key but Y as No, and does
+# not pass it on; ours waits for Y, N or Enter (initech-4894f).
+differs forms-phrase-b dump:n4 rows:14-21 the key typed at the offer of help answers it in real III+ (initech-4894f)
+differs forms-phrase-b dump:n5 rows:2-21 the key typed at the offer of help answers it in real III+ (initech-4894f)
+differs forms-phrase-e dump:g4 rows:21+cursor real III+ shows no dot after the page a hidden FREEZE field leaves, until the next key
+differs forms-empty-a dump:h1 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
+differs forms-empty-a dump:h2 rows:19 the first dot after a start-up program that clears the screen is on row 0 here

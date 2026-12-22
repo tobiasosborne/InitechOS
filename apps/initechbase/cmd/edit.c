@@ -498,6 +498,43 @@ static int ed_fields(const dbf_table *t, const char *p, uint8_t *field, int *nf,
     }
 }
 
+/* Split a command's text (copied into buf) at its clause words, listed as
+ * rt_kw_word lists them: clause[k] is what follows word k, head what stands
+ * before the first. The words may come in any order (forms-scope-a a6) and
+ * count only outside quotes and parentheses. */
+static int ed_clauses(const char *args, char *buf, uint32_t cap, const char *words, int n,
+                      char **clause, char **head, int *ec)
+{
+    char *q, *e, **into = head, quote = 0;
+    int i, depth = 0, len = 0;
+    uint32_t k;
+
+    args = ed_skip(args);
+    k = rt_strlen(args);
+    if (k >= cap) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    rt_memcpy(buf, args, k + 1u);
+    for (i = 0; i < n; i++) clause[i] = 0;
+    *head = buf;
+    for (q = buf; ; q++) {
+        int word = -1, end = !*q;
+        if (!end && quote) { if (*q == quote) quote = 0; continue; }
+        if (*q == '"' || *q == '\'' || *q == '[') { quote = *q == '[' ? ']' : *q; continue; }
+        if (*q == '(') depth++;
+        else if (*q == ')') depth--;
+        else if (!end && !depth && (q == buf || q[-1] == ' ' || q[-1] == '\t'))
+            word = rt_kw_word(q, words, &len);
+        if (!end && word < 0) continue;
+        /* The clause before ends here, without its trailing blanks. */
+        for (e = q; e > *into && (e[-1] == ' ' || e[-1] == '\t'); e--) { }
+        if (e == *into) *into = (char *)"";
+        else *e = 0;
+        if (end) return INTERP_OK;
+        for (q += len; *q == ' ' || *q == '\t'; q++) { }
+        into = &clause[word];
+        *into = q--;
+    }
+}
+
 /* EDIT and CHANGE [<expN> | RECORD <expN>] [FIELDS <list>]. The other
  * scopes and conditions are on the README's omission list (#36). */
 static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
@@ -650,13 +687,22 @@ static const char br_menu[4][79] = {
 };
 
 typedef struct {
-    int area, menu, nf, del;
+    int area, menu, del;
     int adding;               /* the row past the last record is a new one */
     int row;                  /* the current record's row below the first */
     uint32_t top;             /* the record on the first row */
-    uint8_t field[ED_MAXF];   /* descriptor index of each column */
-    uint8_t col[ED_MAXF];     /* its first screen column */
-    uint8_t width[ED_MAXF];   /* its width: the wider of name and cells */
+    int nf;                   /* the fields listed */
+    uint8_t field[ED_MAXF];   /* descriptor index of each */
+    int lock;                 /* the first fields stay on a pan */
+    int off;                  /* the first field shown past them */
+    int freeze;               /* the one field to edit, or -1 */
+    int clip;                 /* WIDTH: a character column's most, 0 none */
+    int nomenu, nofollow, noappend;
+    int n;                    /* the columns on the screen */
+    uint8_t idx[80];          /* the listed field of each */
+    uint8_t col[80];          /* its first screen column */
+    uint16_t width[80];       /* its width: the wider of name and cells */
+    int high;                 /* screen rows of one record */
 } br_form;
 
 /* Records run from row 8 under the help box (row 2 without it) to row 18,
@@ -664,33 +710,58 @@ typedef struct {
  * records, rows 19-21 blank). Down on the last row moves the records up
  * one (t2, t3); PgDn and PgUp move them a window less one (t4-t6). */
 static int br_first(const br_form *f) { return f->menu ? 8 : 2; }
-static int br_rows(const br_form *f) { return 19 - br_first(f); }
+static int br_rows(const br_form *f) { int r = (19 - br_first(f)) / f->high; return r > 0 ? r : 1; }
 static int br_low(const br_form *f) { return br_rows(f) - 1; }
+static int br_row(const br_form *f, int r) { return br_first(f) + r * f->high; }
 
 /* A cell's width as its GET shows it: a date takes eight cells and a memo
- * four (memo). */
+ * four (memo). WIDTH narrows character fields only (forms-phrase-a d3,
+ * forms-phrase-d e1). */
 static int br_cells(const dbf_field_t *fd)
 {
     if (fd->type == 'D') return 8;
     if (fd->type == 'M') return 4;
     return fd->field_len;
 }
+static int br_clips(const br_form *f, const dbf_field_t *fd)
+{
+    return f->clip && fd->type == 'C' && fd->field_len > f->clip;
+}
 
 /* The columns: each field as wide as the wider of its name and its cells,
  * one blank between them, while they fit in 80 (forms-browse-a r1:
- * NAME------ CITY-------- BAL-----). */
+ * NAME------ CITY-------- BAL-----), the locked fields first and the rest
+ * from the one panned to (forms-phrase-a d6-d8). A field wider than the
+ * screen is shown alone and takes several rows (forms-phrase-c w3). */
 static void br_layout(const dbf_table *t, br_form *f)
 {
-    int i, n = 0, col = 0;
-    for (i = 0; i < f->nf; i++) {
-        const dbf_field_t *fd = dbf_field(t, f->field[i]);
-        int w = (int)rt_strlen(fd->name), c = br_cells(fd);
+    int i = 0, n = 0, col = 0;
+    f->high = 1;
+    while (i < f->nf && n < 80) {
+        const dbf_field_t *fd;
+        int w, c;
+        if (i >= f->lock && i < f->off) i = f->off;
+        if (i >= f->nf) break;
+        fd = dbf_field(t, f->field[i]);
+        w = (int)rt_strlen(fd->name); c = br_cells(fd);
+        if (f->clip && fd->type == 'C') {
+            if (w > f->clip) w = f->clip;
+            if (c > f->clip) c = f->clip;
+        }
         if (c > w) w = c;
-        if (col + w > 80) break;
-        f->field[n] = f->field[i]; f->col[n] = (uint8_t)col; f->width[n] = (uint8_t)w;
+        if (col + w > 80 && n) break;
+        f->idx[n] = (uint8_t)i++; f->col[n] = (uint8_t)col; f->width[n] = (uint16_t)w;
         n++; col += w + 1;
+        if (w > 80) { f->high = (w + 79) / 80; break; }
     }
-    f->nf = n;
+    f->n = n;
+}
+/* The column that shows listed field i, or -1. */
+static int br_column(const br_form *f, int i)
+{
+    int c;
+    for (c = 0; c < f->n; c++) if (f->idx[c] == i) return c;
+    return -1;
 }
 
 /* The bar reads BROWSE under STATUS OFF too, with Rec: n/count, EOF/count
@@ -708,90 +779,107 @@ static void br_status(xb_interp *ip, const br_form *f)
                 t ? dbf_name(t) : "", f->adding ? n + 1u : wa_recno(env, f->area), n);
 }
 
-/* Row 24 says what the keys do, centred: View and edit fields., or Add
- * new records. on a new record (forms-browse-a r1, forms-browse-b s6). */
-static void br_say(xb_interp *ip, const br_form *f, uint8_t std)
+static uint8_t br_std(xb_interp *ip)
+{
+    const set_state *ss = set_get_state(ip);
+    return ss ? (uint8_t)ss->color_standard : 0x07;
+}
+static void br_put(xb_interp *ip, int row, int col, uint8_t attr, const char *s, uint32_t n)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    const char *s = f->adding ? "Add new records." : "View and edit fields.";
+    if (pal->set_attr) pal->set_attr(pal, attr);
+    ed_paint(pal, row, col, s, n);
+}
+/* A line of text centred on a row, the rest of the row blank. */
+static void br_centre(xb_interp *ip, int row, uint8_t attr, const char *s)
+{
     uint32_t n = rt_strlen(s);
     char line[80];
     rt_memset(line, ' ', sizeof line);
-    rt_memcpy(line + (80u - n) / 2u, s, n);
-    if (pal->set_attr) pal->set_attr(pal, std);
-    ed_paint(pal, 24, 0, line, 80);
+    br_put(ip, row, 0, br_std(ip), line, 80);
+    br_put(ip, row, (int)(80u - n) / 2, attr, s, n);
 }
 
-/* Declare the cells of the record the area is on (blank: a new one) on
- * screen row `row`, as the record form's (forms-browse-c t2: an empty
- * number shows its point). */
-static int br_cells_get(xb_interp *ip, const br_form *f, int row, int blank, int *ec)
+/* Declare a record's cells without showing them: the record the area is
+ * on, or a new one (blank), as the record form's (forms-browse-c t2: an
+ * empty number shows its point). `shown`: only the columns on the screen,
+ * in their order; else every listed field, so that what is typed in one
+ * keeps through a pan (forms-pan-b a1). */
+static int br_cells_get(xb_interp *ip, const br_form *f, int blank, int shown, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     dbf_table *t = wa_table(env, f->area);
-    int i, rc = INTERP_OK;
-    for (i = 0; i < f->nf && rc == INTERP_OK; i++) {
-        const dbf_field_t *fd = dbf_field(t, f->field[i]);
-        if (fd->type == 'M') rc = ibase_get_memo(ip, row, f->col[i], f->field[i], ec);
-        else if (blank) rc = ibase_get_blank(ip, row, f->col[i], fd->name, ec);
+    int k, n = shown ? f->n : f->nf, rc = INTERP_OK;
+    ibase_gets_quiet(1);
+    for (k = 0; k < n && rc == INTERP_OK; k++) {
+        int i = f->field[shown ? f->idx[k] : k];
+        const dbf_field_t *fd = dbf_field(t, i);
+        if (fd->type == 'M') rc = ibase_get_memo(ip, 0, 0, i, ec);
+        else if (blank) rc = ibase_get_blank(ip, 0, 0, fd->name, ec);
         else {
             const uint8_t *raw;
-            uint16_t len, k = 0;
-            rc = ibase_get_field(ip, row, f->col[i], fd->name, ec);
+            uint16_t len, b = 0;
+            rc = ibase_get_field(ip, 0, 0, fd->name, ec);
             if (!rc && fd->type == 'N' &&
                 dbf_field_bytes(t, wa_recno(env, f->area), fd, &raw, &len) == DBF_OK) {
-                while (k < len && raw[k] == ' ') k++;
-                if (k == len) {
+                while (b < len && raw[b] == ' ') b++;
+                if (b == len) {
                     xb_ctx *ctx = xb_interp_ctx(ip);
                     ibase_get_empty(ip, &ctx->gets[ctx->ngets - 1u]);
                 }
             }
         }
     }
+    ibase_gets_quiet(0);
     return rc;
+}
+/* A cell in the standard colour, as the other records' are. */
+static void br_plain(xb_interp *ip, const br_form *f, const xb_get *g, int c, int row)
+{
+    uint32_t n = g->width, k;
+    if (n > f->width[c]) n = f->width[c];
+    for (k = 0; k < n; k += 80u)
+        br_put(ip, row + (int)(k / 80u), f->col[c], br_std(ip),
+               g->buf + g->shift + k, n - k < 80u ? n - k : 80u);
 }
 
 /* Paint everything but the current record's cells: the page, the help
  * box, the heading, the other records in the standard colour (only the
  * current record's cells are in the enhanced one, forms-browse-a r1), the
- * bar and row 24. Leaves the area on the current record. */
+ * bar and row 24, which says what the keys do (forms-browse-b s6). Leaves
+ * the area on the current record. */
 static int br_paint(xb_interp *ip, const br_form *f, int all, int *ec)
 {
-    ibase_pal_t *pal = xb_interp_pal(ip);
     wa_env *env = xb_interp_env(ip);
     xb_ctx *ctx = xb_interp_ctx(ip);
-    const set_state *ss = set_get_state(ip);
     dbf_table *t = wa_table(env, f->area);
-    uint8_t std = ss ? (uint8_t)ss->color_standard : 0x07;
+    uint8_t std = br_std(ip);
     uint32_t cur = wa_recno(env, f->area);
-    int cur_eof = wa_eof(env, f->area), first = br_first(f), r, i, rc = INTERP_OK;
+    int cur_eof = wa_eof(env, f->area), r, i, rc = INTERP_OK;
     char line[80];
 
     br_status(ip, f);
     rt_memset(line, ' ', sizeof line);
-    if (pal->set_attr) pal->set_attr(pal, std);
-    for (r = 0; r < 25; r++) if (r != 22) ed_paint(pal, r, 0, line, 80);
+    for (r = 0; r < 24; r++) if (r != 22) br_put(ip, r, 0, std, line, 80);
     if (f->menu) {
-        ed_paint(pal, 1, 0, ed_menu[0], 78);
-        for (r = 0; r < 4; r++) ed_paint(pal, r + 2, 0, br_menu[r], 78);
-        ed_paint(pal, 6, 0, ed_menu[5], 78);
+        br_put(ip, 1, 0, std, ed_menu[0], 78);
+        for (r = 0; r < 4; r++) br_put(ip, r + 2, 0, std, br_menu[r], 78);
+        br_put(ip, 6, 0, std, ed_menu[5], 78);
     }
-    for (i = 0; i < f->nf; i++) {
-        const char *name = dbf_field(t, f->field[i])->name;
-        uint32_t k = rt_strlen(name);
-        rt_memset(line, '-', f->width[i]);
-        rt_memcpy(line, name, k);
-        ed_paint(pal, first - 1, f->col[i], line, f->width[i]);
+    for (i = 0; i < f->n; i++) {
+        const char *name = dbf_field(t, f->field[f->idx[i]])->name;
+        uint32_t k = rt_strlen(name), w = f->width[i] > 80 ? 80u : f->width[i];
+        rt_memset(line, '-', w);
+        rt_memcpy(line, name, k < w ? k : w);
+        br_put(ip, br_first(f) - 1, f->col[i], std, line, w);
     }
     if (wa_nav_goto(env, f->area, f->top) == NAV_OK) {
         for (r = 0; r < br_rows(f) && !wa_eof(env, f->area) && rc == INTERP_OK; r++) {
             if (all || r != f->row || f->adding) {
-                uint32_t g, g0 = ctx->ngets;
-                rc = br_cells_get(ip, f, first + r, 0, ec);
-                if (pal->set_attr) pal->set_attr(pal, std);
-                for (g = g0; g < ctx->ngets; g++)
-                    ed_paint(pal, ctx->gets[g].row, ctx->gets[g].col,
-                             ctx->gets[g].buf, (uint32_t)ctx->gets[g].width);
+                uint32_t g0 = ctx->ngets;
+                rc = br_cells_get(ip, f, 0, 1, ec);
+                for (i = 0; g0 + (uint32_t)i < ctx->ngets; i++)
+                    br_plain(ip, f, &ctx->gets[g0 + (uint32_t)i], i, br_row(f, r));
                 ibase_gets_trim(ip, g0);
             }
             if (wa_nav_skip(env, f->area, 1) != NAV_OK) break;
@@ -803,15 +891,40 @@ static int br_paint(xb_interp *ip, const br_form *f, int all, int *ec)
             (void)wa_nav_skip(env, f->area, 1);
         }
     } else (void)wa_nav_goto(env, f->area, cur);
-    br_say(ip, f, std);
+    br_centre(ip, 24, std, f->adding ? "Add new records." : "View and edit fields.");
     return rc;
 }
 
-/* The current record's cells, on its row. */
-static int br_show(xb_interp *ip, br_form *f, int *ec)
+/* The page with the current record's pending cells on its row. Of a frozen
+ * record only the frozen cell is lit (forms-phrase-a d5). */
+static int br_page(xb_interp *ip, br_form *f, int *ec)
 {
-    int rc = br_paint(ip, f, 0, ec);
-    if (rc == INTERP_OK) rc = br_cells_get(ip, f, br_first(f) + f->row, f->adding, ec);
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    const dbf_table *t = wa_table(xb_interp_env(ip), f->area);
+    int c, rc;
+    /* Fewer records fit under the help box, or of a field of several rows:
+     * the current one stays on the screen (forms-browse-a r6). */
+    if (f->row > br_low(f)) {
+        wa_env *env = xb_interp_env(ip);
+        uint32_t cur = wa_recno(env, f->area);
+        int eof = wa_eof(env, f->area);
+        if (wa_nav_goto(env, f->area, f->top) == NAV_OK &&
+            wa_nav_skip(env, f->area, f->row - br_low(f)) == NAV_OK)
+            f->top = wa_recno(env, f->area);
+        f->row = br_low(f);
+        if (eof) { (void)wa_nav_go_bottom(env, f->area); (void)wa_nav_skip(env, f->area, 1); }
+        else (void)wa_nav_goto(env, f->area, cur);
+    }
+    rc = br_paint(ip, f, 0, ec);
+    if (rc) return rc;
+    if (!ctx->ngets) rc = br_cells_get(ip, f, f->adding, 0, ec);
+    for (c = 0; rc == INTERP_OK && c < f->n; c++) {
+        xb_get *g = &ctx->gets[f->idx[c]];
+        g->row = (uint8_t)br_row(f, f->row); g->col = f->col[c];
+        g->view = br_clips(f, dbf_field(t, f->field[f->idx[c]])) ? (uint16_t)f->clip : 0;
+        if (f->freeze >= 0 && f->freeze != f->idx[c]) br_plain(ip, f, g, c, g->row);
+        else ibase_get_paint(ip, g);
+    }
     return rc;
 }
 
@@ -844,23 +957,48 @@ static void br_place(br_form *f, wa_env *env, uint32_t target)
 {
     int r = 0;
     if (wa_nav_goto(env, f->area, f->top) == NAV_OK)
-        while (wa_recno(env, f->area) != target && r < br_rows(f) - 1 &&
+        while (wa_recno(env, f->area) != target && r < br_low(f) &&
                wa_nav_skip(env, f->area, 1) == NAV_OK && !wa_eof(env, f->area)) r++;
     f->row = r;
+    (void)wa_nav_goto(env, f->area, target);
+}
+/* Record `target` on the first row (forms-opt-b p1, p3, p5). */
+static void br_head(br_form *f, wa_env *env, uint32_t target)
+{
+    f->top = target; f->row = 0;
     (void)wa_nav_goto(env, f->area, target);
 }
 
 /* The new record's row below the last record. */
 static void br_to_new(br_form *f, wa_env *env)
 {
-    uint32_t last;
     (void)wa_nav_go_bottom(env, f->area);
-    last = wa_recno(env, f->area);
-    br_place(f, env, last);
+    br_place(f, env, wa_recno(env, f->area));
     br_down_row(f, env);
     (void)wa_nav_go_bottom(env, f->area);
     (void)wa_nav_skip(env, f->area, 1);
-    (void)last;
+}
+
+/* The record `step` from `from` in the order, 0 past either end; the area
+ * stays where it was. */
+static uint32_t br_near(const br_form *f, wa_env *env, uint32_t from, int step)
+{
+    uint32_t cur = wa_recno(env, f->area), n = 0;
+    if (wa_nav_goto(env, f->area, from) == NAV_OK && wa_nav_skip(env, f->area, step) == NAV_OK &&
+        !wa_eof(env, f->area) && !wa_bof(env, f->area)) n = wa_recno(env, f->area);
+    (void)wa_nav_goto(env, f->area, cur);
+    return n;
+}
+/* The first row PgDn or PgUp moves to: ten records on or back, or the last
+ * or the first record (forms-pan-c b1-b3). */
+static uint32_t br_turn(const br_form *f, wa_env *env, int down)
+{
+    uint32_t cur = wa_recno(env, f->area), n = br_near(f, env, f->top, down ? br_low(f) : -br_low(f));
+    if (n) return n;
+    if (down) (void)wa_nav_go_bottom(env, f->area); else (void)wa_nav_go_top(env, f->area);
+    n = wa_recno(env, f->area);
+    (void)wa_nav_goto(env, f->area, cur);
+    return n;
 }
 
 /* Store the record left with a save key: a new record is added only when
@@ -877,6 +1015,183 @@ static int br_save(xb_interp *ip, br_form *f, const ibase_read_form *rf, int *ec
     return ed_store(ip, f->area, &f->del, ec);
 }
 
+/* Ctrl-Right and Ctrl-Left move the unlocked columns by one field, the
+ * cursor staying with its field where it can (forms-pan-a a2-a8). */
+static void br_pan(const dbf_table *t, br_form *f, ibase_read_form *rf, int right)
+{
+    if (right) {
+        if (f->idx[f->n - 1] + 1 >= f->nf) return;
+        if (f->off + 1 < f->nf) f->off++;
+        if (rf->cur) rf->cur--;
+    } else {
+        if (f->off <= f->lock) return;
+        f->off--;
+        rf->cur++;
+    }
+    br_layout(t, f);
+    if (rf->cur >= (uint32_t)f->n) rf->cur = (uint32_t)f->n - 1u;
+}
+
+/* ---- Set Options (Ctrl-Home) ------------------------------------------ */
+
+enum { BO_BOTTOM, BO_TOP, BO_LOCK, BO_RECORD, BO_FREEZE };
+static const struct { uint8_t col; char name[13]; char help[80]; } bo_item[5] = {
+    { 0,  " Bottom ",     "Go to end of the file." },
+    { 15, " Top ",        "Go to the beginning of the file." },
+    { 27, " Lock ",       "Enter number of fields on the left that are to remain stationary during a pan." },
+    { 40, " Record No. ", "Go to a specified record number in the file." },
+    { 59, " Freeze ",     "Enter a single field name to edit." },
+};
+/* The entry boxes of the last three, on rows 1-3 over the help box
+ * (forms-opt-c l1, forms-opt-b p4, forms-opt-d f2). */
+static const struct { uint8_t left, right, col, width; char ask[37]; } bo_box[3] = {
+    { 27, 72, 66, 4,  "Change number of columns to lock to:" },
+    { 39, 76, 65, 9,  "Enter new record number:" },
+    { 33, 76, 63, 11, "Enter field name to freeze:" },
+};
+
+/* The titles with the chosen one lit, and the clock, painted when the time
+ * has changed since a designer or this menu last showed it (forms-opt-a
+ * o1; cmd/report.c lg_bar). */
+static void bo_bar(xb_interp *ip, int sel)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    uint8_t v[3] = { 0, 0, 0 };
+    uint32_t now;
+    char t[80];
+    int i, h;
+    rt_memset(t, ' ', sizeof t);
+    br_put(ip, 0, 0, 0x0F, t, 68);
+    for (i = 0; i < 5; i++)
+        br_put(ip, 0, bo_item[i].col, i == sel ? 0x70 : 0x0F, bo_item[i].name, rt_strlen(bo_item[i].name));
+    br_centre(ip, 23, 0x0F, "Position selection bar with \x1B\x1A.  Select with \x11\xC4\xD9.");
+    br_centre(ip, 24, br_std(ip), bo_item[sel].help);
+    if (pal->time) pal->time(pal, &v[0], &v[1], &v[2]);
+    now = 0x1000000u | (uint32_t)v[0] << 16 | (uint32_t)v[1] << 8 | v[2];
+    if (xb_interp_ctx(ip)->gen_clock != now) {
+        xb_interp_ctx(ip)->gen_clock = now;
+        h = v[0]; v[0] = (uint8_t)(h % 12 ? h % 12 : 12);
+        for (i = 0; i < 3; i++) {
+            t[i * 3] = (char)('0' + v[i] / 10); t[i * 3 + 1] = (char)('0' + v[i] % 10);
+            t[i * 3 + 2] = i < 2 ? ':' : ' ';
+        }
+        t[9] = h < 12 ? 'a' : 'p'; t[10] = 'm';
+        br_put(ip, 0, 68, 0x70, t, 11);
+    }
+}
+static void bo_box_paint(xb_interp *ip, int b)
+{
+    int l = bo_box[b].left, w = bo_box[b].right - l + 1, r;
+    char line[80];
+    for (r = 1; r <= 3; r++) {
+        rt_memset(line, r == 2 ? ' ' : '\xCD', (uint32_t)w);
+        line[0] = r == 1 ? '\xC9' : r == 2 ? '\xBA' : '\xC8';
+        line[w - 1] = r == 1 ? '\xBB' : r == 2 ? '\xBA' : '\xBC';
+        if (r == 2) rt_memcpy(line + 1, bo_box[b].ask, rt_strlen(bo_box[b].ask));
+        br_put(ip, r, l, br_std(ip), line, (uint32_t)w);
+    }
+}
+/* An entry in box b: its text without blanks in out. 0 when Esc left it.
+ * An entry refused is cleared and asked for again: a field name with
+ * "Field not found." (forms-pan-c b4), a number without a word
+ * (forms-opt-b p7). */
+static int bo_enter(xb_interp *ip, br_form *f, int b, int *value, int *ec)
+{
+    dbf_table *t = wa_table(xb_interp_env(ip), f->area);
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    const char *say = "Enter new value.  Finish with \x11\xC4\xD9.";
+    for (;;) {
+        ibase_get_edit st;
+        xb_get g;
+        char text[12];
+        int i, n = 0, k, ok = 1;
+        uint32_t v = 0;
+        bo_box_paint(ip, b);
+        br_centre(ip, 23, 0x0F, say);
+        rt_memset(&st, 0, sizeof st);
+        if (ibase_get_init(ip, &g, 2, bo_box[b].col, XB_C, bo_box[b].width, 0, "")) {
+            if (ec) *ec = 43;
+            return -INTERP_ERR_EVAL;
+        }
+        ibase_get_cursor(ip, &g, 0);
+        do {
+            k = ibase_get_read_key(pal);
+            if (k >= 0 && k != IBASE_KEY_ESC && k != IBASE_KEY_ENTER) (void)ibase_get_key(ip, &g, &st, k);
+        } while (k >= 0 && k != IBASE_KEY_ESC && k != IBASE_KEY_ENTER);
+        for (i = 0; i < g.width; i++) if (g.buf[i] != ' ') text[n++] = ed_up(g.buf[i]);
+        text[n] = 0;
+        ibase_get_free(ip, &g);
+        if (k < 0) { if (ec) *ec = 29; return -INTERP_ERR_EVAL; }
+        if (k == IBASE_KEY_ESC) return 0;
+        if (b == BO_FREEZE - BO_LOCK) {
+            if (!n) { *value = -1; return 1; }  /* none: unfreeze (forms-opt-d f7) */
+            for (i = 0; i < f->nf; i++) {
+                const char *name = dbf_field(t, f->field[i])->name;
+                for (k = 0; name[k] && ed_up(name[k]) == text[k]; k++) { }
+                if (!name[k] && !text[k]) { *value = i; return 1; }
+            }
+            say = "Field not found.";
+            continue;
+        }
+        for (i = 0; i < n; i++) {
+            if (text[i] < '0' || text[i] > '9') ok = 0;
+            else v = v * 10u + (uint32_t)(text[i] - '0');
+        }
+        if (b == BO_RECORD - BO_LOCK && (!v || v > wa_nrec(xb_interp_env(ip), f->area))) ok = 0;
+        if (ok) { *value = (int)v; return 1; }
+    }
+}
+/* The menu, until an option is taken or Esc leaves it (forms-opt-a
+ * o1-o8): Right and Down go to the next title, Left to the one before, a
+ * title's letter takes it. *go: the record to put on the first row. */
+static int br_options(xb_interp *ip, br_form *f, ibase_read_form *rf, uint32_t *go, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int sel = BO_BOTTOM;
+    for (;;) {
+        int k, i, take = 0, v = 0, rc;
+        bo_bar(ip, sel);
+        if (pal->paint) (void)pal->paint(pal, 0, (uint8_t)(bo_item[sel].col + 1), "", 0);
+        k = ibase_get_read_key(pal);
+        if (k < 0) { if (ec) *ec = 29; return -INTERP_ERR_EVAL; }
+        if (k == IBASE_KEY_ESC) return INTERP_OK;
+        if (k == IBASE_KEY_RIGHT || k == IBASE_KEY_DOWN) sel = (sel + 1) % 5;
+        else if (k == IBASE_KEY_LEFT) sel = (sel + 4) % 5;
+        else if (k == IBASE_KEY_ENTER) take = 1;
+        else for (i = 0; i < 5; i++)
+            if (k < 128 && ed_up((char)k) == bo_item[i].name[1]) { sel = i; take = 1; }
+        if (!take) continue;
+        if (sel == BO_BOTTOM || sel == BO_TOP) {
+            uint32_t cur = wa_recno(env, f->area);
+            int eof = wa_eof(env, f->area);
+            if (sel == BO_TOP) (void)wa_nav_go_top(env, f->area);
+            else (void)wa_nav_go_bottom(env, f->area);
+            *go = wa_recno(env, f->area);
+            if (eof) { (void)wa_nav_go_bottom(env, f->area); (void)wa_nav_skip(env, f->area, 1); }
+            else (void)wa_nav_goto(env, f->area, cur);
+            return INTERP_OK;
+        }
+        bo_bar(ip, sel);
+        rc = bo_enter(ip, f, sel - BO_LOCK, &v, ec);
+        if (rc < 0) return rc;
+        if (!rc) return INTERP_OK;   /* Esc: back to the records (forms-opt-b p8) */
+        if (sel == BO_RECORD) { *go = (uint32_t)v; return INTERP_OK; }
+        if (sel == BO_LOCK) {
+            f->lock = v < f->nf ? v : f->nf;
+            br_layout(wa_table(env, f->area), f);
+        } else {
+            f->freeze = v;
+            if (v >= 0 && br_column(f, v) < 0) {
+                f->off = v;
+                br_layout(wa_table(env, f->area), f);
+            }
+            rf->cur = 0;
+        }
+        return INTERP_OK;
+    }
+}
+
 /* The BROWSE loop. Down and Up move between records keeping the field,
  * Enter past the last field goes to the next record's first, PgDn and
  * PgUp move the records ten rows (forms-browse-c t4-t6), each storing the
@@ -885,47 +1200,61 @@ static int br_save(xb_interp *ip, br_form *f, const ibase_read_form *rf, int *ec
 static int br_run(xb_interp *ip, br_form *f, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
-    xb_ctx *ctx = xb_interp_ctx(ip);
+    dbf_table *t = wa_table(env, f->area);
     ibase_read_form rf;
     int rc;
 
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
     rf.browse = 1;
+    rf.map = f->idx;
     for (;;) {
-        int code, added;
-        uint32_t cur;
+        int code, added, moved = 0;
+        uint32_t cur, go = 0, prev = 0, next = 0, turn = 0;
         f->del = 0;
-        rc = br_show(ip, f, ec);
+        rc = br_page(ip, f, ec);
         while (rc == INTERP_OK) {
-            rf.lo = 0; rf.hi = ctx->ngets;
+            rf.lo = 0; rf.hi = (uint32_t)f->n;
+            if (f->freeze >= 0) {
+                rf.lo = (uint32_t)br_column(f, f->freeze); rf.hi = rf.lo + 1u;
+                if (rf.cur != rf.lo) { rf.cur = rf.lo; rf.pos = 0; }
+            }
             rc = ibase_read_form_run(ip, &rf, ec);
             if (rc || rf.code) break;
-            if (rf.key == IBASE_KEY_F1) {
-                /* F1 hides the help box, the records move up with the
-                 * cursor (forms-browse-a r6). */
-                uint32_t i;
-                f->menu = !f->menu;
-                if (f->row > br_rows(f) - 1) {
-                    cur = wa_recno(env, f->area);
-                    if (wa_nav_goto(env, f->area, f->top) == NAV_OK &&
-                        wa_nav_skip(env, f->area, f->row - (br_rows(f) - 1)) == NAV_OK)
-                        f->top = wa_recno(env, f->area);
-                    br_place(f, env, cur);
-                }
-                rc = br_paint(ip, f, 0, ec);
-                for (i = 0; i < ctx->ngets; i++) {
-                    ctx->gets[i].row = (uint8_t)(br_first(f) + f->row);
-                    ibase_get_paint(ip, &ctx->gets[i]);
-                }
-            } else if (rf.key == 21) { f->del = !f->del; br_status(ip, f); }
+            if (rf.key == 21) { f->del = !f->del; br_status(ip, f); continue; }
+            if (rf.key == IBASE_KEY_F1) f->menu = !f->menu;   /* forms-browse-a r6 */
+            else if (rf.key == IBASE_KEY_CTRLLEFT || rf.key == IBASE_KEY_CTRLRIGHT) {
+                int off = f->off;
+                br_pan(t, f, &rf, rf.key == IBASE_KEY_CTRLRIGHT);
+                if (f->freeze >= 0 && br_column(f, f->freeze) < 0) { f->off = off; br_layout(t, f); }
+                rf.pos = 0;
+            } else if (rf.key == IBASE_KEY_CTRLHOME) {
+                if (f->nomenu) continue;             /* forms-phrase-a d2 */
+                rc = br_options(ip, f, &rf, &go, ec);
+                rf.pos = 0;                          /* forms-pan-b a3, a5 */
+                if (rc || go) break;
+            }
+            rc = br_page(ip, f, ec);
         }
         code = rf.code;
+        cur = wa_recno(env, f->area);
+        if (rc == INTERP_OK && rf.any_change && !f->adding && code != 12) {
+            prev = br_near(f, env, cur, -1); next = br_near(f, env, cur, 1);
+            turn = br_turn(f, env, code == 7);
+            moved = 1;
+        }
         added = f->adding && code != 12 && rf.any_change;
         if (rc == INTERP_OK && code != 12) rc = br_save(ip, f, &rf, ec);
         ibase_gets_clear(ip);
         if (rc) return rc;
+        /* A record whose new key moves it in the order goes to the first
+         * row, and the key acts from there (forms-phrase-b n2,
+         * forms-phrase-d e3-e5); under NOFOLLOW the key acts where the
+         * record was (n3, e6). */
+        if (moved) moved = prev != br_near(f, env, cur, -1) || next != br_near(f, env, cur, 1);
+        if (moved && !f->nofollow) br_head(f, env, cur);
         rf.any_change = 0; rf.pos = 0;
+        if (go) { f->adding = 0; br_head(f, env, go); continue; }
         if (code == 12 || code == 14) return INTERP_OK;
         if (code == 15) rf.cur = 0;
         if (f->adding) {
@@ -939,82 +1268,124 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
             br_place(f, env, wa_recno(env, f->area));
         }
         cur = wa_recno(env, f->area);
+        if (moved && f->nofollow) {
+            if (code == 7 || code == 6) f->top = turn;
+            else if (code == 4 ? prev : next) { br_head(f, env, code == 4 ? prev : next); continue; }
+        } else {
+            prev = br_near(f, env, cur, -1); next = br_near(f, env, cur, 1);
+            if (code == 7 || code == 6) f->top = br_turn(f, env, code == 7);
+        }
         if (code == 5 || code == 15) {
-            uint32_t next;
-            if (wa_nav_skip(env, f->area, 1) != NAV_OK || wa_eof(env, f->area)) {
-                (void)wa_nav_goto(env, f->area, cur);
+            if (!next) {
+                if (f->noappend || moved) continue;   /* forms-phrase-b n1, n2 */
                 /* The question leaves the record's cells unlit (forms-browse-a r3). */
                 rc = br_paint(ip, f, 1, ec);
                 if (rc) return rc;
                 if (br_ask_add(ip)) { f->adding = 1; br_to_new(f, env); }
                 continue;
             }
-            next = wa_recno(env, f->area);
             br_down_row(f, env);
             (void)wa_nav_goto(env, f->area, next);
         } else if (code == 4) {
-            if (wa_nav_skip(env, f->area, -1) != NAV_OK || wa_bof(env, f->area)) {
-                (void)wa_nav_goto(env, f->area, cur);
-                continue;
-            }
+            if (!prev) continue;
             if (f->row > 0) f->row--;
-            else f->top = wa_recno(env, f->area);
+            else f->top = prev;
+            (void)wa_nav_goto(env, f->area, prev);
         } else if (code == 7 || code == 6) {
-            uint32_t target;
-            int step = code == 7 ? br_rows(f) - 1 : 1 - br_rows(f);
-            if (wa_nav_goto(env, f->area, f->top) != NAV_OK) continue;
-            if (wa_nav_skip(env, f->area, step) != NAV_OK || wa_eof(env, f->area)) {
-                /* PgDn with no record ten rows on keeps the page: not yet
-                 * captured. */
-                (void)wa_nav_goto(env, f->area, cur);
-                continue;
-            }
-            if (wa_bof(env, f->area)) (void)wa_nav_goto(env, f->area, wa_recno(env, f->area));
-            f->top = wa_recno(env, f->area);
             /* The cursor keeps its row, or takes the last record
              * (forms-browse-c t4-t6). */
-            if (wa_nav_skip(env, f->area, f->row) != NAV_OK || wa_eof(env, f->area))
-                (void)wa_nav_go_bottom(env, f->area);
-            target = wa_recno(env, f->area);
-            br_place(f, env, target);
+            next = f->row ? br_near(f, env, f->top, f->row) : f->top;
+            if (!next) { (void)wa_nav_go_bottom(env, f->area); next = wa_recno(env, f->area); }
+            br_place(f, env, next);
         }
     }
 }
 
-/* BROWSE [FIELDS <list>]: the records as rows under the help box, the
- * current one's cells to edit (forms-browse-a, -b, -c). Its other phrases
- * are on the README's omission list (#36). */
+/* LOCK's and WIDTH's number. */
+static int br_number(xb_interp *ip, const char *s, int least, int *out, int *ec)
+{
+    xb_val v;
+    int rc;
+    if (!*s) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    rc = xb_interp_eval(ip, s, &v, ec);
+    if (rc) return rc;
+    if (v.t != XB_N) { if (ec) *ec = 27; return -INTERP_ERR_EVAL; }
+    if (!(v.u.n >= (double)least)) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    *out = v.u.n > 254.0 ? 254 : (int)v.u.n;
+    return INTERP_OK;
+}
+
+/* BROWSE [FIELDS <list>] [LOCK <expN>] [FREEZE <field>] [NOFOLLOW]
+ * [NOMENU] [WIDTH <expN>] [NOAPPEND]: the records as rows under the help
+ * box, the current one's cells to edit (forms-browse-a, -b, -c;
+ * forms-phrase-a to -e, which also have the errors). */
 static int br_browse(xb_interp *ip, const char *args, int *ec)
 {
+    enum { BC_FIELDS, BC_LOCK, BC_FREEZE, BC_NOFOLLOW, BC_NOMENU, BC_WIDTH, BC_NOAPPEND, BC_N };
     wa_env *env = xb_interp_env(ip);
-    ibase_pal_t *pal = xb_interp_pal(ip);
     br_form f;
     dbf_table *t;
-    const char *p = ed_skip(args);
-    char line[80];
-    int rc, i, len;
+    char text[256], *clause[BC_N], *head, line[80];
+    int rc, i;
 
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
-    f.area = wa_selected(env); f.menu = 1;
+    f.area = wa_selected(env); f.menu = 1; f.freeze = -1; f.high = 1;
     t = wa_table(env, f.area);
-    if (*p) {
-        if (rt_kw_word(p, "FIELDS\0", &len) != 0) { if (ec) *ec = 36; return -INTERP_ERR_SYNTAX; }
-        rc = ed_fields(t, p + len, f.field, &f.nf, ec);
+    rc = ed_clauses(args, text, sizeof text,
+                    "FIELDS\0LOCK\0FREEZE\0NOFOLLOW\0NOMENU\0WIDTH\0NOAPPEND\0", BC_N, clause, &head, ec);
+    if (rc) return rc;
+    for (i = -1; i < BC_N; i++) {   /* text that belongs to no phrase (forms-phrase-f r5) */
+        const char *q = i < 0 ? head : i == BC_NOFOLLOW || i == BC_NOMENU || i == BC_NOAPPEND ? clause[i] : 0;
+        if (!q || !*q) continue;
+        xb_interp_ctx(ip)->error_tail = rt_strlen(q);
+        if (ec) *ec = 36;
+        return -INTERP_ERR_SYNTAX;
+    }
+    f.nofollow = clause[BC_NOFOLLOW] != 0; f.nomenu = clause[BC_NOMENU] != 0;
+    f.noappend = clause[BC_NOAPPEND] != 0;
+    if (clause[BC_FIELDS]) {
+        rc = ed_fields(t, clause[BC_FIELDS], f.field, &f.nf, ec);
         if (rc) return rc;
     } else {
         for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
     }
-    br_layout(t, &f);
-    if (!wa_nrec(env, f.area)) { if (ec) *ec = 4; return -INTERP_ERR_EVAL; }
+    if (clause[BC_LOCK]) {
+        rc = br_number(ip, clause[BC_LOCK], 0, &f.lock, ec);
+        if (rc) return rc;
+        if (f.lock > f.nf) f.lock = f.nf;
+        f.off = f.lock;
+    }
+    if (clause[BC_WIDTH]) {
+        rc = br_number(ip, clause[BC_WIDTH], 1, &f.clip, ec);
+        if (rc) return rc;
+    }
+    if (clause[BC_FREEZE]) {
+        uint8_t field[ED_MAXF];
+        int n;
+        rc = ed_fields(t, clause[BC_FREEZE], field, &n, ec);
+        if (rc) return rc;
+        for (i = 0; i < f.nf; i++) if (f.field[i] == field[0]) { f.freeze = i; break; }
+        /* A field left out of FIELDS is a syntax error (forms-phrase-f r6). */
+        if (n != 1 || f.freeze < 0) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    }
+    /* An empty table has nothing to browse, and says nothing (forms-empty-a h1). */
+    if (!wa_nrec(env, f.area)) return INTERP_OK;
     if (wa_eof(env, f.area)) (void)wa_nav_go_bottom(env, f.area);
     f.top = wa_recno(env, f.area);
+    br_layout(t, &f);
+    if (f.freeze >= 0 && br_column(&f, f.freeze) < 0) {
+        /* A frozen field that is not on the screen: the page is shown and
+         * left there (forms-phrase-e g4). */
+        rc = br_paint(ip, &f, 1, ec);
+        return ed_finish(ip, rc, ec);
+    }
     rc = br_run(ip, &f, ec);
     ibase_gets_clear(ip);
     /* BROWSE leaves the page clear (forms-browse-a r8, forms-browse-b s3). */
     rt_memset(line, ' ', sizeof line);
-    for (i = 0; i < 25; i++) if (i != 22) ed_paint(pal, i, 0, line, 80);
+    for (i = 0; i < 25; i++) if (i != 22) br_put(ip, i, 0, br_std(ip), line, 80);
     return ed_finish(ip, rc, ec);
 }
 

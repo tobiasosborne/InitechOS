@@ -73,7 +73,7 @@ int ibase_get_init(xb_interp *ip, xb_get *g, int row, int col, int type,
 /* The GET's buffer as a value; 0 when it does not parse (a bad date). */
 int ibase_get_value(xb_interp *ip, const xb_get *g, xb_val *out);
 void ibase_get_paint(xb_interp *ip, const xb_get *g);
-void ibase_get_cursor(xb_interp *ip, const xb_get *g, int pos);
+void ibase_get_cursor(xb_interp *ip, xb_get *g, int pos);
 void ibase_get_free(xb_interp *ip, xb_get *g);
 
 /* A pending GET on field `name` of the selected work area at (row,col),
@@ -99,9 +99,14 @@ typedef struct {
                          the list's (codes 2-7, 15) */
     int browse;       /* in: BROWSE's keys: Up and Down leave from any GET
                          (codes 4, 5), Home and End go to the GET before
-                         or after */
+                         or after, Ctrl-Left and Ctrl-Right end it (`key`) */
+    const uint8_t *map; /* in: the pending GET behind each of cur, lo..hi-1
+                         (BROWSE's columns), or 0: the GETs in their order */
 } ibase_read_form;
 int ibase_read_form_run(xb_interp *ip, ibase_read_form *rf, int *ec);
+/* While quiet, a GET is declared without painting it: BROWSE paints it where
+ * its column is, if it is on the screen. */
+void ibase_gets_quiet(int quiet);
 /* Release the pending GETs from n on, keeping the first n. */
 void ibase_gets_trim(xb_interp *ip, uint32_t n);
 /* A record form's cell for field `name` of a record not yet added

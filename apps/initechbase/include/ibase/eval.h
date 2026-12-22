@@ -654,6 +654,8 @@ typedef struct {
     char     pic[80];         /* effective PICTURE ("" = unformatted) */
     uint16_t srcwidth;        /* unformatted value width (confirm size) */
     uint8_t  implicit;        /* pic is the numeric value's own 99.99 shape */
+    uint16_t view, shift;     /* BROWSE WIDTH: cells shown (0: all) and the
+                                 first of them */
 } xb_get;
 struct xb_interp;
 struct ibase_pal;
