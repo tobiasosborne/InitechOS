@@ -25,16 +25,24 @@ finishes it.
 
 \ATEHead{Options}
 This menu gives the title, the size of the page and the way it is printed.
+\texttt{Double space report} leaves a blank line after each record.
+\texttt{Page eject before printing} and \texttt{Page eject after printing} advance
+the paper before the first page and after the last.  \texttt{Plain page} has the
+effect of \kw{PLAIN} in \cmd{REPORT FORM}.
 \Screen[label=fig:report1]{screens/c-report1.txt}{The options of the report form STAFFRPT}
 
 \ATEHead{Groups}
 This menu divides the report into groups with subtotals.  The records must be in the
-order of the group, through an index.
+order of the group, through an index.  \texttt{Summary report only} leaves out the
+lines of the records, and \texttt{Page eject after group} begins each group on a new
+page.  A group may be divided again into sub-groups.
 \Screen[label=fig:report3]{screens/c-report3.txt}{The staff report is grouped by department}
 
 \ATEHead{Columns}
 This menu describes one column at a time: the field or expression it shows, its
 heading, its width and, for a number, its decimal places and whether it is totalled.
+The columns must fit between the margins: a column that does not is answered with
+\texttt{Exceeded report print width}.
 \key{PgDn} goes to the next column, or to a new one after the last, and \key{PgUp}
 to the one before.
 \Screen[label=fig:report2]{screens/c-report2.txt}{The first column, and the lines of the report as they will be printed}

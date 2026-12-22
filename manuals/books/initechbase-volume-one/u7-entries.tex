@@ -150,6 +150,7 @@ End each procedure with \cmd{RETURN} to its caller instead of calling the progra
 % 4 -- raised: probe replayed 2026-12-06 through the shipped dot prompt (manuals/tools/ibase_replay.c)
 \begin{XbaseMessageEntry}{4}{End of file encountered.}
 The record pointer was moved, or a read was made, beyond the end of the file.
+A report form file that has been cut short gives this message too.
 \end{XbaseMessageEntry}
 
 % 51 -- not raised: no source line sets ordinal 51 for the condition the message names (checked os/samir)
@@ -656,7 +657,7 @@ The result of \fn{REPLICATE()} would be longer than a character string may be.
 
 % 50 -- apps/initechbase/cmd/report.c:327-355 (rp_load)
 \begin{XbaseMessageEntry}{50}{Report file invalid.}
-\cmd{REPORT FORM} read a file that is not a valid report form, or a report form that uses an option this version does not print.
+\cmd{REPORT FORM} read a file that is not a valid report form.
 
 Name a file that was made as a report form, and do not edit it with a program that does not preserve its layout.
 \end{XbaseMessageEntry}

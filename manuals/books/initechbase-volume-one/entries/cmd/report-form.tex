@@ -27,7 +27,8 @@ each group has its own heading and subtotals.  Use the report with the records
 in the order of the group, through an index.
 
 A column value too long for its column continues on the next line of the
-report.  A new page begins when the page is full.
+report, and so does the text of a memo field.  The group may be a character, a
+numeric or a date expression.  A new page begins when the page is full.
 \Options
 \kw{PLAIN} leaves out the page number and the date, and prints the title and
 the column headings on the first page only.
@@ -46,6 +47,10 @@ displayed on the screen as well.
 Print a report on a printer from InitechDOS: write it \kw{TO FILE}, leave
 InitechBase and copy the file to the printer.  \kw{TO PRINT} is refused with
 \xmsg{126}{Printer is either not connected or turned off.}
+
+A group or column expression that does not fit the database in USE ends the
+report with a message that has no number, such as \texttt{Syntax error in field expression.}
+\cmd{ON ERROR} does not act on it.
 \Examples
 \DotExample{examples/c-report}
 The whole register, without page headings:
