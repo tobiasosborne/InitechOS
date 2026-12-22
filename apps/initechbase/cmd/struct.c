@@ -3,7 +3,7 @@
  *
  * Every screen, key and message here is pinned by a capture of genuine III+
  * 1.1 on DOS 3.30, minted twice with `make mint-forms`:
- * tests/xbase_prog_diff/screen-mint/struct-s01..s15, replayed whole by
+ * tests/xbase_prog_diff/screen-mint/struct-s01..s53, replayed whole by
  * test_ibase_forms_replay. The cells that take typing (field name, width,
  * decimals) are GETs edited by the shared GET engine (ibase/forms.h); this
  * file owns only the form around them: layout, the type cell, moving between
@@ -170,6 +170,7 @@ static void sx_status(sx_state *s)
         *p++ = '/';
         for (k = b - 1; k >= 0; k--) *p++ = n2[k];
     }
+    if (pal_insert(s->pal, -1)) rt_memcpy(row + 66, "Ins", 3);      /* struct-s20, s21 */
     sx_put(s, 22, 0, 0x70, row, 80);
 }
 static const char sx_help_name[] = "Field names begin with a letter and may contain letters, digits and underscores";
@@ -340,6 +341,31 @@ static int sx_scroll(sx_state *s)
     if (s->top < 0) s->top = 0;
     return moved;
 }
+/* Take row `at` out; the last one left goes blank instead. */
+static void sx_delete_row(sx_state *s, int at)
+{
+    int i;
+    sx_drop(s);
+    for (i = at; i < s->n - 1; i++) s->f[i] = s->f[i + 1];
+    if (--s->n == 0) { sx_blank_field(&s->f[0]); s->n = 1; }
+    if (s->cur >= s->n) s->cur = s->n - 1;
+    sx_scroll(s);
+    sx_rows(s); sx_bytes(s); sx_status(s);
+}
+/* Move to row `to` with the window at column `top`; a row past the last is
+ * a new one. The cursor starts at its name. */
+static int sx_show(sx_state *s, int to, int top)
+{
+    sx_drop(s);
+    if (to >= s->n) {
+        if (s->n >= SX_MAX) to = s->n - 1;
+        else { sx_blank_field(&s->f[s->n]); to = s->n++; }
+    }
+    s->cur = to; s->top = top;
+    sx_scroll(s);
+    sx_rows(s); sx_bytes(s); sx_status(s);
+    return sx_enter(s, SX_NAME);
+}
 /* Move to row `to`; the row left and the row reached repaint. A blank last
  * row is dropped when the cursor leaves it upward (struct-s04 up2). */
 static int sx_goto_row(sx_state *s, int to, int cell)
@@ -363,28 +389,94 @@ static int sx_goto_row(sx_state *s, int to, int cell)
     return sx_enter(s, cell);
 }
 
-/* Leaving a cell forward (Enter, Right past its end, a full GET): store and
- * check the value, then go on. Returns SX_GO, or SX_SAVE for a blank name on
- * the blank last row (struct-s03 width0, s11 blankend), or -1. */
-static int sx_next(sx_state *s)
+static const char *sx_bad_width(const sx_field *f)
+{
+    if (f->type != 'N' && f->type != 'C') return 0;
+    if (f->width >= 1 && f->width <= (f->type == 'N' ? 19 : 254)) return 0;
+    return f->type == 'N' ? "Illegal Numeric data length" : "Illegal data length";
+}
+/* struct-s06 dec7: at most 15, and at least 2 less than the width. */
+static const char *sx_bad_dec(const sx_field *f)
+{
+    return f->type == 'N' && (f->dec > 15 || (f->dec && f->dec > f->width - 2)) ? "Illegal Decimal length" : 0;
+}
+/* Store what the cell holds; the message when it is not acceptable. */
+static const char *sx_store(sx_state *s)
 {
     sx_field *f = &s->f[s->cur];
+    unsigned v = 0;
+    int i, n;
     if (s->cell == SX_NAME) {
-        char t[11]; int i;
+        char t[11];
         sx_cell_text(s, t, sizeof t);
-        if (!t[0]) {
-            if (s->cur == s->n - 1 && !f->name[0]) return SX_SAVE;
-            /* struct-s13 entermid */
-            return sx_error(s, "Illegal field name") ? -1 : SX_GO;
-        }
+        if (!t[0]) return "Illegal field name";                     /* struct-s13 entermid */
         for (i = 0; i < s->n; i++)
-            if (i != s->cur && !rt_strncmp(s->f[i].name, t, 11))
-                return sx_error(s, "Field name is already in use.") ? -1 : SX_GO;   /* struct-s06 */
+            if (i != s->cur && !rt_strncmp(s->f[i].name, t, 11)) return "Field name is already in use.";   /* struct-s06 */
         rt_memset(f->name, 0, sizeof f->name);
         rt_memcpy(f->name, t, rt_strlen(t));
         sx_row(s, s->cur);
-        return sx_enter(s, SX_TYPE) ? -1 : SX_GO;
+        return 0;
     }
+    if (s->cell == SX_TYPE) return 0;
+    n = sx_cell_number(s, &v);
+    if (s->cell == SX_WIDTH) f->width = (uint8_t)(n < 0 ? 0 : v > 255 ? 255 : v);
+    else { f->dec = (uint8_t)(n < 0 || v > 99 ? 99 : v); f->has_dec = 1; }
+    sx_drop(s);
+    sx_row(s, s->cur);
+    /* "Bytes remaining" is recounted only when the cursor changes row
+     * (struct-s06 dec7: 3995 with the new row's 8 accepted). */
+    return s->cell == SX_WIDTH ? sx_bad_width(f) : sx_bad_dec(f);
+}
+/* Complain about the cell the cursor is in or goes to. */
+static int sx_refuse(sx_state *s, int cell, const char *msg)
+{
+    if ((cell != s->cell || !s->live) && sx_enter(s, cell)) return -1;
+    return sx_error(s, msg) ? -1 : 1;
+}
+/* A row is left only when all of it is right (struct-s38, s42): name, width
+ * and decimals in turn. 1 when it was not, with the message shown. */
+static int sx_check(sx_state *s)
+{
+    const sx_field *f = &s->f[s->cur];
+    const char *m = sx_store(s);
+    if (m) return sx_refuse(s, s->cell, m);
+    if (!f->name[0]) return sx_refuse(s, SX_NAME, "Illegal field name");
+    if ((m = sx_bad_width(f)) != 0) return sx_refuse(s, SX_WIDTH, m);
+    if ((m = sx_bad_dec(f)) != 0) return sx_refuse(s, SX_DEC, m);
+    return 0;
+}
+/* Ctrl-T takes the word at the cursor, or the blanks before the next one
+ * (struct-s34 ctrlt, s52 c: "  5" becomes "5"). */
+static void sx_delete_word(sx_state *s)
+{
+    char *b = s->g.buf;
+    int w = (int)s->g.width, to = s->st.pos, from = to;
+    while (from < w && b[from] != ' ') from++;
+    while (from < w && b[from] == ' ') from++;
+    while (to < w) b[to++] = from < w ? b[from++] : ' ';
+    s->g.started = 1;
+    ibase_get_paint(s->ip, &s->g);
+    sx_recursor(s);
+}
+/* In the name of the last row, and nothing there. */
+static int sx_blank_last(sx_state *s)
+{
+    char t[11];
+    if (s->cell != SX_NAME || s->cur != s->n - 1 || s->f[s->cur].name[0]) return 0;
+    sx_cell_text(s, t, sizeof t);
+    return !t[0];
+}
+/* Leaving a cell forward (Enter, Right past its end, a full GET): store and
+ * check the value, then go on. Returns SX_GO, or SX_SAVE for a blank name on
+ * the blank last row (struct-s03 width0, s11 blankend) with the cursor at its
+ * start, or -1. */
+static int sx_next(sx_state *s)
+{
+    sx_field *f = &s->f[s->cur];
+    const char *m;
+    if (sx_blank_last(s) && !s->st.pos) return SX_SAVE;             /* struct-s51 */
+    if ((m = sx_store(s)) != 0) return sx_refuse(s, s->cell, m) < 0 ? -1 : SX_GO;
+    if (s->cell == SX_NAME) return sx_enter(s, SX_TYPE) ? -1 : SX_GO;
     if (s->cell == SX_TYPE) {
         /* Date, logical and memo widths are fixed (struct-s01, s10). */
         /* A type committed as C drops the decimals (struct-s16-convert
@@ -393,41 +485,10 @@ static int sx_next(sx_state *s)
         if (f->type == 'C' || f->type == 'N') return sx_enter(s, SX_WIDTH) ? -1 : SX_GO;
         f->width = f->type == 'D' ? 8 : f->type == 'L' ? 1 : 10;
         f->dec = 0; f->has_dec = 0;
-        return sx_goto_row(s, s->cur + 1, SX_NAME) ? -1 : SX_GO;
-    }
-    if (s->cell == SX_WIDTH) {
-        unsigned w = 0;
-        int n = sx_cell_number(s, &w), max = f->type == 'N' ? 19 : 254;
-        if (n < 0) w = 0;
-        f->width = (uint8_t)(w > 255 ? 255 : w);
-        sx_drop(s);
-        sx_row(s, s->cur);
-        /* "Bytes remaining" is recounted only when the cursor changes row
-         * (struct-s06 dec7: 3995 with the new row's 8 accepted). */
-        if (n <= 0 || w < 1 || (int)w > max) {
-            /* struct-s03 widthblank, s06 num20, s08 typed255 */
-            if (sx_enter(s, SX_WIDTH)) return -1;
-            return sx_error(s, f->type == 'N' ? "Illegal Numeric data length" : "Illegal data length") ? -1 : SX_GO;
-        }
-        if (f->type == 'N') return sx_enter(s, SX_DEC) ? -1 : SX_GO;
-        return sx_goto_row(s, s->cur + 1, SX_NAME) ? -1 : SX_GO;
-    }
-    {
-        unsigned d = 0;
-        int n = sx_cell_number(s, &d);
-        if (n < 0) d = 99;
-        f->dec = (uint8_t)(d > 99 ? 99 : d); f->has_dec = 1;
-        sx_drop(s);
-        sx_row(s, s->cur);
-        /* struct-s06 dec7: at most 15, and at least 2 less than the width. */
-        if (d > 15 || (d && (int)d > (int)f->width - 2)) {
-            if (sx_enter(s, SX_DEC)) return -1;
-            return sx_error(s, "Illegal Decimal length") ? -1 : SX_GO;
-        }
-        return sx_goto_row(s, s->cur + 1, SX_NAME) ? -1 : SX_GO;
-    }
+    } else if (s->cell == SX_WIDTH && f->type == 'N') return sx_enter(s, SX_DEC) ? -1 : SX_GO;
+    return sx_goto_row(s, s->cur + 1, SX_NAME) ? -1 : SX_GO;
 }
-/* Up, Down, Left and Ctrl-End keep what a cell holds when it is valid. */
+/* Left and Home keep what a cell holds when it is valid. */
 static void sx_commit_quiet(sx_state *s)
 {
     sx_field *f = &s->f[s->cur];
@@ -460,6 +521,165 @@ static int sx_prev(sx_state *s)
         const sx_field *p = &s->f[s->cur - 1];
         return sx_goto_row(s, s->cur - 1, p->type == 'N' ? SX_DEC : p->type == 'C' ? SX_WIDTH : SX_TYPE);
     }
+}
+
+/* A blank row goes when the cursor leaves it upward, and the cursor stays
+ * where it was (struct-s43 up, s45 pgup). 1 when that was all. */
+static int sx_leave_blank(sx_state *s)
+{
+    if (s->f[s->cur].name[0] || s->n < 2) return 0;
+    sx_delete_row(s, s->cur);
+    return sx_enter(s, SX_NAME) ? -1 : 1;
+}
+/* Home, and Backspace at a cell's first position: the cell before, or from
+ * a name the name above (struct-s33, s34, s37). */
+static int sx_back(sx_state *s)
+{
+    int rc;
+    if (s->cell > SX_NAME) {
+        sx_commit_quiet(s);
+        return sx_enter(s, s->cell - 1) ? -1 : SX_GO;
+    }
+    if ((rc = sx_leave_blank(s)) != 0 || (rc = sx_check(s)) != 0) return rc < 0 ? -1 : SX_GO;
+    return sx_goto_row(s, s->cur ? s->cur - 1 : 0, SX_NAME) ? -1 : SX_GO;
+}
+/* The window moves by one column of fields and the cursor goes to the column
+ * that comes into its place; at the last column the cursor moves instead,
+ * past the last field to a new one (struct-s36, s44, s46). */
+static int sx_step(sx_state *s, int right)
+{
+    int rpc = sx_rpc(s), second = s->cur >= s->top + rpc, to = s->cur, top = s->top;
+    if (right) {
+        if (top + 2 * rpc <= s->n) { top += rpc; if (!second) to += rpc; }
+        else to += rpc;
+        if (to >= s->n) to = s->n;
+    } else {
+        if (top) top -= rpc;
+        else if (!second) return 0;
+        if (second) to -= rpc;
+    }
+    return sx_show(s, to, top);
+}
+/* Ctrl-Right and Ctrl-Left. */
+static int sx_pan(sx_state *s, int right)
+{
+    int rc = sx_check(s);
+    if (!rc) rc = sx_step(s, right);
+    if (!rc) rc = sx_enter(s, SX_NAME);
+    return rc < 0 ? -1 : SX_GO;
+}
+
+/* ---- the Ctrl-Home menu (struct-s18 ... s32, s39, s40) -------------------- */
+static void sx_clock(sx_state *s)
+{
+    /* The clock is painted when the time has changed, as in the designers
+     * (cmd/report.c lg_bar, forms-l08): the mint's DOS clock stands still. */
+    xb_ctx *ctx = xb_interp_ctx(s->ip);
+    uint8_t v[3] = { 0, 0, 0 };
+    uint32_t stamp;
+    char t[] = "00:00:00 am";
+    int i;
+    if (s->pal->time) s->pal->time(s->pal, &v[0], &v[1], &v[2]);
+    stamp = 0x1000000u | (uint32_t)v[0] << 16 | (uint32_t)v[1] << 8 | v[2];
+    if (ctx->gen_clock == stamp) return;
+    ctx->gen_clock = stamp;
+    if (v[0] >= 12) t[9] = 'p';
+    v[0] = (uint8_t)(v[0] % 12 ? v[0] % 12 : 12);
+    for (i = 0; i < 3; i++) { t[3 * i] = (char)('0' + v[i] / 10); t[3 * i + 1] = (char)('0' + v[i] % 10); }
+    sx_put(s, 0, 68, 0x70, t, 11);
+}
+/* The number box under Field #. The digits are written over the 1 shown and
+ * only they count; every way out but Esc takes the number (struct-s24, s39,
+ * s40). The field, or 0 for Esc. */
+static int sx_ask_number(sx_state *s)
+{
+    char row[28], cell[3] = { ' ', ' ', '1' };
+    int pos = 0, typed = 0, k;
+    rt_memset(row, (char)0xCD, 28);
+    row[0] = (char)0xC9; row[27] = (char)0xBB; sx_put(s, 1, 29, 0x07, row, 28);
+    row[0] = (char)0xC8; row[27] = (char)0xBC; sx_put(s, 3, 29, 0x07, row, 28);
+    sx_put(s, 2, 29, 0x07, "\xBA" "Enter field number:       \xBA", 28);
+    sx_blank(s, 24);
+    for (;;) {
+        int v, out = 0;
+        sx_put(s, 2, 51, 0x70, cell, 3);
+        sx_cursor(s, 2, 51 + pos);
+        k = sx_key(s);
+        if (k < 0) return -1;
+        if (k == IBASE_KEY_ESC) return 0;
+        if (k >= '0' && k <= '9') { cell[pos++] = (char)k; typed = 1; }
+        else if (k == IBASE_KEY_RIGHT || k == 4) pos++;
+        else if ((k == IBASE_KEY_LEFT || k == 19) && pos) { pos--; continue; }
+        else if (k == IBASE_KEY_BS && pos) {
+            for (pos--, k = pos; k < 2; k++) cell[k] = cell[k + 1];
+            cell[2] = ' ';
+            continue;
+        } else if (k < 32 || k >= 127) out = 1;
+        if (!out && pos < 3) continue;
+        for (v = k = 0; k < (typed && pos ? pos : 3) && (cell[k] != ' ' || !v); k++) if (cell[k] != ' ') v = v * 10 + cell[k] - '0';
+        if (v >= 1 && v <= s->n) return v;
+        {
+            /* The designers' message; III+ then waits for SPACE. */
+            char m[40] = " RANGE is 1 to ";
+            int n = 15;
+            if (s->n >= 100) m[n++] = (char)('0' + s->n / 100);
+            if (s->n >= 10) m[n++] = (char)('0' + s->n / 10 % 10);
+            m[n++] = (char)('0' + s->n % 10);
+            rt_memcpy(m + n, " (press SPACE)", 15);
+            sx_centre(s, 24, 0x07, m);
+        }
+        while ((k = sx_key(s)) >= 0 && k != ' ') ;
+        if (k < 0) return -1;
+        sx_blank(s, 24);
+        pos = typed = 0;
+    }
+}
+/* Bottom, Top, Field #, Save and Abandon on row 0. */
+static int sx_menu(sx_state *s)
+{
+    static const struct { uint8_t at, len; const char *name, *help; } item[5] = {
+        { 0, 8, " Bottom ", "Go to the last field in the file structure." },
+        { 16, 5, " Top ", "Go to the first field in the file structure." },
+        { 29, 9, " Field # ", "Go to a specific field name in the file structure." },
+        { 45, 6, " Save ", "Toggle cursor menu." },              /* III+'s own help (s18, s23) */
+        { 58, 9, " Abandon ", "Toggle cursor menu." }
+    };
+    int at = 0, i, k, to = -1, rpc = sx_rpc(s), pick = 0, rc = sx_check(s);
+    if (rc) return rc < 0 ? -1 : SX_GO;
+    sx_drop(s);
+    sx_clock(s);
+    sx_centre(s, 23, 0x0F, "Position selection bar with \x1B\x1A.  Select with \x11\xC4\xD9.");
+    while (!pick) {
+        char bar[68];
+        rt_memset(bar, ' ', sizeof bar);
+        for (i = 0; i < 5; i++) rt_memcpy(bar + item[i].at, item[i].name, item[i].len);
+        sx_put(s, 0, 0, 0x0F, bar, 68);
+        sx_put(s, 0, item[at].at, 0x70, item[at].name, item[at].len);
+        sx_centre(s, 24, 0x07, item[at].help);
+        sx_cursor(s, 0, item[at].at + 1);
+        k = sx_key(s);
+        if (k < 0) return -1;
+        if (k == IBASE_KEY_ESC || k == IBASE_KEY_CTRLHOME) break;      /* struct-s53 */
+        if (k == IBASE_KEY_ENTER) pick = 1;
+        else if (k == IBASE_KEY_RIGHT || k == IBASE_KEY_DOWN || k == IBASE_KEY_END || k == IBASE_KEY_PGDN) at = (at + 1) % 5;
+        else if (k == IBASE_KEY_LEFT || k == IBASE_KEY_UP || k == IBASE_KEY_HOME || k == IBASE_KEY_PGUP) at = (at + 4) % 5;
+        else for (i = 0; i < 5; i++) if ((k & ~32) == item[i].name[1]) { at = i; pick = 1; }
+        if (pick && at == 2) {
+            sx_put(s, 0, 0, 0x0F, bar, 68);
+            sx_put(s, 0, 29, 0x70, item[2].name, 9);
+            if ((to = sx_ask_number(s)) < 0) return -1;
+        }
+    }
+    for (i = 0; i < 4; i++) sx_blank(s, i);
+    sx_bytes(s);
+    if (pick && at == 4) return SX_ABANDON;
+    if (pick && at == 3) return SX_SAVE;
+    /* Bottom shows the last column of fields first, Field # the field in
+     * the second column when it has one before it (struct-s27, s31). */
+    if (pick && at == 0) return sx_show(s, s->n - 1, (s->n - 1) / rpc * rpc) ? -1 : SX_GO;
+    if (pick && at == 1) return sx_show(s, 0, 0) ? -1 : SX_GO;
+    if (pick && to > 0) return sx_show(s, to - 1, to > rpc ? ((to - 1) / rpc - 1) * rpc : 0) ? -1 : SX_GO;
+    return sx_enter(s, SX_NAME) ? -1 : SX_GO;
 }
 
 /* ---- Ctrl-End, Esc and the editing loop ----------------------------------- */
@@ -524,9 +744,9 @@ static int sx_toggle_menu(sx_state *s)
     if (live) rt_memcpy(text, s->g.buf, s->g.width);
     sx_drop(s);
     s->menu = !s->menu;
-    /* struct-s11 nomenu, s12 nomenu: the window is laid out afresh. */
-    s->top = 0;
-    sx_scroll(s);
+    /* The window is laid out afresh, in pages of two columns (struct-s11,
+     * s12 nomenu, s49, s50). */
+    s->top = s->cur / (2 * sx_rpc(s)) * (2 * sx_rpc(s));
     sx_paint(s);
     if (sx_enter(s, cell)) return -1;
     if (live) {
@@ -570,11 +790,31 @@ static int sx_edit(sx_state *s)
             sx_recursor(s);
             continue;
         }
-        if (k == IBASE_KEY_CTRLEND || k == 23) { sx_commit_quiet(s); return SX_SAVE; }
+        if (k == IBASE_KEY_CTRLEND || k == 23) {
+            /* A last row still blank does not count (struct-s43 cend, s48). */
+            if (!sx_blank_last(s) && (rc = sx_check(s)) != 0) { if (rc < 0) return SX_EOF; continue; }
+            return SX_SAVE;
+        }
+        if (k == IBASE_KEY_INS || k == 22) {
+            (void)pal_insert(s->pal, !pal_insert(s->pal, -1));
+            sx_status(s);
+            sx_recursor(s);
+            continue;
+        }
+        if (k == IBASE_KEY_CTRLHOME) {
+            if ((rc = sx_menu(s)) < 0) return SX_EOF;
+            if (rc != SX_GO) return rc;
+            continue;
+        }
+        if (k == IBASE_KEY_CTRLRIGHT || k == IBASE_KEY_CTRLLEFT) {
+            if (sx_pan(s, k == IBASE_KEY_CTRLRIGHT) < 0) return SX_EOF;
+            continue;
+        }
         if (k == 14) {   /* Ctrl-N: a blank row before this one (struct-s04 inserted) */
             int i;
             if (s->n >= SX_MAX) continue;
-            sx_commit_quiet(s); sx_drop(s);
+            if ((rc = sx_check(s)) != 0) { if (rc < 0) return SX_EOF; continue; }   /* struct-s42 */
+            sx_drop(s);
             for (i = s->n; i > s->cur; i--) s->f[i] = s->f[i - 1];
             sx_blank_field(&s->f[s->cur]);
             s->n++;
@@ -583,34 +823,23 @@ static int sx_edit(sx_state *s)
             continue;
         }
         if (k == 21) {   /* Ctrl-U: this row goes (struct-s04 deleted, s10) */
-            int i;
-            sx_drop(s);
-            for (i = s->cur; i < s->n - 1; i++) s->f[i] = s->f[i + 1];
-            if (--s->n == 0) { sx_blank_field(&s->f[0]); s->n = 1; }
-            if (s->cur >= s->n) s->cur = s->n - 1;
-            sx_scroll(s);
-            sx_rows(s); sx_bytes(s); sx_status(s);
+            sx_delete_row(s, s->cur);
             if (sx_enter(s, SX_NAME)) return SX_EOF;
             continue;
         }
         if (k == IBASE_KEY_UP || k == 5 || k == IBASE_KEY_DOWN || k == 24) {
-            int to = s->cur + ((k == IBASE_KEY_UP || k == 5) ? -1 : 1);
-            sx_commit_quiet(s);
-            if (to < 0) { sx_recursor(s); continue; }
-            /* Down from a blank last row stays (it is the new field). */
-            if (to >= s->n && !f->name[0]) { sx_recursor(s); continue; }
+            int up = k == IBASE_KEY_UP || k == 5, to = s->cur + (up ? -1 : 1);
+            if ((up && (rc = sx_leave_blank(s)) != 0) || (rc = sx_check(s)) != 0) { if (rc < 0) return SX_EOF; continue; }
+            if (to < 0) to = 0;
             if (sx_goto_row(s, to, sx_cell_on(s, to, s->cell))) return SX_EOF;
             continue;
         }
         if (k == IBASE_KEY_PGUP || k == IBASE_KEY_PGDN) {
-            /* struct-s12 pgup, pgdn: a screen of fields when there is one,
-             * else one column. */
-            int step = 2 * sx_rpc(s), d = k == IBASE_KEY_PGUP ? -1 : 1, to = s->cur;
-            sx_commit_quiet(s);
-            if (s->cur + d * step >= 0 && s->cur + d * step < s->n) to = s->cur + d * step;
-            else if (s->cur + d * step / 2 >= 0 && s->cur + d * step / 2 < s->n) to = s->cur + d * step / 2;
-            if (to == s->cur) { sx_recursor(s); continue; }
-            if (sx_goto_row(s, to, sx_cell_on(s, to, s->cell))) return SX_EOF;
+            int step = 2, up = k == IBASE_KEY_PGUP;
+            if ((up && (rc = sx_leave_blank(s)) != 0) || (rc = sx_check(s)) != 0) { if (rc < 0) return SX_EOF; continue; }
+            /* Two columns of fields: what two pans do (struct-s46). */
+            for (rc = 0; !rc && step && s->f[s->cur].name[0]; step--) rc = sx_step(s, !up);
+            if (rc < 0) return SX_EOF;
             continue;
         }
         if (s->cell == SX_TYPE) {
@@ -632,12 +861,19 @@ static int sx_edit(sx_state *s)
                 rc = sx_next(s);
             } else if (k == IBASE_KEY_ENTER || k == IBASE_KEY_RIGHT || k == 4) rc = sx_next(s);
             else if (k == IBASE_KEY_LEFT || k == 19) rc = sx_prev(s);
+            else if (k == IBASE_KEY_END || k == 6) rc = sx_next(s);
+            else if (k == IBASE_KEY_HOME || k == 1) rc = sx_back(s);
             else if (k >= 32 && k < 127) rc = sx_error(s, "Field type must be C, N, D, L or M.");   /* struct-s08 typed9 */
             else continue;
         } else if (k == IBASE_KEY_ENTER) rc = sx_next(s);
+        else if (k == IBASE_KEY_END || k == 6) {
+            /* A cell on; the blank last name is refused, not saved (s45). */
+            if ((rc = sx_next(s)) == SX_SAVE) rc = sx_refuse(s, SX_NAME, "Illegal field name") < 0 ? -1 : SX_GO;
+        } else if (k == IBASE_KEY_HOME || k == 1 || (k == IBASE_KEY_BS && s->st.pos == 0)) rc = sx_back(s);
         else if ((k == IBASE_KEY_RIGHT || k == 4) && s->st.pos >= (int)s->g.width - 1) rc = sx_next(s);
         else if ((k == IBASE_KEY_LEFT || k == 19) && s->st.pos == 0) rc = sx_prev(s);
         else {
+            if (k == 20) { sx_delete_word(s); continue; }
             if (s->cell == SX_NAME && k >= 32 && k < 127 && !(k = sx_name_key(k, s->st.pos))) continue;
             rc = ibase_get_key(s->ip, &s->g, &s->st, k);
             if (rc < 0) return SX_EOF;
@@ -937,6 +1173,14 @@ static int sx_other_form(const char *w, int n)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) if (sx_word(w, n, forms[i])) return 1;
     return 0;
 }
+/* The page is cleared before these messages (struct-s22, s28, s29). */
+static int sx_fail(xb_interp *ip, int *ec, int code)
+{
+    S.ip = ip; S.pal = xb_interp_pal(ip);
+    if (S.pal->paint) { sx_clear(&S); sx_cursor(&S, 0, 0); }
+    *ec = code;
+    return -INTERP_ERR_EVAL;
+}
 static int sx_create(xb_interp *ip, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -945,7 +1189,12 @@ static int sx_create(xb_interp *ip, const char *args, int *ec)
     const char *p = args, *w, *rest;
     int n = sx_token(&p, &w), defaulted = 0, dot = 0, i;
     if (n && sx_other_form(w, n)) return CMD_UNKNOWN;
-    rest = p; if (sx_token(&rest, &rest)) return CMD_UNKNOWN;   /* CREATE <file> FROM ... */
+    if ((i = sx_token(&p, &rest)) != 0) {
+        if (sx_word(rest, i, "FROM")) return CMD_UNKNOWN;
+        xb_interp_ctx(ip)->error_tail = rt_strlen(rest);
+        return sx_fail(ip, ec, 10);
+    }
+    if (n == 1 && *w == '?') return sx_fail(ip, ec, 29);
     if (!n) {
         /* struct-s02 prompt */
         static const char ask[] = "\r\nEnter the name of the new file: ";
@@ -995,9 +1244,9 @@ static int sx_modify(xb_interp *ip, const char *args, int *ec)
     const char *p = args, *w;
     int n = sx_token(&p, &w), rc;
     if (!sx_word(w, n, "STRUCTURE")) return CMD_UNKNOWN;
-    if (sx_token(&p, &w)) return CMD_UNKNOWN;
-    /* struct-s05 nouse: "No database is in USE. Enter file name:" */
+    /* What follows is not looked at (struct-s29). struct-s05 nouse: "No database is in USE. Enter file name:" */
     rc = xb_interp_ensure_table(ip, ec);
+    if (rc == -INTERP_ERR_EVAL) return sx_fail(ip, ec, *ec);
     if (rc <= 0) return rc;
     rc = sx_run(ip, 1, 0, 0, ec);
     return rc == INTERP_OK ? CMD_OK : rc;
