@@ -149,7 +149,9 @@ static void no_errors(const char *dir)
     CHECK(!bad, "golden session ran without a REPL error");
 }
 
-/* The IBASE file must equal the real one; the console carries it minus FF. */
+/* The IBASE file must equal the real one; so must the console: genuine
+ * III+ shows the FF there too while it writes a file (forms-q44), and leaves
+ * it out only without TO FILE (R4S1..R4S3, forms-q45). */
 static void diff(const char *out)
 {
     char rp[1200], *got, *want, *con;
@@ -170,12 +172,12 @@ static void diff(const char *out)
         printf("  %-10s %s\n", out, same ? "byte-identical to real dBASE III PLUS 1.1" : "DIFFERS");
         CHECK(same, "REPORT FORM TO FILE byte-identical to real dBASE III PLUS 1.1");
         con = malloc((size_t)nw + 1u);
-        for (i = 0; i < nw - 1; i++) if (want[i] != '\f') con[k++] = want[i];
+        for (i = 0; i < nw - 1; i++) con[k++] = want[i];
         con[k] = 0;
         if (want[nw - 1] != 0x1a || strstr(C.buf, con) == NULL)
             fprintf(stderr, "REPORT %s: console differs from real screen stream\n", out);
         CHECK(want[nw - 1] == 0x1a && strstr(C.buf, con) != NULL,
-              "console stream carries the same report without FF (real screen R4S*)");
+              "console stream carries the same report, FF and all (screen-mint/forms-q44)");
         free(con);
     }
     free(got); free(want);
@@ -318,19 +320,6 @@ int main(int argc, char **argv)
         static const char *const c[] = { "CLOSE DATABASES", "REPORT FORM TRAVELER" };
         session(host, "refuse", base, c, 2);
         CHECK(strstr(C.buf, "52  No database is in USE.") != NULL, "no table in USE is #52");
-    }
-    {   /* An unminted .frm option (double space 'Y' at 0x7C0) is refused. */
-        FILE *f;
-        session(host, "refuse", base, (const char *const *)0, 0);
-        f = fopen("TRAVELER.FRM", "r+b");
-        CHECK(f != NULL, "double-space fixture writable");
-        if (f) { fseek(f, 0x7C0, SEEK_SET); fputc('Y', f); fclose(f); }
-        {
-            static const char *const c[] = { "USE TRAVEL INDEX TRIPS", "REPORT FORM TRAVELER" };
-            const char *none[] = { 0 };
-            session(host, "refuse", none, c, 2);
-        }
-        CHECK(strstr(C.buf, "50  Report file invalid.") != NULL, "unminted double-space flag refused #50, not guessed");
     }
     pal_host_free(host);
     return TEST_SUMMARY("test-ibase-report");

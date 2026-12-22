@@ -1368,7 +1368,7 @@ static int proc_trap(void *vip, int code)
     xb_interp *ip = (xb_interp *)vip;
     proc_state *ps = proc_state_for(ip);
     int rc;
-    if (!ps || !ps->has_onerr || ps->in_handler)
+    if (!ps || !ps->has_onerr || ps->in_handler || xb_interp_ctx(ip)->report_fault)
         return 0;
     rc = proc_fire_onerror(ip, code);
     if (rc == PROC_RC_RETRY_TRAP || rc == PROC_RC_RETRY)
@@ -1496,6 +1496,17 @@ static int proc_escape(void *vip)
     return p_recover(ip, ps, "Ignore\r\n", 0);
 }
 
+/* Genuine III+'s report faults without a catalogue number (q44, q45). The dot
+ * prompt and the program error prompt print them. */
+const char *ibase_report_fault(int n)
+{
+    static const char *const t[5] = {
+        "Improper data type in group expression.", "Improper data type in sub-group expression.",
+        "Syntax error in group expression.", "Syntax error in sub-group expression.",
+        "Syntax error in field expression." };
+    return n >= 1 && n <= 5 ? t[n - 1] : 0;
+}
+
 /* Phase 4 III+ DO BAD capture. Pause while the command and its active
  * frame are still available, so Ignore can continue in that program. */
 static int proc_program_error(xb_interp *ip, int code, const char *line)
@@ -1509,13 +1520,15 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
         return CMD_UNKNOWN;
     p_out(ip, "\r\n");
     const char *verb = code == IBASE_MSG_REFUSED_VERB ? ibase_refused_verb(ip) : 0;
+    const char *fault = ibase_report_fault(ctx->report_fault);
+    ctx->report_fault = 0;
     if (verb) {
         p_out(ip, verb);
         p_out(ip, " ");
     }
-    p_out(ip, message);
+    p_out(ip, fault ? fault : message);
     p_out(ip, "\r\n");
-    if (line) xb_interp_show_command(ip, line, 1u);
+    if (line && !fault) xb_interp_show_command(ip, line, 1u);
     {
         int row23 = p_row23(ip);
         p_call_trace(ip, ps, row23);
@@ -1609,7 +1622,7 @@ int proc_run(xb_interp *ip, const char *prg)
 
     /* ON ERROR: on a runtime error, fire the installed handler once. */
     if (rc != INTERP_OK && rc != INTERP_RC_QUIT && rc != INTERP_RC_CANCEL &&
-        ps->has_onerr && !ps->in_handler) {
+        ps->has_onerr && !ps->in_handler && !xb_interp_ctx(ip)->report_fault) {
         int herr = ibase_last_error(ip);
         (void)herr;
         proc_fire_onerror(ip, herr);

@@ -1,0 +1,58 @@
+
+                           Sales
+
+  Item         Qty    Amount
+  sold                   due
+
+
+ ** Dept NORTH 
+
+ * By ADAMS   
+  CHAIR          2    150.00
+  DESK WITH      1    420.50
+  A LONG 
+  NAME
+ * Subsubtotal *
+                 3    570.50
+
+ * By BAKER   
+  LAMP          10     99.90
+  STAPLER        3     12.75
+ * Subsubtotal *
+                13    112.65
+ ** Subtotal **
+                16    683.15
+
+ ** Dept SOUTH 
+
+ * By BAKER   
+  CHAIR          4    300.00
+ * Subsubtotal *
+                 4    300.00
+
+ * By CLARK   
+  DESK           2    841.00
+  PEN           50     25.00
+  PENCIL
+ * Subsubtotal *
+                52    866.00
+ ** Subtotal **
+                56   1166.00
+
+ ** Dept WEST  
+
+ * By DAVIS   
+  LAMP           1      9.99
+                 0     -5.00
+ * Subsubtotal *
+                 1      4.99
+
+ * By EVANS   
+  TABLE          1   1000.00
+ * Subsubtotal *
+                 1   1000.00
+ ** Subtotal **
+                 2   1004.99
+ *** Total ***
+                74   2854.14
+

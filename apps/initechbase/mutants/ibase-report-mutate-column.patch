@@ -1,11 +1,12 @@
 # test: test_ibase_report
 --- a/cmd/report.c
 +++ b/cmd/report.c
-@@ -282,6 +282,7 @@
+@@ -307,7 +307,7 @@
+             rp_col *q = &R.col[c];
+             int a, n;
              if (i && !q->len) continue;
-             n = rp_seg(R.pool + q->off, q->len, q->w, &a);
-             rp_to(q->start
-+                  + (c == 1)   /* MUTANT: second column shifted right */
-                   );
-             rp_str(R.pool + q->off, n);
-             q->off += a; q->len -= a;
+-            rp_to(q->start);
++            rp_to(q->start + (c == 1));   /* MUTANT: second column shifted right */
+             if (q->memo) {                    /* wrapped and padded as LIST does (q44) */
+                 uint32_t at = (uint32_t)R.pos;
+                 q_listing_memo_line(R.line, &at, RP_LINE, q->memo, q->mlen, &q->moff, (uint32_t)q->w);

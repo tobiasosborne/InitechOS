@@ -527,6 +527,12 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
     char message[128], marker[REPL_LINE_CAP+4];
+    const char *fault = ibase_report_fault(ctx->report_fault);
+    ctx->report_fault = 0;
+    if (fault) {
+        repl_puts(pal, "\r\n"); repl_puts(pal, fault);
+        return;
+    }
     if (code == IBASE_MSG_REFUSED_VERB) {
         const char *verb = ibase_refused_verb(ip);
         if (verb) {
@@ -542,6 +548,11 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     if(!pal_console_attached(pal) || !pal->paint ||
        code==56 || !ibase_message((unsigned)code,message,sizeof message)) {
         repl_mutation_error(pal,ip,code);
+        return;
+    }
+    if(code==50 || code==54) {               /* no mark, no command, no help (q40) */
+        repl_puts(pal,"\r\n");
+        repl_puts(pal,message);
         return;
     }
     uint32_t len=rt_strlen(line);

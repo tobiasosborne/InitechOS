@@ -1,0 +1,47 @@
+
+  Page No.     1
+  03/02/92
+                           Sales
+
+  Item         Qty    Amount
+  sold                   due
+
+
+ ** Dept NORTH 
+
+ * By ADAMS   
+ * Subsubtotal *
+                 3    570.50
+
+ * By BAKER   
+ * Subsubtotal *
+                13    112.65
+ ** Subtotal **
+                16    683.15
+
+ ** Dept SOUTH 
+
+ * By BAKER   
+ * Subsubtotal *
+                 4    300.00
+
+ * By CLARK   
+ * Subsubtotal *
+                52    866.00
+ ** Subtotal **
+                56   1166.00
+
+ ** Dept WEST  
+
+ * By DAVIS   
+ * Subsubtotal *
+                 1      4.99
+
+ * By EVANS   
+ * Subsubtotal *
+                 1   1000.00
+ ** Subtotal **
+                 2   1004.99
+ *** Total ***
+                74   2854.14
+

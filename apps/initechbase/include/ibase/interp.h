@@ -435,6 +435,10 @@ int ibase_last_error(xb_interp *ip);
 
 /* DBASE.MSG's named command suffix and its prefix for an omitted verb. */
 enum { IBASE_MSG_REFUSED_VERB = 83 };
+/* REPORT FORM's messages that have no number (xb_ctx.report_fault). They
+ * print alone, without the ? mark and the command, and ON ERROR does not
+ * see them (genuine III+, screen-mint/forms-q45-print-errors). */
+const char *ibase_report_fault(int n);
 const char *ibase_refused_verb(xb_interp *ip);
 
 /* =======================================================================

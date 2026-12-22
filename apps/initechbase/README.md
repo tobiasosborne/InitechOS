@@ -309,7 +309,16 @@ writes them blank. REPORT FORM finds the title, groups and headings through
 the footer's expression numbers at 0x7AC, so a column without a heading
 (0xFFFF) reads. The integer ranges are those of genuine III+'s RANGE
 messages, read off its screen: the mint cannot answer the message, so that
-the field stays open after it is [inferred]. Not yet: a function key typing
+the field stays open after it is [inferred]. A page without room for text is
+refused and one too narrow for its columns gets a warning, as in genuine
+III+ (q47 ... q50).
+
+REPORT FORM prints every option the designer offers: double space, summary,
+page eject before and after printing and after each group, plain page, memo
+columns, date and numeric groups (q42 ... q46 against genuine output files).
+Its messages for a bad group or column expression have no error number; as in
+genuine III+ they print alone and `ON ERROR` does not see them. A form file
+that is cut short is `End of file encountered.` (q40). Not yet: a function key typing
 its SET FUNCTION text into a designer's field.
 
 ### Full-screen forms (initech-p3nn0)

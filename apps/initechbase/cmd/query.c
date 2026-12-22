@@ -275,7 +275,9 @@ static void q_memo_line(char *buf, uint32_t *pos, uint32_t cap,
 
 /* The III+ phase 4 memo listings preserve hard CR/LF, including empty
  * lines, and rewrap across the soft 8D/LF marks from the memo editor. */
-static void q_listing_memo_line(char *buf, uint32_t *pos, uint32_t cap,
+void q_listing_memo_line(char *buf, uint32_t *pos, uint32_t cap,
+                         const char *t, uint32_t len, uint32_t *off, uint32_t w);
+void q_listing_memo_line(char *buf, uint32_t *pos, uint32_t cap,
                                const char *t, uint32_t len, uint32_t *off, uint32_t w)
 {
     char window[256];               /* maximum SET MEMOWIDTH plus lookahead */

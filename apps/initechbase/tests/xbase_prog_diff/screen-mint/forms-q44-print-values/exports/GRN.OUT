@@ -1,0 +1,72 @@
+
+  Page No.     1
+  03/02/92
+                           Sales
+
+  Item         Qty    Amount
+  sold                   due
+
+
+ ** Qty    2
+  CHAIR          2    150.00
+ ** Subtotal **
+                 2    150.00
+
+ ** Qty    1
+  DESK WITH      1    420.50
+  A LONG 
+  NAME
+ ** Subtotal **
+                 1    420.50
+
+ ** Qty   10
+  LAMP          10     99.90
+ ** Subtotal **
+                10     99.90
+
+ ** Qty    3
+  STAPLER        3     12.75
+ ** Subtotal **
+                 3     12.75
+
+ ** Qty    4
+  CHAIR          4    300.00
+ ** Subtotal **
+                 4    300.00
+
+ ** Qty    2
+  DESK           2    841.00
+ ** Subtotal **
+                 2    841.00
+
+ ** Qty   50
+  PEN           50     25.00
+  PENCIL
+ ** Subtotal **
+                50     25.00
+
+ ** Qty    1
+  LAMP           1      9.99
+ ** Subtotal **
+                 1      9.99
+
+ ** Qty    0
+                 0     -5.00
+  Page No.     2
+  03/02/92
+                           Sales
+
+  Item         Qty    Amount
+  sold                   due
+
+
+ ** Subtotal **
+                 0     -5.00
+
+ ** Qty    1
+  TABLE          1   1000.00
+ ** Subtotal **
+                 1   1000.00
+ *** Total ***
+                74   2854.14
+
