@@ -320,3 +320,10 @@ runs real C and captured-input shell producers through the independent
 factory summary parser, and checks missing-reference and producer setup errors.
 A reference or setup failure keeps exit 2 and supplies no semantic-failure
 receipt. The summary-suppression mutant must fail that control twice.
+
+The tier 0 budget is 60 CPU seconds (`TEST_BUDGET_S` in `tests.mk`). The
+61 gates use about 20 s of CPU on a quiet machine, but beside other
+projects' jobs and emulators the same suite, every gate passing, was
+measured at 33 s to 37 s on 2026-12-22, and the default 30 s turned six
+landings and a certificate red. The kernel's budget is 90 s for the same
+reason. A suite that needs 60 s has become slow: speed it up.

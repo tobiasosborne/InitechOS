@@ -1,3 +1,5 @@
+# 61 gates, about 20 s of CPU alone, more beside other work. Budget: README.md.
+TEST_BUDGET_S := 60
 include tests/tools.mk
 HOST_TESTS += batch-capacity
 batch-capacity_SRCS := command/tests/batch_capacity.c

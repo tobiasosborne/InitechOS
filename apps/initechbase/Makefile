@@ -205,7 +205,7 @@ pair-test: $(HOST_OUT)/test_ibase_ovl
 	@test -n "$(EXE)" || { echo 'set EXE to an executable with its matching .OVL' >&2; exit 1; }
 	@$(HOST_OUT)/test_ibase_ovl "$(EXE)"
 
-TEST_BUDGET_S := 30
+TEST_BUDGET_S := 60
 CORPORA := DBASE3_DECOMP
 include $(TOP)/mk/corpus.mk
 -include $(wildcard $(OUT)/tools/*.d $(OUT)/host/*.d)

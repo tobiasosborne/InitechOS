@@ -4,7 +4,8 @@ InitechBase provides a dBASE III PLUS 1.1 command interpreter with DBF tables,
 DBT memos, NDX indexes, ten work areas, command programs and a dot prompt.
 
 `make` builds INITBASE.EXE and INITBASE.OVL. `make test` runs 80 independent
-host suites with a 30-second execution budget, excluding compilation, and
+host suites with a budget of 60 CPU seconds, excluding compilation (about 19 s
+on a quiet machine, 32 s measured on a busy one on 2026-12-22), and
 validates the real target pair. `make test THOROUGH=1` adds the live genuine
 III+ differential. Missing references fail. `make pending CASE=...` exposes
 unfinished captures; it is outside the passing selection.
