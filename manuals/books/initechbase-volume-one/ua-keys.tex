@@ -1,34 +1,60 @@
-% Using InitechBase, Appendix A: Keys at the Dot Prompt (annex Sec 8.2
-% UA, "Cursor Control Keys", thinned to the keys the shipped dot prompt
-% reads).  Sources: apps/initechbase/pal/pal_milton.c milton_terminal_line (with
-% the status bar: Enter ends the line, Backspace erases, printable
-% characters 32-126 are taken, other keys ignored; 254 characters) and
-% samir_line_read over the InitechDOS console (without the status bar);
+% Using InitechBase, Appendix A: Keys at the Dot Prompt (annex Sec 8.2 UA).
+% Sources: apps/initechbase/ibase_main.c repl_command_line; genuine dBASE III
+% PLUS 1.1 captures tests/xbase_prog_diff/screen-mint/cmd-n01 to cmd-n12;
 % cmd/proc.c (WAIT: one key, Enter = ""); cmd/mutate.c m_confirm_file (Y).
 \chapter{Keys at the Dot Prompt}
 \Gates{test-samir-input, test-samir-status}
 \NoDictionaryHeads
-InitechBase reads each command, and each answer to \cmd{ACCEPT} and
-\cmd{INPUT}, as one line typed at the keyboard.
+A command is one line of up to 254 characters.  The line on the screen shows 77 of
+them; it slides to the side as the cursor reaches its edge.  You can change any part
+of the line until you press \key{Enter}, wherever the cursor stands.
 
 \noindent\hspace*{-\imHang}\begin{tabular}{@{}p{34mm}p{100mm}@{}}
 \hline
 \textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
 \hline
-\key{Enter} & Ends the line.  InitechBase carries out the command, or takes the
-  answer.\\
-\key{Backspace} & Erases the character before the cursor.\\
-\key{F1} & Shows the help screens (\cmd{HELP}).\\
-Letters, digits, punctuation, \key{Space} & Typed into the line, up to 254
-  characters.\\
+\key{Enter} & Carries out the command\\
+\key{Up}, \key{Down} & Bring back the commands kept by SET HISTORY: \key{Up} the one
+  before, \key{Down} the one after\\
+\key{Left}, \key{Right} & Move the cursor one character\\
+\key{Home}, \key{End} & Move the cursor one word; after the last word, \key{End} goes to
+  the end of the text\\
+\key{Backspace} & Deletes the character before the cursor\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-T} & Deletes from the cursor to the next word\\
+\key{Ctrl-Y} & Deletes from the cursor to the end of the line\\
+\key{Ins} & Turns inserting on or off; while it is off, you type over the text\\
+\key{Esc} & Undoes your typing: the line is empty again, or as \key{Up} or
+  \key{Down} brought it back\\
+\key{F1} & Shows the help screens (\cmd{HELP})\\
 \hline
 \end{tabular}
 
-While the status bar is displayed (SET STATUS ON), InitechBase reads the line
-itself and takes only the keys above; any other key is ignored.  While it is
-not, the line is read through InitechDOS, and the line-editing keys of the
-InitechDOS prompt apply (\doctitle{InitechDOS User's Guide}, ``The InitechDOS
-Editing Keys'').
+\section{The Function Keys}
+\key{F2} to \key{F10} type a command and carry it out:
+
+\noindent\hspace*{-\imHang}\begin{tabular}{@{}p{34mm}p{100mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Command}}\\
+\hline
+\key{F2} & \texttt{assist}, which is not a command of this version\\
+\key{F3} & \texttt{list}\\
+\key{F4} & \texttt{dir}\\
+\key{F5} & \texttt{display structure}\\
+\key{F6} & \texttt{display status}\\
+\key{F7} & \texttt{display memory}\\
+\key{F8} & \texttt{display}\\
+\key{F9} & \texttt{append}\\
+\key{F10} & \texttt{edit}\\
+\hline
+\end{tabular}
+
+The command is typed at the cursor, over what stands there, so use these keys on an
+empty line.  \cmd{DISPLAY STATUS} lists them.
+
+\section{Answering ACCEPT and INPUT}
+An answer to \cmd{ACCEPT} or \cmd{INPUT} is typed in the same way, but the cursor stays
+at its end: \key{Backspace} erases the last character, and \key{Enter} ends the answer.
 
 \section{Keys on the Screens}
 The commands that work on the whole screen have keys of their own.  They are listed

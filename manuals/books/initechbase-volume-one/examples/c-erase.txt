@@ -1,11 +1,9 @@
 . USE STAFF
 . ERASE STAFF.DBF
-File is already open.
-                ?
-ERASE STAFF.DBF
-Do you want some help? (Y/N) No
+Cannot erase a file which is open.
 . USE
 . ERASE STAFFSAL.NDX
+File has been deleted.
 . USE STAFF INDEX STAFFSAL
 File does not exist.
                          ?

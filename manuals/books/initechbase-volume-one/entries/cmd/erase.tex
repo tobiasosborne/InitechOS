@@ -1,22 +1,27 @@
-% ERASE -- apps/initechbase/cmd/mutate.c d_file (Using III+ U5-121; a file of an
-% open database is refused, 3; absent, 1).  Lane samirdml 14a8fc75.
-% Gates: test-samir-dml, test-samir-dml-emu.
+% ERASE, DELETE FILE -- apps/initechbase/cmd/mutate.c d_file. Genuine dBASE III
+% PLUS 1.1 capture: tests/xbase_prog_diff/screen-mint/data-d11-deletefile.
 \begin{XbaseEntry}{ERASE}{command}
 Deletes a file from the diskette.
 \Syntax
 \SyntaxLine{\kw{ERASE} \xp{file}}
+\par or\par
+\SyntaxLine{\kw{DELETE FILE} \xp{file}}
 \Usage
-\cmd{ERASE} deletes the file named.  Give the file name with its extension;
-none is assumed.  The file cannot be recovered.
+\cmd{ERASE} deletes the file named, and answers
+\texttt{File has been deleted.}  Give the file name with its extension;
+none is assumed.  The file cannot be recovered.  \cmd{DELETE FILE} does the same.
 
-A database that is open in a work area cannot be erased:
-\cmd{ERASE} reports \xmsg{3}{File is already open.}  Close it with \cmd{USE}
-or \cmd{CLOSE} first.  If the file is not on the diskette, \cmd{ERASE}
-reports \xmsg{1}{File does not exist.}
+A file that is open is kept:  \cmd{ERASE} answers
+\texttt{Cannot erase a file which is open.}  Close it with \cmd{USE}
+or \cmd{CLOSE} first.  If the file is not on the diskette, the answer is
+\texttt{File does not exist.}
+
+These answers are not errors: a program goes on after them, and \cmd{ON ERROR}
+does not act on them.  While SET TALK is OFF they are not displayed.
 \Examples
-The open database is refused.  Once it is closed, an index file is erased,
+The open database is kept.  Once it is closed, an index file is erased,
 and the database can no longer be opened with it:
 \DotExample{examples/c-erase}
-\SeeAlso{RENAME, TYPE}
+\SeeAlso{RENAME, SET TALK, TYPE}
 \end{XbaseEntry}
 

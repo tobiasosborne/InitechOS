@@ -28,9 +28,11 @@ The record pointer was moved backward past the first record.
 Records cannot be appended in column order.
 \end{XbaseMessageEntry}
 
-% 89 -- not raised: no source line sets ordinal 89 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{89}{Cannot erase a file which is open.}
-An attempt was made to erase a file that is open.
+% 89 -- apps/initechbase/cmd/mutate.c d_file: printed, not raised (data-d11-deletefile)
+\begin{XbaseMessageEntry}{89}{Cannot erase a file which is open.}
+\cmd{ERASE} or \cmd{DELETE FILE} named a file that is open.  The file is kept.
+
+Close the file with \cmd{USE} or \cmd{CLOSE} and erase it again.
 \end{XbaseMessageEntry}
 
 % 139 -- not raised: no source line sets ordinal 139 for the condition the message names (checked os/samir)
@@ -209,9 +211,9 @@ The \cmd{USE} command could not find the database named, or an index file named 
 Check the spelling of the file name and the diskette that is in use. When no extension is typed, \cmd{USE} supplies \file{.DBF} and an index name receives \file{.NDX}, and \cmd{REPORT FORM} supplies \file{.FRM}.
 \end{XbaseMessageEntry}
 
-% 49 -- not raised: no source line sets ordinal 49 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{49}{File has been deleted.}
-A file has been deleted and cannot be used.
+% 49 -- apps/initechbase/cmd/mutate.c d_file: printed, not raised (data-d11-deletefile)
+\begin{XbaseMessageEntry}{49}{File has been deleted.}
+\cmd{ERASE} or \cmd{DELETE FILE} has deleted the file named.  No action is needed.
 \end{XbaseMessageEntry}
 
 % 3 -- apps/initechbase/ibase_main.c:521 (USE: wa_name_is_open); ibase_main.c:539 (-WA_ERR_ALREADY_OPEN)

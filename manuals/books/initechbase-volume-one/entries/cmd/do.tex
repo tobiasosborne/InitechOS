@@ -16,7 +16,8 @@ At the dot prompt, \cmd{DO} \xp{program} reads the program file
 \xp{program}\texttt{.PRG} from the disk and runs it.  You need not type the
 extension.  The program runs from its first line until it reaches
 \cmd{RETURN}, its first \cmd{PROCEDURE} or its last line; then the dot prompt
-returns.  A program file may be as long as the memory allows; one that does not fit is
+returns.  An end-of-file character (1Ah), wherever it stands, also
+ends the program.  A program file may be as long as the memory allows; one that does not fit is
 refused with \xmsg{43}{Insufficient memory.}
 
 In a program, \cmd{DO} \xp{name} can run a procedure in the open procedure

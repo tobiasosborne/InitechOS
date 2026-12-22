@@ -15,12 +15,14 @@ A record marked for deletion stays in the database.  \cmd{LIST} and
 function \fn{DELETED()} is true for it.  \cmd{RECALL} removes the mark;
 \cmd{PACK} removes the marked records from the database for good.
 
+\cmd{DELETE FILE} deletes a file; see \cmd{ERASE}.
+
 While SET DELETED is ON, the commands that process records leave out the
 records marked for deletion.
 
 The mark is written to the disk at once.
 \Examples
 \DotExample{examples/c-delete}
-\SeeAlso{PACK, RECALL, SET DELETED, ZAP, DELETED()}
+\SeeAlso{ERASE, PACK, RECALL, SET DELETED, ZAP, DELETED()}
 \end{XbaseEntry}
 
