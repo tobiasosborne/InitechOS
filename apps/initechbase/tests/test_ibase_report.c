@@ -319,7 +319,7 @@ int main(int argc, char **argv)
     {
         static const char *const c[] = { "CLOSE DATABASES", "REPORT FORM TRAVELER" };
         session(host, "refuse", base, c, 2);
-        CHECK(strstr(C.buf, "52  No database is in USE.") != NULL, "no table in USE is #52");
+        CHECK(strstr(C.buf, "No database is in USE. Enter file name:") != NULL, "no table in USE asks for one (cmd-o13-nodb2)");
     }
     pal_host_free(host);
     return TEST_SUMMARY("test-ibase-report");

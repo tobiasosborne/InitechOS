@@ -1248,6 +1248,22 @@ const char *ibase_refused_verb(xb_interp *ip)
     return fs ? fs->refused_verb : 0;
 }
 
+/* Commands that ask for a database when none is in use, before they look at
+ * their operands (cmd-o12-nodb, cmd-o13-nodb2, cmd-o16-bareverbs); only ZAP
+ * refuses an operand first. The rest ask for themselves. 1 goes on, 0 is a
+ * cancelled prompt, below 0 the USE's own failure. */
+static int flow_ask_table(xb_interp *ip, const char *verb, const char *args, int *ec)
+{
+    int k = rt_kw_index(verb, "ZAP\0CONTINUE\0SKIP\0APPEND\0LOCATE\0GO\0GOTO\0"
+                        "INDEX\0SORT\0SEEK\0FIND\0TOTAL\0REPORT\0LABEL\0");
+    while (fl_isspace(*args)) args++;
+    if (k == 0 && *args) {
+        xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(args);
+        return 1;
+    }
+    return k < 0 ? 1 : xb_interp_ensure_table(ip, ec);
+}
+
 static int exec_command(flow_prog *fp, const char *line, int *ec)
 {
     static const char *const omitted_verbs[] = {"CALL", "LOAD", "IMPORT", "EXPORT"};
@@ -1283,6 +1299,11 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
     }
 
     (void)split_verb(line, verb, sizeof(verb), &args);
+    /* A number, or an expression that begins with one, is GO (cmd-o14-recnumber). */
+    if (line[0] >= '0' && line[0] <= '9') {
+        rt_memcpy(verb, "GO", 3u);
+        args = line;
+    }
     k = rt_kw_index(verb, flow_verb_kw);
     if (k >= 0) {
         enum { FV_BASE = __COUNTER__ + 1 };
@@ -1293,6 +1314,10 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
         }
 #undef FLOW_VERB
     }
+
+    rc = flow_ask_table(ip, verb, args, ec);
+    if (rc < 0 && args == line) xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(line);
+    if (rc <= 0) return rc;
 
     /* (5) the registered command-hook CHAIN (S5.4..S5.7), tried in order. */
     {
@@ -2314,6 +2339,10 @@ int xb_interp_ensure_table(xb_interp *ip, int *ec)
         xb_interp_ctx(ip)->mirror_output(xb_interp_ctx(ip)->mirror_user, cmd + 4, (uint32_t)len);
     xb_interp_output(ip, "\r", 1u);
     if (len <= 0) return 0;
+    /* The name is the first word; III+ ignores the rest (cmd-o15-askname). */
+    for (rc = 4; cmd[rc] == ' '; rc++) ;
+    while (cmd[rc] && cmd[rc] != ' ') rc++;
+    cmd[rc] = '\0';
     if (!fs) { if (ec) *ec = 43; return -INTERP_ERR_NOMEM; }
     handler = fs->program_error;
     fs->program_error = 0;

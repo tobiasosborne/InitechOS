@@ -2965,12 +2965,16 @@ static int q_go(xb_interp *ip, const char *args, int *ec)
         uint32_t n;
         int k = q_match_kw(s, "RECORD");
         if (k > 0) s = q_skip_ws(s + k);   /* optional noise keyword */
-        if (*s >= '0' && *s <= '9') n = q_parse_uint(&s);
-        else {
+        const char *number = s;
+        n = *s >= '0' && *s <= '9' ? q_parse_uint(&number) : 0u;
+        if (number == s || *q_skip_ws(number)) {
             /* GO <expN>: real III+ GO RECCOUNT() and GO N (data-d07). */
             xb_val v;
             if (!*s) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
             rc = xb_interp_eval(ip, s, &v, ec);
+            /* 2 XYZ is marked at XYZ (cmd-o15-askname). */
+            if (rc != INTERP_OK && number != s && ec && *ec == 36)
+                xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(q_skip_ws(number));
             if (rc != INTERP_OK) return rc;
             if (v.t != XB_N) { if (ec) *ec = 27; return -INTERP_ERR_EVAL; }
             n = v.u.n < 0 ? 0u : (uint32_t)v.u.n;
@@ -3680,7 +3684,11 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         return q_inspect_call(ip,4*2+is_display,tail,err_code);
     }
     {
-        int rc = q_split_clauses(ip, args, &qc);
+        int rc = xb_interp_ensure_table(ip, err_code);
+        /* A listing's first line end comes even when the prompt is cancelled
+         * or its USE fails (cmd-o12-nodb, cmd-o02-prompts). */
+        if (rc <= 0) { q_putn(ip, "\r\n", 2u); return rc; }
+        rc = q_split_clauses(ip, args, &qc);
         /* Genuine LIST starts the listing's blank line first. */
         if (rc != 0) { q_putn(ip, "\r\n", 2u); if (err_code) *err_code = rc; return -INTERP_ERR_EVAL; }
     }

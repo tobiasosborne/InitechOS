@@ -172,6 +172,11 @@ editing keys do nothing. Esc prints `*** INTERRUPTED ***`, in a program with
 the Cancel, Ignore or Suspend question (Enter is Cancel); ACCEPT then keeps
 the first letter typed and INPUT leaves its variable alone. INPUT takes the
 expression the line begins with, and after an empty or a bad one asks again.
+A command that needs a database asks for one when none is in use, before it
+looks at its operands, and takes the first word of the answer (`cmd-o12-nodb`
+to `cmd-o16-bareverbs`). A number, or an expression that begins with one, is
+GO. Not yet: COPY, COPY STRUCTURE and DELETE FILE without a name, for which
+III+ asks.
 During a running program,
 ON KEY runs its command and leaves the triggering key available to INKEY().
 

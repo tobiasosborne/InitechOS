@@ -580,6 +580,7 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
         while(repl_isspace(*next))next++;
         /* F31 marks the first operand, or the column after a bare verb. */
         col=2u+(uint32_t)(next-line);
+        if(*line=='(')col=1u;               /* cmd-o15-askname (1) */
     }
     rt_memset(marker,' ',col);
     marker[col++]='?';

@@ -183,7 +183,9 @@ case cmd-n10-keys
 case cmd-n11-wrap
 case cmd-n12-fkeys
 case cmd-o01-accept
+case cmd-o02-prompts
 case cmd-o03-long
+case cmd-o04-escprog
 case cmd-o05-escline
 case cmd-o06-rubout
 case cmd-o07-input
@@ -191,6 +193,11 @@ case cmd-o08-clear
 case cmd-o09-inputerr
 case cmd-o10-escstatusoff
 case cmd-o11-errenter
+case cmd-o12-nodb
+case cmd-o13-nodb2
+case cmd-o14-recnumber
+case cmd-o15-askname
+case cmd-o16-bareverbs
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)

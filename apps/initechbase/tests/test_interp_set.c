@@ -356,8 +356,9 @@ static int run_set_tests(const char *corpus_path)
          * Runtime/per-area behavior is exercised by test-ibase-view; the old
          * storage-only acceptance silently hid initech-hw4j. */
         rc = ibase_do(ip, "SET FILTER TO SALARY > 50000");
-        CHECK(rc != 0, "SET FILTER without active database fails loud");
-        CHECK(ibase_last_error(ip) == 17, "SET FILTER without table is #17");
+        CHECK(rc == 0, "SET FILTER without an active database returns after the file-name prompt");
+        ss = set_get_state(ip);
+        CHECK(!ss || !ss->have_filter, "SET FILTER without a database sets none");
 
         rc = ibase_do(ip, "SET RELATION TO CUST_ID INTO CLIENTS");
         CHECK(rc == 0, "ibase_do('SET RELATION TO ... INTO ...') returned 0 (parsed+stored)");

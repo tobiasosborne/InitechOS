@@ -490,6 +490,7 @@ static IBASE_OVL_TEXT(set) int do_set_filter(xb_interp *ip, set_state *ss, const
     const char *s = s_skip_ws(args);
     /* consume "TO" keyword if present */
     s = s_skip_to(s);
+    if (!wa_is_open(xb_interp_env(ip), wa_selected(xb_interp_env(ip)))) return SET_NEEDS_TABLE;
     /* Ref: Using dBase III Plus.pdf U5-229: selected work area, lazy movement. */
     {
         int rc=wa_set_filter(ip, wa_selected(xb_interp_env(ip)), s, err_code);
@@ -549,7 +550,7 @@ static IBASE_OVL_TEXT(set) int do_set_relation(xb_interp *ip, set_state *ss, con
     s_copy_trim(ss->relation_text, sizeof(ss->relation_text), text);
     ss->have_relation = 1;
     if (err_code) *err_code = 0;
-    return alias && !wa_is_open(env, area) ? SET_NEEDS_TABLE : INTERP_OK;
+    return !wa_is_open(env, area) ? SET_NEEDS_TABLE : INTERP_OK;
 }
 
 /*

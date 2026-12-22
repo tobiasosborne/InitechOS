@@ -1550,7 +1550,7 @@ static IBASE_OVL_TEXT(file) int d_index(xb_interp *ip,const char *args,int rebui
     uint32_t keep=wa_recno(env,area),count=t?dbf_nrec(t):0;
     int previous_eof=wa_eof(env,area),previous_bof=wa_bof(env,area);
     d_key_ctx ctx={ip,0,0,0};
-    if(!t)return d_fail(ec,52);
+    if(!t)return rebuild ? INTERP_OK : d_fail(ec,52);    /* cmd-o13-nodb2 */
     if(rebuild) {
         ndx_rebuild_tx pending[NDX_PER_AREA];int done=0;
         if(*m_skip_ws(args))return d_fail(ec,10);
