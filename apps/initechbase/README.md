@@ -417,7 +417,8 @@ others (F22a `12       0`), Enter drops the cells from the cursor on (F22i
 key that leaves stores the number as it reads, up to the first blank
 (forms-fill-num2: 9 typed over 1234.50, then End, is 91234.50;
 forms-fill-num, -num3, -exit, -exit2). Ins, Del and Backspace shift within
-the whole or the decimal part (forms-fill-del). Left, Right and Backspace
+the whole or the decimal part (forms-fill-del). Ctrl-T closes up a word
+or a run of blanks within the same part (forms-keys-a to -e). Left, Right and Backspace
 pass the point and a date's separators and go on to the GET before or
 after; READ leaves with READKEY 0 or 1 at its ends, the record form and
 BROWSE go to the next record (forms-fill-arrows, forms-arrow-*). The point

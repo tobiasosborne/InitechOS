@@ -1335,6 +1335,7 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
             if (rf.key == IBASE_KEY_F1) {        /* forms-browse-a r6 */
                 f->menu = !f->menu;
                 xb_interp_ctx(ip)->menu_off = !f->menu;
+                rf.pos = 0;                      /* forms-long-a l5 */
             }
             else if (rf.key == IBASE_KEY_CTRLLEFT || rf.key == IBASE_KEY_CTRLRIGHT) {
                 br_pan(t, f, &rf, rf.key == IBASE_KEY_CTRLRIGHT);

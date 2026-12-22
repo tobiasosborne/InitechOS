@@ -1965,6 +1965,18 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
         else if(g->type==XB_C&&!g->pic[0]) { for(;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }
         else g->buf[i]=' ';
     }
+    else if(k==20) {
+        /* Ctrl-T closes up a word and the blanks after it from its first
+         * letter, the rest of the word from inside it, or the blanks the
+         * cursor is on (forms-keys-c, -d); not past the point, a separator
+         * or a picture's literal (forms-keys-a k6, forms-keys-e). */
+        int end=pos,n=pos,i,first=g->buf[pos]!=' '&&(pos==0||g->buf[pos-1]==' ');
+        while(end<g->width&&q_get_next(g,end)==end)end++;
+        while(n<end&&(g->buf[n]==' ')==(g->buf[pos]==' '))n++;
+        while(first&&n<end&&g->buf[n]==' ')n++;
+        for(i=pos;n>pos&&i<end;i++)g->buf[i]=i+n-pos<end?g->buf[i+n-pos]:' ';
+        if(g->pic[0]&&g->type==XB_N)g->started=1;
+    }
     else if(k==25) { /* Ctrl-Y: clear from cursor to end (F04) */
         int i;
         if(g->pic[0]) {
@@ -2302,6 +2314,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
                 code=!form?right:rf->browse?4+right:2+right;done=1;break;
             }
             if(right)cur++;else cur--;
+            if(!form)any_change=1; /* READKEY() counts it (forms-arrow-read c4-c7) */
             g=q_form_get(ctx,rf,cur);pos=right?q_get_next(g,0):q_get_prev(g,g->width);
             if(pos<0)pos=0;
             q_get_edit_cursor(ip,g,(unsigned)pos);continue;

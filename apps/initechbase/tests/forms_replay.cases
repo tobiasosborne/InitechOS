@@ -274,10 +274,6 @@ case forms-arrow-memo
 case forms-fill-baddate
 case forms-baddate-dot
 case forms-baddate-browse
-differs forms-arrow-read dump:c4 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
-differs forms-arrow-read dump:c5 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
-differs forms-arrow-read dump:c6 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
-differs forms-arrow-read dump:c7 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
 case forms-append-a
 case forms-append-b
 case forms-insert-a
@@ -301,6 +297,12 @@ case forms-set-d
 differs forms-set-a dump:a7 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
 differs forms-set-a dump:a8 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
 differs forms-set-d dump:d7 rows:21-24+cursor the key typed at the offer of help answers it in real III+ (initech-4894f)
+case forms-long-a
+case forms-keys-a
+case forms-keys-b
+case forms-keys-c
+case forms-keys-d
+case forms-keys-e
 case forms-append-memo
 case forms-p01-menus
 case forms-p02-options
