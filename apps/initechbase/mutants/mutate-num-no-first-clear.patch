@@ -1,13 +1,13 @@
 # test: test_ibase_forms_replay
-# The first numeric entry key keeps the old digits (forms-f22i R 5.00, S 19).
+# Enter keeps the digits past the cursor (forms-f22i R 5.00, S 19).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1964,7 +1964,7 @@
-                  * and stores 5.00; S=1234 shows 1934 after Right x7 and 9
-                  * and stores 19; forms-f22a N=0 shows "12       0". */
-                 if(!g->started) {
--                    int i;for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)){g->buf[i]=' ';paintref[i]=' ';}
-+                    int i;for(i=pos;i<0;i++)if(q_pic_ismask(g,i)){g->buf[i]=' ';paintref[i]=' ';} /* MUTANT */
-                     g->started=1;
-                 }
-                 accepted=1;
+@@ -1779,7 +1779,7 @@
+ static void q_num_enter(xb_get *g,int pos)
+ {
+     int i;
+-    if(g->type!=XB_N||g->started!=1)return;
++    if(g->type!=XB_N||g->started!=9)return; /* MUTANT */
+     for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' ') { g->buf[i]=' ';g->changed=1; }
+ }
+ static int q_pic_upper(const xb_get *g)

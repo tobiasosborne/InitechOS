@@ -343,14 +343,23 @@ by words (F21a), Up/Down and Ctrl-E/Ctrl-X keep the cursor's offset (F21b),
 Ctrl-R and Ctrl-C exit as PgUp and PgDn, PgDn cannot leave an invalid date,
 and a READ with no pending GET leaves READKEY 15 (F21c).
 A numeric GET, variable or field, edits as the picture of its own width
-and decimals: the first entry key clears the buffer from the cursor to
-the end but repaints only what it types, so old digits stay on screen
-(F22a `12       0`, F22i `512.34` stores 5.00 and `1934` typed mid-field
-stores 19); the point right-justifies and repaints the integer part
+and decimals: a digit replaces the cell under the cursor and leaves the
+others (F22a `12       0`), Enter drops the cells from the cursor on (F22i
+`512.34` stores 5.00 and `1934` typed mid-field stores 19), and every other
+key that leaves stores the number as it reads, up to the first blank
+(forms-fill-num2: 9 typed over 1234.50, then End, is 91234.50;
+forms-fill-num, -num3, -exit, -exit2). Ins, Del and Backspace shift within
+the whole or the decimal part (forms-fill-del). Left, Right and Backspace
+pass the point and a date's separators and go on to the GET before or
+after; READ leaves with READKEY 0 or 1 at its ends, the record form and
+BROWSE go to the next record (forms-fill-arrows, forms-arrow-*). The point
+right-justifies and repaints the integer part
 (F22i); past the last slot a key overwrites it (F22a); under CONFIRM OFF
 a full GET of any type goes on to the next: numbers (F22a), dates, logicals
 and pictured text (forms-fill-read, forms-fill-pic), in the record editors
-too (forms-fill-append, -edit, -browse); an invalid full date stays. PgUp, Ctrl-R, Ctrl-W,
+too (forms-fill-append, -edit, -browse); an invalid date stays
+under `Invalid date. (press SPACE)`, on row 24 with the bar or on row 0
+with SCOREBOARD ON (forms-fill-baddate, forms-baddate-*). PgUp, Ctrl-R, Ctrl-W,
 Ctrl-End and End on an invalid date stay in READ as PgDn does (F22c,
 F22e, F22g). A known, deliberate difference: pressing Up, or Home a
 second time at the start of the field, on an invalid date. Real III+

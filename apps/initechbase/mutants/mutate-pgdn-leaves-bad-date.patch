@@ -2,12 +2,12 @@
 # Save exits leave READ on an invalid date (forms-f21c, f22c, f22e, f22g stay).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1655,7 +1655,7 @@
+@@ -2254,7 +2254,7 @@
               * (forms-f22c), Ctrl-W and Ctrl-R (forms-f22e), and End
               * (forms-f22g). */
              xb_val probe;
--            if(g->changed&&!q_get_parse(ip,g,&probe)) { q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue; }
-+            if(0&&g->changed&&!q_get_parse(ip,g,&probe)) { q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue; } /* MUTANT */
+-            if(g->changed&&!q_get_parse(ip,g,&probe)) { pos=q_bad_date(ip,rf,g);continue; }
++            if(0&&g->changed&&!q_get_parse(ip,g,&probe)) { pos=q_bad_date(ip,rf,g);continue; } /* MUTANT */
          }
          if(k==QK_PGUP||k==18) { code=6;done=1;break; }
          if(k==QK_PGDN||k==3) { code=7;done=1;break; }

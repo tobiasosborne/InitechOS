@@ -222,10 +222,27 @@ case forms-fill-browse
 case forms-fill-confirm
 case forms-fill-read
 case forms-fill-pic
-differs forms-fill-browse dump:g2 rows:8 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
-differs forms-fill-browse dump:g3 rows:8 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
-differs forms-fill-browse dump:g4 rows:18 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
-differs forms-fill-browse export:FILL.DBF bytes:269-270 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
+# How a number is typed over and left, and the arrows from field to field.
+case forms-fill-num
+case forms-fill-num2
+case forms-fill-num3
+case forms-fill-exit
+case forms-fill-exit2
+case forms-fill-del
+case forms-fill-arrows
+case forms-arrow-browse
+case forms-arrow-browse2
+case forms-arrow-edit
+case forms-arrow-read
+case forms-arrow-back
+case forms-arrow-memo
+case forms-fill-baddate
+case forms-baddate-dot
+case forms-baddate-browse
+differs forms-arrow-read dump:c4 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
+differs forms-arrow-read dump:c5 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
+differs forms-arrow-read dump:c6 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
+differs forms-arrow-read dump:c7 rows:9 READKEY() counts Right and Left from one GET to the next as a change in real III+ (270, not 14)
 case forms-append-a
 case forms-append-b
 case forms-insert-a

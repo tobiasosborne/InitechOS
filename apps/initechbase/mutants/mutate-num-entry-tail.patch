@@ -2,10 +2,10 @@
 # A full numeric GET drops further digits instead of overwriting its last slot (initech-1ffs3, forms-f22a).
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1983,7 +1983,7 @@
-                 } else {
+@@ -2089,7 +2089,7 @@
                      int mp=q_pic_next_mask(g,pos),np;
                      if(mp<0)mp=pos;
+                     if(insert&&g->kind!=3)q_num_shift(g,mp,1);
 -                    g->buf[mp]=(char)k;
 +                    if(!(mp==pos&&g->buf[mp]>='0'&&g->buf[mp]<='9'&&q_pic_next_mask(g,mp+1)<0))g->buf[mp]=(char)k; /* MUTANT */
                      /* Past the last slot a key overwrites it (forms-f22a

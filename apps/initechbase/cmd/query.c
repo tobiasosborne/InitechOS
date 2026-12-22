@@ -1739,6 +1739,51 @@ static int q_pic_next_mask(const xb_get *g,int from)
     for(i=from;i<g->width;i++)if(q_pic_ismask(g,i))return i;
     return -1;
 }
+/* A cell the cursor stops on: Left and Right pass a number's point, a date's
+ * separators and a picture's literals (real III+ forms-fill-arrows u1, u2,
+ * forms-arrow-edit b1, b2). q_get_next and q_get_prev give the next such cell
+ * from `from` on, or the last one before it, else -1. */
+static int q_get_stop(const xb_get *g,int i)
+{
+    if(g->type==XB_D)return g->buf[i]!='/'&&g->buf[i]!='-'&&g->buf[i]!='.';
+    return g->type==XB_L||!g->pic[0]||q_pic_ismask(g,i)||q_pic_next_mask(g,0)<0;
+}
+static int q_get_next(const xb_get *g,int from)
+{
+    for(;from<g->width;from++)if(q_get_stop(g,from))return from;
+    return -1;
+}
+static int q_get_prev(const xb_get *g,int from)
+{
+    while(--from>=0)if(q_get_stop(g,from))return from;
+    return -1;
+}
+/* Open or close one cell of a number at `pos`, within its whole or its
+ * decimal part: Ins and typing push the cells right, Del and Backspace pull
+ * them left (real III+ forms-fill-del z1-z4, forms-arrow-back d6). */
+static void q_num_shift(xb_get *g,int pos,int open)
+{
+    int end=pos,i,p;
+    while(end+1<g->width&&g->buf[end+1]!='.')end++;
+    while(end>pos&&!q_pic_ismask(g,end))end--;
+    if(open) {
+        for(i=end;i>pos;i=p) { p=q_get_prev(g,i);if(p<pos)break;g->buf[i]=g->buf[p]; }
+    } else {
+        for(i=pos;i<end;i=p) { p=q_pic_next_mask(g,i+1);if(p<0||p>end)break;g->buf[i]=g->buf[p]; }
+        g->buf[end]=' ';
+    }
+}
+/* Enter ends a number at the cursor: the cells from it on are dropped once
+ * the number has been typed in (real III+ forms-f22i R 5.00 and S 19,
+ * forms-fill-num n2, forms-fill-num3 t1, t3, t6). Any other key that leaves
+ * keeps the cells shown (forms-fill-num2 m1, forms-fill-exit x1, x4). A number
+ * filled to its last cell has nothing after the cursor. */
+static void q_num_enter(xb_get *g,int pos)
+{
+    int i;
+    if(g->type!=XB_N||g->started!=1)return;
+    for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' ') { g->buf[i]=' ';g->changed=1; }
+}
 static int q_pic_upper(const xb_get *g)
 {
     int i;
@@ -1760,14 +1805,19 @@ static int q_get_parse(xb_interp *ip,const xb_get *g,xb_val *out)
         char num[64];int nn=0,seen_dot=0;
         /* The sign is wherever it was typed; the point key moves it right
          * with the integer digits (forms-f07 -12.345 shows -12.35). */
-        { uint32_t i;for(i=0;i<g->buflen;i++)if(g->buf[i]=='-'&&q_pic_ismask(g,(int)i))break;
-          if(i<g->buflen||g->buf[0]=='(')num[nn++]='-'; }
+        { uint32_t i;for(i=0;i<g->buflen;i++)if((g->buf[i]>='0'&&g->buf[i]<='9')||(g->buf[i]=='-'&&q_pic_ismask(g,(int)i)))break;
+          if((i<g->buflen&&g->buf[i]=='-')||g->buf[0]=='(')num[nn++]='-'; }
         for(ti=0;ti<tl;ti++)if(t[ti]=='.')dot=ti;
         for(ti=0;ti<tl;ti++) {
             char tc=t[ti];
             if(tc=='.'){num[nn++]='.';seen_dot=1;continue;}
             if(tc!='9'&&tc!='#'&&tc!='$'&&tc!='*')continue;
-            { char bc=g->buf[off+ti];if(bc>='0'&&bc<='9'&&nn<60)num[nn++]=bc; }
+            { char bc=g->buf[off+ti];
+              if(bc>='0'&&bc<='9'&&nn<60)num[nn++]=bc;
+              /* A blank after the first digit ends the number, as VAL()
+               * reads it: 9  -42.00 is 9 and 134 .50 is 134 (forms-fill-exit
+               * x2, forms-fill-del z5). */
+              else if(bc==' '&&nn&&num[nn-1]!='-')break; }
         }
         (void)dot;(void)seen_dot;
         /* The variable takes the picture's digit slots and point as its
@@ -1929,8 +1979,12 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
     if(g->kind==4) {
         /* A memo cell takes no typing (real III+ forms-edit-memo k1: X leaves
          * memo as it was); Home and End belong to the form's chains. */
+        /* Left and Right step through its word (forms-arrow-memo m2, m3). */
         if(k==QK_HOME||k==1||k==QK_END||k==6)return IBASE_GET_OTHER;
-        st->pos=0;q_get_cursor(ip,g->row,g->col);return IBASE_GET_DONE;
+        if(k==QK_LEFT||k==19||k==QK_BS) { if(!pos)return IBASE_GET_OTHER;pos--; }
+        else if(k==QK_RIGHT||k==4) { if(pos+1>=g->width)return IBASE_GET_OTHER;pos++; }
+        else pos=0;
+        st->pos=pos;q_get_edit_cursor(ip,g,(unsigned)pos);return IBASE_GET_DONE;
     }
     rt_memcpy(before,g->buf,g->width);rt_memcpy(paintref,g->buf,g->width);
     if(k==QK_HOME||k==1) {
@@ -1967,19 +2021,23 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
         st->pos=pos;q_get_edit_cursor(ip,g,(unsigned)pos);
         return IBASE_GET_DONE;
     }
-    if(k==QK_LEFT||k==19) { if(pos>0)pos--; }
-    else if(k==QK_RIGHT||k==4) { if(pos<g->width-1)pos++; }
+    /* Left and Backspace at the first cell and Right at the last belong to
+     * the caller: they go on to the next GET (forms-fill-arrows u3, u5, u6). */
+    if(k==QK_LEFT||k==19) { int p=q_get_prev(g,pos);if(p<0)return IBASE_GET_OTHER;pos=p; }
+    else if(k==QK_RIGHT||k==4) { int p=q_get_next(g,pos+1);if(p<0)return IBASE_GET_OTHER;pos=p; }
     else if(k==QK_INS||k==22) { insert=!insert;(void)pal_insert(xb_interp_pal(ip),insert); }
     else if(k==QK_DEL||k==7) {
-        if(g->pic[0]) { if(q_pic_ismask(g,pos))g->buf[pos]=' '; }
+        if(g->pic[0]&&g->type==XB_N) { if(q_pic_ismask(g,pos)) { q_num_shift(g,pos,0);g->started=1; } }
+        else if(g->pic[0]) { if(q_pic_ismask(g,pos))g->buf[pos]=' '; }
         else if(g->type==XB_C) { int i;for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }
     }
     else if(k==QK_BS) {
-        if(g->pic[0]) {
-            int i=pos-1;while(i>=0&&!q_pic_ismask(g,i))i--;
-            if(i>=0){g->buf[i]=' ';pos=i;}
-        }
-        else if(pos>0) { int i;pos--;if(g->type==XB_C){for(i=pos;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' ';}else g->buf[pos]=' '; }
+        int i=q_get_prev(g,pos);
+        if(i<0)return IBASE_GET_OTHER;
+        pos=i;
+        if(g->type==XB_N&&g->pic[0]) { q_num_shift(g,pos,0);g->started=1; }
+        else if(g->type==XB_C&&!g->pic[0]) { for(;i<g->width-1;i++)g->buf[i]=g->buf[i+1];g->buf[g->width-1]=' '; }
+        else g->buf[i]=' ';
     }
     else if(k==25) { /* Ctrl-Y: clear from cursor to end (F04) */
         int i;
@@ -2008,15 +2066,15 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
             int tl,ti,off=q_pic_off(g),dot=-1;const char *tp=q_pic_template(g->pic,&tl);
             for(ti=0;ti<tl;ti++)if(tp[ti]=='.')dot=off+ti;
             if((k>='0'&&k<='9')||k=='-'||k=='+'||k=='.') {
-                /* The first entry key clears the buffer from the cursor
-                 * to the end but repaints only what it types: real III+
-                 * forms-f22i R=12.34 under "999.99" shows 512.34 after 5
-                 * and stores 5.00; S=1234 shows 1934 after Right x7 and 9
-                 * and stores 19; forms-f22a N=0 shows "12       0". */
-                if(!g->started) {
+                /* Typing replaces the cell under the cursor and leaves the
+                 * others: real III+ forms-f22i R=12.34 under "999.99" shows
+                 * 512.34 after 5, forms-f22a N=0 shows "12       0"; Enter
+                 * then drops the rest (q_num_enter). A width typed in the
+                 * structure form starts afresh. */
+                if(!g->started&&g->kind==3) {
                     int i;for(i=pos;i<g->width;i++)if(q_pic_ismask(g,i)){g->buf[i]=' ';paintref[i]=' ';}
-                    g->started=1;
                 }
+                g->started=1;
                 accepted=1;
                 if(k=='.') {
                     /* The point right-justifies the integer part and
@@ -2025,7 +2083,7 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
                      * no decimal places it does nothing (forms-f07 N4). */
                     if(dot>=0) {
                         char ch[64];int nc=0,i,np;
-                        for(i=0;i<dot;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' '&&nc<63)ch[nc++]=g->buf[i];
+                        for(i=0;i<dot&&i<pos;i++)if(q_pic_ismask(g,i)&&g->buf[i]!=' '&&nc<63)ch[nc++]=g->buf[i];
                         for(i=dot-1;i>=0;i--)if(q_pic_ismask(g,i))g->buf[i]=nc>0?ch[--nc]:' ';
                         for(i=0;i<=dot;i++)paintref[i]=(char)(g->buf[i]^0x7f);
                         np=q_pic_next_mask(g,dot+1);if(np>=0)pos=np;
@@ -2033,12 +2091,14 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
                 } else {
                     int mp=q_pic_next_mask(g,pos),np;
                     if(mp<0)mp=pos;
+                    if(insert&&g->kind!=3)q_num_shift(g,mp,1);
                     g->buf[mp]=(char)k;
                     /* Past the last slot a key overwrites it (forms-f22a
                      * 1234567890 then 12 shows 1234567892; forms-f20f
                      * decimals); a full integer part continues past the
                      * point (forms-f20f 1234567890.15). */
                     np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;
+                    if(np<0)g->started=2;
                     /* CONFIRM OFF: a full numeric GET goes on to the
                      * next one (forms-f22a K1 1234567890, K2 78). */
                     if(np<0&&!confirm)result=IBASE_GET_FULL;
@@ -2141,6 +2201,32 @@ void ibase_get_free(xb_interp *ip,xb_get *g)
     if(g&&g->buf&&pal)pal->release(pal,g->buf);
     if(g)g->buf=(char *)0;
 }
+/* An invalid date keeps the cursor in its GET, at the first cell. With the
+ * bar (always in BROWSE) row 24 says so, else with SCOREBOARD ON row 0 from
+ * column 39, and only a space goes on; without either there is the bell alone
+ * (real III+ forms-fill-baddate h1-h4, forms-baddate-dot s1-s4,
+ * forms-baddate-browse v1-v5, forms-fill-read c3). */
+static int q_bad_date(xb_interp *ip,const ibase_read_form *rf,const xb_get *g)
+{
+    static const char say[]="Invalid date. (press SPACE)";
+    ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);xb_ctx *ctx=xb_interp_ctx(ip);
+    int bar=ctx->set_status||rf->browse;
+    q_bell(ip);
+    if(pal->paint&&(bar||!ctx->scoreboard_off)) {
+        uint8_t row=ctx->screen_row<25?(uint8_t)ctx->screen_row:24,col=ctx->screen_col<79?(uint8_t)ctx->screen_col:79;
+        uint8_t at=bar?0:39,n=bar?80:sizeof say-1u;
+        char line[80];int k;
+        rt_memset(line,' ',sizeof line);rt_memcpy(line+(bar?26:0),say,sizeof say-1u);
+        if(pal->set_attr)pal->set_attr(pal,ss?(uint8_t)ss->color_standard:0x07);
+        (void)pal->paint(pal,bar?24:0,at,line,n);
+        (void)pal->paint(pal,row,col,"",0);
+        do k=ibase_get_read_key(pal); while(k>=0&&k!=' ');
+        rt_memset(line,' ',sizeof line);
+        (void)pal->paint(pal,bar?24:0,at,line,n);
+    }
+    q_get_cursor(ip,g->row,g->col);
+    return 0;
+}
 /* READ's key loop over the pending GETs, from GET rf->cur at offset rf->pos
  * (include/ibase/forms.h ibase_read_form_run). In a form (the record editors)
  * F1, Ctrl-Home and Ctrl-U also end it, with rf->code 0 and the key in
@@ -2171,7 +2257,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
              * (forms-f22c), Ctrl-W and Ctrl-R (forms-f22e), and End
              * (forms-f22g). */
             xb_val probe;
-            if(g->changed&&!q_get_parse(ip,g,&probe)) { q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue; }
+            if(g->changed&&!q_get_parse(ip,g,&probe)) { pos=q_bad_date(ip,rf,g);continue; }
         }
         if(k==QK_PGUP||k==18) { code=6;done=1;break; }
         if(k==QK_PGDN||k==3) { code=7;done=1;break; }
@@ -2190,22 +2276,28 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
          * (real III+ forms-append-a d4). */
         if(form&&rf->enter_ends&&k==QK_ENTER&&cur==0&&pos==0&&!any_change) { code=15;done=1;break; }
         /* BROWSE: Home and End move to the previous and next field, at its
-         * first cell (real III+ forms-browse-a r5). */
+         * first cell (real III+ forms-browse-a r5); past the record's ends
+         * they go to the record above or below (forms-arrow-browse a6,
+         * forms-arrow-browse2 e1). */
         if(form&&rf->browse&&(k==QK_HOME||k==1||k==QK_END||k==6)) {
             int w=q_get_write(ip,g,ec);
-            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2)return -INTERP_ERR_EVAL;
-            if((k==QK_HOME||k==1)&&cur>lo)cur--;
-            else if((k==QK_END||k==6)&&cur+1<hi)cur++;
+            if(k==QK_HOME||k==1) { if(cur==lo) { code=4;done=1;break; } cur--; }
+            else { if(cur+1>=hi) { code=5;done=1;break; } cur++; }
             g=&ctx->gets[cur];pos=0;q_get_edit_cursor(ip,g,0u);continue;
         }
         if(k==QK_ENTER||k==QK_DOWN||k==24) {
-            int w=q_get_write(ip,g,ec);
-            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;} /* invalid date stays, cursor home (F08b) */
+            int w;
+            if(k==QK_ENTER)q_num_enter(g,pos);
+            w=q_get_write(ip,g,ec);
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;} /* invalid date stays, cursor home (F08b) */
             if(w==-2)return -INTERP_ERR_EVAL;
             /* BROWSE: Down leaves the record from any field (forms-browse-a r2). */
             if(form&&rf->browse&&k!=QK_ENTER) { code=5;done=1;break; }
-            if(cur+1>=hi) { code=(k==QK_ENTER)?15:5;done=1;break; }
+            /* BROWSE: Enter on the last field goes to the next record
+             * keeping the field too (forms-arrow-browse2 e6). */
+            if(cur+1>=hi) { code=(k==QK_ENTER&&!(form&&rf->browse))?15:5;done=1;break; }
             /* Enter starts the next field at its first cell; Down and Ctrl-X
              * keep the cursor's offset (real III+ forms-f21b: cell 2 of C to
              * cell 2 of D and back with Ctrl-E). */
@@ -2219,7 +2311,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
              * unpinnable-f22f-home-up; it stops taking keys, so no capture
              * can be pinned). The refusal below keeps READ, like Enter. */
             int w=q_get_write(ip,g,ec);
-            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2)return -INTERP_ERR_EVAL;
             if(cur==lo||(form&&rf->browse)) { code=4;done=1;break; }
             cur--;g=&ctx->gets[cur];if(pos>g->width-1)pos=g->width-1;
@@ -2238,24 +2330,45 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
                  * last ends READ (forms-f05a, forms-f22a K1 and K2). */
                 int w=q_get_write(ip,g,ec);
                 if(w==-2)return -INTERP_ERR_EVAL;
-                if(w==-1){q_bell(ip);pos=0;}
+                /* The question is asked with the cursor past the full date
+                 * (forms-fill-baddate h1). */
+                if(w==-1) { q_get_cursor(ip,g->row,g->col+g->width);pos=q_bad_date(ip,rf,g); }
                 /* BROWSE: the last field, full, goes to the next record
                  * keeping the field, as Down does (forms-fill-browse g3). */
                 else if(cur+1>=hi){code=form&&rf->browse?5:15;done=1;break;}
                 else {
                     /* To its first slot (forms-fill-pic p3: past the bracket). */
-                    cur++;g=&ctx->gets[cur];pos=g->pic[0]?q_pic_next_mask(g,0):0;
+                    cur++;g=&ctx->gets[cur];pos=q_get_next(g,0);
                     if(pos<0)pos=0;
                 }
                 q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
+        }
+        if(k==QK_LEFT||k==19||k==QK_BS||k==QK_RIGHT||k==4) {
+            /* Past the GET's ends the arrows go on, to the last cell of the
+             * GET before or the first of the next (forms-fill-arrows u3, u6;
+             * forms-arrow-back d2). Past the list's ends READ leaves with
+             * READKEY 0 or 1 (forms-arrow-read c1, c4, c5), a record form
+             * goes to the record before or after (forms-arrow-back d1,
+             * forms-fill-arrows u5), and BROWSE too, keeping the field
+             * (forms-arrow-browse a4, forms-arrow-browse2 e2-e4). */
+            int right=k==QK_RIGHT||k==4,w=q_get_write(ip,g,ec);
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
+            if(w==-2)return -INTERP_ERR_EVAL;
+            if(right?cur+1>=hi:cur==lo) {
+                code=!form?right:rf->browse?4+right:2+right;done=1;break;
+            }
+            if(right)cur++;else cur--;
+            g=&ctx->gets[cur];pos=right?q_get_next(g,0):q_get_prev(g,g->width);
+            if(pos<0)pos=0;
+            q_get_edit_cursor(ip,g,(unsigned)pos);continue;
         }
         if(k==QK_HOME||k==1) {
             /* Home chain (F02/F02c/F18a): at the start of a later field to
              * the previous field; at the very start of the first GET it
              * exits READ with READKEY 2. */
             int w=q_get_write(ip,g,ec);
-            if(w==-1){q_bell(ip);continue;}
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
             if(cur==lo){code=2;done=1;break;}
             /* Previous field, at its last cell even when blank
@@ -2268,7 +2381,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
              * the next field; at the end of the last GET it exits READ
              * with READKEY 3. */
             int e,w=q_get_write(ip,g,ec);
-            if(w==-1){q_bell(ip);pos=0;q_get_cursor(ip,g->row,g->col);continue;}
+            if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
             if(w==-2){ibase_gets_clear(ip);return -INTERP_ERR_EVAL;}
             if(cur+1>=hi){code=3;done=1;break;}
             cur++;g=&ctx->gets[cur];
