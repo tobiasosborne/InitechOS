@@ -52,7 +52,9 @@ for emulator in ${FINDER_DOS_EMULATORS:-qemu bochs}; do
         --expect 'FINDER-CLOSE-WINDOW win=1' --quit-after 'FINDER-CLOSE-WINDOW win=1' \
         --name "$emulator" --out "$out" > "$out/$emulator.stdout" 2> "$out/$emulator.report" ||
         fail "$emulator open, QUIT and return to the APPS window"
-    tr -d '\r' < "$out/$emulator.serial" | grep -q '^31415[.] copy file' ||
+    # The dot prompt's line is painted, so serial has the answer and not the
+    # typing. ZZNEW.TXT below shows that COPY FILE ran.
+    tr -d '\r' < "$out/$emulator.serial" | grep -q '^31415[.]' ||
         fail "$emulator result of InitechBase command ? 31415"
     # Set 1 make code 2C and the letter: 7A is z, 5A would be Z.
     tr -d '\r' < "$out/$emulator.serial" | sed -n '/^FLAIR-RESUME$/,$p' > "$out/$emulator.resumed"
