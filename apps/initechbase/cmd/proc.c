@@ -641,6 +641,10 @@ char *proc_load_program(xb_interp *ip, const char *name, uint32_t *len, int *ec)
         used += (uint32_t)got;
     }
     pal->close(pal, fd);
+    /* 1Ah ends the program wherever it stands, in a line or a string too
+     * (genuine III+ 1.1, screen-mint/cmd-m26-eofmark). */
+    for (total = 0; (uint32_t)total < used && buf[total] != 0x1A; total++) { }
+    used = (uint32_t)total;
     buf[used] = 0;
     if (len) *len = used;
     if (ec) *ec = 0;

@@ -162,6 +162,7 @@ case cmd-m22-longkb
 case cmd-m23-insprompt
 case cmd-m24-insforms
 case cmd-m25-insrow0
+case cmd-m26-eofmark
 case forms-l01-create
 case forms-l02-options
 case forms-l03-sizes

@@ -1,0 +1,5 @@
+PROCEDURE A
+? "A"
+RETURN
+PROCEDURE B
+? "B"

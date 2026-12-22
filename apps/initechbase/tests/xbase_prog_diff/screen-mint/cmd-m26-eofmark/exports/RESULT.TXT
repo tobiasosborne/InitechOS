@@ -1,0 +1,18 @@
+
+END
+P1
+BARE
+P2
+MIDFILE
+P3 A
+MIDLINE
+P4 A
+P4 B
+MIDSTRING
+ERR         35 Unterminated string.
+BLOCK
+P6 IN
+PROCEDURE
+A
+B
+DONE

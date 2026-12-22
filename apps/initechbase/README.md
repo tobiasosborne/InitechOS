@@ -223,8 +223,9 @@ hard return and wraps them again by the typing rule; the cursor goes to
 column 0 of its line. The same editor runs on a text in memory through
 `ibase_text_edit` (`include/ibase/textedit.h`) for the memo field, as in
 genuine III+ (`forms-edit-memo` k3 and its saved .DBT, `test-ibase-textedit`).
-Known
-differences are `differs` lines in `tests/forms_replay.cases`.
+DO and SET PROCEDURE end a program at its first 1Ah, wherever that stands
+(`cmd-m26-eofmark`). Known differences are `differs` lines in
+`tests/forms_replay.cases`.
 
 Insert mode is one state for the dot prompt, this editor, READ and the
 record forms: Ins or Ctrl-V in any of them turns it on or off for all, and
