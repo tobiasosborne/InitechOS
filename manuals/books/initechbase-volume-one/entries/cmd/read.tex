@@ -26,6 +26,7 @@ is carried out, and the index files in use are brought up to date.
 \key{Home}, \key{End} & One word to the left or right\\
 \key{Ins} & Inserting characters on or off\\
 \key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-T} & Deletes from the cursor to the next word\\
 \key{Ctrl-Y} & Clears the entry field from the cursor to its end\\
 \key{Ctrl-W}, \key{Ctrl-End} & Ends the form and keeps the values\\
 \key{PgUp}, \key{PgDn} & Ends the form and keeps the values\\
@@ -36,8 +37,9 @@ its old value\\
 
 \par While SET CONFIRM is OFF, an entry field is left as soon as it is full.  \fn{READKEY()} tells the program which key ended the form.
 
-A date that is not valid is not taken: InitechBase sounds the bell and the
-cursor stays in the field.
+A date that is not valid is not taken: InitechBase sounds the bell and displays
+\texttt{Invalid date. (press SPACE)}.  After the blank is pressed, the cursor is still in
+the field.
 
 \cmd{READ} with no entry field waiting takes one key and goes on.
 \Examples
