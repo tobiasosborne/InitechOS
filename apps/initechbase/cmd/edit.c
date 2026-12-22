@@ -339,10 +339,11 @@ static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
                  * in them and the cursor goes to the first (forms-edit-nav
                  * a2, forms-edit-wide x5, forms-edit-wide2 y3, y4). */
                 f->menu = !f->menu;
+                xb_interp_ctx(ip)->menu_off = !f->menu;  /* the next editor too (forms-menu-b) */
                 ed_page(ip, f);
                 rf->cur = (uint32_t)f->top; rf->pos = 0;
             } else if (rf->key == 21) { f->del = !f->del; ed_status(ip, f); }
-            else if (rf->key == IBASE_KEY_CTRLHOME) {
+            else {   /* Ctrl-Home, or Ctrl-PgDn (forms-edit-memo2 m3) */
                 rc = ed_memo(ip, f, blank, rf, ec);
                 if (rc) return rc;
             }
@@ -492,7 +493,7 @@ int ibase_edit_append(xb_interp *ip, int status_mode, int *ec)
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
-    f.area = wa_selected(env); f.mode = status_mode; f.menu = 1; f.append = 1;
+    f.area = wa_selected(env); f.mode = status_mode; f.menu = !xb_interp_ctx(ip)->menu_off; f.append = 1;
     /* CREATE's APPEND shows its bar under STATUS OFF too, and no Record
      * No. (real III+ struct-s14-safety append), as the structure form
      * does (cmd/struct.c sx_status). */
@@ -588,7 +589,7 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
-    f.area = wa_selected(env); f.mode = mode; f.menu = 1;
+    f.area = wa_selected(env); f.mode = mode; f.menu = !xb_interp_ctx(ip)->menu_off;
     f.bar = xb_interp_ctx(ip)->set_status;
     t = wa_table(env, f.area);
 
@@ -598,6 +599,9 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     f.only = clause[EC_FOR]; f.during = clause[EC_WHILE];
     if ((clause[EC_ALL] && *clause[EC_ALL]) || (clause[EC_REST] && *clause[EC_REST]) ||
         rt_kw_word(head, "NOAPPEND\0NOMENU\0NOFOLLOW\0", (int *)0) >= 0) {
+        const char *q = clause[EC_ALL] && *clause[EC_ALL] ? clause[EC_ALL] :
+                        clause[EC_REST] && *clause[EC_REST] ? clause[EC_REST] : head;
+        xb_interp_ctx(ip)->error_tail = rt_strlen(q);   /* forms-scope-d d3 */
         if (ec) *ec = 36;
         return -INTERP_ERR_SYNTAX;
     }
@@ -613,6 +617,10 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
         xb_val v;
         if (!*number) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
         rc = xb_interp_eval(ip, number, &v, ec);
+        if (rc && number == head && ec && *ec == 12) {   /* a word, not a number (forms-scope-d d4) */
+            xb_interp_ctx(ip)->error_tail = rt_strlen(head);
+            *ec = 36;
+        }
         if (rc) return rc;
         if (v.t != XB_N) { if (ec) *ec = 27; return -INTERP_ERR_EVAL; }
         if (clause[EC_NEXT]) {
@@ -687,7 +695,7 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
-    f.area = wa_selected(env); f.mode = IBASE_STATUS_INSERT; f.menu = 1;
+    f.area = wa_selected(env); f.mode = IBASE_STATUS_INSERT; f.menu = !xb_interp_ctx(ip)->menu_off;
     f.bar = xb_interp_ctx(ip)->set_status;
     t = wa_table(env, f.area);
     if (rt_kw_word(p, "BLANK\0", &len) == 0) { blank = 1; p = ed_skip(p + len); }
@@ -738,6 +746,7 @@ typedef struct {
     int freeze;               /* the one field to edit, or -1 */
     int clip;                 /* WIDTH: a character column's most, 0 none */
     int nomenu, nofollow, noappend;
+    int mute;                 /* row 24 stays blank (br_idle) */
     int n;                    /* the columns on the screen */
     uint8_t idx[80];          /* the listed field of each */
     uint8_t col[80];          /* its first screen column */
@@ -1154,10 +1163,11 @@ static int bo_enter(xb_interp *ip, br_form *f, int b, int *value, int *ec)
             return -INTERP_ERR_EVAL;
         }
         ibase_get_cursor(ip, &g, 0);
-        do {
+        for (;;) {   /* Down ends an entry as Enter does (forms-opt-e x6) */
             k = ibase_get_read_key(pal);
-            if (k >= 0 && k != IBASE_KEY_ESC && k != IBASE_KEY_ENTER) (void)ibase_get_key(ip, &g, &st, k);
-        } while (k >= 0 && k != IBASE_KEY_ESC && k != IBASE_KEY_ENTER);
+            if (k < 0 || k == IBASE_KEY_ESC || k == IBASE_KEY_ENTER || k == IBASE_KEY_DOWN) break;
+            (void)ibase_get_key(ip, &g, &st, k);
+        }
         for (i = 0; i < g.width; i++) if (g.buf[i] != ' ') text[n++] = ed_up(g.buf[i]);
         text[n] = 0;
         ibase_get_free(ip, &g);
@@ -1177,7 +1187,8 @@ static int bo_enter(xb_interp *ip, br_form *f, int b, int *value, int *ec)
             if (text[i] < '0' || text[i] > '9') ok = 0;
             else v = v * 10u + (uint32_t)(text[i] - '0');
         }
-        if (b == BO_RECORD - BO_LOCK && (!v || v > wa_nrec(xb_interp_env(ip), f->area))) ok = 0;
+        if (b == BO_RECORD - BO_LOCK ? !v || v > wa_nrec(xb_interp_env(ip), f->area)
+                                     : v > (uint32_t)f->nf) ok = 0;   /* forms-opt-e x5 */
         if (ok) { *value = (int)v; return 1; }
     }
 }
@@ -1218,18 +1229,32 @@ static int br_options(xb_interp *ip, br_form *f, ibase_read_form *rf, uint32_t *
         if (!rc) return INTERP_OK;   /* Esc: back to the records (forms-opt-b p8) */
         if (sel == BO_RECORD) { *go = (uint32_t)v; return INTERP_OK; }
         if (sel == BO_LOCK) {
-            f->lock = v < f->nf ? v : f->nf;
+            f->lock = v;
             br_layout(wa_table(env, f->area), f);
         } else {
             f->freeze = v;
-            if (v >= 0 && br_column(f, v) < 0) {
-                f->off = v;
-                br_layout(wa_table(env, f->area), f);
-            }
+            f->mute = v >= 0 && br_column(f, v) < 0;
             rf->cur = 0;
         }
         return INTERP_OK;
     }
+}
+
+/* The frozen field is not on the screen: no cell to edit, the cursor after
+ * the last column (forms-opt-h h3), row 24 blank when the menu's Freeze led
+ * here (forms-opt-e x1-x3). Panning, the menu, F1 and the exits work; other
+ * keys do nothing here. */
+static int br_idle(xb_interp *ip, const br_form *f, ibase_read_form *rf, int *ec)
+{
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    int col = f->col[f->n - 1] + f->width[f->n - 1], k;
+    if (f->mute) br_centre(ip, 24, br_std(ip), "");
+    if (pal->paint) (void)pal->paint(pal, (uint8_t)br_row(f, f->row), (uint8_t)(col < 79 ? col : 79), "", 0);
+    k = ibase_get_read_key(pal);
+    if (k < 0) { if (ec) *ec = 29; return -INTERP_ERR_EVAL; }
+    rf->key = k;
+    rf->code = k == IBASE_KEY_ESC || k == 17 ? 12 : k == IBASE_KEY_CTRLEND || k == 23 ? 14 : 0;
+    return INTERP_OK;
 }
 
 /* The BROWSE loop. Down and Up move between records keeping the field,
@@ -1255,18 +1280,22 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
         rc = br_page(ip, f, ec);
         while (rc == INTERP_OK) {
             rf.lo = 0; rf.hi = (uint32_t)f->n;
-            if (f->freeze >= 0) {
-                rf.lo = (uint32_t)br_column(f, f->freeze); rf.hi = rf.lo + 1u;
-                if (rf.cur != rf.lo) { rf.cur = rf.lo; rf.pos = 0; }
+            if (f->freeze >= 0 && br_column(f, f->freeze) < 0) rc = br_idle(ip, f, &rf, ec);
+            else {
+                if (f->freeze >= 0) {
+                    rf.lo = (uint32_t)br_column(f, f->freeze); rf.hi = rf.lo + 1u;
+                    if (rf.cur != rf.lo) { rf.cur = rf.lo; rf.pos = 0; }
+                }
+                rc = ibase_read_form_run(ip, &rf, ec);
             }
-            rc = ibase_read_form_run(ip, &rf, ec);
             if (rc || rf.code) break;
             if (rf.key == 21) { f->del = !f->del; br_status(ip, f); continue; }
-            if (rf.key == IBASE_KEY_F1) f->menu = !f->menu;   /* forms-browse-a r6 */
+            if (rf.key == IBASE_KEY_F1) {        /* forms-browse-a r6 */
+                f->menu = !f->menu;
+                xb_interp_ctx(ip)->menu_off = !f->menu;
+            }
             else if (rf.key == IBASE_KEY_CTRLLEFT || rf.key == IBASE_KEY_CTRLRIGHT) {
-                int off = f->off;
                 br_pan(t, f, &rf, rf.key == IBASE_KEY_CTRLRIGHT);
-                if (f->freeze >= 0 && br_column(f, f->freeze) < 0) { f->off = off; br_layout(t, f); }
                 rf.pos = 0;
             } else if (rf.key == IBASE_KEY_CTRLHOME) {
                 if (f->nomenu) continue;             /* forms-phrase-a d2 */
@@ -1371,7 +1400,7 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
-    f.area = wa_selected(env); f.menu = 1; f.freeze = -1; f.high = 1;
+    f.area = wa_selected(env); f.menu = !xb_interp_ctx(ip)->menu_off; f.freeze = -1; f.high = 1;
     t = wa_table(env, f.area);
     rc = ed_clauses(args, text, sizeof text,
                     "FIELDS\0LOCK\0FREEZE\0NOFOLLOW\0NOMENU\0WIDTH\0NOAPPEND\0", BC_N, clause, &head, ec);
@@ -1394,7 +1423,7 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     if (clause[BC_LOCK]) {
         rc = br_number(ip, clause[BC_LOCK], 0, &f.lock, ec);
         if (rc) return rc;
-        if (f.lock > f.nf) f.lock = f.nf;
+        if (f.lock > f.nf) { if (ec) *ec = 46; return -INTERP_ERR_EVAL; }   /* forms-opt-i i6 */
         f.off = f.lock;
     }
     if (clause[BC_WIDTH]) {

@@ -2175,7 +2175,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
         if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
         /* A record form leaves on F1 (help box), Ctrl-Home (memo) and Ctrl-U
          * (delete mark): real III+ forms-edit-nav a2, forms-edit-move m5. */
-        if(form&&(k==QK_F1||k==QK_CTRLHOME||k==21)) { rf->key=k;code=0;done=1;break; }
+        if(form&&(k==QK_F1||k==QK_CTRLHOME||k==21||(k==IBASE_KEY_CTRLPGDN&&!rf->browse))) { rf->key=k;code=0;done=1;break; }
         /* BROWSE pans on Ctrl-Left and Ctrl-Right (forms-pan-a a2-a8). */
         if(form&&rf->browse&&g&&(k==IBASE_KEY_CTRLLEFT||k==IBASE_KEY_CTRLRIGHT)) {
             int w=q_get_write(ip,g,ec);
@@ -2319,10 +2319,10 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
         }
         if(k==QK_END||k==6) {
             /* In a record form End stops on the last cell too, then goes to
-             * the next field's first (forms-edit-end t1-t8). */
+             * the next field's first (forms-edit-end t1-t8; a memo, forms-edit-memo2 m1). */
             if(form) {
                 int w;
-                if(g->kind!=4&&pos<g->width-1) { pos=g->width-1;q_get_edit_cursor(ip,g,(unsigned)pos);continue; }
+                if(pos<g->width-1) { pos=g->width-1;q_get_edit_cursor(ip,g,(unsigned)pos);continue; }
                 w=q_get_write(ip,g,ec);
                 if(w==-1){pos=q_bad_date(ip,rf,g);continue;}
                 if(w==-2)return -INTERP_ERR_EVAL;

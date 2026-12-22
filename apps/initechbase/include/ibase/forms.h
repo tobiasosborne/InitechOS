@@ -40,6 +40,7 @@
 #define IBASE_KEY_CTRLRIGHT 1020
 #define IBASE_KEY_F2       1021  /* to F10, 1029: they type text at the dot prompt */
 #define IBASE_KEY_F10      1029
+#define IBASE_KEY_CTRLPGDN 1030
 int ibase_get_read_key(ibase_pal_t *pal);
 /* What F2 to F10 type, each ended by a NUL; the semicolon is Enter. */
 extern const char ibase_function_keys[];

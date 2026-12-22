@@ -136,22 +136,23 @@ record points to it when the form is saved; Esc leaves the block unused,
 as genuine III+ does (forms-append-memo). ALL, REST, NEXT, FOR and WHILE
 choose the records: FOR alone goes over the whole table, PgUp goes back
 before the first record of REST or NEXT, and with no record to show the
-dot prompt returns without a word (forms-scope-a, -b).
+dot prompt returns without a word (forms-scope-a to -d). Ctrl-PgDn opens a
+memo as Ctrl-Home does (forms-edit-memo2).
 
 BROWSE [FIELDS <list>] shows the records as rows under its help box and
 edits the current one's cells (forms-browse-a, -b, -c): eleven rows of
 records, Down and Up between records keeping the field, Home and End
-between fields, PgDn and PgUp ten records, Ctrl-U, F1, Ctrl-End and
-Ctrl-W to store and leave, Esc to leave without the record; Down past the
-last record asks to add records and Y opens a new row. The bar shows
-under STATUS OFF too. Ctrl-Right and Ctrl-Left pan by one field, and what
-was typed in a field panned away is kept (forms-pan-a, -b); a field wider
-than the screen is shown alone on several rows (forms-phrase-c). PgDn near
-the end puts the last record on the first row (forms-pan-c). Ctrl-Home
-opens the Set Options menu: Bottom, Top, Lock, Record No. and Freeze
-(forms-opt-a to -d). The phrases FIELDS, LOCK, FREEZE, NOFOLLOW, NOMENU,
-WIDTH and NOAPPEND come in any order (forms-phrase-a to -f). With an index,
-a record whose new key moves it goes to the first row; under NOFOLLOW the
+between fields, PgDn and PgUp ten records, Ctrl-U, F1, Ctrl-End and Ctrl-W
+to store and leave, Esc to leave without the record; Down past the last
+record asks to add records and Y opens a new row. The bar shows under
+STATUS OFF too. Ctrl-Right and Ctrl-Left pan by one field, and what was
+typed in a field panned away is kept (forms-pan-a, -b); a field wider than
+the screen is shown alone on several rows (forms-phrase-c). PgDn near the
+end puts the last record on the first row (forms-pan-c). Ctrl-Home opens
+the Set Options menu: Bottom, Top, Lock, Record No. and Freeze (forms-opt-*). F1 hides the help box for the record editors that follow too
+(forms-menu-b). The phrases FIELDS, LOCK, FREEZE, NOFOLLOW, NOMENU, WIDTH
+and NOAPPEND come in any order (forms-phrase-a to -f). With an index, a
+record whose new key moves it goes to the first row; under NOFOLLOW the
 page goes on from where the record was (forms-phrase-b, -d). An empty table
 returns to the dot prompt without a word (forms-empty-a).
 

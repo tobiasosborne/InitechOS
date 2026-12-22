@@ -1893,7 +1893,7 @@ int ibase_get_read_key(ibase_pal_t *pal)
         case 0x49:return IBASE_KEY_PGUP; case 0x51:return IBASE_KEY_PGDN;
         case 0x52:return IBASE_KEY_INS; case 0x53:return IBASE_KEY_DEL;
         case 0x75:return IBASE_KEY_CTRLEND; case 0x0F:return IBASE_KEY_SHTAB;
-        case 0x3B:return IBASE_KEY_F1; case 0x77:return IBASE_KEY_CTRLHOME;
+        case 0x3B:return IBASE_KEY_F1; case 0x77:return IBASE_KEY_CTRLHOME; case 0x76:return IBASE_KEY_CTRLPGDN;
         case 0x73:return IBASE_KEY_CTRLLEFT; case 0x74:return IBASE_KEY_CTRLRIGHT;
         default:return s>=0x3C&&s<=0x44?IBASE_KEY_F2+(int)s-0x3C:0;
         }

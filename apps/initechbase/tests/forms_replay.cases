@@ -286,6 +286,14 @@ case forms-insert-memo
 case forms-scope-a
 case forms-scope-b
 case forms-edit-end
+case forms-opt-e
+case forms-opt-g
+case forms-opt-h
+case forms-menu-b
+case forms-scope-c
+case forms-scope-d
+case forms-edit-memo2
+case forms-opt-i
 case forms-append-memo
 case forms-p01-menus
 case forms-p02-options

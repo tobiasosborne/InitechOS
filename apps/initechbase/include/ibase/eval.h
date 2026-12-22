@@ -677,6 +677,7 @@ typedef struct xb_ctx {
      * dot_command is set only around a command entered at the dot prompt. */
     uint8_t set_heading, set_console, set_status, dot_command;
     uint8_t help_off;         /* SET HELP ON is the III+ dot-prompt default */
+    uint8_t menu_off;         /* the record editors' help box is hidden (F1) */
     uint8_t suspended;        /* nested dot prompts of SUSPENDed programs */
     uint16_t error_tail;      /* bytes after the diagnostic position in a dot command */
     /* End offset, in the evaluated source, of the last identifier that
