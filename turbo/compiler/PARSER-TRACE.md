@@ -22,14 +22,14 @@ production entry and successful exit:
 ENTER program L1
 ENTER block L4
 EXIT block L7
-EXIT program L8
+EXIT program L7
 TURBO-PARSE-OK
 ```
 
 `L` is the 1-based line of the current lookahead token at that event. On a
 successful exit it therefore identifies the first token after the production.
-At end of input it is the lexer's line after trailing whitespace has been
-consumed. Production names are fixed lower-case ASCII identifiers. A failed
+The program production ends on the line of its closing period: nothing after
+the period is read. Production names are fixed lower-case ASCII identifiers. A failed
 production has its `ENTER` event but no `EXIT` event.
 
 The first syntax error emits exactly one deterministic line and stops:

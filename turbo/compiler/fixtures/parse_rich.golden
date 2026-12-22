@@ -646,6 +646,6 @@ EXIT call L41
 EXIT ident-statement L41
 EXIT statement L41
 EXIT block L41
-EXIT program L42
+EXIT program L41
 TURBO-PARSE-OK
 TURBO-PARSE-END

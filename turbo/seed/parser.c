@@ -2041,10 +2041,10 @@ static AstNode *parse_program_root(Parser *p)
     if (p->failed)
         return NULL;
 
-    if (!expect(p, TOK_DOT, "'.'"))
-        return NULL;
-    if (!check(p, TOK_EOF)) {
-        fail_at(p, p->cur.line, p->cur.col, "trailing tokens after 'end.'");
+    /* TPC 5.5 reads nothing after the closing period
+     * (compiler/tests/tpc, TAIL*.PAS), so it is not advanced over. */
+    if (!check(p, TOK_DOT)) {
+        expect(p, TOK_DOT, "'.'");
         return NULL;
     }
     return prog;

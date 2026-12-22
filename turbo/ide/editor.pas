@@ -1095,6 +1095,7 @@ end;
 
 procedure NameAccept;
 var Attr: integer;
+    Leaf: string;
     F: file;
 begin
   Upper(NameText);
@@ -1110,13 +1111,14 @@ begin
   else if NameKind = NameLoad then
   begin
     { F3, SUB or SUB\ names a directory: list it with the default
-      mask. DOS gives no
-      attributes for a name ending in a backslash. }
-    if NameText[Length(NameText)] = chr(92) then Attr := 16
+      mask. DOS gives no attributes for a name ending in a backslash,
+      for a drive alone (its current directory), or for . and .. names. }
+    LeafName(NameText, Leaf);
+    if (Leaf = '') or (Leaf = '.') or (Leaf = '..') then Attr := 16
     else begin Assign(F, NameText); Attr := FileAttributes(F) end;
     if (Attr >= 0) and ((Attr div 16) mod 2 = 1) then
     begin
-      if NameText[Length(NameText)] <> chr(92) then NameText := NameText + chr(92);
+      if Leaf <> '' then NameText := NameText + chr(92);
       NameText := NameText + '*.PAS'; OpenList(false)
     end
     else

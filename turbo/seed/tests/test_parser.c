@@ -216,6 +216,17 @@ static void test_err_missing_end_dot(void)
     CHECK(strstr(buf, "ERR@") != NULL, "error carries a location");
 }
 
+/* TPC 5.5 reads nothing after the closing period
+ * (compiler/tests/tpc/TAIL2.PAS and TAIL3.PAS). */
+static void test_text_after_program(void)
+{
+    char buf[1024];
+    CHECK(parse_to_str("program P; begin end.garbage\n(* never closed",
+                       buf, sizeof buf) == 0, "text after 'end.' is not read");
+    CHECK(parse_to_str("program P; begin end..", buf, sizeof buf) != 0,
+          "'end..' is refused");
+}
+
 static void test_err_lexical_propagates(void)
 {
     char buf[1024];
@@ -867,6 +878,7 @@ int main(void)
     test_write_vs_writeln();
     test_err_missing_semi();
     test_err_missing_end_dot();
+    test_text_after_program();
     test_err_lexical_propagates();
     test_boolean_var_decl_and_literals();
     test_relational_all_six();

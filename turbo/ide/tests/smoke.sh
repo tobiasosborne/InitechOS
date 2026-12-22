@@ -22,6 +22,8 @@ grep -qx 'type \\NODIR\\X.PAS' "$out/journey.steps"
 "$build/keys" "$out/journey.steps" "$out/JOURNEY.BIN" "$out/journey.list"
 "$build/keys" turbo/ide/tests/paging.steps "$out/PAGING.BIN" "$out/paging.list"
 "$build/keys" turbo/ide/tests/unnamed.steps "$out/UNNAMED.BIN" "$out/unnamed.list"
+(cd turbo/ide/tests/directory-names && sha256sum --quiet -c SHA256SUMS)
+"$build/keys" turbo/ide/tests/directory-names.steps "$out/NAMES.BIN" "$out/names.list"
 for prog in readkey iocheck; do
   mkdir -p "$out/$prog"
   cp turbo/ide/tests/$prog.pas "$out/$prog/TURBOIN.PAS"
@@ -38,7 +40,9 @@ run_emulator() {
   setup media_prepare alone "$dir"
   disk=$media_work
   mcopy -i "$disk" "$out/compile/TURBOOUT.EXE" ::IDE.EXE
-  mmd -i "$disk" ::J ::J/SUB ::P ::R ::U
+  mmd -i "$disk" ::J ::J/SUB ::P ::R ::U ::TP55
+  for d in EDGE FULL MANY SMALL SUB; do mmd -i "$disk" "::TP55/$d"; done
+  mcopy -i "$disk" "$out/NAMES.BIN" ::TP55/IDEKEYS.BIN
   mcopy -i "$disk" "$out/readkey/TURBOOUT.EXE" ::R/READKEY.EXE
   mcopy -i "$disk" "$out/iocheck/TURBOOUT.EXE" ::R/IOCHECK.EXE
   mcopy -i "$disk" "$out/JOURNEY.BIN" ::J/IDEKEYS.BIN
@@ -49,7 +53,7 @@ run_emulator() {
   mcopy -i "$disk" "$out/PAGING.BIN" ::P/IDEKEYS.BIN
   mcopy -i "$disk" "$out/UNNAMED.BIN" ::U/IDEKEYS.BIN
   mcopy -i "$disk" "$out/BIG.PAS" ::P/BIG.PAS
-  printf '@echo off\r\ncd r\r\necho readkey-begin\r\nreadkey.exe\r\necho readkey-end\r\niocheck.exe\r\necho iocheck-end\r\ncd \\\r\ncd j\r\n\\ide.exe\r\ncd \\p\r\n\\ide.exe\r\ncd \\u\r\n\\ide.exe\r\ncd \\\r\necho ide-smoke-complete\r\n' > "$dir/RUN.BAT"
+  printf '@echo off\r\ncd r\r\necho readkey-begin\r\nreadkey.exe\r\necho readkey-end\r\niocheck.exe\r\necho iocheck-end\r\ncd \\\r\ncd j\r\n\\ide.exe\r\ncd \\p\r\n\\ide.exe\r\ncd \\u\r\n\\ide.exe\r\ncd \\tp55\r\n\\ide.exe\r\ncd \\\r\necho ide-smoke-complete\r\n' > "$dir/RUN.BAT"
   mcopy -i "$disk" "$dir/RUN.BAT" ::
   # Type-ahead for READKEY.EXE follows the command line (DOS keeps it).
   printf 'run\n' | build/factory/keys > "$dir/keys.base"
@@ -66,7 +70,7 @@ run_emulator() {
   assert "$emulator:BIOS key values" diff -u turbo/ide/tests/readkey.expect "$dir/readkey.out"
   sed -n '/^readkey-end$/,/^iocheck-end$/p' "$dir/serial.txt" | sed '1d;$d' > "$dir/iocheck.out"
   assert "$emulator:checked I/O errors" diff -u turbo/ide/tests/iocheck.expect "$dir/iocheck.out"
-  assert "$emulator:all journeys completed" test "$(grep -c '^IDE-HOST-END ' "$dir/serial.txt")" -eq 3
+  assert "$emulator:all journeys completed" test "$(grep -c '^IDE-HOST-END ' "$dir/serial.txt")" -eq 4
   setup media_readback "$emulator" "$dir/report"
   disk=$media_volume
   mkdir -p "$dir/J" "$dir/P"
@@ -95,7 +99,11 @@ run_emulator() {
   cp "$out/unnamed.list" "$dir/U/shots.list"
   assert "$emulator:MINT08 unnamed save screens" "$build/screens" "$corpus/goldens/minted/MINT08" "$dir/U" turbo/ide/tests/unnamed.expect
   assert "$emulator:MINT08 unnamed save bytes" cmp "$corpus/goldens/minted/MINT08/disk/UNNAMED.PAS" "$dir/U/UNNAMED.PAS"
-  assert "$emulator:all three journeys finish Quit" test "$(grep -c '^IDE-HOST-MODE=5$' "$dir/serial.txt")" -eq 3
+  assert "$emulator:all journeys finish Quit" test "$(grep -c '^IDE-HOST-MODE=5$' "$dir/serial.txt")" -eq 4
+  mkdir -p "$dir/names"
+  mcopy -n -i "$disk" '::TP55/*.*' "$dir/names/"
+  cp "$out/names.list" "$dir/names/shots.list"
+  assert "$emulator:directory names at F3 list as TP 5.5" "$build/screens" "$mint" "$dir/names" turbo/ide/tests/directory-names.expect turbo/ide/tests/directory-names
   echo "PASS $emulator ide journeys"
 }
 smoke_emulators ${*:-qemu bochs}

@@ -35,6 +35,16 @@ assert 'trailing text compiles' compile_cli "$out/after" AFTER.PAS
 tpc_lines=$(tr -d '\r' < "$TOP/turbo/compiler/tests/tpc/AFTER.LOG" | sed -n 's/^\([0-9]*\) lines, .*/\1/p')
 setup test -n "$tpc_lines"
 assert 'line count ends at the closing period, as TPC 5.5' grep -Eq "^$tpc_lines lines, " "$out/after/transcript"
+for tail in TAIL1 TAIL2; do
+ setup mkdir -p "$out/$tail"
+ setup cp "$TOP/turbo/compiler/tests/tpc/$tail.PAS" "$out/$tail/"
+ assert "$tail:nothing after the closing period is read" compile_cli "$out/$tail" $tail.PAS
+ assert "$tail:line count as TPC 5.5" grep -Eq "^$(sed -n 's/^\([0-9]*\) lines, .*/\1/p' "$TOP/turbo/compiler/tests/tpc/$tail.LOG") lines, " "$out/$tail/transcript"
+done
+setup mkdir -p "$out/TAIL3"
+setup cp "$TOP/turbo/compiler/tests/tpc/TAIL3.PAS" "$out/TAIL3/"
+assert_not 'end.. is refused, as TPC 5.5' compile_cli "$out/TAIL3" TAIL3.PAS
+assert 'end.. leaves no executable' test ! -e "$out/TAIL3/TURBOOUT.EXE"
 assert 'ordinary compilation reports only that summary' test "$(wc -l < "$out/plain/transcript")" -eq 2
 assert 'ordinary compilation creates no assembly dump (MINT07 disk read-back)' test ! -e "$out/plain/TURBOOUT.S"
 assert 'dump mode source compiles' compile_cli "$out/dump" /DUMP LEDGER.PAS
