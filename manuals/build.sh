@@ -8,7 +8,7 @@ gen=$2
 export SOURCE_DATE_EPOCH=699408000 FORCE_SOURCE_DATE=1 TZ=UTC
 export TEXMFVAR="$out/tex-cache" TEXMFCACHE="$out/tex-cache"
 export TEXINPUTS="$root/class:$root/common:$gen:" INDEXSTYLE="$root/class:"
-export INITECH_PUBS_OUT="$out" INITECH_PUBS_PASS=1
+export INITECH_PUBS_OUT="$out" INITECH_PUBS_PASS=${INITECH_PUBS_PASS:-1}
 mkdir -p "$TEXMFVAR"
 
 build_one() {
@@ -45,9 +45,16 @@ test -s "$units"
 IFS= read -r first < "$units"
 build_one "$first"
 sed '1d' "$units" | xargs -n 1 -P "$jobs" sh "$root/build.sh" "$out" "$gen" worker
+# The second pass reads each partner's first-pass index from a copy, so the
+# volumes can be typeset at the same time.
 INITECH_PUBS_PASS=2
+rm -rf "$out/partner-index"
+mkdir -p "$out/partner-index"
 for marker in "$root"/books/*/MASTERINDEX; do
     [ -f "$marker" ] || continue
-    bookdir=${marker%/*}
-    build_one "${bookdir##*/}/main"
-done
+    book=${marker%/*}
+    book=${book##*/}
+    cp "$out/$book/main.own.idx" "$out/partner-index/$book.idx"
+    printf '%s/main\n' "$book"
+done > "$units"
+xargs -r -n 1 -P "$jobs" sh "$root/build.sh" "$out" "$gen" worker < "$units"

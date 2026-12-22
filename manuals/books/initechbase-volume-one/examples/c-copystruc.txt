@@ -1,0 +1,12 @@
+. USE STAFF
+. COPY STRUCTURE TO PHONES FIELDS LASTNAME, FIRSTNAME, EXT
+. USE PHONES
+. LIST STRUCTURE
+Structure for database: A:PHONES.dbf
+Number of data records:       0
+Date of last update   : 03/01/92
+Field  Field Name  Type       Width    Dec
+    1  LASTNAME    Character     14
+    2  FIRSTNAME   Character     10
+    3  EXT         Character      4
+** Total **                      29

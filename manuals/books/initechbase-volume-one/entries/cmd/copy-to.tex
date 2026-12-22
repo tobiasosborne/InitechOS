@@ -1,0 +1,46 @@
+% COPY TO (a form of COPY, compound) -- apps/initechbase/cmd/mutate.c d_copy.
+% Genuine dBASE III PLUS 1.1: apps/initechbase/tests/audit-captures/
+% initech-gm5-copy and initech-gm5-copy2.
+\begin{XbaseEntry}{COPY TO}{compound}
+Copies the records of the database in USE to a new database or to a text file.
+\Syntax
+\SyntaxLine{\kw{COPY TO} \xp{file} \opt{\xp{scope}} \opt{\kw{FIELDS} \xp{field list}}
+  \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}
+  \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{BLANK}}}}
+\Defaults
+The scope is \kw{ALL}, and every field is copied.  The new file is a database with
+the extension \file{.DBF}; with \kw{SDF} or \kw{DELIMITED} it is a text file with
+the extension \file{.TXT}.
+\Usage
+\cmd{COPY TO} writes the records of the scope that meet the conditions, in the
+present order of the database.  With an index in use, the copy is in the order
+of the index.  The clauses may be given in any order.  Records marked for
+deletion are copied with their mark; while SET DELETED is ON they are left out.
+The memo text of a database with memo fields is copied to a memo file of the
+new name.
+
+The database in USE is not changed.  While SET SAFETY is ON, a file of the new
+name is not replaced (\xmsg{7}{File already exists.}).
+\Options
+\kw{FIELDS} \xp{field list} copies only the fields named, in the order named.
+
+\kw{SDF} writes a text file with one line for each record, every field at its
+full width and without separators.  Dates are written as year, month and day,
+logical values as \texttt{T} or \texttt{F}.
+
+\kw{DELIMITED} writes a text file with commas between the fields and without
+trailing blanks.  Character values are enclosed in double quotation marks, or in
+the character given after \kw{WITH}.  \kw{DELIMITED WITH BLANK} separates the
+fields with one blank and encloses nothing.
+
+Memo fields are not written to text files.
+\Tips
+Use \cmd{COPY FILE} to copy a file of any kind as it stands.
+\Examples
+The invoices that are not paid, in a database of three fields:
+\DotExample{examples/c-copyto}
+The ledger as a text file of each kind:
+\DotExample{examples/c-copyto-2}
+\DotExample{examples/c-copyto-3}
+\SeeAlso{COPY STRUCTURE, COPY FILE, APPEND, SORT, TYPE}
+\end{XbaseEntry}

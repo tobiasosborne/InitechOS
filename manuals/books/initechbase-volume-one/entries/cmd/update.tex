@@ -1,0 +1,31 @@
+% UPDATE -- apps/initechbase/cmd/mutate.c d_update. Genuine dBASE III PLUS
+% 1.1: apps/initechbase/tests/audit-captures/initech-gm5-join.
+\begin{XbaseEntry}{UPDATE}{command}
+Changes fields of the database in USE with values from another open database.
+\Syntax
+\SyntaxLine{\kw{UPDATE ON} \xp{key field} \kw{FROM} \xp{alias}
+  \kw{REPLACE} \xp{field} \kw{WITH} \xp{exp}
+  \opt{\kw{,} \xp{field} \kw{WITH} \xp{exp} \rep} \opt{\kw{RANDOM}}}
+\Usage
+Both databases must have the key field.  For each record of the other database,
+\cmd{UPDATE} finds the first record of the database in USE with the same key and
+replaces its fields as \cmd{REPLACE} does.  Name the fields of the other database
+with its alias, as in \texttt{ARBATCH->AMOUNT}.
+
+Several records of the other database may have the same key: each changes the
+same record in turn, so amounts can be added up.  A record whose key is not in
+the database in USE changes nothing.
+
+Without \kw{RANDOM}, use two databases sorted or indexed on the key field.
+\Options
+\kw{RANDOM} lets the records of the other database be in any order.  The database
+in USE must then be indexed on the key field; otherwise the command is refused
+with \xmsg{26}{Database is not indexed.}
+\Tips
+\cmd{UPDATE} changes the database in USE at once.  Make a copy of it first.
+\Examples
+The batch of new invoices is added to the balance of each customer.  HARTWELL
+has two invoices in the batch:
+\DotExample{examples/c-update}
+\SeeAlso{REPLACE, JOIN, TOTAL, SELECT}
+\end{XbaseEntry}

@@ -201,7 +201,7 @@
 %% ---- the master index (AN-24 F-ATE, CP-13): the index of each volume covers
 %% both.  Every entry is also written to <job>.own.idx; \MasterIndexPartner
 %% {initechbase-volume-two} merges the partner volume's own entries -- from
-%% the build directory manuals/build.sh names in INITECH_PUBS_OUT -- into this
+%% the copy manuals/build.sh keeps under INITECH_PUBS_OUT -- into this
 %% book's index before makeindex runs.  build.sh builds such books a second
 %% time after every book (the manual's MASTERINDEX file), so each volume sees
 %% the other's entries whatever the order; a partner not yet built is RED on
@@ -214,7 +214,7 @@ function initech_xbase.mergeindex(partner)
   if os.getenv("INITECH_PUBS_PASS") ~= "2" then return end
   local root = os.getenv("INITECH_PUBS_OUT")
   if not root then tex.error("initech-xbase: INITECH_PUBS_OUT is not set (manuals/build.sh sets it)") return end
-  local path = root .. "/" .. partner .. "/main.own.idx"
+  local path = root .. "/partner-index/" .. partner .. ".idx"
   local f = io.open(path, "rb")
   if not f then
     tex.error("initech-xbase: master index partner " .. path .. " missing on the second pass")

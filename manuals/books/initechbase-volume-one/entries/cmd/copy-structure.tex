@@ -1,0 +1,21 @@
+% COPY STRUCTURE (a form of COPY, compound) -- apps/initechbase/cmd/mutate.c
+% d_copy. Genuine dBASE III PLUS 1.1: apps/initechbase/tests/audit-captures/
+% initech-gm5-copy.
+\begin{XbaseEntry}{COPY STRUCTURE}{compound}
+Makes a new, empty database with the structure of the database in USE.
+\Syntax
+\SyntaxLine{\kw{COPY STRUCTURE TO} \xp{file} \opt{\kw{FIELDS} \xp{field list}}}
+\Defaults
+Every field is copied.  If no extension is given, \file{.DBF} is assumed.
+\Usage
+The new database has the same fields, with the same types and widths, and no
+records.  \cmd{USE} opens it.  The database in USE is not changed.  While SET
+SAFETY is ON, a file of the new name is not replaced
+(\xmsg{7}{File already exists.}).
+\Options
+\kw{FIELDS} \xp{field list} takes only the fields named, in the order named.
+\Examples
+An empty telephone list with three of the fields of the staff database:
+\DotExample{examples/c-copystruc}
+\SeeAlso{COPY TO, LIST STRUCTURE, APPEND, USE}
+\end{XbaseEntry}

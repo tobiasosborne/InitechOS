@@ -1,0 +1,33 @@
+% JOIN -- apps/initechbase/cmd/mutate.c d_join. Genuine dBASE III PLUS 1.1:
+% apps/initechbase/tests/audit-captures/initech-gm5-join.
+\begin{XbaseEntry}{JOIN}{command}
+Makes a new database from the matching records of two open databases.
+\Syntax
+\SyntaxLine{\kw{JOIN WITH} \xp{alias} \kw{TO} \xp{file} \kw{FOR} \xp{condition}
+  \opt{\kw{FIELDS} \xp{field list}}}
+\Defaults
+Without \kw{FIELDS}, the new database has every field of the database in USE,
+then the fields of the other database whose names have not been used already.
+Memo fields are left out.  If no extension is given, \file{.DBF} is assumed.
+\Usage
+\cmd{JOIN} takes each record of the database in the selected work area in turn
+and tests the condition against every record of the other database, which is open
+in another work area.  A record is written to the new database for each pair that
+meets the condition; a record with no match is left out, and one with several
+matches is written several times.
+
+Name a field of the other database with its alias, as in
+\texttt{DEPTS->DEPT}.
+\Options
+\kw{FIELDS} \xp{field list} names the fields of the new database, in order.
+Fields of the other database are named with the alias.
+\Tips
+Every record is compared with every record of the other database, so \cmd{JOIN}
+of two large databases takes a long time, and a condition that is met too often
+makes a very large file.
+\Examples
+Each employee with the name of the department, which is kept in
+\file{DEPTS.DBF}:
+\DotExample{examples/c-join}
+\SeeAlso{SELECT, SET RELATION, COPY TO, UPDATE}
+\end{XbaseEntry}

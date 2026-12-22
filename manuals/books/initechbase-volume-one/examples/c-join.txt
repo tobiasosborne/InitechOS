@@ -1,0 +1,22 @@
+. SELECT 2
+. USE DEPTS
+. SELECT 1
+. USE STAFF
+. JOIN WITH DEPTS TO PLACES FOR DEPT = DEPTS->DEPT FIELDS LASTNAME, DEPTS->DEPTNAME
+     13 records joined
+. USE PLACES
+. LIST
+Record#  LASTNAME       DEPTNAME
+      1  LUMBERGH       Software Development
+      2  GIBBONS        Software Development
+      3  BOLTON         Software Development
+      4  NAGHEENANAJAR  Software Development
+      5  WADDAMS        Facilities
+      6  SMYKOWSKI      Customer Relations
+      7  PORTER         Administration
+      8  ALBRIGHT       Administration
+      9  DELGADO        Software Development
+     10  FENWICK        Customer Relations
+     11  OKAFOR         Software Development
+     12  PRUITT         Accounting
+     13  CHEN           Accounting
