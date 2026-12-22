@@ -133,8 +133,10 @@ Ctrl-Home on a memo cell edits the memo in the program editor and stores
 it as a new .DBT block (forms-edit-memo). On a record not yet added
 (APPEND, INSERT) the block is written when the editor saves, and the
 record points to it when the form is saved; Esc leaves the block unused,
-as genuine III+ does (forms-append-memo). Not yet: the other scopes, FOR
-and WHILE (#36).
+as genuine III+ does (forms-append-memo). ALL, REST, NEXT, FOR and WHILE
+choose the records: FOR alone goes over the whole table, PgUp goes back
+before the first record of REST or NEXT, and with no record to show the
+dot prompt returns without a word (forms-scope-a, -b).
 
 BROWSE [FIELDS <list>] shows the records as rows under its help box and
 edits the current one's cells (forms-browse-a, -b, -c): eleven rows of

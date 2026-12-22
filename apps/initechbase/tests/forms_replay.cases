@@ -284,6 +284,8 @@ case forms-append-b
 case forms-insert-a
 case forms-insert-b
 case forms-insert-memo
+case forms-scope-a
+case forms-scope-b
 case forms-append-memo
 case forms-p01-menus
 case forms-p02-options

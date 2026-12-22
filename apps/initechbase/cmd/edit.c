@@ -45,6 +45,8 @@ typedef struct {
     int del;                  /* Ctrl-U toggled the shown record's mark */
     int top;                  /* the first field of the page shown */
     uint32_t at;              /* INSERT: the number the new record takes */
+    const char *only, *during; /* EDIT's FOR and WHILE conditions, or 0 */
+    uint32_t left;            /* NEXT: the records still to show, 0 no limit */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
     uint32_t memo[ED_MAXF];   /* by descriptor: a new record's memo block,
                                  written, the record not yet pointing to it */
@@ -378,6 +380,38 @@ static int ed_step(int code)
     }
 }
 
+/* Whether the current record is shown: 1, 0 when FOR passes it over, -1
+ * when WHILE ends the command on it. */
+static int ed_wanted(xb_interp *ip, const edit_form *f, int *out, int *ec)
+{
+    int rc = INTERP_OK, t = 1;
+    if (f->during) rc = xb_interp_cond(ip, f->during, &t, ec);
+    if (rc == INTERP_OK && !t) { *out = -1; return rc; }
+    if (rc == INTERP_OK && f->only) rc = xb_interp_cond(ip, f->only, &t, ec);
+    *out = t != 0;
+    return rc;
+}
+/* Go `step` records on from the one left, over those FOR passes. *more is 0
+ * when the command ends: past either end of the table, on the record after
+ * NEXT's last (forms-scope-a a2, forms-scope-b b6), or on the one WHILE
+ * refuses (b4). PgUp goes back past where REST or NEXT began (b2, b5). */
+static int ed_move(xb_interp *ip, edit_form *f, int step, int *more, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    int rc, shown = 0;
+    *more = 0;
+    while (!shown) {
+        (void)wa_nav_skip(env, f->area, step);
+        if (step < 0 ? wa_bof(env, f->area) : wa_eof(env, f->area)) return INTERP_OK;
+        if (step > 0 && f->left && !--f->left) return INTERP_OK;
+        rc = ed_wanted(ip, f, &shown, ec);
+        if (rc) return rc;
+        if (shown < 0) return INTERP_OK;
+    }
+    *more = 1;
+    return INTERP_OK;
+}
+
 /* The form loop. Returns INTERP_OK when the operator leaves the editor.
  * Typed fields and Ctrl-U's mark are stored only when the record is left
  * with a save key; Esc and Ctrl-Q abandon them (forms-edit-move m3,
@@ -417,11 +451,12 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
                 blank = 0;
             }
         } else {
+            int more;
             if (!step) return INTERP_OK;
-            (void)wa_nav_skip(env, f->area, step);
-            if (step < 0 && wa_bof(env, f->area)) return INTERP_OK;
-            if (step > 0 && wa_eof(env, f->area)) {
-                if (!f->append) return INTERP_OK;
+            rc = ed_move(ip, f, step, &more, ec);
+            if (rc) return rc;
+            if (!more) {
+                if (!f->append || step < 0) return INTERP_OK;
                 blank = 1;
             }
         }
@@ -535,17 +570,20 @@ static int ed_clauses(const char *args, char *buf, uint32_t cap, const char *wor
     }
 }
 
-/* EDIT and CHANGE [<expN> | RECORD <expN>] [FIELDS <list>]. The other
- * scopes and conditions are on the README's omission list (#36). */
+/* EDIT and CHANGE [<expN>] [ALL | REST | NEXT <expN> | RECORD <expN>]
+ * [FIELDS <list>] [FOR <expL>] [WHILE <expL>] (forms-scope-a, -b). FOR on
+ * its own takes the whole table, WHILE begins at the current record; a bare
+ * number only says where to begin (forms-edit-nav). When no record is to be
+ * shown nothing is painted, and there is no message (forms-scope-b b7). */
 static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
 {
+    enum { EC_FIELDS, EC_ALL, EC_REST, EC_NEXT, EC_RECORD, EC_FOR, EC_WHILE, EC_N };
     wa_env *env = xb_interp_env(ip);
     edit_form f;
     dbf_table *t;
-    char expr[256];
-    const char *p = ed_skip(args), *fields = 0, *q;
-    uint32_t n = 0;
-    int rc, len, i;
+    char text[256], *clause[EC_N], *head;
+    const char *number;
+    int rc, i, shown = 1;
 
     rc = xb_interp_ensure_table(ip, ec);
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
@@ -554,45 +592,47 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     f.bar = xb_interp_ctx(ip)->set_status;
     t = wa_table(env, f.area);
 
-    /* Split off FIELDS: the first word FIELDS outside quotes. */
-    {
-        char quote = 0;
-        for (q = p; *q; q++) {
-            if (quote) { if (*q == quote) quote = 0; continue; }
-            if (*q == '"' || *q == '\'' || *q == '[') { quote = *q == '[' ? ']' : *q; continue; }
-            if ((q == p || q[-1] == ' ' || q[-1] == '\t') &&
-                rt_kw_word(q, "FIELDS\0", &len) == 0) { fields = q + len; break; }
-        }
-        if (!fields) q = p + rt_strlen(p);
+    rc = ed_clauses(args, text, sizeof text, "FIELDS\0ALL\0REST\0NEXT\0RECORD\0FOR\0WHILE\0",
+                    EC_N, clause, &head, ec);
+    if (rc) return rc;
+    f.only = clause[EC_FOR]; f.during = clause[EC_WHILE];
+    if ((clause[EC_ALL] && *clause[EC_ALL]) || (clause[EC_REST] && *clause[EC_REST]) ||
+        rt_kw_word(head, "NOAPPEND\0NOMENU\0NOFOLLOW\0", (int *)0) >= 0) {
+        if (ec) *ec = 36;
+        return -INTERP_ERR_SYNTAX;
     }
-    while (q > p && (q[-1] == ' ' || q[-1] == '\t')) q--;
-    if (q > p) {
-        xb_val v;
-        if (rt_kw_word(p, "NEXT\0ALL\0REST\0FOR\0WHILE\0NOAPPEND\0NOMENU\0NOFOLLOW\0", (int *)0) >= 0) {
-            if (ec) *ec = 36;
-            return -INTERP_ERR_SYNTAX;
-        }
-        if (rt_kw_word(p, "RECORD\0", &len) == 0) p = ed_skip(p + len);
-        if (q <= p || (uint32_t)(q - p) >= sizeof expr) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
-        rt_memcpy(expr, p, (uint32_t)(q - p)); expr[q - p] = 0;
-        rc = xb_interp_eval(ip, expr, &v, ec);
-        if (rc) return rc;
-        if (v.t != XB_N) { if (ec) *ec = 27; return -INTERP_ERR_EVAL; }
-        {
-            double d = v.u.n;
-            if (!(d >= 1.0 && d <= (double)wa_nrec(env, f.area))) { if (ec) *ec = 5; return -INTERP_ERR_EVAL; }
-            n = (uint32_t)d;
-        }
-    }
-    if (fields) {
-        rc = ed_fields(t, fields, f.field, &f.nf, ec);
+    if ((f.only && !*f.only) || (f.during && !*f.during)) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+    if (clause[EC_FIELDS]) {
+        rc = ed_fields(t, clause[EC_FIELDS], f.field, &f.nf, ec);
         if (rc) return rc;
     } else {
         for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
     }
-    if (n && wa_nav_goto(env, f.area, n) != NAV_OK) { if (ec) *ec = 5; return -INTERP_ERR_EVAL; }
+    number = clause[EC_NEXT] ? clause[EC_NEXT] : clause[EC_RECORD] ? clause[EC_RECORD] : *head ? head : 0;
+    if (number) {
+        xb_val v;
+        if (!*number) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
+        rc = xb_interp_eval(ip, number, &v, ec);
+        if (rc) return rc;
+        if (v.t != XB_N) { if (ec) *ec = 27; return -INTERP_ERR_EVAL; }
+        if (clause[EC_NEXT]) {
+            if (!(v.u.n >= 1.0)) return INTERP_OK;
+            f.left = v.u.n > 1e9 ? 0 : (uint32_t)v.u.n;
+        } else {
+            if (!(v.u.n >= 1.0 && v.u.n <= (double)wa_nrec(env, f.area)) ||
+                wa_nav_goto(env, f.area, (uint32_t)v.u.n) != NAV_OK) {
+                if (ec) *ec = 5;
+                return -INTERP_ERR_EVAL;
+            }
+            if (clause[EC_RECORD]) f.left = 1;
+        }
+    } else if (clause[EC_ALL] || (f.only && !f.during && !clause[EC_REST])) (void)wa_nav_go_top(env, f.area);
     /* forms-append-b p6: EDIT on an empty table, End of file encountered. */
     if (wa_eof(env, f.area)) { if (ec) *ec = 4; return -INTERP_ERR_EVAL; }
+    rc = ed_wanted(ip, &f, &shown, ec);
+    if (rc == INTERP_OK && !shown) rc = ed_move(ip, &f, 1, &shown, ec);
+    if (rc) return rc;
+    if (shown <= 0) { if (ec) *ec = 0; return INTERP_OK; }
     return ed_finish(ip, ed_run(ip, &f, ec), ec);
 }
 
