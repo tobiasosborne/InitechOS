@@ -128,6 +128,7 @@ typedef struct {
     int         nhooks;
     int       (*key_handler)(xb_interp *, int *);
     int       (*program_error)(xb_interp *, int, const char *);
+    int       (*line_escape)(xb_interp *);
 
     /* composed resolver bookkeeping: the saved work-area resolver */
     int  (*saved_resolve)(void *user, const char *name, uint16_t len, xb_val *out);
@@ -164,6 +165,7 @@ static void flow_reset(flow_state *fs)
     fs->nhooks       = 0;
     fs->key_handler  = 0;
     fs->program_error = 0;
+    fs->line_escape  = 0;
     for (i = 0; i < INTERP_MAX_CMD_HOOKS; i++) {
         fs->hooks[i]      = (xb_cmd_hook)0;
         fs->hook_users[i] = (void *)0;
@@ -1019,9 +1021,15 @@ static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const
 {
     ibase_pal_t *p=xb_interp_pal(ip);char word[16],name[128];
     const char *s;unsigned n=0;int dot=0,add=0,rc=0;pal_fd fd;
+    char typed[128];int asked=0;
     split_verb(args,word,sizeof word,&s);
-    if(!fl_ci_eq(word,restore?"FROM":"TO"))return fl_memfail(ec,10);
+    if(*word && !fl_ci_eq(word,restore?"FROM":"TO"))return fl_memfail(ec,10);
     while(fl_isspace(*s))s++;
+    if(restore && !*s) {                                     /* cmd-p05-more */
+        if(xb_interp_ask(ip,"Enter file name to restore from: ",typed,sizeof typed)<=0)return INTERP_OK;
+        for(s=typed;fl_isspace(*s);)s++;
+        asked=1;
+    }
     while(*s && !fl_isspace(*s)) {
         if(n+5>=sizeof name)return fl_memfail(ec,18);
         if(*s=='.')dot=1;
@@ -1034,7 +1042,9 @@ static IBASE_OVL_TEXT(memfile) int fl_memfile(xb_interp *ip,flow_state *fs,const
     if(*s) {if(!restore || rt_kw_index(s,"ADDITIVE\0")<0)return fl_memfail(ec,10);add=1;}
     if(restore) {
         unsigned char *b;int32_t size;unsigned at=0;
-        fd=p->open(p,name,PAL_RD);if(fd<0)return fl_memfail(ec,fd==-PAL_ENOENT?1:29);
+        fd=p->open(p,name,PAL_RD);
+        if(fd==-PAL_ENOENT && asked)return xb_interp_say(ip,1);
+        if(fd<0)return fl_memfail(ec,fd==-PAL_ENOENT?1:29);
         size=p->seek(p,fd,0,PAL_SEEK_END);
         if(size<1 || size>32768) {p->close(p,fd);return fl_memfail(ec,55);}
         b=p->acquire(p,(unsigned)size);if(!b){p->close(p,fd);return fl_memfail(ec,43);}
@@ -1998,6 +2008,19 @@ void xb_interp_program_error(xb_interp *ip, int (*handler)(xb_interp *, int, con
     if (fs) fs->program_error = handler;
 }
 
+/* The program layer answers Esc on an input line (cmd/proc.c). */
+void xb_interp_line_escape_handler(xb_interp *ip, int (*handler)(xb_interp *))
+{
+    flow_state *fs = flow_lookup(ip);
+    IBASE_RETAIN(handler);
+    if (fs) fs->line_escape = handler;
+}
+int xb_interp_line_escape(xb_interp *ip)
+{
+    flow_state *fs = flow_state_for(ip);
+    return fs && fs->line_escape ? fs->line_escape(ip) : INTERP_OK;
+}
+
 int xb_interp_store(xb_interp *ip, const char *name, const xb_val *v)
 {
     flow_state *fs = flow_state_for(ip);
@@ -2313,6 +2336,37 @@ int ibase_do(xb_interp *ip, const char *prg)
     return ibase_do_n(ip, prg, rt_strlen(prg));
 }
 
+/* Ask on a new line for an operand the command left out. The length typed,
+ * 0 for Enter alone or the end of the input, or -PAL_EESC: the last two
+ * cancel the command. */
+int32_t xb_interp_ask(xb_interp *ip, const char *prompt, char *buf, uint32_t cap)
+{
+    int32_t len;
+    xb_interp_output(ip, "\r\n", 2u);
+    xb_interp_output(ip, prompt, rt_strlen(prompt));
+    len = xb_interp_read_line(ip, buf, cap);
+    if (len > (int32_t)(cap - 1u)) len = (int32_t)(cap - 1u);
+    /* Review capture database-prompt: the ALTERNATE transcript records the
+     * typed name. The console already echoed it, so only the mirror gets it.
+     * ACCEPT and INPUT share the reader and are not covered by a capture. */
+    if (len > 0 && xb_interp_ctx(ip)->mirror_output)
+        xb_interp_ctx(ip)->mirror_output(xb_interp_ctx(ip)->mirror_user, buf, (uint32_t)len);
+    xb_interp_output(ip, "\r", 1u);
+    return len > 0 || len == -PAL_EESC ? len : 0;
+}
+
+/* The message of an answer that fails, alone on its line: the command ends
+ * without an error of its own (cmd-p02-answers, cmd-p03-index). */
+int xb_interp_say(xb_interp *ip, int code)
+{
+    char text[128];
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    if (!ctx->message || !ctx->message((unsigned)code, text, sizeof text)) return -INTERP_ERR_EVAL;
+    xb_interp_output(ip, "\r\n", 2u);
+    xb_interp_output(ip, text, rt_strlen(text));
+    return INTERP_OK;
+}
+
 /* Genuine III+ prompts for a database at these command boundaries. A bare
  * Enter cancels the command. USE must run outside any overlay. Review
  * capture prompt-cancel: a USE that fails is the error of the command that
@@ -2320,7 +2374,6 @@ int ibase_do(xb_interp *ip, const char *prg)
  * instead of only that command. The nested USE has no recovery dialog. */
 int xb_interp_ensure_table(xb_interp *ip, int *ec)
 {
-    static const char prompt[] = "\r\nNo database is in USE. Enter file name: ";
     wa_env *env = xb_interp_env(ip);
     flow_state *fs = flow_state_for(ip);
     int (*handler)(xb_interp *, int, const char *);
@@ -2329,15 +2382,7 @@ int xb_interp_ensure_table(xb_interp *ip, int *ec)
     int rc;
 
     if (wa_is_open(env, wa_selected(env))) return 1;
-    xb_interp_output(ip, prompt, sizeof(prompt) - 1u);
-    len = xb_interp_read_line(ip, cmd + 4, sizeof(cmd) - 4u);
-    if (len > (int32_t)(sizeof(cmd) - 5u)) len = (int32_t)(sizeof(cmd) - 5u);
-    /* Review capture database-prompt: the ALTERNATE transcript records the
-     * typed name. The console already echoed it, so only the mirror gets it.
-     * ACCEPT and INPUT share the reader and are not covered by a capture. */
-    if (len > 0 && xb_interp_ctx(ip)->mirror_output)
-        xb_interp_ctx(ip)->mirror_output(xb_interp_ctx(ip)->mirror_user, cmd + 4, (uint32_t)len);
-    xb_interp_output(ip, "\r", 1u);
+    len = xb_interp_ask(ip, "No database is in USE. Enter file name: ", cmd + 4, sizeof(cmd) - 4u);
     if (len <= 0) return 0;
     /* The name is the first word; III+ ignores the rest (cmd-o15-askname). */
     for (rc = 4; cmd[rc] == ' '; rc++) ;

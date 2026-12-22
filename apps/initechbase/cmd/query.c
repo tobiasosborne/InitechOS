@@ -2905,7 +2905,10 @@ static inline __attribute__((always_inline)) int q_seek(xb_interp *ip, const cha
     while (s[n] != '\0' && n < Q_MAX_EXPR) { expr[n] = s[n]; n++; }
     expr[n] = '\0';
     while (n > 0u && q_isspace(expr[n - 1])) { n--; expr[n] = '\0'; }
-    if (n == 0u) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
+    if (n == 0u) {
+        if (ec) *ec = wa_master_order(xb_interp_env(ip), wa_selected(xb_interp_env(ip))) ? 10 : 26;
+        return -INTERP_ERR_SYNTAX;
+    }
 
     rc = xb_interp_eval(ip, expr, &key, ec);           /* SEEK takes an EXPRESSION */
     if (rc != INTERP_OK)
@@ -2922,7 +2925,10 @@ static int q_find(xb_interp *ip, const char *args, int *ec)
     uint32_t len = (uint32_t)q_strlen(s);
     xb_val key;
     while (len > 0u && q_isspace(s[len - 1])) len--;
-    if (len == 0u) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
+    if (len == 0u) {            /* cmd-p03-index; without an index #26 (cmd-p11-nooperand) */
+        if (ec) *ec = wa_master_order(xb_interp_env(ip), wa_selected(xb_interp_env(ip))) ? 36 : 26;
+        return -INTERP_ERR_EVAL;
+    }
     /* Quotes round the literal are taken off (genuine initech-5z6cd D1). */
     if (len > 1u && (*s == '"' || *s == '\'') && s[len - 1] == *s) { s++; len -= 2u; }
     /* The literal points into the caller's args buffer (valid for the call). */

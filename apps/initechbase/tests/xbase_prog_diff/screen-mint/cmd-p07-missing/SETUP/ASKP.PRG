@@ -1,0 +1,4 @@
+? "ONE"
+TYPE
+? "TWO"
+RETURN

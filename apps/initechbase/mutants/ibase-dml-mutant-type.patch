@@ -1,11 +1,11 @@
 # test: test_ibase_dml
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -1361,6 +1361,7 @@
-     while((n=pal->read(pal,in,buf,sizeof buf))>0) {
-         if(type) {
-             int32_t j=0;while(j<n && (unsigned char)buf[j]!=26)j++;
-+            j=0; /* suppress ASCII contents */
-             xb_interp_output(ip,buf,(uint32_t)j);
-             if(j<n)break;
-         } else {
+@@ -2870,6 +2870,7 @@
+         if(i<n)break;
+         at+=n;
+     }
++    end=0; /* suppress ASCII contents */
+     if(n<0 || pal->seek(pal,in,0,PAL_SEEK_SET)<0)return 29;
+     xb_interp_output(ip,"\r\n",2);
+     for(left=end;left>0;left-=n) {

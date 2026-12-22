@@ -97,8 +97,7 @@ WITH BLANK], with FOR; fields of other types are converted, memos copied to
 the .DBT, and TALK gives the count (audit-captures/initech-204m7,
 initech-204m7-text). As in genuine III+ a FOR after SDF is not applied, and a
 last text line without its line end is not added. LOCATE, CONTINUE, SEEK and
-FIND print III+'s messages under TALK ON (initech-5z6cd). Not yet: APPEND FROM
-without a file name, which III+ asks for (#10).
+FIND print III+'s messages under TALK ON (initech-5z6cd).
 JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.
@@ -175,8 +174,15 @@ expression the line begins with, and after an empty or a bad one asks again.
 A command that needs a database asks for one when none is in use, before it
 looks at its operands, and takes the first word of the answer (`cmd-o12-nodb`
 to `cmd-o16-bareverbs`). A number, or an expression that begins with one, is
-GO. Not yet: COPY, COPY STRUCTURE and DELETE FILE without a name, for which
-III+ asks.
+GO. A command that needs a file name, an index expression or a list of
+sort fields and has none asks for it (`Enter file name to type: ` and so on:
+TYPE, RENAME, ERASE, DELETE FILE, COPY, COPY FILE, COPY STRUCTURE, INDEX, SORT,
+TOTAL, APPEND FROM, RESTORE, REPORT, LABEL FORM); an empty answer or Esc cancels
+it without a message (`cmd-p01-bare` to `cmd-p07-missing`). JOIN, UPDATE, SAVE,
+DO, REPLACE, STORE and GO do not ask (`cmd-p11-nooperand`).
+TYPE shows whole lines: a line feed ends one, 1Ah ends the file, and a last
+line without its line feed is not shown (`cmd-p09-typebytes`,
+`cmd-p10-typetabs`).
 During a running program,
 ON KEY runs its command and leaves the triggering key available to INKEY().
 
@@ -208,7 +214,9 @@ ALTERNATE records the dot prompt, each typed line and an error's lines as well
 as the output (`forms-alt-on`, `-off`, `-edit`). DEFAULT names the drive for
 file names without one; open files keep theirs (`initech-zzobo`).
 SORT leaves tied keys in genuine III+'s order, not source order
-(`initech-5bpat`).
+(`initech-5bpat`). It takes TO and ON in either order, a scope, FOR, WHILE,
+ASCENDING and DESCENDING, and copies memo fields with the whole .DBT
+(`cmd-p08-sort`).
 RELATION follows one child per work area by index key or record number.
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.

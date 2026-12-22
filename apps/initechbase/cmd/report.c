@@ -2113,7 +2113,8 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
     const char *t = args + rp_word(args, "FORM");
     ibase_pal_t *p = xb_interp_pal(ip);
     while (*t == ' ') t++;
-    if (t != args && !*t && p->paint && p->conin_char) {
+    if (k && !*args) { *err_code = 1; return -INTERP_ERR_EVAL; }   /* REPORT alone asks, LABEL alone does not (cmd-p04-bare2) */
+    if ((t != args || !*args) && !*t && p->paint && p->conin_char) {
         if (gen_read_name(p, !k, form + 5, 65) != IBASE_KEY_ENTER || !form[5]) return CMD_OK;
         args = form;
     }

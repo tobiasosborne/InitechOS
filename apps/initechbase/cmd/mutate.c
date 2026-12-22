@@ -1412,6 +1412,12 @@ static IBASE_OVL_TEXT(file) int d_word(const char **p,char *out,unsigned cap)
     if(quote) { if(*s!=quote)return 0;s++; }
     out[n]=0;*p=m_skip_ws(s);return n!=0;
 }
+/* Ask for a name the command left out: the answer's first word. 0 cancels. */
+static IBASE_OVL_TEXT(file) int d_ask(xb_interp *ip,const char *prompt,char *name,unsigned cap)
+{
+    char answer[255];const char *p=answer;
+    return xb_interp_ask(ip,prompt,answer,sizeof answer)>0 && d_word(&p,name,cap);
+}
 static IBASE_OVL_TEXT(file) int d_name(char *name,unsigned cap,const char *ext)
 {
     unsigned i,n=rt_strlen(name);int dot=0;
@@ -1572,20 +1578,43 @@ rebuild_failed:
         wa_nav_set_eof(env,area,previous_eof);wa_nav_set_bof(env,area,previous_bof);
         return d_fail(ec,ctx.ec?ctx.ec:114);
     } else {
-        const char *p=m_skip_ws(args),*to;char expr[255],stored[255],name[128],display[128];xb_val v;ndx_index *ix=0;
+        const char *p=m_skip_ws(args),*to;char asked[255],whole[255]="",expr[255],stored[255],name[128],display[128];xb_val v;ndx_index *ix=0;
         ibase_file_write tx;int attached=0,previous_master=wa_master_order(env,area),failure=114;
         unsigned n,raw;int defaulted, unique=0, width, k=m_match_kw(p,"ON");
-        if(!k)return d_fail(ec,10);
-        p=m_skip_ws(p+k);to=d_kw(p,"TO");
-        if(!to)return d_fail(ec,10);
-        raw=n=(unsigned)(to-p);while(n && m_isspace(p[n-1]))n--;
+        /* The expression or the file left out is asked for, the expression
+         * tried first (cmd-p01-bare, cmd-p03-index). */
+        if(k) {
+            p=m_skip_ws(p+k);to=d_kw(p,"TO");
+            raw=to?(unsigned)(to-p):rt_strlen(p);
+        } else {
+            to=m_match_kw(p,"TO")?p:0;
+            if(*p && !to)return d_fail(ec,10);
+            rc=xb_interp_ask(ip,"Enter index expression: ",asked,sizeof asked);
+            if(rc==-PAL_EESC)return xb_interp_line_escape(ip);
+            if(rc<=0)return INTERP_OK;
+            /* What follows a complete expression is the file (cmd-p06-esc). */
+            rt_memcpy(whole,asked,(unsigned)rc+1u);
+            for(raw=(unsigned)rc;(rc=xb_interp_eval(ip,asked,&v,ec))!=0 && ec && *ec==36 && raw>1u;)
+                asked[--raw]=0;
+            if(rc) {
+                extern void wa_close_indexes(wa_env *,int);
+                /* III+ has closed the area's indexes by then (cmd-p03-index: SEEK, TOTAL). */
+                wa_close_indexes(env,area);wa_nav_reset(area);
+                return ec?xb_interp_say(ip,*ec):rc;
+            }
+            p=asked;
+        }
+        n=raw;while(n && m_isspace(p[n-1]))n--;
         if(!n || n>220)return d_fail(ec,10);
         rt_memcpy(expr,p,n);expr[n]=0;
         /* The header keeps the text as typed up to TO, with its blank: real
          * III+ stores 'FC ' for INDEX ON FC TO (forms-f13a, initech-5s3t4). */
         rt_memcpy(stored,p,raw);stored[raw]=0;
-        p=m_skip_ws(to+2);
-        if(!d_word(&p,name,sizeof name))return d_fail(ec,10);
+        p=to?m_skip_ws(to+2):k?"":m_skip_ws(whole+raw);
+        if(k && !*p && (rc=xb_interp_eval(ip,expr,&v,ec))!=0)return rc;
+        if(!*p) {
+            if(!d_ask(ip,"Enter destination index file: ",name,sizeof name))return INTERP_OK;
+        } else if(!d_word(&p,name,sizeof name))return d_fail(ec,10);
         /* Optional UNIQUE keyword; SET UNIQUE ON implies it (real III+ uniquerebuild). */
         {const set_state *ss=set_get_state(ip);unique=ss && ss->unique;}
         if(m_match_kw(p,"UNIQUE")>0) {unique=1;p=m_skip_ws(p+6);}
@@ -1633,15 +1662,15 @@ index_failed:
  * DML-07 consecutive groups (non-numeric fields come from the first row). */
 /* `from`, when given, names each output field's source field and leaves
  * memo fields out: genuine III+ TOTAL of TRAVEL writes PLANS.DBF with every
- * field but NOTES (audit-captures/initech-z4ou4; initech-mpf1f). Without
- * it, as for SORT, a memo field is refused. */
+ * field but NOTES (audit-captures/initech-z4ou4; initech-mpf1f). SORT
+ * keeps them (cmd-p08-sort). */
 static IBASE_OVL_TEXT(file) int d_schema(dbf_table *t,dbf_field_spec *s,int *from,int *ec)
 {
     int n=dbf_nfields(t),k=0;
     if(n>128)return d_fail(ec,43);
     for(int i=0;i<n;i++) {
         const dbf_field_t *f=dbf_field(t,i);
-        if(f->type=='M') { if(from)continue;return d_fail(ec,34); }
+        if(f->type=='M' && from)continue;
         s[k].name=f->name;s[k].type=f->type;s[k].field_len=f->field_len;s[k].dec=f->dec_count;
         if(from)from[k]=i;
         k++;
@@ -1658,8 +1687,10 @@ static IBASE_OVL_TEXT(file) int d_field(dbf_table *t,const char *name)
  * row holds its record number and its key values at fixed offsets. */
 #define D_SORT_KEYS 10
 typedef struct {int field;uint8_t descending,caseless,character;uint32_t offset,width;} d_sort_key;
-static IBASE_OVL_TEXT(file) int d_sort_keys(dbf_table *src,const char *p,d_sort_key *keys,
-                                            int *nkeys,uint32_t *stride,int *ec)
+/* `falling` is the order of a field without /A or /D; *stop is where the
+ * reading ended, for the mark under a mistake. */
+static IBASE_OVL_TEXT(file) int d_sort_keys(dbf_table *src,const char *p,int falling,d_sort_key *keys,
+                                            int *nkeys,uint32_t *stride,const char **stop,int *ec)
 {
     int n=0;uint32_t offset=(uint32_t)sizeof(uint32_t);
     for(;;) {
@@ -1670,7 +1701,7 @@ static IBASE_OVL_TEXT(file) int d_sort_keys(dbf_table *src,const char *p,d_sort_
             if(len+1>=sizeof field)return d_fail(ec,10);
             field[len++]=*p++;
         }
-        field[len]=0;
+        field[len]=0;*stop=p;
         if(!len || n>=D_SORT_KEYS)return d_fail(ec,10);
         p=m_skip_ws(p);
         if(*p=='/') {
@@ -1688,12 +1719,13 @@ static IBASE_OVL_TEXT(file) int d_sort_keys(dbf_table *src,const char *p,d_sort_
         fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
         f=dbf_field(src,fi);
         if(f->type=='M' || f->type=='L')return d_fail(ec,9);
-        keys[n].field=fi;keys[n].descending=(uint8_t)descending;
+        keys[n].field=fi;keys[n].descending=(uint8_t)(descending || (falling && !ascending));
         keys[n].caseless=(uint8_t)caseless;keys[n].character=f->type=='C';
         keys[n].width=keys[n].character?f->field_len:(uint32_t)sizeof(double);
         if(keys[n].width>100)return d_fail(ec,23);
         keys[n].offset=offset;offset+=keys[n].width;n++;
         if(*p==',') {p++;continue;}
+        *stop=p;
         if(*p)return d_fail(ec,10);
         break;
     }
@@ -1788,61 +1820,6 @@ static IBASE_OVL_TEXT(file) uint32_t d_sort_next(const d_sort_key *keys,int nkey
     if(best) {rt_memcpy(&r,best,sizeof r);rt_memcpy(best,&zero,sizeof zero);}
     return r;
 }
-static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
-{
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,nf,del,nkeys;
-    ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
-    dbf_field_spec schema[128];xb_val row[128];char name[128];
-    const char *p=m_skip_ws(args);d_sort_key keys[D_SORT_KEYS];
-    uint8_t *rows;uint32_t n=0,count,stride,run,length=1;
-    if(!src)return d_fail(ec,52);
-    if(!m_match_kw(p,"TO"))return d_fail(ec,10);
-    p=m_skip_ws(p+2);
-    if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"ON") || !d_name(name,sizeof name,".DBF"))
-        return d_fail(ec,10);
-    if(d_sort_keys(src,p+2,keys,&nkeys,&stride,ec))return -INTERP_ERR_EVAL;
-    for(int i=0;i<dbf_nfields(src);i++)length+=dbf_field(src,i)->field_len;
-    nf=d_schema(src,schema,0,ec);if(nf<0)return nf;
-    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
-    count=dbf_nrec(src);
-    if(count>0x1000000u/stride)return d_fail(ec,43);
-    rows=pal->acquire(pal,(count?count:1)*stride);if(!rows)return d_fail(ec,43);
-    /* Review capture relation-sort: SET DELETED ON hides a deleted row from
-     * SORT as from any scan; with it OFF the copy keeps the row marked. */
-    if(wa_nav_go_top(env,area)!=NAV_OK)rc=wa_view_error(env)?wa_view_error(env):29;
-    while(!rc && !wa_eof(env,area)) {
-        uint32_t r=wa_recno(env,area);uint8_t *at=rows+n*stride;
-        if(n>=count || dbf_read_rec(src,r,row,&del)) {rc=29;break;}
-        rt_memcpy(at,&r,sizeof r);
-        for(int k=0;k<nkeys;k++) {
-            const xb_val *v=&row[keys[k].field];
-            if(keys[k].character) {
-                uint32_t len=v->u.c.len<keys[k].width?v->u.c.len:keys[k].width;
-                rt_memset(at+keys[k].offset,' ',keys[k].width);
-                rt_memcpy(at+keys[k].offset,v->u.c.p,len);
-            } else {
-                double number=v->t==XB_D?v->u.d:v->u.n;
-                rt_memcpy(at+keys[k].offset,&number,sizeof number);
-            }
-        }
-        n++;
-        if(wa_nav_skip(env,area,1)!=NAV_OK){rc=29;break;}
-    }
-    run=D_SORT_BUFFER/length;
-    if(run>D_SORT_ROWS)run=D_SORT_ROWS;
-    for(uint32_t i=0;!rc && i<n;i+=run)d_sort_run(keys,nkeys,rows+i*stride,n-i<run?n-i:run,stride);
-    if(!rc && dbf_create(pal,name,schema,nf,&out))rc=29;
-    for(uint32_t i=0;!rc && i<n;i++) {
-        uint32_t r=d_sort_next(keys,nkeys,rows,n,run,stride);
-        if(dbf_read_rec(src,r,row,&del))rc=29;
-        else if((rc=dbf_append_copy(out,src,r))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
-    }
-    if(!rc && dbf_flush(out))rc=56;
-    if(out)dbf_close(out);
-    pal->release(pal,rows);
-    if(!rc)d_talk_progress(ip,n,"Sorted","sorted");
-    return rc?d_fail(ec,rc):INTERP_OK;
-}
 static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
 {
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env),nf,ns,fi,del,rc=0,have=0;
@@ -1853,10 +1830,13 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
     if(!src)return d_fail(ec,52);
     if(!m_match_kw(p,"ON"))return d_fail(ec,10);
     p=m_skip_ws(p+2);
-    if(!d_word(&p,field,sizeof field) || !m_match_kw(p,"TO"))return d_fail(ec,10);
-    p=m_skip_ws(p+2);
-    if(!d_word(&p,name,sizeof name) || *p || !d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
+    if(!d_word(&p,field,sizeof field) || (*p && !m_match_kw(p,"TO")))return d_fail(ec,10);
+    p=m_skip_ws(p+m_match_kw(p,"TO"));
+    if(!*p)*name=0;
+    else if(!d_word(&p,name,sizeof name) || *p)return d_fail(ec,10);
     fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
+    if(!*name && !d_ask(ip,"Enter destination file name: ",name,sizeof name))return INTERP_OK;
+    if(!d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
     ns=dbf_nfields(src);
     nf=d_schema(src,schema,from,ec);if(nf<0)return nf;
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
@@ -2036,6 +2016,117 @@ static IBASE_OVL_TEXT(file) int d_walk(xb_interp *ip,const d_clause *c,d_visit_f
         if(wa_nav_skip(env,area,1)!=NAV_OK)return d_fail(ec,wa_view_error(env));
     }
     return INTERP_OK;
+}
+/* SORT TO <file> ON <fields> [<scope>] [FOR] [WHILE] [ASCENDING|DESCENDING],
+ * the clauses in any order. DESCENDING is for the fields without a letter of
+ * their own (cmd-p08-sort and its files). */
+#define D_SORT_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0ON\0ASCENDING\0DESCENDING\0"
+enum { D_CL_ON = 7, D_CL_ASC, D_CL_DESC };
+typedef struct {
+    dbf_table *src;const d_sort_key *keys;uint8_t *rows;
+    int nkeys;uint32_t stride,n,count;
+} d_sorting;
+static IBASE_OVL_TEXT(file) int d_sort_row(xb_interp *ip,void *user,int match,int *ec)
+{
+    static xb_val row[128];
+    d_sorting *s=user;wa_env *env=xb_interp_env(ip);
+    uint32_t r=wa_recno(env,wa_selected(env));uint8_t *at=s->rows+s->n*s->stride;int del;
+    if(!match)return INTERP_OK;
+    if(s->n>=s->count || dbf_read_rec(s->src,r,row,&del))return d_fail(ec,29);
+    rt_memcpy(at,&r,sizeof r);
+    for(int k=0;k<s->nkeys;k++) {
+        const d_sort_key *key=&s->keys[k];const xb_val *v=&row[key->field];
+        if(key->character) {
+            uint32_t len=v->u.c.len<key->width?v->u.c.len:key->width;
+            rt_memset(at+key->offset,' ',key->width);
+            rt_memcpy(at+key->offset,v->u.c.p,len);
+        } else {
+            double number=v->t==XB_D?v->u.d:v->u.n;
+            rt_memcpy(at+key->offset,&number,sizeof number);
+        }
+    }
+    s->n++;
+    return INTERP_OK;
+}
+static IBASE_OVL_TEXT(file) void d_memo_name(char *dbt,const char *name)
+{
+    unsigned n=rt_strlen(name),dot=n;
+    for(unsigned i=0;i<n;i++) { if(name[i]=='.')dot=i;else if(name[i]=='\\'||name[i]==':')dot=n; }
+    rt_memcpy(dbt,name,dot);rt_memcpy(dbt+dot,".DBT",5);
+}
+/* Genuine SORT copies the memo file whole, with 1Ah after it, and leaves the
+ * records their block numbers (cmd-p08-sort S3.DBF, S3.DBT). 0 or a message
+ * number. */
+static IBASE_OVL_TEXT(file) int d_copy_memos(ibase_pal_t *pal,const char *from,const char *to)
+{
+    char name[132],buf[512];pal_fd in;int32_t n;int rc=0;ibase_file_write tx;
+    d_memo_name(name,from);in=pal->open(pal,name,PAL_RD);if(in<0)return 41;
+    d_memo_name(name,to);
+    if(ibase_file_begin(&tx,pal,name)) { pal->close(pal,in);return 29; }
+    while(!rc && (n=pal->read(pal,in,buf,sizeof buf))!=0)
+        if(n<0)rc=29;else if(pal->write(pal,tx.fd,buf,(uint32_t)n)!=n)rc=56;
+    if(!rc && pal->write(pal,tx.fd,"\x1a",1)!=1)rc=56;
+    if(pal->close(pal,in) && !rc)rc=29;
+    if(rc)ibase_file_abort(&tx);else if(ibase_file_commit(&tx,0))rc=29;
+    return rc;
+}
+static IBASE_OVL_TEXT(file) int d_sort(xb_interp *ip,const char *args,int *ec)
+{
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,nf,nkeys,asked=0,memo=0,del;
+    ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
+    static xb_val row[128];
+    dbf_field_spec schema[128];char name[128]="",list[M_MAX_EXPR+1]="";
+    d_sort_key keys[D_SORT_KEYS];d_clause c;d_sorting s;const char *p,*stop=list;
+    uint8_t *rows;uint32_t stride,run,length=1;
+    if(!src)return d_fail(ec,52);
+    d_clauses(args,D_SORT_KWS,&c);
+    if(c.stray || c.head!=c.head_end)return d_fail(ec,10);
+    for(int k=D_CL_ASC;k<=D_CL_DESC;k++)if(c.at[k]!=c.end[k])return d_fail(ec,36);
+    if((p=c.at[D_CL_TO])!=0 && p<c.end[D_CL_TO] && (!d_word(&p,name,sizeof name) || p<c.end[D_CL_TO]))
+        return d_fail(ec,10);
+    if(c.at[D_CL_ON] && d_span(list,c.at[D_CL_ON],c.end[D_CL_ON])<0)return d_fail(ec,18);
+    /* What is left out is asked for, the fields before the file
+     * (cmd-p01-bare, cmd-p03-index). */
+    if(!*list) {
+        if(xb_interp_ask(ip,"Enter list of fields to sort: ",list,sizeof list)<=0)return INTERP_OK;
+        asked=1;
+    }
+    if(d_sort_keys(src,list,c.at[D_CL_DESC]!=0,keys,&nkeys,&stride,&stop,ec)) {
+        if(asked && ec)return xb_interp_say(ip,*ec);
+        xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(c.at[D_CL_ON]+(stop-list));
+        return -INTERP_ERR_EVAL;
+    }
+    if(!*name && !d_ask(ip,"Enter destination file name: ",name,sizeof name))return INTERP_OK;
+    if(!d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
+    nf=d_schema(src,schema,0,ec);if(nf<0)return nf;
+    for(int i=0;i<nf;i++)if(schema[i].type=='M')memo=1;
+    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
+    s.count=dbf_nrec(src);
+    if(s.count>0x1000000u/stride)return d_fail(ec,43);
+    rows=pal->acquire(pal,(s.count?s.count:1)*stride);if(!rows)return d_fail(ec,43);
+    s.src=src;s.keys=keys;s.nkeys=nkeys;s.rows=rows;s.stride=stride;s.n=0;
+    /* Review capture relation-sort: SET DELETED ON hides a deleted row from
+     * SORT as from any scan; with it OFF the copy keeps the row marked. */
+    if((rc=d_walk(ip,&c,d_sort_row,&s,ec))!=INTERP_OK) { pal->release(pal,rows);return rc; }
+    for(int i=0;i<dbf_nfields(src);i++)length+=dbf_field(src,i)->field_len;
+    run=D_SORT_BUFFER/length;
+    if(run>D_SORT_ROWS)run=D_SORT_ROWS;
+    for(uint32_t i=0;i<s.n;i+=run)d_sort_run(keys,nkeys,rows+i*stride,s.n-i<run?s.n-i:run,stride);
+    if(dbf_create(pal,name,schema,nf,&out))rc=29;
+    for(uint32_t i=0;!rc && i<s.n;i++) {
+        uint32_t r=d_sort_next(keys,nkeys,rows,s.n,run,stride);
+        if(dbf_read_rec(src,r,row,&del))rc=29;
+        else if((rc=dbf_append_copy(out,src,r))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
+    }
+    if(!rc && dbf_flush(out))rc=56;
+    if(out)dbf_close(out);
+    pal->release(pal,rows);
+    if(!rc) {
+        d_talk_progress(ip,s.n,"Sorted","sorted");
+        if(memo && set_get_talk(ip))xb_interp_output(ip," ... Copying text file.",23);
+        if(memo && (rc=d_copy_memos(pal,dbf_name(src),name))!=0)(void)pal->remove(pal,name);
+    }
+    return rc?d_fail(ec,rc):INTERP_OK;
 }
 typedef struct {
     int n,kind,probed;uint32_t count;
@@ -2337,12 +2428,6 @@ static IBASE_OVL_TEXT(file) int d_copy_extended(ibase_pal_t *pal,dbf_table *src,
     dbf_close(out);
     return rc?d_fail(ec,56):INTERP_OK;
 }
-static IBASE_OVL_TEXT(file) void d_memo_name(char *dbt,const char *name)
-{
-    unsigned n=rt_strlen(name),dot=n;
-    for(unsigned i=0;i<n;i++) { if(name[i]=='.')dot=i;else if(name[i]=='\\'||name[i]==':')dot=n; }
-    rt_memcpy(dbt,name,dot);rt_memcpy(dbt+dot,".DBT",5);
-}
 /* CREATE <file> FROM <structure extended file>. The area is closed first.
  * A bad row is a line of its own, not an ON ERROR, and leaves no table. A
  * name ends at a blank; D, L and M take their own widths, a C its length. */
@@ -2493,7 +2578,16 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             if(*q==')'&&depth)depth--;
             if(!depth && q>p && m_isspace(q[-1]) && m_match_kw(q,"TO")) { to=q;break; }
         }
-        if(!to)return d_fail(ec,36);
+        if(!to) {
+            /* No TO: the clauses must be good before the file is asked for
+             * (cmd-p01-bare, cmd-p05-more). */
+            d_clauses(p,D_COPY_KWS,&cl);
+            if(cl.stray || cl.head!=cl.head_end) {
+                xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(cl.head);
+                return d_fail(ec,36);
+            }
+            to=p+rt_strlen(p);
+        }
         for(q=to;*q && n+2<sizeof moved;q++)moved[n++]=*q;
         moved[n++]=' ';
         for(i=0;p+i<to && n+1<sizeof moved;i++)moved[n++]=p[i];
@@ -2502,8 +2596,8 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
     }
     d_clauses(p+m_match_kw(p,"TO"),D_COPY_KWS,&cl);
     if(cl.stray)return d_fail(ec,36);
-    p=cl.head;
-    if(p==cl.head_end || !d_word(&p,name,sizeof name))return d_fail(ec,10);
+    p=cl.head;*name=0;
+    if(p!=cl.head_end && !d_word(&p,name,sizeof name))return d_fail(ec,10);
     if(p<cl.head_end)return d_fail(ec,36);
     for(const char *q=name;*q;q++)if(*q==',')return d_fail(ec,36);
     if(cl.at[D_CL_STRUCTURE]) {
@@ -2561,6 +2655,7 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
         c.nf=kept;
         if(!kept)return d_fail(ec,138);
     }
+    if(!*name && !d_ask(ip,"Enter destination file name for copy: ",name,sizeof name))return INTERP_OK;
     if(!d_name(name,sizeof name,c.mode==3?".DIF":c.mode==4?"":c.mode==5?".WKS":c.mode?".TXT":".DBF"))return d_fail(ec,10);
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
     if(extended)return d_copy_extended(pal,c.src,name,ec);
@@ -2630,6 +2725,7 @@ static IBASE_OVL_TEXT(file) int d_join(xb_interp *ip,const char *args,int *ec)
     if(!ta)return d_fail(ec,52);
     d_clauses(args,D_JOIN_KWS,&c);
     if(c.stray || c.head!=c.head_end)return d_fail(ec,36);
+    if(c.at[6] && c.at[6]==c.end[6])return d_fail(ec,13);         /* JOIN WITH alone: cmd-p11-nooperand */
     if(!c.at[6] || !c.at[7] || !c.at[D_CL_FOR])return d_fail(ec,10);
     if(c.at[D_CL_WHILE]||c.at[D_CL_ALL]||c.at[D_CL_REST]||c.at[D_CL_NEXT]||c.at[D_CL_RECORD])return d_fail(ec,36);
     if((b=d_other_area(env,c.at[6],c.end[6],ec))<0)return b;
@@ -2760,6 +2856,39 @@ static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
 
 /* Closed ASCII file verbs. Using III+ U5-59/121/175/278;
  * real DML-11..14: TYPE stops at DOS EOF, COPY FILE preserves every byte. */
+/* TYPE shows whole lines, up to 1Ah: a line ends at LF, CR is ignored, a zero
+ * byte hides the rest of its line and a last line without LF is not shown
+ * (cmd-p09-typebytes; COPY FILE's zero padding, cmd-p06-esc). Tabs stop every
+ * eight columns (cmd-p10-typetabs). 0 or a message number. */
+static IBASE_OVL_TEXT(file) int d_type(xb_interp *ip,pal_fd in)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    char buf[512];int32_t n=0,at=0,end=0,left;int hidden=0;uint32_t col=0;
+    while((n=pal->read(pal,in,buf,sizeof buf))>0) {
+        int32_t i=0;
+        for(;i<n && buf[i]!=26;i++)if(buf[i]=='\n')end=at+i+1;
+        if(i<n)break;
+        at+=n;
+    }
+    if(n<0 || pal->seek(pal,in,0,PAL_SEEK_SET)<0)return 29;
+    xb_interp_output(ip,"\r\n",2);
+    for(left=end;left>0;left-=n) {
+        int32_t from=0,i;
+        n=pal->read(pal,in,buf,sizeof buf);if(n<=0)return 29;
+        if(n>left)n=left;
+        for(i=0;i<n;i++) {
+            char c=buf[i];
+            if(c && c!='\r' && c!='\n' && c!='\t' && !hidden) { col+=c!=7;continue; }
+            if(!hidden && i>from)xb_interp_output(ip,buf+from,(uint32_t)(i-from));
+            if(c=='\n') { xb_interp_output(ip,"\r\n",2);hidden=0;col=0; }
+            else if(!c)hidden=1;
+            else if(c=='\t' && !hidden) { xb_interp_output(ip,"        ",8u-col%8u);col=(col|7u)+1u; }
+            from=i+1;
+        }
+        if(!hidden && i>from)xb_interp_output(ip,buf+from,(uint32_t)(i-from));
+    }
+    return 0;
+}
 /* kind: 0 TYPE, 1 RENAME, 2 ERASE, 3 COPY (mutate_cmd_hook's table order). */
 static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,int *ec)
 {
@@ -2768,12 +2897,23 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
     ibase_pal_t *pal=xb_interp_pal(ip);pal_fd in,out=-1;int32_t n;uint32_t total=0;
     ibase_file_write tx;
     if(copy) {if(!m_match_kw(p,"FILE"))return CMD_UNKNOWN;p=m_skip_ws(p+4);}
-    if(!d_word(&p,src,sizeof src) || !d_name(src,sizeof src,""))return d_fail(ec,10);
+    /* A name left out is asked for (cmd-p01-bare, cmd-p02-answers). */
+    if(!*p) {
+        static const char *const ask[]={"Enter file name to type: ","Enter old file name: ",
+                                        "Enter file name to erase: ","Enter file name to copy from: "};
+        if(!d_ask(ip,ask[kind],src,sizeof src))return INTERP_OK;
+    } else if(!d_word(&p,src,sizeof src))return d_fail(ec,10);
+    if(!d_name(src,sizeof src,""))return d_fail(ec,10);
     if(!erase && !type) {
+        int to=m_match_kw(p,"TO");
         /* COPY FILE A B: genuine #36 for the word where TO belongs. */
-        if(!m_match_kw(p,"TO"))return d_fail(ec,copy && *p ? 36 : 10);
-        p=m_skip_ws(p+2);
-        if(!d_word(&p,dst,sizeof dst) || !d_name(dst,sizeof dst,""))return d_fail(ec,10);
+        if(*p && !to)return d_fail(ec,copy ? 36 : 10);
+        p=m_skip_ws(p+to);
+        if(!*p) {
+            if(!d_ask(ip,copy?"Enter destination file name for copy: ":"Enter name of the new file: ",dst,sizeof dst))
+                return INTERP_OK;
+        } else if(!d_word(&p,dst,sizeof dst))return d_fail(ec,10);
+        if(!d_name(dst,sizeof dst,""))return d_fail(ec,10);
     }
     if(*p)return d_fail(ec,10);
     if(erase) {
@@ -2793,7 +2933,9 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
         dbf_table *t=wa_table(xb_interp_env(ip),a);
         if(t && m_ci_eq(src,dbf_name(t)))return d_fail(ec,3);
     }
-    in=pal->open(pal,src,PAL_RD);if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
+    in=pal->open(pal,src,PAL_RD);
+    if(in==-PAL_ENOENT && copy)return xb_interp_say(ip,1);     /* cmd-p07-missing */
+    if(in<0)return d_fail(ec,in==-PAL_ENOENT?1:29);
     if(!copy && !type) {
         pal->close(pal,in);
         out=pal->open(pal,dst,PAL_RD);if(out>=0){pal->close(pal,out);return d_fail(ec,7);}
@@ -2803,16 +2945,14 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
         if(d_destination(ip,dst,ec)) {pal->close(pal,in);return -INTERP_ERR_EVAL;}
         if(ibase_file_begin(&tx,pal,dst)){pal->close(pal,in);return d_fail(ec,29);}
         out=tx.fd;
-    } else xb_interp_output(ip,"\r\n",2);
+    } else {
+        rc=d_type(ip,in);
+        if(pal->close(pal,in) && !rc)rc=29;
+        return rc?d_fail(ec,rc):INTERP_OK;
+    }
     while((n=pal->read(pal,in,buf,sizeof buf))>0) {
-        if(type) {
-            int32_t j=0;while(j<n && (unsigned char)buf[j]!=26)j++;
-            xb_interp_output(ip,buf,(uint32_t)j);
-            if(j<n)break;
-        } else {
-            if(pal->write(pal,out,buf,(uint32_t)n)!=n){rc=56;break;}
-            total+=(uint32_t)n;
-        }
+        if(pal->write(pal,out,buf,(uint32_t)n)!=n){rc=56;break;}
+        total+=(uint32_t)n;
     }
     if(n<0)rc=29;
     /* DML-11 real COPY FILE rounds the DOS block copy to 512 bytes,
@@ -2826,6 +2966,10 @@ static IBASE_OVL_TEXT(file) int d_file(xb_interp *ip,int kind,const char *args,i
     if(out>=0){
         if(rc)ibase_file_abort(&tx);
         else if(ibase_file_commit(&tx,0))rc=29;
+    }
+    if(!rc && set_get_talk(ip)) {                              /* cmd-p02-answers */
+        xb_interp_output(ip,"\r\n",2);dec_format((double)((total+511u)&~511u),7,0,buf);
+        xb_interp_output(ip,buf,rt_strlen(buf));xb_interp_output(ip," bytes copied",13);
     }
     return rc?d_fail(ec,rc):INTERP_OK;
 }
@@ -3025,7 +3169,14 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
         d_clauses(head,D_COPY_KWS,&cl);
     }
     p=cl.head;
-    if(p==cl.head_end || !d_word(&p,name,sizeof name))return d_fail(ec,10);
+    if(!*p && !a.mode) {
+        if(!d_ask(ip,"Enter file name to append from: ",name,sizeof name))return INTERP_OK;
+    } else if(p==cl.head_end) {      /* FOR FN>0 is a file FOR and then text (cmd-p05-more) */
+        p=m_skip_ws(m_skip_ws(args)+4);
+        (void)d_word(&p,name,sizeof name);
+        xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(p);
+        return d_fail(ec,36);
+    } else if(!d_word(&p,name,sizeof name))return d_fail(ec,10);
     if(p<cl.head_end || cl.stray)return d_fail(ec,36);
     for(int k=D_CL_WHILE;k<=D_CL_FIELDS;k++)if(cl.at[k])return d_fail(ec,36);
     if(cl.at[D_CL_STRUCTURE])return d_fail(ec,36);
@@ -3225,14 +3376,10 @@ static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const ch
     const char *s = m_skip_ws(args);
     int rc;
     if (m_match_kw(s, "FILE")) return mutate_cold(ip, args, ec, MUT_OP_COPY);
-    if (*s) {
-        rc = xb_interp_ensure_table(ip, ec);
-        if (rc <= 0) return rc;
-        if (!m_match_kw(s, "STRUCTURE")) return mutate_cold(ip, args, ec, MUT_OP_COPY_TO);
-        return mutate_cold(ip, m_skip_ws(s + m_match_kw(s, "STRUCTURE")), ec, MUT_OP_COPY_STRUCTURE);
-    }
-    if (ec) *ec = *s ? 36 : 0;
-    return -INTERP_ERR_SYNTAX;
+    rc = xb_interp_ensure_table(ip, ec);
+    if (rc <= 0) return rc;
+    if (!m_match_kw(s, "STRUCTURE")) return mutate_cold(ip, args, ec, MUT_OP_COPY_TO);
+    return mutate_cold(ip, m_skip_ws(s + m_match_kw(s, "STRUCTURE")), ec, MUT_OP_COPY_STRUCTURE);
 }
 static inline __attribute__((always_inline)) int mv_replace(xb_interp *ip, const char *args, int *ec)
 {

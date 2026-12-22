@@ -783,7 +783,12 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
 
         n = pal->conin_command ? pal->conin_command(pal,line,(uint32_t)REPL_LINE_CAP) :
                                 pal->conin_line(pal,line,(uint32_t)REPL_LINE_CAP);
-        if (n == -PAL_EKEYS) n = repl_command_line(pal, ip, line);
+        if (n == -PAL_EKEYS) {
+            n = repl_command_line(pal, ip, line);
+            /* Enter ends the typed line: ? COL(),ROW() in cmd-p10-typetabs. */
+            rt_cursor_advance(&xb_interp_ctx(ip)->screen_row,
+                              &xb_interp_ctx(ip)->screen_col, "\r\n", 2, 1);
+        }
         if (n == -PAL_ELONG || n > REPL_LINE_CAP - 2) {
             repl_render_error(pal, 18);
             continue;
