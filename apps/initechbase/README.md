@@ -523,18 +523,27 @@ The period rollover bug is enforced.
 with each cell edited by READ's field editor (`include/ibase/forms.h`).
 Every screen, key, message and file is pinned by a twice-minted real III+
 capture in `tests/xbase_prog_diff/screen-mint/struct-s01-*/` …
-`struct-s17-*/` and replayed by `test-ibase-forms-replay`:
+`struct-s53-*/` and replayed by `test-ibase-forms-replay`:
 
 - The page (s01): Bytes remaining, the menu box (F1 hides and shows it,
   s13), two columns of field rows (8 rows each under the box, 15 without),
   the status bar on row 22 under STATUS OFF as well, the cell's two help
   lines on rows 23 and 24. More fields than fit scroll the window by whole
-  columns; PgUp and PgDn move by 16 rows, or 8 (s12).
+  columns. Ctrl-Right and Ctrl-Left pan by one column, PgDn and PgUp by two
+  (s12, s36, s44, s46, s49); past the last column they open a new field.
+- Ctrl-Home opens the menu Bottom, Top, Field #, Save, Abandon (s18, s19,
+  s23, s53), picked with Enter or its letter; Field # asks for a number (s24,
+  s39, s40), and Abandon leaves without a question (s25). After its RANGE
+  message genuine III+ waits for SPACE, which the mint cannot type, so that
+  the box then stays open is [inferred].
 - Keys (s03, s04, s08, s11): names are upper-cased letters, digits and
   underscores, a letter first; Space cycles the type C N D L M and a letter
   picks it; D, L and M take their fixed widths; Ctrl-N inserts a row,
-  Ctrl-U deletes one; Up from a blank last row drops it; Enter on a blank
-  name in the last row saves; Right and Left run on across cells and rows.
+  Ctrl-U deletes one; Up, Home and PgUp from a blank row drop it (s43, s45);
+  Enter on a blank name in the last row saves (s51); Right and Left run on
+  across cells and rows. Home and End go by cells (s33, s37), Ctrl-T deletes
+  a word, and Ins shows on the bar (s20). A row is not left while its name,
+  width or decimals are wrong (s26, s38, s42).
   "Bytes remaining" is recounted only when the cursor changes row (s06).
 - Errors, each with "Press any key to continue..." (s03, s06, s08, s13):
   `Illegal data length`, `Illegal Numeric data length`, `Illegal Decimal
