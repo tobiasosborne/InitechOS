@@ -1,32 +1,42 @@
-% LABEL -- apps/initechbase/cmd/report.c lbl_run (FORM <file>, default .LBL, the
-% 1034-byte dBASE III PLUS label form; TO FILE <file>, default .TXT; every
-% record in master-index order; 54 for an invalid form).  Lane samirdml
-% 14a8fc75.  Gates: test-samir-dml, test-samir-dml-emu.
+% LABEL -- apps/initechbase/cmd/report.c lbl_run. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-q56 to q60.
 \begin{XbaseEntry}{LABEL}{command}
 Prints labels from a label form file.
 \Syntax
-\SyntaxLine{\kw{LABEL FORM} \xp{label file} \opt{\kw{TO FILE} \xp{file}}}
+\SyntaxLine{\kw{LABEL FORM} \opt{\xp{label file}} \opt{\xp{scope}}
+  \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}
+  \opt{\kw{SAMPLE}} \opt{\kw{TO FILE} \xp{file}}}
+\Defaults
+The scope is \kw{ALL}.  If no extension is given, \file{.LBL} is assumed.  Without a
+file name, InitechBase asks for one.
 \Usage
-\cmd{LABEL FORM} prints one label for every record of the database in USE,
-in the order of the master index, laid out by the label form file named.
-If no extension is given, \file{.LBL} is assumed.  The label form gives the
+\cmd{LABEL FORM} prints one label for each record of the scope that meets
+the conditions, in the order of the master index, laid out by the label form file
+named.  The label form gives the
 height and width of a label, the margin, the space between labels, the
 number of labels across, and the expressions printed on each line of the
+label.  A line that is blank in a record is closed up, so that there is no gap in the
 label.
-
-\kw{TO FILE} writes the labels to a text file instead of the screen;
-\file{.TXT} is assumed.
 
 \cmd{CREATE LABEL} makes a label form and \cmd{MODIFY LABEL} changes one.  Label
 forms made with dBASE III PLUS can be used as they are.  A file that is not a
 valid label form is reported as
 \xmsg{54}{Label file invalid.}
+\Options
+\kw{SAMPLE} prints one row of labels filled with asterisks, to help you set the label paper in
+the printer, and asks \texttt{Do you want more samples? (Y/N)}.  Press
+\key{Y} to print it again, or \key{N} to print the labels.
+
+\kw{TO FILE} \xp{file} also writes the labels to a text file.  If no extension is given,
+\file{.TXT} is assumed.
 \Examples
 The label form \file{STAFFLBL.LBL} on the sample diskette prints three
 interoffice mail labels across, each three lines high: the name, the
 telephone extension and the department.  With \file{STAFFDPT.NDX} as the
 master index the labels come in department order:
 \DotExample{examples/c-label}
+A sample first, and then the labels of one department:
+\DotExample{examples/c-label-2}
 \SeeAlso{CREATE LABEL, REPORT FORM}
 \end{XbaseEntry}
 

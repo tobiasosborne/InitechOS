@@ -5,13 +5,13 @@
 \XAlso{REPORT}{REPORT}%
 Prints a report of the database in USE, laid out by a report form file.
 \Syntax
-\SyntaxLine{\kw{REPORT FORM} \xp{file} \opt{\xp{scope}}
+\SyntaxLine{\kw{REPORT FORM} \opt{\xp{file}} \opt{\xp{scope}}
   \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}
   \opt{\kw{PLAIN}} \opt{\kw{HEADING} \xp{expC}} \opt{\kw{NOEJECT}}
   \opt{\kw{SUMMARY}} \opt{\kw{TO FILE} \xp{file}}}
 \Defaults
 The scope is \kw{ALL}.  The extension of the report form file is
-\file{.FRM}.
+\file{.FRM}.  Without a file name, InitechBase asks for one.
 \Usage
 A report form file describes a report: its title, its columns, the expression
 and heading of each column, which columns are totalled, and whether the
