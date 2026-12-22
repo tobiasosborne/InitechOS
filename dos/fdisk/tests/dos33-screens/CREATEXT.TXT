@@ -1,0 +1,21 @@
+Create Extended DOS Partition
+
+Current Fixed Disk Drive: 1
+
+Partition Status   Type  Start  End Size
+ C: 1        A   PRI DOS     0   45   46
+
+
+
+
+
+
+
+
+No space to create a DOS partition.
+
+
+
+
+
+Press ESC to return to FDISK Options

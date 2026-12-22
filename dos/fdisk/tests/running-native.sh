@@ -74,7 +74,7 @@ refusals=$(printf '%s\n' "$session" | grep -Fxc 'Cannot use FDISK on the system 
 # active primary partition, in cylinders of 1008 sectors.
 row=$(sfdisk --dump "$out/before-c.img" 2>/dev/null | awk -F'[=,]' '/bootable/ {
     for (i = 1; i <= NF; i++) { gsub(/ /, "", $i); if ($i == "start") s = $(i+1); if ($i == "size") n = $(i+1) }
-    a = int(s / 1008); z = int((s + n - 1) / 1008); printf " C:  1       A    PRI DOS%6d%6d%6d", a, z, z - a + 1 }')
+    a = int(s / 1008); z = int((s + n - 1) / 1008); printf " C: 1        A   PRI DOS%6d%5d%5d", a, z, z - a + 1 }')
 [ -n "$row" ] || fail 'sfdisk read no active partition'
 printf '%s\n' "$session" | grep -Fx "$row" >/dev/null || fail "no partition row \"$row\""
 sed -n '/^FDISK-REFUSED$/,/^FDISK-SWITCH-REFUSED$/p' "$out/text" |

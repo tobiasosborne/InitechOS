@@ -1,0 +1,21 @@
+Delete Extended DOS Partition
+
+Current Fixed Disk Drive: 1
+
+Partition Status   Type  Start  End Size
+ C: 1        A   PRI DOS     0   45   46
+
+
+
+
+
+
+
+
+No Extended DOS partition to delete.
+
+
+
+
+
+Press ESC to return to FDISK Options

@@ -1,0 +1,21 @@
+Display Partition Information
+
+Current Fixed Disk Drive: 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+No partitions defined
+
+Press ESC to return to FDISK Options

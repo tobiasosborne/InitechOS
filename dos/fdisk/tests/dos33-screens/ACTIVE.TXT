@@ -1,0 +1,21 @@
+Change Active Partition
+
+Current Fixed Disk Drive: 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+No partitions to make active.
+
+Press ESC to return to FDISK Options

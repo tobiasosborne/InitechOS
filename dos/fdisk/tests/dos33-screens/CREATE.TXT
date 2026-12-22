@@ -1,0 +1,21 @@
+Create DOS Partition
+
+Current Fixed Disk Drive: 1
+
+
+
+    1. Create Primary DOS partition
+    2. Create Extended DOS partition
+
+
+
+
+
+
+Enter choice: [1]
+
+
+
+
+
+Press ESC to return to FDISK Options

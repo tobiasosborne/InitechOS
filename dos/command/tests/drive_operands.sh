@@ -62,10 +62,10 @@ run() {
 }
 if [ "$mode" = fdisk ]; then
     printf '@ECHO OFF\r\nPATH=A:\\DOS\r\nFDISK\r\nECHO FDISK-RETURN\r\n' > "$w/fdisk.bat"
-    run fdisk '4,ret' 'Enter choice:' 'Press ESC to return to Fdisk Options'
+    run fdisk '4,ret' 'Enter choice:' 'Press ESC to return to FDISK Options'
     # L028: DEC-18 C = 80h primary 1, D = 80h primary 2 (spec/drive_letters.json).
-    grep -Eq '^ C:  1  ' "$w/fdisk.txt" || red 'L028 FDISK first primary not C:'
-    grep -Eq '^ D:  2  ' "$w/fdisk.txt" || red 'L028 FDISK second primary not D:'
+    grep -Eq '^ C: 1  ' "$w/fdisk.txt" || red 'L028 FDISK first primary not C:'
+    grep -Eq '^ D: 2  ' "$w/fdisk.txt" || red 'L028 FDISK second primary not D:'
     [ $failed = 0 ] || exit 1
     echo "GREEN test-drive-operands fdisk: partition rows C: 1 and D: 2 per DEC-18"
     exit 0

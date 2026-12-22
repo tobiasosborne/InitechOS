@@ -1,0 +1,21 @@
+Delete DOS Partition
+
+Current Fixed Disk Drive: 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+No partitions to delete.
+
+Press ESC to return to FDISK Options
