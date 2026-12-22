@@ -124,24 +124,25 @@ fixed disk.
 \Format \SyntaxLine{\opt{\ph{d}\kw{:}}\opt{\ph{path}}\kw{FDISK}}
 \Type{External}
 \Remarks
-\cmd{FDISK} displays the \textbf{Disk Options} menu for the first fixed disk.
+\cmd{FDISK} displays the \textbf{FDISK Options} menu for the first fixed disk.
 Type the number of an option and press \key{Enter}; \key{Enter} alone takes
 the number shown in brackets.  \key{Esc} returns from any screen to the
 menu, and from the menu to the command prompt.
 
-\Param{1. Create DOS Partition} creates the primary DOS partition, if the
+\Param{1. Create DOS partition} creates the primary DOS partition, if the
 disk has none: either the largest free space, made active, or a number of
 cylinders you type.  Extended partitions cannot be created in this version.
 
 \Param{2. Change Active Partition} makes the partition whose number you
 type the one the system starts from.
 
-\Param{3. Delete DOS Partition} deletes the primary DOS partition after you
+\Param{3. Delete DOS partition} deletes the primary DOS partition after you
 answer \type{Y} to the warning; the default answer is \type{N}.  Extended
 partitions and logical drives cannot be deleted in this version.
 
-\Param{4. Display Partition Data} lists each partition with its status
-(\texttt{A} for active), type, first and last cylinder and size.
+\Param{4. Display Partition Information} lists each partition with its status
+(\texttt{A} for active), type, first and last cylinder and size, or displays
+\texttt{No partitions defined}.
 
 \Param{5. Select Next Fixed Disk Drive} appears only when the system has a
 second fixed disk.

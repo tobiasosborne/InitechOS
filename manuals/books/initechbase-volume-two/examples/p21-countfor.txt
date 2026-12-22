@@ -3,10 +3,14 @@
 01/01/83
 . DO COUNTFOR
 0
+Record =       5
 WADDAMS       02/12/79
           1
+Record =       6
 SMYKOWSKI     08/18/75
           2
+Record =       7
 PORTER        01/11/82
           3
+End of LOCATE scope
   3 EMPLOYEES HIRED BEFORE 01/01/83

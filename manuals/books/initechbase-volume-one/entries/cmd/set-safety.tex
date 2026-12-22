@@ -2,19 +2,23 @@
 % m_confirm_file (ZAP asks "Zap <drive:file>? (Y/N) " while ON, one key).  Gate:
 % test-samir-safety-emu.
 \begin{XbaseEntry}{SAFETY}{set}
-Determines whether InitechBase asks for confirmation before it removes all
-the records of a database.
+Determines whether files that already exist are protected from being replaced.
 \Syntax
 \SyntaxLine{\kw{SET SAFETY} \kw{ON}/\kw{OFF}}
 \Defaults
 ON.
 \Usage
-With SET SAFETY ON, \cmd{ZAP} names the database and asks \texttt{(Y/N)}
+With SET SAFETY ON, \cmd{COPY}, \cmd{INDEX}, \cmd{JOIN}, \cmd{SAVE}, \cmd{SORT} and
+\cmd{TOTAL} do not write a file whose name is already on the disk
+(\xmsg{7}{File already exists.}).  With SET SAFETY OFF they replace it
+without a word.
+
+\cmd{ZAP} names the database and asks \texttt{(Y/N)}
 before it removes the records.  Only the key \key{Y}, in either case, lets it
 go on; any other key leaves the database as it is.  With SET
 SAFETY OFF, \cmd{ZAP} removes the records without asking.
 \Examples
 See \cmd{ZAP}.
-\SeeAlso{ZAP, PACK}
+\SeeAlso{COPY TO, INDEX, SAVE, ZAP}
 \end{XbaseEntry}
 

@@ -8,8 +8,8 @@ Changes the name of a file.
 \Usage
 \cmd{RENAME} gives the file a new name.  Give both names with their
 extensions; none is assumed.  A database that is open cannot be renamed
-(\xmsg{3}{File is already open.}), and while SET SAFETY is ON a file of the
-new name is not replaced (\xmsg{7}{File already exists.}).
+(\xmsg{3}{File is already open.}), and a file that has the
+new name already is not replaced (\xmsg{7}{File already exists.}).
 
 Rename a database's memo file (\file{.DBT}) with it.
 \Examples

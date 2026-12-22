@@ -4,5 +4,6 @@
 NAGHEENANAJAR
 . SET EXACT ON
 . SEEK 'NAG'
+No find.
 . ? FOUND()
 .F.

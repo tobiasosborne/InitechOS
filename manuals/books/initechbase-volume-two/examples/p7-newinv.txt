@@ -3,6 +3,7 @@
 Invoice number: B1005
 
 B1005
+No find.
 Customer: Initrode
 
 Amount: 420.00

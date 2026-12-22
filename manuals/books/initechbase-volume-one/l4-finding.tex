@@ -30,7 +30,8 @@ whether a record was found.  \cmd{CONTINUE} goes on to the next.
 \item Type \type{LOCATE FOR DEPT = 'ACCT'}, then \type{? RECNO(), LASTNAME, FOUND()}.
 \item Type \type{CONTINUE}, then \type{? RECNO(), LASTNAME, FOUND()}.
 \item Type \type{CONTINUE}, then \type{? FOUND(), EOF()}.
-\ATEResponse{There is no third record: the pointer is at the end of the file.}
+\ATEResponse{There is no third record: InitechBase displays \texttt{End of LOCATE
+scope}, and the pointer is at the end of the file.}
 \end{Steps}
 \DotExample{examples/l4-locate}
 After \cmd{LOCATE}, the record found is the current record, so \cmd{DISPLAY}
@@ -64,8 +65,8 @@ it.
 \item Type \type{DISPLAY LASTNAME, FIRSTNAME, EXT}.
 \end{Steps}
 \DotExample{examples/l4-seek}
-When no key matches, \fn{FOUND()} is false and the pointer is at the end of the
-file:
+When no key matches, InitechBase displays \texttt{No find.}, \fn{FOUND()} is false and the
+pointer is at the end of the file:
 \DotExample{examples/l4-notfound}
 \cmd{FIND} does the same with the value typed without quotation marks:
 \DotExample{examples/l4-find}

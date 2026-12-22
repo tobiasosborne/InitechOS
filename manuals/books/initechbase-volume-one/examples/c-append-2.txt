@@ -1,5 +1,6 @@
 . USE INVOICE
 . APPEND FROM ARBATCH
+      3 records added
 . ? RECCOUNT()
          7
 . LIST INVNO, CUST, AMOUNT, PAID

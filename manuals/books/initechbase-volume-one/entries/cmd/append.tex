@@ -3,9 +3,8 @@
 % Gate: test-interp-replace, test-samir-write.
 % APPEND FROM -- apps/initechbase/cmd/mutate.c d_append_from (Using III+ U5-28/PDF
 % 140: fields matched by name in any order; deleted records skipped only
-% under SET DELETED ON; default .DBF; the database in USE refused, 3; a
-% memo field in the database in USE, 34; a field of the same name and
-% another type, 9; every open index rebuilt).  Lane samirdml 14a8fc75.
+% under SET DELETED ON; default .DBF; the database in USE refused, 3), and
+% the genuine captures audit-captures/initech-204m7 and -204m7-text.
 % Gates: test-samir-dml, test-samir-dml-emu.
 \begin{XbaseEntry}{APPEND}{command}
 Adds records to the end of the database in USE: records typed on the screen, one
@@ -15,9 +14,11 @@ blank record, or the records of another database.
 \par or\par
 \SyntaxLine{\kw{APPEND BLANK}}
 \par or\par
-\SyntaxLine{\kw{APPEND FROM} \xp{file}}
+\SyntaxLine{\kw{APPEND FROM} \xp{file} \opt{\kw{FOR} \xp{condition}}
+  \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{WITH BLANK}}}}
 \Defaults
-\kw{APPEND FROM} assumes the extension \file{.DBF}.
+\kw{APPEND FROM} assumes the extension \file{.DBF}, or \file{.TXT} with \kw{SDF} or
+\kw{DELIMITED}.
 \Usage
 \cmd{APPEND} shows a blank record on the screen of \cmd{EDIT}, with the same keys.
 Fill in the fields.  When the last field is complete, the record is added and the
@@ -54,10 +55,18 @@ out.  The last record appended becomes the current record, and every open
 index file is brought up to date.
 
 The database named must not be the database in USE
-(\xmsg{3}{File is already open.}), and two fields of the same name must have
-the same type (\xmsg{9}{Data type mismatch.}).  Records cannot be appended to
-a database that has a memo field (\xmsg{34}{Operation with Memo field
-invalid.}).
+(\xmsg{3}{File is already open.}).  If two fields of the same name are of
+different types, the value is converted.  The text of a memo field is copied with
+its record.
+\Options
+\kw{FOR} \xp{condition} adds only the records that meet the condition.
+
+\kw{SDF} and \kw{DELIMITED} read a text file, as \cmd{COPY TO} writes it: \kw{SDF} with every
+field at its full width, \kw{DELIMITED} with commas between the fields and
+quotation marks, or the character after \kw{WITH}, around character values,
+and \kw{DELIMITED WITH BLANK} with a blank between the fields.  The values go to
+the fields of the database in USE in their order.  Every line of the file must be complete; a last
+line without its line end is not added.  \kw{FOR} has no effect with \kw{SDF}.
 \Examples
 A new record is added and two of its fields are filled in:
 \DotExample{examples/c-append}
@@ -65,6 +74,8 @@ The batch of new invoices on the sample diskette, \file{ARBATCH.DBF}, has the
 fields of the ledger in another order, and no \texttt{PAID} field.  Its three
 records are added to \file{INVOICE.DBF}:
 \DotExample{examples/c-append-2}
-\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, RECCOUNT(), DELETE, COPY FILE}
+A list of the departments is written to a text file and read into an empty database:
+\DotExample{examples/c-append-3}
+\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, COPY TO, RECCOUNT()}
 \end{XbaseEntry}
 

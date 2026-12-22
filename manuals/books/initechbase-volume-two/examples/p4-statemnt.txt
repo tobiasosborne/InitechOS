@@ -16,4 +16,5 @@ BALANCE DUE                      1250.00
 Customer: NOBODY
 
 NOBODY
+No find.
 NO INVOICES FOR NOBODY

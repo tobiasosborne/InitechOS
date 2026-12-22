@@ -1,0 +1,21 @@
+. USE DEPTS
+. COPY TO DLIST DELIMITED
+      5 records copied
+. TYPE DLIST.TXT
+"ADMN","Administration",4,"1007"
+"SOFT","Software Development",3,"1001"
+"CUST","Customer Relations",2,"1006"
+"ACCT","Accounting",2,"1012"
+"FACL","Facilities",1,"1007"
+
+. COPY STRUCTURE TO NEWDEPTS
+. USE NEWDEPTS
+. APPEND FROM DLIST DELIMITED
+      5 records added
+. LIST
+Record#  DEPT DEPTNAME                 FLOOR MANAGER
+      1  ADMN Administration               4 1007
+      2  SOFT Software Development         3 1001
+      3  CUST Customer Relations           2 1006
+      4  ACCT Accounting                   2 1012
+      5  FACL Facilities                   1 1007

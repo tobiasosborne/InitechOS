@@ -71,7 +71,8 @@ question at a time, so that they also work without a full screen.
 \DotExample{examples/p6-findinv}
 The answer is converted to capitals and looked up in the index \file{INVNO.NDX}
 with \cmd{SEEK}.  \fn{FOUND()} decides which of the two messages the program
-prints.
+prints.  \texttt{No find.} is the report of \cmd{SEEK} itself; a program that begins with
+\cmd{SET TALK OFF} does not show it.
 
 \ATEHead{Checking an Answer}
 A program cannot trust what is typed.  \file{AMTCHECK.PRG} asks for an amount

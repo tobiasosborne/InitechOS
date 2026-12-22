@@ -9,17 +9,17 @@
 
 
 
-
-
 . USE STAFF
 . DO PHONE
 Last name: waddams
 
 WADDAMS
+Record =       5
 MILTON WADDAMS        1402
 . DO PHONE
 Last name: harris
 
 HARRIS
+End of LOCATE scope
 There is no such employee.
 .

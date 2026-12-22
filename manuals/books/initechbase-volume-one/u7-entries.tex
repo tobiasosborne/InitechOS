@@ -199,7 +199,7 @@ A list of fields is too complicated to process.
 
 % 7 -- apps/initechbase/cmd/mutate.c d_destination (SAFETY ON, target exists: INDEX, SORT, TOTAL, RENAME, COPY FILE); lane samirdml 14a8fc75
 \begin{XbaseMessageEntry}{7}{File already exists.}
-\cmd{COPY}, \cmd{JOIN}, \cmd{INDEX}, \cmd{SORT}, \cmd{TOTAL} or \cmd{RENAME} was to create a file whose name is already on the diskette, and SET SAFETY is ON.  Choose another name, \cmd{ERASE} the old file, or SET SAFETY OFF.
+\cmd{COPY}, \cmd{JOIN}, \cmd{INDEX}, \cmd{SAVE}, \cmd{SORT} or \cmd{TOTAL} was to create a file whose name is already on the diskette, and SET SAFETY is ON.  Choose another name, \cmd{ERASE} the old file, or SET SAFETY OFF.  \cmd{RENAME} never replaces a file.
 \end{XbaseMessageEntry}
 
 % 1 -- apps/initechbase/ibase_main.c:539 (USE: -DBF_ERR_NOENT); ibase_main.c:673 (DO program read fault); apps/initechbase/cmd/report.c:322 (REPORT FORM: form file absent)
@@ -482,9 +482,9 @@ A command that works on fields found no fields to work on.
 No fields were found to copy.
 \end{XbaseMessageEntry}
 
-% 14 -- not raised: no source line sets ordinal 14 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{14}{No find.}
-A search for a key found no matching record.
+% 14 -- displayed by cmd/query.c (SEEK, FIND under TALK ON); not an error. audit-captures/initech-5z6cd
+\begin{XbaseMessageEntry}{14}{No find.}
+\cmd{SEEK} or \cmd{FIND} found no key that matches.  This is a report, not an error: \fn{FOUND()} is false, the record pointer is at the end of the file, and a program goes on.  SET TALK OFF leaves the message out.
 \end{XbaseMessageEntry}
 
 % 93 -- apps/initechbase/cmd/proc.c:676

@@ -1,10 +1,13 @@
 . USE STAFF
 . LOCATE FOR HIRED < CTOD('01/01/80')
+Record =       5
 . ? RECNO(), LASTNAME, HIRED
          5 WADDAMS        02/12/79
 . CONTINUE
+Record =       6
 . ? RECNO(), LASTNAME, HIRED
          6 SMYKOWSKI      08/18/75
 . CONTINUE
+End of LOCATE scope
 . ? FOUND(), EOF()
 .F. .T.

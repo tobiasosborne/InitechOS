@@ -16,7 +16,7 @@ A field of the database is changed in the record that is current when \cmd{READ}
 is carried out, and the index files in use are brought up to date.
 
 \ATEHead{Keys of a Form}
-\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
 \hline
 \textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
 \hline
@@ -34,8 +34,7 @@ its old value\\
 \hline
 \end{tabular}
 
-\par While SET CONFIRM is OFF, a character or numeric entry field without a
-\kw{PICTURE} is left as soon as it is full.  \fn{READKEY()} tells the program which key ended the form.
+\par While SET CONFIRM is OFF, an entry field is left as soon as it is full.  \fn{READKEY()} tells the program which key ended the form.
 
 A date that is not valid is not taken: InitechBase sounds the bell and the
 cursor stays in the field.

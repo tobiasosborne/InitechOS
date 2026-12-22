@@ -10,7 +10,7 @@ Finds the first record whose index key matches the value of an expression.
 database in USE for it.  If the key of a record matches, the record pointer
 moves to the first such record in index order and \fn{FOUND()} is true.  If
 no key matches, the pointer moves to the end of the file: \fn{EOF()} is true
-and \fn{FOUND()} false.
+and \fn{FOUND()} false, and InitechBase displays \texttt{No find.} unless SET TALK is OFF.
 
 The expression must be of the type of the index key: a character expression
 for an index on a character field, a number for an index on a numeric field.

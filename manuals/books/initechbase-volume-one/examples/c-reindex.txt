@@ -4,6 +4,7 @@
       1 record replaced
 . USE STAFF INDEX STAFFNAM
 . FIND SLYDELL
+No find.
 . ? EOF()
 .T.
 . REINDEX

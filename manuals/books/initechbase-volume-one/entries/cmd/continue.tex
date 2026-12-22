@@ -9,12 +9,11 @@ Moves to the next record that meets the condition of the last \cmd{LOCATE}.
 \cmd{CONTINUE} goes on with the search begun by \cmd{LOCATE} in the selected
 work area.  It tests the records after the current one against the
 \kw{FOR} condition of the \cmd{LOCATE} and stops at the first that meets it.
-\fn{FOUND()} is then true.  When no further record meets the condition, the
-record pointer is at the end of the file: \fn{EOF()} is true and
-\fn{FOUND()} false.
+\fn{FOUND()} is then true, and InitechBase displays the number of the record.  When no further record meets the condition,
+InitechBase displays \texttt{End of LOCATE scope}, \fn{FOUND()} is false and the
+record pointer is at the end of the scope; for the default scope, \fn{EOF()} is true.
 
-\cmd{CONTINUE} uses only the \kw{FOR} condition.  The scope and the \kw{WHILE}
-condition of the \cmd{LOCATE}, if it had them, no longer apply.  Without an
+The search does not leave the scope of the \cmd{LOCATE}.  Without an
 earlier \cmd{LOCATE}, \cmd{CONTINUE} displays
 \xmsg{42}{CONTINUE without LOCATE.}
 \Tips

@@ -1,4 +1,5 @@
 . USE STAFF INDEX STAFFNAM
 . SEEK 'MITCHELL'
+No find.
 . ? FOUND(), EOF()
 .F. .T.

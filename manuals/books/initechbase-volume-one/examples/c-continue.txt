@@ -1,10 +1,13 @@
 . USE STAFF
 . LOCATE FOR DEPT = 'CUST'
+Record =       6
 . ? RECNO(), LASTNAME
          6 SMYKOWSKI
 . CONTINUE
+Record =      10
 . ? RECNO(), LASTNAME
         10 FENWICK
 . CONTINUE
+End of LOCATE scope
 . ? FOUND(), EOF()
 .F. .T.

@@ -1,5 +1,6 @@
 . USE STAFF
 . LOCATE FOR LASTNAME = 'FENWICK'
+Record =      10
 . DELETE
       1 record deleted
 . LIST LASTNAME, DEPT FOR DELETED()
