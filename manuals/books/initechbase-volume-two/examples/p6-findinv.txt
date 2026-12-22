@@ -1,7 +1,6 @@
 . USE INVOICE INDEX INVNO
 . DO FINDINV
 Invoice number: a1002
-
 A1002
 CUSTOMER  BRAXTON CO
 AMOUNT        875.50
@@ -9,7 +8,6 @@ DUE       01/05/00
 PAID      NO
 . DO FINDINV
 Invoice number: A9999
-
 A9999
 No find.
 NO INVOICE A9999

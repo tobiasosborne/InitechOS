@@ -185,6 +185,11 @@ which the next commands work; \cmd{USE} opens a database in the selected work
 area.  The database of a work area is known by its \term{alias}: its file name
 without the extension, or the name given with \kw{ALIAS}.
 
+A command that needs a database asks for one when none is in USE in the selected work
+area.  Type the name of the database and press \key{Enter}; the command goes on with
+it.  \key{Enter} alone gives up the command.
+\DotExample{examples/u2-nodb}
+
 Each work area keeps its own record pointer and its own index files.  To use a
 value from one database while working in another, store it in a memory
 variable first:

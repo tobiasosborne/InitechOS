@@ -1,7 +1,6 @@
 . USE STAFF
 . DO STAFFLST
 Department code: CUST
-
 CUST
 STAFF OF DEPARTMENT CUST
 -----------------------------

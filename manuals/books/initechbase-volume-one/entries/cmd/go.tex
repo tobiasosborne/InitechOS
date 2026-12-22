@@ -19,7 +19,8 @@ one, record 1 and the last record.  While a filter is set (SET FILTER),
 \cmd{GO TOP} and \cmd{GO BOTTOM} move to the first and last record that meets
 it.
 
-\cmd{GOTO} is another name for \cmd{GO}.
+\cmd{GOTO} is another name for \cmd{GO}.  A number typed alone as a command does the
+same: \type{3} makes record 3 the current record.
 \Examples
 \DotExample{examples/c-go}
 With an index open, the top is the first name in alphabetical order:

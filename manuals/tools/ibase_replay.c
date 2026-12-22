@@ -23,9 +23,9 @@
  * The host PAL writes a byte stream; the shipped console of INITBASE.EXE
  * (apps/initechbase/pal/pal_dos.c over core/screen.c) lays it out on an
  * 80-column screen, and this tool does the same on a screen with no top:
- *   - a typed line is echoed as typed; Enter at the dot prompt returns the
- *     cursor to column 0 only (dos_terminal_line, echo 2), Enter after an
- *     ACCEPT, INPUT or WAIT answer moves to the next line (echo 1);
+ *   - a typed line is echoed as typed; Enter at the dot prompt and after an
+ *     ACCEPT, INPUT or file-name answer returns the cursor to column 0 only
+ *     (ibase_main.c repl_command_line, cmd/workarea.c wa_key_line);
  *   - every dot prompt after the first starts a new line
  *     (ibase_screen_prompt, "only this prompt scrolls");
  *   - CR returns to column 0, LF starts a new line, BS moves back, and
@@ -127,7 +127,7 @@ static int32_t command_in(ibase_pal_t *p, char *buf, uint32_t cap)
 }
 static int32_t line_in(ibase_pal_t *p, char *buf, uint32_t cap)
 {
-    return read_line(p, buf, cap, "\n");
+    return read_line(p, buf, cap, "\r");
 }
 static int console_key(ibase_pal_t *p, int mode)
 {

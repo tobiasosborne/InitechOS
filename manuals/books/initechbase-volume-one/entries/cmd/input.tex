@@ -15,12 +15,15 @@ value as \texttt{.T.} or \texttt{.F.}.
 
 Because the answer is an expression, it may also be a calculation, a field
 name or a memory variable.  The answer must be a valid InitechBase
-expression.
+expression.  If it is not, or if you press \key{Enter} alone, \cmd{INPUT} displays the
+prompt again.  The keys are those of \cmd{ACCEPT}.
 \Tips
 Use \cmd{ACCEPT} for character answers: the user need not type quotation
 marks.
 \Examples
 \DotExample{examples/c-input}
+An answer that is not an expression is asked for again:
+\DotExample{examples/c-input-2}
 \SeeAlso{ACCEPT, WAIT, STORE, CTOD()}
 \end{XbaseEntry}
 

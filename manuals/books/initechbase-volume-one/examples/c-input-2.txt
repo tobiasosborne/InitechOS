@@ -1,0 +1,6 @@
+. INPUT 'Amount: ' TO AMT
+Amount: 12+
+Syntax error.
+Amount: 12+30
+. ? AMT
+        42

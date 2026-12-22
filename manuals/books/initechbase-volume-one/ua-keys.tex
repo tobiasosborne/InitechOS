@@ -53,8 +53,19 @@ The command is typed at the cursor, over what stands there, so use these keys on
 empty line.  \cmd{DISPLAY STATUS} lists them.
 
 \section{Answering ACCEPT and INPUT}
-An answer to \cmd{ACCEPT} or \cmd{INPUT} is typed in the same way, but the cursor stays
-at its end: \key{Backspace} erases the last character, and \key{Enter} ends the answer.
+An answer to \cmd{ACCEPT}, to \cmd{INPUT} or to a question for a file name is typed at the
+end of its line only:
+
+\noindent\hspace*{-\imHang}\begin{tabular}{@{}p{34mm}p{100mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Enter} & Ends the answer\\
+\key{Backspace}, \key{Left} & Erases the last character\\
+\key{Down} & Erases the whole answer\\
+\key{Esc} & Interrupts: \texttt{*** INTERRUPTED ***} is displayed\\
+\hline
+\end{tabular}
 
 \section{Keys on the Screens}
 The commands that work on the whole screen have keys of their own.  They are listed

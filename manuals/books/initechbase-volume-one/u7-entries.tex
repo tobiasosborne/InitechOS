@@ -470,9 +470,9 @@ The network server is busy.
 
 % 52 -- apps/initechbase/cmd/report.c:466; apps/initechbase/core/fn_builtins.c:1868 (need_dbcur)
 \begin{XbaseMessageEntry}{52}{No database is in USE.}
-\cmd{REPORT FORM} was issued while the selected work area holds no open database.
+A command or function that needs a database was used while the selected work area holds none.  A command then asks \texttt{Enter file name:} on the same line.
 
-Open the database with \cmd{USE} and repeat the command.
+Type the name of the database, or press \key{Enter} to give up the command.  Open the database with \cmd{USE} before you use the function.
 \end{XbaseMessageEntry}
 
 % 47 -- not raised: no source line sets ordinal 47 for the condition the message names (checked os/samir)

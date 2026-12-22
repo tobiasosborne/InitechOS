@@ -1,0 +1,7 @@
+. AVERAGE SALARY
+No database is in USE. Enter file name: STAFF
+     13 records averaged
+   SALARY
+ 45719.23
+. ? DBF()
+A:STAFF.dbf
