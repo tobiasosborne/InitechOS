@@ -620,3 +620,27 @@ int xb_parse(const xb_token *toks, uint32_t ntok,
     *err_code = XBPE_OK;
     return root;
 }
+
+/* Where the first complete expression of [s,end) stops. Genuine III+ reads as
+ * much as makes an expression and takes what follows as the next pair or
+ * clause, so commas between pairs are optional and clauses come anywhere
+ * (audit-captures/initech-7drnp-replace): a name or a literal right after an
+ * operand, or a comma outside parentheses, starts something new. */
+const char *xb_expr_end(const char *s, const char *end)
+{
+    xb_token toks[255];
+    int i, ec, depth = 0, operand = 0, name = 0;
+    int nt = xb_lex(s, (uint32_t)(end - s), toks, 255, &ec);
+    for (i = 0; i < nt; i++) {
+        xb_token_type t = toks[i].type;
+        int starts = t == XBT_IDENT || t == XBT_LIT_C || t == XBT_LIT_N ||
+                     t == XBT_LIT_L || t == XBT_NOT || (t == XBT_LPAREN && !name);
+        if (depth == 0 && (t == XBT_COMMA || (operand && starts)))
+            return s + toks[i].offset;
+        if (t == XBT_LPAREN) depth++;
+        if (t == XBT_RPAREN && depth) depth--;
+        name = t == XBT_IDENT;
+        operand = name || t == XBT_LIT_C || t == XBT_LIT_N || t == XBT_LIT_L || t == XBT_RPAREN;
+    }
+    return end;
+}

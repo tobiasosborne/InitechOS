@@ -1,0 +1,87 @@
+
+> SET TALK ON
+> USE PARTS
+> COPY STRUCTURE EXTENDED TO X
+> USE X
+> REPLACE FIELD_NAME WITH '1BAD'
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal field name-- detected on field     1
+> USE X
+> GO 1
+> REPLACE FIELD_NAME WITH 'QTY'
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Field name is already in use.-- detected on field     2
+> USE X
+> GO 1
+> REPLACE FIELD_NAME WITH 'CODE',FIELD_LEN WITH 255
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal Character data length-- detected on field     1
+> USE X
+> GO 1
+> REPLACE FIELD_LEN WITH 0
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal Character data length-- detected on field     1
+> USE X
+> GO 1
+> REPLACE FIELD_LEN WITH 5,FIELD_DEC WITH 3
+      1 record replaced
+> GO 2
+> REPLACE FIELD_LEN WITH 5,FIELD_DEC WITH 4
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal Decimal length-- detected on field     2
+> USE X
+> GO 2
+> REPLACE FIELD_DEC WITH 0,FIELD_LEN WITH 20
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal Numeric data length-- detected on field     2
+> USE X
+> GO 2
+> REPLACE FIELD_LEN WITH 5
+      1 record replaced
+> GO 3
+> REPLACE FIELD_LEN WITH 7,FIELD_NAME WITH 'lower a'
+      1 record replaced
+> USE
+> CREATE Y FROM X
+> USE X
+> GO 3
+> REPLACE FIELD_NAME WITH 'lower'
+      1 record replaced
+> GO 1
+> DELETE
+      1 record deleted
+> USE
+> CREATE Y FROM X
+> LIST STRUCTURE
+Structure for database: C:Y.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  CODE        Character      5
+    2  QTY         Numeric        5
+    3  LOWER       Logical        1
+** Total **                      12
+
+> USE X
+> GO 1
+> RECALL
+      1 record recalled
+> REPLACE FIELD_NAME WITH ' '
+      1 record replaced
+> USE
+> CREATE Y FROM X
+Illegal field name-- detected on field     1
+
+END

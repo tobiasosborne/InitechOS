@@ -696,6 +696,8 @@ int dbf_insert_blank(dbf_table *tbl, uint32_t recno);
  * not M, -DBF_ERR_BAD_RECLEN if its slot is not ten bytes, else as
  * dbf_replace. */
 int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block);
+/* The same as APPEND FROM writes it, in whole blocks (dbt_append). */
+int dbf_memo_copy(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block);
 int dbf_memo_point(dbf_table *tbl, uint32_t recno, int field, uint32_t block);
 const char *dbf_name(const dbf_table *tbl);
 /* Keep an open table's name true when SET DEFAULT moves to another drive. */

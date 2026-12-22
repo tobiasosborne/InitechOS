@@ -262,6 +262,12 @@ int dbt_open_rw(ibase_pal_t *pal, const char *name, dbt_file **out);
  * ----------------------------------------------------------------------- */
 int dbt_append(dbt_file *f, const uint8_t *text, uint32_t len,
                uint32_t *blockno_out);
+/* The same with the file left ending at the memo's 0x1A 0x1A, as genuine
+ * III+'s memo editor leaves it (screen-mint/forms-edit-memo, 1551 bytes);
+ * its COPY TO and APPEND FROM write whole blocks (audit-captures/
+ * initech-zzobo, Y.DBT). The next append fills the gap. */
+int dbt_append_short(dbt_file *f, const uint8_t *text, uint32_t len,
+                     uint32_t *blockno_out);
 
 /* -----------------------------------------------------------------------
  * dbt_flush: write back the block-0 next-free pointer and sync.
@@ -279,6 +285,8 @@ int dbt_append(dbt_file *f, const uint8_t *text, uint32_t len,
  * Return value: DBT_OK or -(DBT_ERR_IO) on write failure.
  * ----------------------------------------------------------------------- */
 int dbt_flush(dbt_file *f);
+/* As dbf_name_drive (dbf.h): an append reopens the file by name. */
+void dbt_name_drive(dbt_file *f, int drive);
 
 /* -----------------------------------------------------------------------
  * dbt_read: read the memo that starts at `blockno`.

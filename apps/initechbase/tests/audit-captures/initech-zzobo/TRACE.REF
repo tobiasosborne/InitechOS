@@ -58,4 +58,15 @@ Rebuilding index - C:N1.ndx
 Rebuilding index - C:N1.ndx
    00% indexed  100% indexed           2 Records indexed
 C:NUMS.dbf C:N1.ndx
+         2                                                   
+           Paid on 7/15/85    Visa 9999-111-999-999          
+                                                             
+           Name on the Card: Claire M. Buckman               
+                                                             
+           Expiration Date: 5/86                             
+                                                             
+           Approval: JK                                      
+                                                             
+                                                             
+ERR         12 Variable not found.
 END

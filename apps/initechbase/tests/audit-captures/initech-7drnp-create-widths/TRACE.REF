@@ -1,0 +1,54 @@
+
+> USE PARTS
+> COPY STRUCTURE EXTENDED TO X
+> USE X
+> APPEND BLANK
+> REPLACE FIELD_NAME WITH 'D1',FIELD_TYPE WITH 'D',FIELD_LEN W
+> APPEND BLANK
+> REPLACE FIELD_NAME WITH 'NN',FIELD_TYPE WITH 'N',FIELD_LEN W
+> APPEND BLANK
+> REPLACE FIELD_NAME WITH 'M1',FIELD_TYPE WITH 'M'
+> APPEND BLANK
+> REPLACE FIELD_NAME WITH 'A B',FIELD_TYPE WITH 'C',FIELD_LEN 
+> USE
+> CREATE Y FROM X
+> LIST STRUCTURE
+Structure for database: C:Y.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  CODE        Character      3
+    2  QTY         Numeric        5
+    3  OK          Logical        1
+    4  D1          Date           8
+    5  NN          Numeric        9      7
+    6  M1          Memo          10
+    7  A           Character      4
+** Total **                      41
+
+> USE X
+> GO 5
+> REPLACE FIELD_DEC WITH 8
+> USE
+> CREATE Y FROM X
+Illegal Decimal length-- detected on field     5
+> USE X
+> GO 5
+> REPLACE FIELD_LEN WITH 1,FIELD_DEC WITH 0
+> GO 4
+> REPLACE FIELD_NAME WITH 'D-1'
+> USE
+> CREATE Y FROM X
+Illegal field name-- detected on field     4
+> USE X
+> GO 4
+> REPLACE FIELD_NAME WITH 'D_1',FIELD_TYPE WITH 'd'
+> USE
+> CREATE Y FROM X
+> USE X
+> GO 4
+> REPLACE FIELD_NAME WITH ' D',FIELD_TYPE WITH 'D'
+> USE
+> CREATE Y FROM X
+Illegal field name-- detected on field     4
+END

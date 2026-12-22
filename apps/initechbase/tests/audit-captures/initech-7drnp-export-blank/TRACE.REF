@@ -1,0 +1,42 @@
+
+> SET TALK ON
+> USE NUMS
+> COPY STRUCTURE TO E1
+> USE E1
+> APPEND BLANK
+> APPEND BLANK
+> REPLACE NAME WITH 'a'b;c',N8 WITH -0
+      1 record replaced
+> APPEND BLANK
+> REPLACE NAME WITH ' lead'
+      1 record replaced
+> COPY TO E1 TYPE SYLK
+      3 records copied
+> COPY TO E1 TYPE DIF
+      3 records copied
+> COPY TO E1 TYPE WKS
+      3 records copied
+> COPY TO E2 TYPE DELIMITED
+      3 records copied
+> USE TRAVEL
+> COPY TO E4 FIELDS NOTES TYPE DIF NEXT 1
+ERR        138 No fields were found to copy.
+> COPY TO E4 FIELDS NOTES TYPE WKS NEXT 1
+ERR        138 No fields were found to copy.
+> GO 2
+> COPY TO L1 TYPE SYLK NEXT 4
+      4 records copied
+> COPY TO W1 TYPE WKS NEXT 4
+      4 records copied
+> COPY TO F1 TYPE DIF NEXT 4
+      4 records copied
+> COPY STRUCTURE TO E5
+> USE E5
+> APPEND FROM E2 TYPE DELIMITED
+      3 records added
+> APPEND FROM E2 TYPE
+ERR         10 Syntax error.
+> APPEND FROM E2 TYPE FOO
+ERR         36 Unrecognized phrase/keyword in command.
+         3
+END

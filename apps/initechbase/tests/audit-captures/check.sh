@@ -57,6 +57,10 @@ for directory in tests/audit-captures/initech-*/; do
             tables=$((tables + 1))
         fi
     done
+    # REF/NAME is a file the run writes, compared byte for byte.
+    for file in "$fixture"/REF/*; do
+        [ ! -f "$file" ] || cmp "$file" "$case_dir/${file##*/}" || tables=$((tables + 1))
+    done
     if [ "$tables" -eq 0 ] &&
         { [ ! -f "$fixture/TRACE.REF" ] || cmp "$fixture/TRACE.REF" "$case_dir/TRACE.TXT"; } &&
         { [ -f "$fixture/TRACE.REF" ] || ls "$fixture"/*.DBF.REF > /dev/null 2>&1; } &&

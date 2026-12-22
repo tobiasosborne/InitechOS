@@ -490,129 +490,66 @@ static uint32_t q_parse_uint(const char **s)
  * OFF and scope may precede or follow the expression list. Ref: real III+
  * docs/research/mints/numlist-v1-2026-10-23 (LIST BAL OFF NEXT 2 at EOF).
  */
-static int q_split_clauses(const char *args, query_clauses *qc)
+static int q_split_clauses(xb_interp *ip, const char *args, query_clauses *qc)
 {
-    const char *s = q_skip_ws(args);
-    /* Using III+ U5-144: OFF precedes the scope/expression list as well
-     * as being accepted after it (real SF-listoff). Do not discard its tail. */
-    int leading_off = 0;
-    leading_off = q_match_kw(s, "OFF");
-    if (leading_off) s = q_skip_ws(s + leading_off);
-    char quote = 0;
-    int depth = 0;
-    const char *for_at = (const char *)0;
-    const char *while_at = (const char *)0;
-    const char *off_at = (const char *)0;
-    const char *scope_at = (const char *)0, *scope_end = (const char *)0;
-    const char *p = s;
-    char prev = ' ';
+    const char *p = q_skip_ws(args), *end = p + q_strlen(p), *to;
+    int fields = 0;
 
     qc->scope_kind   = QS_DEFAULT;
     qc->scope_n      = 0u;
     qc->exprlist[0]  = '\0';
     qc->has_exprlist = 0;
-    qc->forcond[0]   = '\0';
     qc->has_for      = 0;
-    qc->whilecond[0] = '\0';
     qc->has_while    = 0;
-    qc->off          = leading_off != 0;
+    qc->off          = 0;
 
-    /* locate the first top-level FOR / WHILE / OFF keywords. */
     while (*p != '\0') {
-        char c = *p;
-        if (rt_literal_byte(c, &quote)) { prev = c; p++; continue; }
-        if (c == '(') depth++;
-        else if (c == ')' && depth) depth--;
-        if (!depth && q_isspace(prev)) {
-            if (!scope_at && !for_at && !while_at &&
-                rt_kw_word(p, Q_SCOPE_KWS, (int *)0) >= 0) scope_at=p;
-            if (!for_at && q_match_kw(p, "FOR"))     for_at = p;
-            if (!while_at && q_match_kw(p, "WHILE")) while_at = p;
-            if (!off_at && q_match_kw(p, "OFF"))     off_at = p;
+        int len = 0, n;
+        int k = rt_kw_word(p, "FOR\0WHILE\0" Q_SCOPE_KWS "OFF\0FIELDS\0", &len);
+        const char *q = q_skip_ws(p + len);
+        if (k == 7) {
+            /* Real III+ 1.1 LIST/DISPLAY [FIELDS] <list> (audit-captures/
+             * initech-wgfht-memo); FIELDS with no list is #10. */
+            fields = 1; k = -1; p = q;
         }
-        prev = c;
-        p++;
-    }
-
-    /* OFF present? */
-    if (off_at)
-        qc->off = 1;
-
-    if (scope_at) {
-        int sk;
-        /* scope_at was set only on a match: the index is 0..3 */
-        qc->scope_kind = QS_ALL + rt_kw_word(scope_at, Q_SCOPE_KWS, &sk);
-        scope_end=q_skip_ws(scope_at+sk);
-        if(qc->scope_kind==QS_NEXT || qc->scope_kind==QS_RECORD) {
-            qc->scope_n=q_parse_uint(&scope_end);scope_end=q_skip_ws(scope_end);
-        }
-    }
-
-    /* Consume prefix options before bounding the expression list. In
-     * LIST NEXT 1 OFF BAL * 2, NAME, OFF must not discard its tail. */
-    {
-        const char *h = q_skip_ws(s);
-        const char *head_end = (const char *)0;
-        const char *cands[4];
-        int i;
-        if(h==scope_at) h=scope_end;
-        if(h==off_at) h=q_skip_ws(h+3);
-        if(h==scope_at) h=scope_end;
-        /* Real III+ 1.1 LIST/DISPLAY [FIELDS] <list> (audit-captures/
-         * initech-wgfht-memo); FIELDS with no list is #10. */
-        {
-            int fl = q_match_kw(h, "FIELDS");
-            if (fl) {
-                h = q_skip_ws(h + fl);
-                if (!*h || h == for_at || h == while_at || h == off_at || h == scope_at) return -2;
+        if (k < 0) {
+            /* The one list of expressions, commas between them. */
+            if (qc->has_exprlist) return 10;
+            for (to = p; ; to = q_skip_ws(to + 1)) {
+                const char *from = to;
+                to = q_skip_ws(xb_expr_end(from, end));
+                if (to == from) return 10;
+                if (*to != ',') break;
             }
+            n = rt_copy_span(qc->exprlist, Q_MAX_EXPR, p, to);
+            if (n < 0) return 18;
+            qc->has_exprlist = 1;
+            p = to;
+            continue;
         }
-        cands[0] = for_at; cands[1] = while_at; cands[2] = off_at; cands[3]=scope_at;
-        for (i = 0; i < 4; i++) {
-            if (cands[i] && cands[i]>=h && (!head_end || cands[i] < head_end))
-                head_end = cands[i];
+        p = q;
+        if (k == 2 || k == 3) { qc->scope_kind = QS_ALL + k - 2; continue; }
+        if (k == 6) { qc->off = 1; continue; }
+        to = xb_expr_end(q, end);
+        if (k < 2) {
+            n = rt_copy_span(k == 0 ? qc->forcond : qc->whilecond, Q_MAX_EXPR, q, to);
+            if (n <= 0) return n < 0 ? 18 : 10;
+            if (k == 0) qc->has_for = 1; else qc->has_while = 1;
+        } else {
+            char count[Q_MAX_EXPR + 1];
+            xb_val v;
+            int ec = 0;
+            n = rt_copy_span(count, Q_MAX_EXPR, q, to);
+            if (n <= 0) return n < 0 ? 18 : 10;
+            if (xb_interp_eval(ip, count, &v, &ec) != INTERP_OK) return ec ? ec : 10;
+            if (v.t != XB_N) return 27;
+            qc->scope_kind = QS_ALL + k - 2;
+            qc->scope_n = v.u.n < 1.0 ? 0u : (uint32_t)v.u.n;
         }
-        if (!head_end) {
-            /* no clause kw: head is the whole string. */
-            head_end = s + q_strlen(s);
-        }
-
-        /* ---- copy the expression list ---- */
-        {
-            /* the remainder of the head (up to head_end) is the expr list. */
-            {
-                int n = rt_copy_span(qc->exprlist, Q_MAX_EXPR, h, head_end);
-                if (n < 0) return -1;
-                qc->has_exprlist = (n > 0);
-            }
-        }
+        p = q_skip_ws(to);
+        if (*p == ',') return 10;
     }
-
-    /* ---- FOR <cond>: from after "FOR" to the next of WHILE/OFF (or end). ---- */
-    if (for_at) {
-        const char *fs = q_skip_ws(for_at + 3);
-        const char *fe = fs + q_strlen(fs);
-        int n;
-        if (while_at && while_at > fs && while_at < fe) fe = while_at;
-        if (off_at && off_at > fs && off_at < fe) fe = off_at;
-        n = rt_copy_span(qc->forcond, Q_MAX_EXPR, fs, fe);
-        if (n < 0) return -1;
-        qc->has_for = (n > 0);
-    }
-
-    /* ---- WHILE <cond>: from after "WHILE" to OFF (or end). ---- */
-    if (while_at) {
-        const char *ws = q_skip_ws(while_at + q_match_kw(while_at, "WHILE"));
-        const char *we = ws + q_strlen(ws);
-        int n;
-        if (off_at && off_at > ws && off_at < we) we = off_at;
-        if (for_at && for_at > ws && for_at < we) we = for_at;
-        n = rt_copy_span(qc->whilecond, Q_MAX_EXPR, ws, we);
-        if (n < 0) return -1;
-        qc->has_while = (n > 0);
-    }
-
-    return 0;
+    return fields && !qc->has_exprlist ? 10 : 0;
 }
 
 /* Field display uses descriptor precision, independent of SET DECIMALS.
@@ -2765,26 +2702,24 @@ static void q_locate_talk(xb_interp *ip, int matched)
     xb_interp_output(ip, buf, n);
 }
 
-static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *ec)
+static int q_locate_impl(xb_interp *ip, query_state *qs, const query_clauses *qc, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     int area = wa_selected(env);
-    query_clauses qc;
     int matched = 0, rc, kind;
     int record_scope = 0;   /* RECORD n: single-record scope (cursor stays at n) */
     uint32_t seen = 0u;
 
-    if (q_split_clauses(args, &qc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
 
     /* LOCATE default scope = ALL: implicit GO TOP unless a scope restricts it.
      * A WHILE without a scope is REST (genuine initech-5z6cd B4). */
-    kind = qc.scope_kind;
-    if (kind == QS_DEFAULT && qc.has_while) kind = QS_REST;
+    kind = qc->scope_kind;
+    if (kind == QS_DEFAULT && qc->has_while) kind = QS_REST;
     if (kind == QS_DEFAULT || kind == QS_ALL) {
         rc = wa_nav_go_top(env, area);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
     } else if (kind == QS_RECORD) {
-        rc = wa_nav_goto(env, area, qc.scope_n);
+        rc = wa_nav_goto(env, area, qc->scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
         record_scope = 1;
     }
@@ -2800,15 +2735,15 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
          *   L.80 "RECORD <n>  A single record" + L.124 evaluation order (with an
          *   explicit RECORD n, the start record IS that record). */
         matched = 1;
-        if (qc.has_while) {
+        if (qc->has_while) {
             int t = 0;
-            rc = xb_interp_cond(ip, qc.whilecond, &t, ec);
+            rc = xb_interp_cond(ip, qc->whilecond, &t, ec);
             if (rc != INTERP_OK) return rc;
             if (!t) matched = 0;
         }
-        if (matched && qc.has_for) {
+        if (matched && qc->has_for) {
             int t = 0;
-            rc = xb_interp_cond(ip, qc.forcond, &t, ec);
+            rc = xb_interp_cond(ip, qc->forcond, &t, ec);
             if (rc != INTERP_OK) return rc;
             if (!t) matched = 0;
         }
@@ -2817,9 +2752,9 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
          * QS_DEFAULT/QS_ALL/QS_REST are unbounded (0) -- they run to true EOF. The
          * prior code passed no limit here at all, so LOCATE NEXT n scanned to EOF
          * regardless of n. */
-        uint32_t next_limit = (kind == QS_NEXT) ? qc.scope_n : 0u;
-        rc = q_locate_scan(ip, area, qc.forcond, qc.has_for,
-                           qc.whilecond, qc.has_while, /*start_here=*/1,
+        uint32_t next_limit = (kind == QS_NEXT) ? qc->scope_n : 0u;
+        rc = q_locate_scan(ip, area, qc->forcond, qc->has_for,
+                           qc->whilecond, qc->has_while, /*start_here=*/1,
                            next_limit, &seen, &matched, ec);
         if (rc != INTERP_OK)
             return rc;
@@ -2828,13 +2763,13 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
     /* Remember the FOR for CONTINUE (FOR-only -- NOT the WHILE or scope). */
     qs->have_locate = 1;
     qs->locate_area = area;
-    qs->has_for     = qc.has_for;
+    qs->has_for     = qc->has_for;
     qs->bounded     = kind == QS_NEXT || record_scope;
-    qs->left        = kind == QS_NEXT && seen < qc.scope_n ? qc.scope_n - seen : 0u;
+    qs->left        = kind == QS_NEXT && seen < qc->scope_n ? qc->scope_n - seen : 0u;
     {
         int i;
-        for (i = 0; i < Q_MAX_FORLEN && qc.forcond[i] != '\0'; i++)
-            qs->for_text[i] = qc.forcond[i];
+        for (i = 0; i < Q_MAX_FORLEN && qc->forcond[i] != '\0'; i++)
+            qs->for_text[i] = qc->forcond[i];
         qs->for_text[(i < Q_MAX_FORLEN) ? i : Q_MAX_FORLEN] = '\0';
     }
 
@@ -3162,9 +3097,9 @@ static inline __attribute__((always_inline)) int q_locate(xb_interp *ip, query_s
     query_clauses qc;
     wa_env *env=xb_interp_env(ip);
     int old,rc;
-    if(q_split_clauses(args,&qc)) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
+    if((rc=q_split_clauses(ip,args,&qc))!=0) { if(ec) *ec=rc; return -INTERP_ERR_EVAL; }
     old=wa_include_deleted(env,qc.scope_kind==QS_RECORD || qc.scope_kind==QS_NEXT);
-    rc=q_locate_impl(ip,qs,args,ec);
+    rc=q_locate_impl(ip,qs,&qc,ec);
     wa_include_deleted(env,old);
     return rc;
 }
@@ -3424,9 +3359,9 @@ static IBASE_OVL_TEXT(status) int q_history(xb_interp *ip, const char *tail, int
  * drive; a drive or directory that does not exist gives "None" alone. DIR
  * and DISPLAY FILES pause after 22 lines of files and then after every 23
  * (19 and 20 with STATUS ON): a table's line pauses once it is out, a line
- * of names when the next is due (xbase_prog_diff/screen-mint/forms-dir-page). DIR
- * reads one word; FILES takes LIKE and ON in either order, a stray first
- * word as the skeleton, and ignores the rest. */
+ * of names when the next is due (xbase_prog_diff/screen-mint/forms-dir-page).
+ * Both take LIKE and ON in either order, a stray first word as the skeleton,
+ * and ignore the rest (initech-7drnp-dir). */
 static IBASE_OVL_TEXT(status) const char *qd_word(const char *s, char *out, unsigned cap)
 {
     unsigned n=0;
@@ -3435,30 +3370,34 @@ static IBASE_OVL_TEXT(status) const char *qd_word(const char *s, char *out, unsi
     out[n]=0;
     return s;
 }
-static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, int display, const char *tail, int *ec)
+static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int display, const char *tail, int *ec)
 {
     ibase_pal_t *pal=xb_interp_pal(ip);
     xb_ctx *ctx=xb_interp_ctx(ip);
     q_inspection q;
-    char skel[80]="",drive[80]="",word[80],path[168];
+    char skel[80]="",drive[3]="",word[80],path[168];
     unsigned n=0,leaf=0,count=0,i;
     uint32_t total=0,free_bytes;
-    int db=0,rc,dot=0,page=ctx->set_status?20:23,left=page-1;
+    int db=0,rc,dot=0,bare=0,page=ctx->set_status?20:23,left=page-1;
     pal_find f;
-    if(dir) qd_word(tail,skel,sizeof skel);
-    else for(;;) {
+    for(;;) {
         int kw;
         tail=qd_word(tail,word,sizeof word);
         if(!word[0])break;
         kw=rt_kw_word(word,"LIKE\0ON\0",(int *)0);
         if(kw==1) {
-            tail=qd_word(tail,drive,sizeof drive);
-            if(!drive[0]) { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
+            /* One letter, the colon optional; what follows is the next word. */
+            tail=q_skip_ws(tail);
+            if(q_up1(*tail)<'A' || q_up1(*tail)>'Z') { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
+            drive[0]=*tail++;drive[1]=':';drive[2]=0;
+            bare=*tail!=':';
+            if(!bare)tail++;
         } else if(kw==0) {
             tail=qd_word(tail,word,sizeof word);
             if(word[0] && !skel[0])rt_memcpy(skel,word,rt_strlen(word)+1);
         } else if(!skel[0])rt_memcpy(skel,word,rt_strlen(word)+1);
     }
+    if(bare && !skel[0]) { skel[0]=drive[0];skel[1]=0; }
     for(i=0;drive[i] && n<80u;i++)path[n++]=drive[i];
     for(i=0;skel[i] && n<160u;i++)path[n++]=skel[i];
     for(i=0;i<n;i++) {
@@ -3518,7 +3457,7 @@ static IBASE_OVL_TEXT(status) int q_files(xb_interp *ip, int dir, int display, c
 static IBASE_OVL_TEXT(status) int q_inspect(xb_interp *ip, int what, int display, const char *tail, int *ec)
 {
     q_inspection q;
-    if(what>=4)return q_files(ip,what==5,display,tail,ec);
+    if(what>=4)return q_files(ip,display,tail,ec);
     if(what==2)return q_history(ip,tail,display,ec);
     if(what!=3 && *q_skip_ws(tail)) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; }
     q.ip=ip;q.n=0;q.rows=0;q.display=display?(what==1?2:1):0;q.stopped=0;
@@ -3762,15 +3701,16 @@ static __attribute__((noinline)) int q_listing(xb_interp *ip, const char *args, 
         while(*tail && !q_isspace(*tail))tail++;
         return q_inspect_call(ip,3*2+is_display,tail,err_code);
     }
+    /* Genuine III+ without a network answers LIST USERS with nothing. */
+    if(rt_kw_word(tail,"USERS\0",(int *)0)==0)return INTERP_OK;
     if(rt_kw_word(tail,"FILES\0",(int *)0)>=0) {
         while(*tail && !q_isspace(*tail))tail++;
         return q_inspect_call(ip,4*2+is_display,tail,err_code);
     }
     {
-        int rc = q_split_clauses(args, &qc);
-        /* Genuine LIST FIELDS starts the listing's blank line first. */
-        if (rc == -2) q_putn(ip, "\r\n", 2u);
-        if (rc != 0) { if (err_code) *err_code = 0; return -INTERP_ERR_SYNTAX; }
+        int rc = q_split_clauses(ip, args, &qc);
+        /* Genuine LIST starts the listing's blank line first. */
+        if (rc != 0) { q_putn(ip, "\r\n", 2u); if (err_code) *err_code = rc; return -INTERP_ERR_EVAL; }
     }
     return q_walk(ip, area, &qc, /*is_display_default=*/is_display, err_code);
 }

@@ -356,15 +356,16 @@ uint32_t dbt_next_free(const dbt_file *f)
  *      NORMALIZE; 0x00 for reproducibility), sec 8 (writer recipe steps 2-4).
  * ----------------------------------------------------------------------- */
 static int dbt_append_raw(dbt_file *f, const uint8_t *text, uint32_t len,
-               uint32_t *blockno_out)
+               uint32_t *blockno_out, int whole)
 {
     ibase_pal_t *pal;
     uint32_t     start;
     uint32_t     blocks_used;
     uint32_t     tail_pad;
     uint32_t     written;
-    int32_t      nw;
+    int32_t      nw, end;
     uint8_t      term[2];
+    static const uint8_t zeroes[DBT_BLOCK_SIZE];
     int          rc;
 
     *blockno_out = 0u;
@@ -387,6 +388,18 @@ static int dbt_append_raw(dbt_file *f, const uint8_t *text, uint32_t len,
     blocks_used = (len + 2u + DBT_BLOCK_SIZE - 1u) / DBT_BLOCK_SIZE;
     if (blocks_used > (uint32_t)INT32_MAX / DBT_BLOCK_SIZE - start)
         return -DBT_ERR_BAD_BLOCK;
+
+    /* The memo editor leaves the file ending at the last memo's 1A 1A, so
+     * the block before this one may be short. Fill it: what a seek past the
+     * end leaves on a DOS disk is whatever the cluster held. */
+    end = pal->seek(pal, f->fd, 0, PAL_SEEK_END);
+    if (end < 0) return -DBT_ERR_IO;
+    while ((uint32_t)end < start * DBT_BLOCK_SIZE) {
+        uint32_t gap = start * DBT_BLOCK_SIZE - (uint32_t)end;
+        if (gap > DBT_BLOCK_SIZE) gap = DBT_BLOCK_SIZE;
+        if (pal->write(pal, f->fd, zeroes, gap) != (int32_t)gap) return -DBT_ERR_IO;
+        end += (int32_t)gap;
+    }
 
     /* Seek to the block where this memo will be written.
      * Block `start` is at file offset start * DBT_BLOCK_SIZE.
@@ -423,22 +436,9 @@ static int dbt_append_raw(dbt_file *f, const uint8_t *text, uint32_t len,
     written  = len + 2u;  /* text bytes + 2 terminator bytes */
     tail_pad = (uint32_t)(DBT_BLOCK_SIZE - (written % DBT_BLOCK_SIZE))
                % DBT_BLOCK_SIZE;
-    if (tail_pad > 0u) {
-        /* Write tail_pad 0x00 bytes in chunks (no static array of arbitrary
-         * size; use a fixed-size local scratch to stay freestanding-safe). */
-        uint8_t  zeroes[DBT_BLOCK_SIZE];
-        uint32_t remain = tail_pad;
-        rt_memset(zeroes, 0, (uint32_t)sizeof(zeroes));
-        while (remain > 0u) {
-            uint32_t chunk = (remain > (uint32_t)sizeof(zeroes))
-                             ? (uint32_t)sizeof(zeroes) : remain;
-            nw = pal->write(pal, f->fd, zeroes, chunk);
-            if (nw < 0 || (uint32_t)nw != chunk) {
-                return -DBT_ERR_IO;
-            }
-            remain -= chunk;
-        }
-    }
+    if (whole && tail_pad > 0u &&
+        pal->write(pal, f->fd, zeroes, tail_pad) != (int32_t)tail_pad)
+        return -DBT_ERR_IO;
 
     /* Compute blocks_used = ceil((len+2) / DBT_BLOCK_SIZE).
      * Integer formula: (len + 2 + DBT_BLOCK_SIZE - 1) / DBT_BLOCK_SIZE.
@@ -486,7 +486,7 @@ static int dbt_refresh(dbt_file *f)
     f->next_free=(uint32_t)hdr[0]|((uint32_t)hdr[1]<<8)|((uint32_t)hdr[2]<<16)|((uint32_t)hdr[3]<<24);
     return DBT_OK;
 }
-int dbt_append(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_out)
+static int dbt_append_tx(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_out,int whole)
 {
     ibase_file_write tx;dbt_file work;uint32_t block;int rc;
     *blockno_out=0;
@@ -494,7 +494,7 @@ int dbt_append(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_ou
     rc=dbt_refresh(f);if(rc)return rc;
     if(ibase_file_clone(&tx,f->pal,f->name,f->fd))return -DBT_ERR_IO;
     work=*f;work.fd=tx.fd;
-    rc=dbt_append_raw(&work,text,len,&block);
+    rc=dbt_append_raw(&work,text,len,&block,whole);
     if(rc){ibase_file_abort(&tx);return rc;}
     if(ibase_file_install(&tx,&f->fd)){
         if(f->fd<0)f->fd=f->pal->open(f->pal,f->name,PAL_RDWR);
@@ -504,6 +504,12 @@ int dbt_append(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_ou
     ibase_file_accept(&tx);
     return DBT_OK;
 }
+int dbt_append(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_out)
+{ return dbt_append_tx(f,text,len,blockno_out,1); }
+int dbt_append_short(dbt_file *f,const uint8_t *text,uint32_t len,uint32_t *blockno_out)
+{ return dbt_append_tx(f,text,len,blockno_out,0); }
+void dbt_name_drive(dbt_file *f, int drive)
+{ if (rt_strlen(f->name) + 3u <= sizeof f->name) ibase_name_drive(f->name, drive); }
 int dbt_flush(dbt_file *f)
 {
     ibase_file_write tx;int rc;

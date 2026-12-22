@@ -208,14 +208,13 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, CREATE (every form but CREATE <file>, LABEL and
+- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL and
   REPORT), MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
-- COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
-  STRUCTURE TO): #36, `Unrecognized phrase/keyword in
-  command.`, as genuine III+ answers any phrase of a known verb it does not
-  accept.
+- APPEND FROM <file> TYPE DIF, SYLK or WKS (COPY TO writes all three): #36,
+  `Unrecognized phrase/keyword in command.`, as genuine III+ answers any
+  phrase of a known verb it does not accept.
 - SET PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
   CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`

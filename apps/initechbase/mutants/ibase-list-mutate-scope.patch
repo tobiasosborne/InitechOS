@@ -1,11 +1,11 @@
 # test: test_ibase_repl
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -449,6 +449,7 @@
-         else if (c == ')' && depth) depth--;
-         if (!depth && q_isspace(prev)) {
-             if (!scope_at && !for_at && !while_at &&
-+                p == s &&
-                 rt_kw_word(p, Q_SCOPE_KWS, (int *)0) >= 0) scope_at=p;
-             if (!for_at && q_match_kw(p, "FOR"))     for_at = p;
-             if (!while_at && q_match_kw(p, "WHILE")) while_at = p;
+@@ -526,6 +526,7 @@
+             continue;
+         }
+         p = q;
++        if (k >= 2 && k <= 5 && qc->has_exprlist) continue;
+         if (k == 2 || k == 3) { qc->scope_kind = QS_ALL + k - 2; continue; }
+         if (k == 6) { qc->off = 1; continue; }
+         to = xb_expr_end(q, end);

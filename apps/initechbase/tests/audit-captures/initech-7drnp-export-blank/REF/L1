@@ -1,0 +1,56 @@
+ID;PDB3
+F;DG0G10
+B;Y5;X10                                
+C;Y1;X1;K"FIRSTNAME"
+C;X2;K"LASTNAME"
+C;X3;K"PHONE"
+C;X4;K"TRAVELCODE"
+C;X5;K"TRAVELPLAN"
+C;X6;K"DEPARTURE"
+C;X7;K"COST"
+C;X8;K"PAID"
+C;X9;K"AGENT"
+C;X10;K"RESERVDATE"
+C;Y2;X1;K"Rick                "
+C;X2;K"Lisbonn             "
+C;X3;K"(555)455-3344"
+C;X4;K"AV10"
+C;X5;K"9-night Alaska/Vancouver Cruise         "
+C;X6;K"19850805"
+C;X7;K   1378.00
+C;X8;K"T"
+C;X9;K"JT"
+C;X10;K"19850715"
+C;Y3;X1;K"Hank                "
+C;X2;K"Bicksby             "
+C;X3;K"(555)966-1278"
+C;X4;K"KS19"
+C;X5;K"19-day Kenya Safari                     "
+C;X6;K"19851115"
+C;X7;K   3195.00
+C;X8;K"T"
+C;X9;K"RA"
+C;X10;K"19850715"
+C;Y4;X1;K"Lena                "
+C;X2;K"Garnett             "
+C;X3;K"(555)766-9121"
+C;X4;K"GE23"
+C;X5;K"23-day Grand Europe Tour                "
+C;X6;K"19850928"
+C;X7;K   1969.00
+C;X8;K"F"
+C;X9;K"MM"
+C;X10;K"19850715"
+C;Y5;X1;K"Lisa                "
+C;X2;K"Kafmanan            "
+C;X3;K"(555)860-0300"
+C;X4;K"HI14"
+C;X5;K"14-night Hawaiian Island Tour           "
+C;X6;K"19851027"
+C;X7;K    988.00
+C;X8;K"T"
+C;X9;K"LB"
+C;X10;K"19850715"
+W;N1;A1 1
+E
+

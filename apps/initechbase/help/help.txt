@@ -366,13 +366,15 @@
 %info
 ~COPY
  Syntax      :  COPY TO <file> [<scope>] [FIELDS <list>]
-                    [FOR <condition>] [WHILE <condition>]
-                    [SDF / DELIMITED [WITH <character>]]
+                    [FOR <condition>] [WHILE <condition>] [[TYPE] SDF /
+                     DIF / SYLK / WKS / DELIMITED [WITH <character>]]
                 COPY STRUCTURE TO <file> [FIELDS <list>]
+                COPY STRUCTURE EXTENDED TO <file>
 
- Description :  Writes the chosen records of the file in use to a new file. SDF
-                and DELIMITED write plain text for other programs. STRUCTURE
-                copies the field definitions without any records.
+ Description :  Writes the chosen records to a new file. SDF and DELIMITED
+                write plain text; DIF, SYLK and WKS a worksheet. STRUCTURE
+                copies the field definitions only; EXTENDED lists every field
+                as a record, for CREATE ... FROM.
 
  See also    :  APPEND, COPY FILE, SORT
 
@@ -401,13 +403,14 @@
 @CREATE
 %info
 ~CREATE
- Syntax      :  CREATE <file>
+ Syntax      :  CREATE <file> [FROM <structure file>]
 
  Description :  Opens the form on which the fields of a new database file are
                 laid out: name, type, width and decimals. Ctrl-End saves the
-                structure and asks whether to enter records now.
+                structure and asks whether to enter records now. FROM takes
+                the fields from a file made by COPY STRUCTURE EXTENDED.
 
- See also    :  CREATING, MODIFY STRUCTURE, USE
+ See also    :  COPY, CREATING, MODIFY STRUCTURE, USE
 
 @DELETE
 %info
@@ -434,7 +437,7 @@
 @DIR
 %info
 ~DIR
- Syntax      :  DIR [<drive>] [<skeleton>]
+ Syntax      :  DIR [ON <drive>] [[LIKE] <skeleton>]
 
  Description :  Lists the database files on a disk with their record counts,
                 dates of last change and sizes. With a skeleton it lists the
@@ -1032,7 +1035,8 @@
                     [FOR <condition>] [WHILE <condition>]
 
  Description :  Puts new values into fields of the present record, or of every
-                record chosen.
+                record chosen. A field written as <alias>-><field> belongs to
+                the present record of the file open under that alias.
 
  See also    :  BROWSE, EDIT, STORE
 
@@ -1496,10 +1500,6 @@ UPPER(<expC>)                 The string in capitals.
 
  See also    :  SET ON/OFF, ROUND()
 
-@SET DELIMITERS
-%info
-~SET DELIMITERS
- Syntax      :  SET DELIMITERS TO [<one or two characters> / DEFAULT]
 @SET DEFAULT
 %info
 ~SET DEFAULT
@@ -1511,6 +1511,10 @@ UPPER(<expC>)                 The string in capitals.
 
  See also    :  DIR, FILES, USE
 
+@SET DELIMITERS
+%info
+~SET DELIMITERS
+ Syntax      :  SET DELIMITERS TO [<one or two characters> / DEFAULT]
                 SET DELIMITERS ON/OFF
 
  Description :  Sets the marks that stand on either side of an entry cell in

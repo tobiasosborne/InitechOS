@@ -1854,7 +1854,7 @@ int dbf_replace_bytes(dbf_table *tbl, uint32_t recno, int field, const xb_val *v
     return DBF_OK;
 }
 
-int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block)
+static int memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block, int whole)
 {
     char path[sizeof(tbl->name)];
     uint32_t n, base, dot;
@@ -1875,11 +1875,16 @@ int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t 
     rt_memcpy(path + dot, dot < n && tbl->name[dot+1u] == 'D' ? ".DBT" : ".dbt", 5u);
     rc = dbt_open_rw(tbl->pal, path, &memo);
     if (rc != DBT_OK) return -DBF_ERR_IO;
-    rc = dbt_append(memo, text, len, block);
+    rc = whole ? dbt_append(memo, text, len, block) : dbt_append_short(memo, text, len, block);
     close_rc = dbt_close(memo);
     if (rc != DBT_OK || close_rc != DBT_OK) return -DBF_ERR_IO;
     return DBF_OK;
 }
+
+int dbf_memo_append(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block)
+{ return memo_append(tbl, text, len, block, 0); }
+int dbf_memo_copy(dbf_table *tbl, const uint8_t *text, uint32_t len, uint32_t *block)
+{ return memo_append(tbl, text, len, block, 1); }
 
 int dbf_memo_point(dbf_table *tbl, uint32_t recno, int field, uint32_t block)
 {

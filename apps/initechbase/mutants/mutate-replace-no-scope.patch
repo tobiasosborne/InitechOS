@@ -1,6 +1,12 @@
 # test: test_interp_replace
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -611 +611 @@
--    kind = mc.scope_kind;
-+    kind = MS_ALL; mc.has_for=mc.has_while=0;
+@@ -749,7 +749,7 @@
+         if (rc != INTERP_OK) return rc;
+     }
+ 
+-    kind = mc->scope_kind;
++    kind = MS_ALL;
+ 
+     /* FOR with no explicit scope -> ALL (implicit GO TOP). A WHILE
+      * without a scope is REST: review capture while-display leaves the

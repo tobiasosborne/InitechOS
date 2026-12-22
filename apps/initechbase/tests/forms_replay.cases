@@ -222,7 +222,6 @@ case forms-browse-a
 case forms-browse-b
 case forms-browse-c
 case forms-edit-memo
-differs forms-edit-memo export:FORM.DBT tail:1551 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 differs forms-edit-del dump:u3 rows:20 real III+ keeps an abandoned Ctrl-U mark in the record buffer until the pointer moves (initech-2akfl)
 differs forms-edit-del dump:u4 rows:7-9+rows:22 End stops inside a record form are not yet real III+'s (initech-0nqnx)
 # A full field goes on to the next one under CONFIRM OFF (initech-h1887).
@@ -259,7 +258,6 @@ case forms-insert-a
 case forms-insert-b
 case forms-insert-memo
 case forms-append-memo
-differs forms-append-memo export:FORM.DBT tail:2055 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 case forms-p01-menus
 case forms-p02-options
 case forms-p03-title-column

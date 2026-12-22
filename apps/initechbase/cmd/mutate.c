@@ -184,19 +184,6 @@ static int m_match_kw(const char *s, const char *kw)
     return rt_kw_match(s, kw);
 }
 
-/* parse an unsigned integer at *s; advance *s past it; return the value. */
-static uint32_t m_parse_uint(const char **s)
-{
-    uint32_t v = 0;
-    const char *p = *s;
-    while (*p >= '0' && *p <= '9') {
-        v = v * 10u + (uint32_t)(*p - '0');
-        p++;
-    }
-    *s = p;
-    return v;
-}
-
 /* ===================================================================== */
 /* On-disk index key encoding (for master-key pointer drift maintenance)  */
 /* ===================================================================== */
@@ -274,132 +261,85 @@ typedef struct {
     int      has_while;
 } m_clauses;
 
-/* Real III+ abbrscope mint: a trailing scope follows a COMPLETE WITH
- * expression, never a comma/field or an expression operand. Parse syntax
- * only (no evaluation or side effects), using the ordinary expression
- * grammar so quoted commas, function arguments and operators stay intact. */
-static int m_after_replace_expr(const char *s, const char *end)
+/* The end of one "<name> WITH <expr>" at p, with the comma after it, or of
+ * the whole text when it is no such pair (m_next_pair then says why). */
+static const char *m_pair_end(const char *p)
 {
-    /* This span can contain several individually bounded expressions. */
-    xb_token toks[M_MAX_EXPR + 1];
-    xb_node nodes[M_MAX_NODES];
-    int nt, ec, i, pair = 0, depth = 0;
-
-    nt = xb_lex(s, (uint32_t)(end - s), toks, M_MAX_EXPR + 1, &ec);
-    if (nt < 0) return 0;
-    for (i = 0; i < nt - 1; i++) {
-        if (toks[i].type == XBT_LPAREN) depth++;
-        else if (toks[i].type == XBT_RPAREN) depth--;
-        else if (toks[i].type == XBT_COMMA && depth == 0) pair = i + 1;
-    }
-    if (nt - pair < 4 || toks[pair].type != XBT_IDENT ||
-        toks[pair + 1].type != XBT_IDENT ||
-        !m_match_kw(s + toks[pair + 1].offset, "WITH")) return 0;
-    return xb_parse(toks + pair + 2, (uint32_t)(nt - pair - 2),
-                    nodes, M_MAX_NODES, &ec) >= 0;
+    const char *end = p + m_strlen(p), *q;
+    int k;
+    while (*p && !m_isspace(*p) && *p != ',') p++;
+    p = m_skip_ws(p);
+    k = m_match_kw(p, "WITH");
+    if (k <= 0) return end;
+    q = m_skip_ws(xb_expr_end(p + k, end));
+    return *q == ',' ? q + 1 : q;
 }
 
 /*
- * m_split_clauses: parse `args` into scope + head + FOR + WHILE. The head is the
- * text after the optional leading scope and before the first top-level FOR/WHILE
- * keyword (for REPLACE it is the "<f> WITH <e>, ..." list; for DELETE/RECALL it
- * is empty). Returns 0 on success, non-zero on overflow (fail loud at caller).
- *
- * Top-level keyword scan ignores keywords inside string literals (', ", [).
+ * m_split_clauses: parse `args` into scope, FOR, WHILE and the head, which is
+ * everything else (the "<f> WITH <e>, ..." list of REPLACE; DELETE and RECALL
+ * have none). The clauses come in any order, before, after and between the
+ * pairs; of two scopes, or two FORs, the later counts (initech-7drnp-scope).
+ * Returns 0, or the number of the error.
  */
-static int m_split_clauses(const char *args, m_clauses *mc)
+static int m_split_clauses(xb_interp *ip, const char *args, m_clauses *mc)
 {
-    const char *s = m_skip_ws(args);
-    char quote = 0;
-    const char *for_at = (const char *)0;
-    const char *while_at = (const char *)0;
-    const char *scope_at = (const char *)0;
-    const char *p = s;
-    char prev = ' ';
+    const char *p = m_skip_ws(args), *end = p + m_strlen(p);
+    uint32_t used = 0u;
 
-    mc->scope_kind   = MS_DEFAULT;
-    mc->scope_n      = 0u;
-    mc->head[0]      = '\0';
-    mc->forcond[0]   = '\0';
-    mc->has_for      = 0;
-    mc->whilecond[0] = '\0';
-    mc->has_while    = 0;
+    mc->scope_kind = MS_DEFAULT;
+    mc->scope_n    = 0u;
+    mc->head[0]    = '\0';
+    mc->has_for    = 0;
+    mc->has_while  = 0;
 
-    /* locate the first top-level FOR / WHILE keywords. */
     while (*p != '\0') {
-        char c = *p;
-        if (rt_literal_byte(c, &quote)) { prev = c; p++; continue; }
-        if (m_isspace(prev)) {
-            /* Real abbrev/abbrfull mint: REPLACE ... RECORD 1 WHILE ... .
-             * Scope is a clause after the replacement list as well as a
-             * prefix; keep it out of the WITH expression in either spelling. */
-            if (!scope_at && !for_at && !while_at &&
-                rt_kw_word(p, "ALL\0REST\0NEXT\0RECORD\0", (int *)0) >= 0
-                && (p == s || m_after_replace_expr(s, p))
-               )
-                scope_at = p;
-            if (!for_at && m_match_kw(p, "FOR"))     for_at = p;
-            if (!while_at && m_match_kw(p, "WHILE")) while_at = p;
+        int len = 0, n;
+        /* ALL REST NEXT RECORD in MS_ALL.. order */
+        int k = rt_kw_word(p, "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0", &len);
+        const char *q = p, *to;
+        /* A field may be called REST or NEXT (real III+ abbrscope mint). */
+        if (k < 0 || m_match_kw(m_skip_ws(p + len), "WITH")) {
+            to = m_pair_end(p);
+            n = (int)(to - p);
+            if (used + (uint32_t)n + 1u > M_MAX_EXPR) return 18;
+            if (used) mc->head[used++] = ' ';
+            rt_memcpy(mc->head + used, p, (uint32_t)n);
+            used += (uint32_t)n;
+            mc->head[used] = '\0';
+            p = m_skip_ws(to);
+            continue;
         }
-        prev = c;
-        p++;
-    }
-
-    /* head = everything before the earliest of FOR / WHILE. */
-    {
-        const char *head_end = (const char *)0;
-        if (for_at)   head_end = for_at;
-        if (while_at && (!head_end || while_at < head_end)) head_end = while_at;
-        if (!head_end) head_end = s + m_strlen(s);
-
-        /* Consume a leading scope or bound the head at a trailing scope. */
-        {
-            const char *h = m_skip_ws(s);
-            int sk;
-            /* ALL REST NEXT RECORD in MS_ALL.. order; NEXT/RECORD take n */
-            int k = scope_at ? rt_kw_word(scope_at, "ALL\0REST\0NEXT\0RECORD\0", &sk) : -1;
-            if (k >= 0) {
-                const char *end = m_skip_ws(scope_at + sk);
-                mc->scope_kind = MS_ALL + k;
-                if (mc->scope_kind >= MS_NEXT) {
-                    mc->scope_n = m_parse_uint(&end); end = m_skip_ws(end);
-                }
-                if (scope_at == h) h = end;
-                else if (scope_at < head_end) head_end = scope_at;
-            }
-            if (rt_copy_span(mc->head, M_MAX_EXPR, h, head_end) < 0)
-                return -1;
+        q = m_skip_ws(p + len);
+        if (k == 2 || k == 3) { mc->scope_kind = MS_ALL + k - 2; p = q; continue; }
+        to = xb_expr_end(q, end);
+        if (k < 2) {
+            n = rt_copy_span(k == 0 ? mc->forcond : mc->whilecond, M_MAX_EXPR, q, to);
+            if (n <= 0) return n < 0 ? 18 : 10;
+            if (k == 0) mc->has_for = 1; else mc->has_while = 1;
+        } else {
+            char count[M_MAX_EXPR + 1];
+            xb_val v;
+            int ec = 0;
+            n = rt_copy_span(count, M_MAX_EXPR, q, to);
+            if (n <= 0) return n < 0 ? 18 : 10;
+            if (xb_interp_eval(ip, count, &v, &ec) != INTERP_OK) return ec ? ec : 10;
+            if (v.t != XB_N) return 27;
+            mc->scope_kind = MS_ALL + k - 2;
+            mc->scope_n = v.u.n < 1.0 ? 0u : (uint32_t)v.u.n;
         }
+        p = m_skip_ws(to);
+        if (*p == ',') return 36;
     }
-
-    /* FOR <cond>: from after "FOR" to WHILE (or end). */
-    if (for_at) {
-        const char *fs = m_skip_ws(for_at + 3);
-        const char *fe = fs + m_strlen(fs);
-        int n;
-        if (while_at && while_at > fs && while_at < fe) fe = while_at;
-        n = rt_copy_span(mc->forcond, M_MAX_EXPR, fs, fe);
-        if (n < 0) return -1;
-        mc->has_for = (n > 0);
-    }
-
-    /* WHILE <cond>: from after "WHILE" to FOR (or end). */
-    if (while_at) {
-        const char *ws = m_skip_ws(while_at + m_match_kw(while_at, "WHILE"));
-        const char *we = ws + m_strlen(ws);
-        int n;
-        if (for_at && for_at > ws && for_at < we) we = for_at;
-        n = rt_copy_span(mc->whilecond, M_MAX_EXPR, ws, we);
-        if (n < 0) return -1;
-        mc->has_while = (n > 0);
-    }
-
     return 0;
 }
 
 /* ===================================================================== */
 /* Field-name -> 0-based field index in the selected table                 */
 /* ===================================================================== */
+
+static int m_name_byte(char c)
+{ c = m_up1(c); return (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'; }
 
 static int m_field_index(wa_env *env, int area, const char *name, uint32_t nlen)
 {
@@ -418,6 +358,53 @@ static int m_field_index(wa_env *env, int area, const char *name, uint32_t nlen)
             return fi;
     }
     return -1;
+}
+
+/* Take the next "<name> WITH <expr>" off *pp: the area and field it names
+ * and its expression. Genuine III+ looks the name up first (#12, or #13 for
+ * an unknown alias), then wants WITH (#36), then an expression (#10); an
+ * alias may name a field of another open area (initech-7drnp-replace). */
+static int m_next_pair(wa_env *env, const char **pp, int *area, int *field, char *expr, int *ec)
+{
+    const char *p = m_skip_ws(*pp), *name = p, *end;
+    char alias[16];
+    uint32_t n = 0u;
+    int k, old = wa_selected(env), code = 10;
+
+    *area = old;
+    while (m_name_byte(p[n])) n++;
+    if (n == 0u || (p[0] >= '0' && p[0] <= '9')) goto fail;
+    if (p[n] == '-' && p[n + 1u] == '>') {
+        if (n == 1u && m_up1(p[0]) == 'M') goto fail;      /* a memory variable */
+        code = 13;
+        if (n >= sizeof alias) goto fail;
+        rt_memcpy(alias, p, n); alias[n] = '\0';
+        k = wa_select_alias(env, alias);
+        *area = wa_selected(env);
+        (void)wa_select(env, old);
+        if (k != WA_OK) goto fail;
+        name = p + n + 2u;
+        for (n = 0u; m_name_byte(name[n]); n++) { }
+    }
+    code = 12;
+    *field = n ? m_field_index(env, *area, name, n) : -1;
+    if (*field < 0) goto fail;
+    code = 36;
+    p = m_skip_ws(name + n);
+    k = m_match_kw(p, "WITH");
+    if (k <= 0) goto fail;
+    p = m_skip_ws(p + k);
+    end = xb_expr_end(p, p + m_strlen(p));
+    k = rt_copy_span(expr, M_MAX_EXPR, p, end);
+    code = k < 0 ? 18 : 10;
+    if (k <= 0) goto fail;
+    p = m_skip_ws(end);
+    if (*p == ',') { p = m_skip_ws(p + 1); if (*p == '\0' || *p == ',') goto fail; }
+    *pp = p;
+    return INTERP_OK;
+fail:
+    if (ec) *ec = code;
+    return -INTERP_ERR_EVAL;
 }
 
 /* ===================================================================== */
@@ -493,6 +480,58 @@ restore:
  * Returns INTERP_OK or a negative interp_err (with *ec). A cross-type assignment
  * is fail-loud #9 (mismatch, from dbf_replace's -DBF_ERR_MISMATCH).
  */
+/* A number that does not fit is stored as asterisks. Real III+ says so once,
+ * after the command's count, not as a trapped error (no ON ERROR):
+ * datatype-mint DT2 F, screen-mint data-d03-overflow, initech-7drnp-replace. */
+static int m_overflow;
+static void m_talk_count(xb_interp *ip, uint32_t count, const char *action);
+static int m_overflows(dbf_table *tbl, int field, const xb_val *v)
+{
+    const dbf_field_t *f = dbf_field(tbl, field);
+    char cell[256];
+    if (v->t != XB_N || f->type != 'N' || !f->field_len) return 0;
+    dec_format_fit(v->u.n, (int)f->field_len, (int)f->dec_count, cell, 2);
+    return cell[0] == '*';
+}
+static void m_replaced(xb_interp *ip, uint32_t count, const char *action)
+{
+    m_talk_count(ip, count, action);
+    if (m_overflow) xb_interp_output(ip, "\r\nNumeric overflow (data was lost).", 35u);
+    m_overflow = 0;
+}
+/* An error genuine III+ finds in an expression before it runs the command,
+ * not one a record's value makes. */
+static int m_compile_code(int code)
+{ return code == 9 || code == 10 || code == 12 || code == 13 || code == 31 || code == 37; }
+/* A wrong condition is refused before the pointer moves. */
+static int m_check_cond(xb_interp *ip, const char *cond, int *ec)
+{
+    int t, code = 0;
+    if (xb_interp_cond(ip, cond, &t, &code) == INTERP_OK || !m_compile_code(code)) return INTERP_OK;
+    if (ec) *ec = code;
+    return -INTERP_ERR_EVAL;
+}
+/* A REPLACE that reached no record is still refused for a name or a type its
+ * expressions get wrong; genuine III+ checks them before it starts. */
+static int m_check_pairs(xb_interp *ip, const char *p, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    while (*p != '\0') {
+        char expr[M_MAX_EXPR + 1];
+        xb_val v;
+        int at, field, code = 0, rc = m_next_pair(env, &p, &at, &field, expr, ec);
+        char type;
+        if (rc != INTERP_OK) return rc;
+        type = dbf_field(wa_table(env, at), field)->type;
+        if (xb_interp_eval(ip, expr, &v, &code) != INTERP_OK) {
+            if (!m_compile_code(code)) continue;
+        } else if (type != (v.t == XB_N ? 'N' : v.t == XB_D ? 'D' : v.t == XB_L ? 'L' : v.t == XB_C ? 'C' : type) &&
+                   !(type == 'M' && v.t == XB_C)) code = XBEE_MISMATCH;
+        if (code) { if (ec) *ec = code; return -INTERP_ERR_EVAL; }
+    }
+    return INTERP_OK;
+}
+
 static int m_apply_replace_one(xb_interp *ip, int area, uint32_t recno,
                                const char *head, int *ec)
 {
@@ -527,49 +566,35 @@ static int m_apply_replace_one(xb_interp *ip, int area, uint32_t recno,
     if (*p == '\0') { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
 
     while (*p != '\0') {
-        const char *fstart;
-        uint32_t fnlen = 0u;
-        int field_idx;
+        int field_idx, at;
         char exprbuf[M_MAX_EXPR + 1];
-        int elen;
         xb_val v;
-        const char *wpos;
 
-        /* --- field name --- */
-        p = m_skip_ws(p);
-        fstart = p;
-        while (*p != '\0' && !m_isspace(*p) && *p != ',') {
-            fnlen++;
-            p++;
-        }
-        if (fnlen == 0u) { if (ec) *ec = 0; rc = -INTERP_ERR_SYNTAX; goto reject; }
-
-        /* --- "WITH" keyword --- */
-        p = m_skip_ws(p);
-        wpos = p;
-        {
-            int k = m_match_kw(wpos, "WITH");
-            if (k <= 0) { if (ec) *ec = 0; rc = -INTERP_ERR_SYNTAX; goto reject; }
-            p = m_skip_ws(wpos + k);
-        }
-
-        /* --- expression up to the next top-level comma --- */
-        elen = rt_copy_expr(&p, exprbuf, M_MAX_EXPR);
-        if (elen <= 0) { if (ec) *ec = 0; rc = -INTERP_ERR_SYNTAX; goto reject; }
-
-        /* resolve the field name. */
-        field_idx = m_field_index(env, area, fstart, fnlen);
-        if (field_idx < 0) {
-            /* not a field of this table -> #9 mismatch (a bad target). */
-            if (ec) *ec = XBEE_MISMATCH;
-            rc = -INTERP_ERR_EVAL;
+        rc = m_next_pair(env, &p, &at, &field_idx, exprbuf, ec);
+        if (rc != INTERP_OK)
             goto reject;
-        }
 
         /* evaluate the WITH expression. */
         rc = xb_interp_eval(ip, exprbuf, &v, ec);
         if (rc != INTERP_OK)
             goto reject;
+
+        if (at != area) {
+            /* Another area's field: its current record, through its own
+             * indexes, at once. At its end of file nothing is written. */
+            if (wa_eof(env, at) || wa_nrec(env, at) == 0u) continue;
+            m_overflow |= m_overflows(wa_table(env, at), field_idx, &v);
+            if (v.t == XB_C) {
+                rt_memcpy(exprbuf, v.u.c.p, v.u.c.len);
+                v.u.c.p = exprbuf;
+            }
+            (void)wa_select(env, at);
+            rc = ibase_write_field(ip, at, wa_recno(env, at), field_idx, &v, ec);
+            (void)wa_select(env, area);
+            if (rc != INTERP_OK)
+                goto reject;
+            continue;
+        }
 
         /* write the field (assignment-coercion happens in dbf_replace). */
         rc = dbf_replace(tbl, recno, field_idx, &v);
@@ -580,21 +605,7 @@ static int m_apply_replace_one(xb_interp *ip, int area, uint32_t recno,
             rc = -INTERP_ERR_EVAL;
             goto reject;
         }
-        /* A number that does not fit is stored as asterisks and real III+
-         * says so on its own line, not as a trapped error (no ON ERROR):
-         * datatype-mint DT2 F and screen-mint data-d03-overflow. */
-        if (v.t == XB_N) {
-            const dbf_field_t *f = dbf_field(tbl, field_idx);
-            char cell[256];
-            if (f->type == 'N' && f->field_len &&
-                (dec_format_fit(v.u.n, (int)f->field_len, (int)f->dec_count, cell, 2), cell[0] == '*'))
-                xb_interp_output(ip, "\r\nNumeric overflow (data was lost).", 35u);
-        }
-
-        /* advance past the comma. */
-        p = m_skip_ws(p);
-        if (*p == ',') { p++; continue; }
-        break;
+        m_overflow |= m_overflows(tbl, field_idx, &v);
     }
 
     /* Persist + refresh so the new bytes are visible to resolve + the index key
@@ -719,25 +730,32 @@ static int m_record_matches(xb_interp *ip, const m_clauses *mc, int *match, int 
     return INTERP_OK;
 }
 
-static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
+static int m_replace_impl(xb_interp *ip, const m_clauses *mc, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     int area = wa_selected(env);
-    m_clauses mc;
     int kind, rc;
     uint32_t replaced = 0;
+    const char *p;
 
     if (!wa_is_open(env, area)) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
-    if (m_split_clauses(args, &mc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
-    if (mc.head[0] == '\0') { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
+    if (mc->head[0] == '\0') { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
+    /* The whole list is read before any record is touched. */
+    m_overflow = 0;
+    for (p = mc->head; *p != '\0'; ) {
+        char expr[M_MAX_EXPR + 1];
+        int at, field;
+        rc = m_next_pair(env, &p, &at, &field, expr, ec);
+        if (rc != INTERP_OK) return rc;
+    }
 
-    kind = mc.scope_kind;
+    kind = mc->scope_kind;
 
     /* FOR with no explicit scope -> ALL (implicit GO TOP). A WHILE
      * without a scope is REST: review capture while-display leaves the
      * records before the current one untouched. */
-    if (kind == MS_DEFAULT && (mc.has_for || mc.has_while))
-        kind = mc.has_while ? MS_REST : MS_ALL;
+    if (kind == MS_DEFAULT && (mc->has_for || mc->has_while))
+        kind = mc->has_while ? MS_REST : MS_ALL;
 
     if (kind == MS_DEFAULT) {
         /* default: the CURRENT record only (data-definition sec 8). */
@@ -746,26 +764,28 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
          * GO BOTTOM reports EOF, without appending a new record number. */
         if (wa_nrec(env, area) == 0u || (wa_eof(env, area) &&
             (!wa_missing_recno(env,area) || wa_missing_recno(env,area)>wa_nrec(env,area)))) {
+            rc = m_check_pairs(ip, mc->head, ec);
+            if (rc != INTERP_OK) return rc;
             if (ec) *ec = 0;
-            m_talk_count(ip, 0, "replaced");
+            m_replaced(ip, 0, "replaced");
             return INTERP_OK;                    /* nothing to replace */
         }
-        rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
-        if (!rc) m_talk_count(ip, 1, "replaced");
+        rc = m_apply_replace_one(ip, area, recno, mc->head, ec);
+        if (!rc) m_replaced(ip, 1, "replaced");
         return rc;
     }
 
     if (kind == MS_RECORD) {
         int match = 0;
-        rc = wa_nav_goto(env, area, mc.scope_n);
+        rc = wa_nav_goto(env, area, mc->scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
-        rc = m_record_matches(ip, &mc, &match, ec);
+        rc = m_record_matches(ip, mc, &match, ec);
         if (rc != INTERP_OK) return rc;
         if (match) {
-            rc = m_apply_replace_one(ip, area, mc.scope_n, mc.head, ec);
+            rc = m_apply_replace_one(ip, area, mc->scope_n, mc->head, ec);
             if (rc) return rc;
-        }
-        m_talk_count(ip, (uint32_t)match, "replaced");
+        } else if ((rc = m_check_pairs(ip, mc->head, ec)) != INTERP_OK) return rc;
+        m_replaced(ip, (uint32_t)match, "replaced");
         return INTERP_OK;
     }
 
@@ -776,7 +796,7 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
     }
     {
         uint32_t visited = 0u;
-        uint32_t limit = (kind == MS_NEXT) ? mc.scope_n : 0u;  /* 0 = unbounded */
+        uint32_t limit = (kind == MS_NEXT) ? mc->scope_n : 0u;  /* 0 = unbounded */
 
         while (!wa_eof(env, area)) {
             rc=wa_visible(env,area);
@@ -791,20 +811,20 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
                 break;
             visited++;
 
-            if (mc.has_while) {
+            if (mc->has_while) {
                 int t = 0;
-                rc = xb_interp_cond(ip, mc.whilecond, &t, ec);
+                rc = xb_interp_cond(ip, mc->whilecond, &t, ec);
                 if (rc != INTERP_OK) return rc;
                 if (!t) break;                 /* WHILE false: STOP */
             }
             {
                 int match = 1;
-                if (mc.has_for) {
-                    rc = xb_interp_cond(ip, mc.forcond, &match, ec);
+                if (mc->has_for) {
+                    rc = xb_interp_cond(ip, mc->forcond, &match, ec);
                     if (rc != INTERP_OK) return rc;
                 }
                 if (match) {
-                    rc = m_apply_replace_one(ip, area, recno, mc.head, ec);
+                    rc = m_apply_replace_one(ip, area, recno, mc->head, ec);
                     if (rc != INTERP_OK) return rc;
                     replaced++;
                 }
@@ -816,8 +836,9 @@ static int m_replace_impl(xb_interp *ip, const char *args, int *ec)
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
         }
     }
+    if (!replaced && (rc = m_check_pairs(ip, mc->head, ec)) != INTERP_OK) return rc;
     if (ec) *ec = 0;
-    m_talk_count(ip, replaced, "replaced");
+    m_replaced(ip, replaced, "replaced");
     return INTERP_OK;
 }
 
@@ -940,12 +961,11 @@ static int m_mark_changes(wa_env *env, int area, int want_delete, int *ec)
     return (deleted != 0) != (want_delete != 0);
 }
 
-static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete, int *ec)
+static int m_delete_recall_impl(xb_interp *ip, const m_clauses *mc, int want_delete, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     int area = wa_selected(env);
     dbf_table *tbl = wa_table(env, area);
-    m_clauses mc;
     int kind, rc;
     uint32_t changed = 0;
     /* Review capture relation-sort: SET TALK ON counts DELETE and RECALL
@@ -953,11 +973,10 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
     const char *action = want_delete ? "deleted" : "recalled";
 
     if (!tbl || !wa_is_open(env, area)) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
-    if (m_split_clauses(args, &mc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
 
-    kind = mc.scope_kind;
-    if (kind == MS_DEFAULT && (mc.has_for || mc.has_while))
-        kind = mc.has_while ? MS_REST : MS_ALL;   /* as REPLACE */
+    kind = mc->scope_kind;
+    if (kind == MS_DEFAULT && (mc->has_for || mc->has_while))
+        kind = mc->has_while ? MS_REST : MS_ALL;   /* as REPLACE */
 
     if (kind == MS_DEFAULT) {
         uint32_t recno = wa_recno(env, area);
@@ -985,20 +1004,20 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
 
     if (kind == MS_RECORD) {
         int match = 0;
-        rc = wa_nav_goto(env, area, mc.scope_n);
+        rc = wa_nav_goto(env, area, mc->scope_n);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
-        rc = m_record_matches(ip, &mc, &match, ec);
+        rc = m_record_matches(ip, mc, &match, ec);
         if (rc != INTERP_OK) return rc;
         if (match) {
             match = m_mark_changes(env, area, want_delete, ec);
             if (match < 0) return -INTERP_ERR_EVAL;
         }
         if (!match) { if (ec) *ec = 0; m_talk_count(ip, 0, action); return INTERP_OK; }
-        rc = want_delete ? dbf_delete(tbl, mc.scope_n) : dbf_recall(tbl, mc.scope_n);
+        rc = want_delete ? dbf_delete(tbl, mc->scope_n) : dbf_recall(tbl, mc->scope_n);
         if (rc != DBF_OK) { if (ec) *ec = (rc == -DBF_ERR_IO) ? M_MSG_READONLY : 0; return -INTERP_ERR_EVAL; }
         rc = dbf_flush(tbl);
         if (rc != DBF_OK) { if (ec) *ec = m_write_error(rc); return -INTERP_ERR_EVAL; }
-        (void)wa_refresh(env, area, mc.scope_n);
+        (void)wa_refresh(env, area, mc->scope_n);
         if (ec) *ec = 0;
         m_talk_count(ip, 1, action);
         return INTERP_OK;
@@ -1011,7 +1030,7 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
     }
     {
         uint32_t visited = 0u;
-        uint32_t limit = (kind == MS_NEXT) ? mc.scope_n : 0u;
+        uint32_t limit = (kind == MS_NEXT) ? mc->scope_n : 0u;
 
         while (!wa_eof(env, area)) {
             rc=wa_visible(env,area);
@@ -1026,17 +1045,17 @@ static int m_delete_recall_impl(xb_interp *ip, const char *args, int want_delete
                 break;
             visited++;
 
-            if (mc.has_while) {
+            if (mc->has_while) {
                 int t = 0;
-                rc = xb_interp_cond(ip, mc.whilecond, &t, ec);
+                rc = xb_interp_cond(ip, mc->whilecond, &t, ec);
                 if (rc != INTERP_OK) return rc;
                 if (!t) break;
             }
             {
                 int do_it = 1;
-                if (mc.has_for) {
+                if (mc->has_for) {
                     int t = 0;
-                    rc = xb_interp_cond(ip, mc.forcond, &t, ec);
+                    rc = xb_interp_cond(ip, mc->forcond, &t, ec);
                     if (rc != INTERP_OK) return rc;
                     do_it = t;
                 }
@@ -1897,10 +1916,11 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
 #define D_TALLY_MAX 32
 /* Clause words: FOR, WHILE and the scope first, then the command's own. */
 enum { D_CL_FOR, D_CL_WHILE, D_CL_ALL, D_CL_REST, D_CL_NEXT, D_CL_RECORD,
-       D_CL_TO = 6, D_CL_FIELDS = 6, D_CL_SDF, D_CL_DELIMITED, D_CL_STRUCTURE };
+       D_CL_TO = 6, D_CL_FIELDS = 6, D_CL_SDF, D_CL_DELIMITED, D_CL_DIF, D_CL_SYLK, D_CL_WKS,
+       D_CL_TYPE, D_CL_STRUCTURE, D_CL_MAX };
 #define D_TALLY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0"
-#define D_COPY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0FIELDS\0SDF\0DELIMITED\0STRUCTURE\0"
-typedef struct { const char *at[12], *end[12]; const char *head, *head_end; int stray; } d_clause;
+#define D_COPY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0FIELDS\0SDF\0DELIMITED\0DIF\0SYLK\0WKS\0TYPE\0STRUCTURE\0"
+typedef struct { const char *at[D_CL_MAX], *end[D_CL_MAX]; const char *head, *head_end; int stray; } d_clause;
 /* Past DELIMITED WITH <c>: the character is data even when it is a quote,
  * a bracket or a parenthesis (audit-captures/initech-5esqf). 0 elsewhere. */
 static IBASE_OVL_TEXT(file) const char *d_past_delimiter(const char *p)
@@ -1913,21 +1933,22 @@ static IBASE_OVL_TEXT(file) const char *d_past_delimiter(const char *p)
     return *p?p+1:0;
 }
 /* Split args at top-level clause keywords (outside literals and parentheses,
- * each preceded by a blank). The first of each keyword counts; its text runs
+ * each preceded by a blank). Of two scopes, FORs or WHILEs the later counts
+ * (audit-captures/initech-7drnp-scope), else the first; a clause's text runs
  * to the next keyword. A scope keyword (ALL..RECORD) owns only its count
  * (NEXT 5, RECORD 3); text after it is the head when the head is still empty
  * (SUM ALL N3), else stray. */
 static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,d_clause *c)
 {
     const char *s=m_skip_ws(args),*p=s,*orphan=0;char quote=0,prev=' ';int depth=0,last=-1;
-    for(int i=0;i<12;i++)c->at[i]=c->end[i]=0;
+    for(int i=0;i<D_CL_MAX;i++)c->at[i]=c->end[i]=0;
     c->head=s;c->head_end=0;c->stray=0;
     for(;;prev=*p,p++) {
         int len=0,k=-1;
         if(*p && rt_literal_byte(*p,&quote))continue;
         if(*p=='(')depth++;
         else if(*p==')' && depth)depth--;
-        if(*p && (depth || !m_isspace(prev) || (k=rt_kw_word(p,kws,&len))<0 || c->at[k]))continue;
+        if(*p && (depth || !m_isspace(prev) || (k=rt_kw_word(p,kws,&len))<0 || (k>D_CL_RECORD && c->at[k])))continue;
         if(orphan) {
             if(m_skip_ws(orphan)<p) {
                 if(c->head_end==c->head && c->head==s) { c->head=m_skip_ws(orphan);c->head_end=p; }
@@ -1937,6 +1958,7 @@ static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,d_cl
         } else if(last>=0)c->end[last]=p;
         else c->head_end=p;
         if(!*p)break;
+        if(k>=D_CL_ALL && k<=D_CL_RECORD)for(int i=D_CL_ALL;i<=D_CL_RECORD;i++)c->at[i]=0;
         c->at[k]=m_skip_ws(p+len);last=k;
         if(k>=D_CL_ALL && k<=D_CL_RECORD) {
             const char *e=c->at[k];
@@ -1946,6 +1968,12 @@ static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,d_cl
         { const char *past=d_past_delimiter(p);
           if(past)p=past-1;else p+=len-1; }
     }
+}
+/* TYPE is a word to be passed over, but only in front of a format's name. */
+static IBASE_OVL_TEXT(file) int d_type_word(const d_clause *c)
+{
+    return !c->at[D_CL_TYPE] || (c->at[D_CL_TYPE]==c->end[D_CL_TYPE] &&
+        rt_kw_word(c->at[D_CL_TYPE],"SDF\0DELIMITED\0DIF\0SYLK\0WKS\0",(int *)0)>=0);
 }
 /* A clause's text, trailing blanks dropped; *ok=0 when it does not fit. */
 static IBASE_OVL_TEXT(file) int d_span(char *dst,const char *from,const char *to)
@@ -1969,6 +1997,8 @@ static IBASE_OVL_TEXT(file) int d_walk(xb_interp *ip,const d_clause *c,d_visit_f
     int has_for=0,has_while=0,kind=D_CL_ALL;uint32_t n=0,visited=0;
     if(c->at[D_CL_FOR] && (has_for=d_span(forc,c->at[D_CL_FOR],c->end[D_CL_FOR]))<=0)return d_fail(ec,has_for<0?18:10);
     if(c->at[D_CL_WHILE] && (has_while=d_span(whilec,c->at[D_CL_WHILE],c->end[D_CL_WHILE]))<=0)return d_fail(ec,has_while<0?18:10);
+    if(has_for && (rc=m_check_cond(ip,forc,ec))!=INTERP_OK)return rc;
+    if(has_while && (rc=m_check_cond(ip,whilec,ec))!=INTERP_OK)return rc;
     if(has_while)kind=D_CL_REST;
     for(int k=D_CL_ALL;k<=D_CL_RECORD;k++)if(c->at[k]) {
         const char *q=c->at[k];
@@ -2083,7 +2113,7 @@ static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *a
             const char *b=m_skip_ws(p),*e=b;unsigned len;
             while(e<c.end[D_CL_TO] && *e!=',' && !m_isspace(*e))e++;
             len=(unsigned)(e-b);
-            if(!d_ident(b,len))return d_fail(ec,10);
+            if(!d_ident(b,len))return d_fail(ec,kind?10:36);
             p=m_skip_ws(e);
             if(p<c.end[D_CL_TO] && *p!=',')return d_fail(ec,36);
             if(nnames>=D_TALLY_MAX)return d_fail(ec,10);
@@ -2093,6 +2123,9 @@ static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *a
         }
         if(kind==0 ? nnames!=1 : nnames!=t.n)return d_fail(ec,kind?10:36);
     }
+    /* A wrong expression is refused before the pointer moves. */
+    rc=d_tally_probe(ip,&t,ec);if(rc!=INTERP_OK)return rc;
+    t.probed=0;
     rc=d_walk(ip,&c,d_tally_visit,&t,ec);if(rc!=INTERP_OK)return rc;
     if(!t.probed) {
         /* Genuine III+ takes a field's picture from its descriptor even at
@@ -2134,11 +2167,19 @@ static IBASE_OVL_TEXT(file) int d_tally_run(xb_interp *ip,int kind,const char *a
  * to a new .DBT. SDF writes each field's bytes, DELIMITED trims them and
  * quotes character fields; both leave memos out, end each row with CR LF
  * and the file with 1A, and default the extension to .TXT. TALK prints
- * "<n> records copied" for a copy, nothing for a structure. */
+ * "<n> records copied" for a copy, nothing for a structure.
+ * [TYPE] DIF | SYLK | WKS (audit-captures/initech-7drnp-export) write the
+ * field names as a first row and then the records: DIF (.DIF) trims the
+ * values, SYLK (no extension) and the Lotus worksheet (.WKS) keep dates and
+ * logicals as text, and all three carry the row and column counts in front.
+ * COPY STRUCTURE EXTENDED TO, or COPY TO <file> STRUCTURE EXTENDED, writes a
+ * table of FIELD_NAME, FIELD_TYPE, FIELD_LEN and FIELD_DEC, one record for
+ * each field, which CREATE <file> FROM <it> turns back into an empty table
+ * (initech-7drnp-extended). */
 typedef struct {
     dbf_table *src,*out;dbt_file *memo,*dbt;
     int nf,from[128],mode;char delim;uint32_t count;
-    ibase_file_write tx;int open;
+    ibase_file_write tx;
     xb_val row[128],put[128];
 } d_copy;
 static IBASE_OVL_TEXT(file) int d_copy_put(d_copy *c,const void *b,uint32_t n,int *ec)
@@ -2169,18 +2210,221 @@ static IBASE_OVL_TEXT(file) int d_put_raw(dbf_table *out,int i,dbf_table *src,ui
     v=xb_c(text,dbf_field(src,fi)->field_len);
     return dbf_replace_bytes(out,dbf_nrec(out),i,&v);
 }
+/* s, then v in decimal, blanks up to `width` columns, and CR LF. */
+static IBASE_OVL_TEXT(file) unsigned d_line(char *out,const char *s,uint32_t v,unsigned width)
+{
+    unsigned n=rt_strlen(s),k=0;char digit[10];
+    rt_memcpy(out,s,n);
+    do digit[k++]=(char)('0'+v%10u); while((v/=10u)!=0);
+    while(k)out[n++]=digit[--k];
+    while(n<width)out[n++]=' ';
+    out[n++]='\r';out[n++]='\n';
+    return n;
+}
+/* The counts in front of a DIF, SYLK or WKS file, for `rows` records. */
+static IBASE_OVL_TEXT(file) int d_sheet_head(d_copy *c,uint32_t rows,int *ec)
+{
+    char b[160],x[24];unsigned n=0,k;
+    if(c->mode==3) {
+        rt_memcpy(b,"TABLE\r\n0,1\r\n\"\"\r\nTUPLES\r\n",24);n=24;
+        n+=d_line(b+n,"0,",rows+1u,22);
+        rt_memcpy(b+n,"\"\"\r\nVECTORS\r\n",13);n+=13;
+        n+=d_line(b+n,"0,",(uint32_t)c->nf,22);
+        rt_memcpy(b+n,"\"\"\r\nDATA\r\n0,0\r\n\"\"\r\n",19);n+=19;
+    } else if(c->mode==4) {
+        rt_memcpy(b,"ID;PDB3\r\nF;DG0G10\r\nB;Y",22);
+        k=d_line(x,"",rows+1u,0)-2u;rt_memcpy(b+22,x,k);n=22+k;
+        rt_memcpy(b+n,";X",2);n+=2;b[n]=0;
+        k=d_line(x,"",(uint32_t)c->nf,0)-2u;rt_memcpy(b+n,x,k);n+=k;
+        while(n<59)b[n++]=' ';
+        b[n++]='\r';b[n++]='\n';
+    } else {
+        static const char head[14]={0,0,2,0,4,4,6,0,8,0,0,0,0,0};
+        rt_memcpy(b,head,14);
+        b[14]=(char)(c->nf-1);b[15]=0;b[16]=(char)rows;b[17]=(char)(rows>>8);n=18;
+    }
+    return d_copy_put(c,b,n,ec);
+}
+/* One cell of row `row` (0 the names) and column i. */
+static IBASE_OVL_TEXT(file) int d_sheet_cell(d_copy *c,uint32_t row,int i,char type,const char *text,unsigned n,double value,int *ec)
+{
+    char b[300],x[24];unsigned k=0,m;
+    if(c->mode!=4 && type=='C')while(n && text[n-1]==' ')n--;
+    if(c->mode==3) {
+        if(type=='N')while(n && *text==' '){text++;n--;}
+        if(type=='D' && *text==' ')n=0;
+        if(type=='L') {
+            int yes=text[0]=='T'||text[0]=='t'||text[0]=='Y'||text[0]=='y';
+            return yes?d_copy_put(c,"0,1\r\nTRUE\r\n",11,ec):d_copy_put(c,"0,0\r\nFALSE\r\n",12,ec);
+        }
+        if(type=='C') { rt_memcpy(b,"1,0\r\n\"",6);k=6; } else { b[0]='0';b[1]=',';k=2; }
+        rt_memcpy(b+k,text,n);k+=n;
+        if(type=='C')b[k++]='"';
+        else { rt_memcpy(b+k,"\r\nV",3);k+=3; }
+        b[k++]='\r';b[k++]='\n';
+    } else if(c->mode==4) {
+        rt_memcpy(b,"C;",2);k=2;
+        if(!i) { m=d_line(x,"Y",row+1u,0)-2u;rt_memcpy(b+k,x,m);k+=m;b[k++]=';'; }
+        m=d_line(x,"X",(uint32_t)i+1u,0)-2u;rt_memcpy(b+k,x,m);k+=m;
+        b[k++]=';';b[k++]='K';
+        if(type!='N')b[k++]='"';
+        rt_memcpy(b+k,text,n);k+=n;
+        if(type!='N')b[k++]='"';
+        b[k++]='\r';b[k++]='\n';
+    } else {
+        /* LABEL (0Fh) with the left-aligned prefix, or NUMBER (0Eh). */
+        m=type=='N'?13u:n+7u;
+        b[0]=type=='N'?14:15;b[1]=0;b[2]=(char)m;b[3]=(char)(m>>8);
+        b[4]=type=='N'?(char)0x80:(char)0xff;
+        b[5]=(char)i;b[6]=0;b[7]=(char)row;b[8]=(char)(row>>8);k=9;
+        if(type=='N') { rt_memcpy(b+k,&value,8);k+=8; }
+        else { b[k++]='\'';rt_memcpy(b+k,text,n);k+=n;b[k++]=0; }
+    }
+    return d_copy_put(c,b,k,ec);
+}
+static IBASE_OVL_TEXT(file) int d_sheet_row(d_copy *c,uint32_t row,uint32_t rec,int *ec)
+{
+    char text[256];int rc=c->mode==3?d_copy_put(c,"-1,0\r\nBOT\r\n",11,ec):INTERP_OK;
+    for(int i=0;rc==INTERP_OK && i<c->nf;i++) {
+        const dbf_field_t *f=dbf_field(c->src,c->from[i]);
+        const xb_val *v=&c->row[c->from[i]];
+        if(!row) { rc=d_sheet_cell(c,0,i,'C',f->name,rt_strlen(f->name),0,ec);continue; }
+        if(d_raw(c->src,rec,c->from[i],text))return d_fail(ec,29);
+        rc=d_sheet_cell(c,row,i,f->type,text,f->field_len,v->t==XB_N?v->u.n:0.0,ec);
+    }
+    return rc;
+}
+static IBASE_OVL_TEXT(file) int d_sheet_begin(d_copy *c,int *ec)
+{
+    int rc=d_sheet_head(c,0,ec);
+    if(c->mode==5)for(int i=0;rc==INTERP_OK && i<c->nf;i++) {
+        char w[7]={8,0,3,0,0,0,0};
+        w[4]=(char)i;w[6]=(char)dbf_field(c->src,c->from[i])->field_len;
+        rc=d_copy_put(c,w,7,ec);
+    }
+    return rc==INTERP_OK?d_sheet_row(c,0,0,ec):rc;
+}
+static IBASE_OVL_TEXT(file) int d_sheet_end(d_copy *c,int *ec)
+{
+    int rc=c->mode==3?d_copy_put(c,"-1,0\r\nEOD\r\n",11,ec):
+           c->mode==4?d_copy_put(c,"W;N1;A1 1\r\nE\r\n",14,ec):d_copy_put(c,"\1\0\0",4,ec);
+    if(rc==INTERP_OK)rc=d_copy_put(c,"\x1a",1,ec);
+    if(rc!=INTERP_OK)return rc;
+    if(c->tx.pal->seek(c->tx.pal,c->tx.fd,0,PAL_SEEK_SET)<0)return d_fail(ec,29);
+    return d_sheet_head(c,c->count,ec);
+}
+/* COPY STRUCTURE EXTENDED's four fields. */
+static IBASE_OVL_TEXT(file) void d_extended(dbf_field_spec *f)
+{
+    f[0].name="FIELD_NAME";f[0].type='C';f[0].field_len=10;
+    f[1].name="FIELD_TYPE";f[1].type='C';f[1].field_len=1;
+    f[2].name="FIELD_LEN";f[2].type='N';f[2].field_len=3;
+    f[3].name="FIELD_DEC";f[3].type='N';f[3].field_len=3;
+    for(int i=0;i<4;i++)f[i].dec=0;
+}
+static IBASE_OVL_TEXT(file) int d_copy_extended(ibase_pal_t *pal,dbf_table *src,const char *name,int *ec)
+{
+    dbf_field_spec spec[4];dbf_table *out=0;int rc=0;
+    d_extended(spec);
+    if(dbf_create(pal,name,spec,4,&out))return d_fail(ec,29);
+    for(int i=0;!rc && i<dbf_nfields(src);i++) {
+        const dbf_field_t *f=dbf_field(src,i);xb_val put[4];
+        put[0]=xb_c(f->name,(uint16_t)rt_strlen(f->name));put[1]=xb_c(&f->type,1);
+        put[2]=xb_n(f->field_len);put[3]=xb_n(f->dec_count);
+        rc=dbf_append_rec(out,put,0);
+    }
+    if(!rc)rc=dbf_flush(out);
+    dbf_close(out);
+    return rc?d_fail(ec,56):INTERP_OK;
+}
+static IBASE_OVL_TEXT(file) void d_memo_name(char *dbt,const char *name)
+{
+    unsigned n=rt_strlen(name),dot=n;
+    for(unsigned i=0;i<n;i++) { if(name[i]=='.')dot=i;else if(name[i]=='\\'||name[i]==':')dot=n; }
+    rt_memcpy(dbt,name,dot);rt_memcpy(dbt+dot,".DBT",5);
+}
+/* CREATE <file> FROM <structure extended file>. The area is closed first.
+ * A bad row is a line of its own, not an ON ERROR, and leaves no table. A
+ * name ends at a blank; D, L and M take their own widths, a C its length. */
+static IBASE_OVL_TEXT(file) int d_create_from(xb_interp *ip,const char *args,int *ec)
+{
+    static char names[128][11];
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,del,memo=0,nf=0,typed=0;
+    ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=0,*out=0;dbt_file *m=0;
+    dbf_field_spec spec[128],want[4];char name[128],from[128],dbt[132];
+    const char *p=m_skip_ws(args),*bad=0;xb_val row[4];
+    if(!d_word(&p,name,sizeof name) || !m_match_kw(p,"FROM"))return CMD_UNKNOWN;
+    p=m_skip_ws(p+m_match_kw(p,"FROM"));
+    if(!d_word(&p,from,sizeof from))return CMD_UNKNOWN;
+    if(*p)return d_fail(ec,36);
+    for(const char *q=name;*q;q++)if(*q=='.')typed=1;
+    if(!d_name(name,sizeof name,".DBF") || !d_name(from,sizeof from,".DBF"))return d_fail(ec,10);
+    wa_close(env,area);
+    if(wa_output_is_open(env,from))return d_fail(ec,3);
+    rc=dbf_open(pal,from,&src);
+    if(rc)return d_fail(ec,rc==-DBF_ERR_NOENT?1:15);
+    d_extended(want);
+    rc=dbf_nfields(src)!=4 || !dbf_nrec(src) || dbf_nrec(src)>128u?33:0;
+    for(int i=0;!rc && i<4;i++)
+        if(d_field(src,want[i].name)!=i || dbf_field(src,i)->type!=want[i].type)rc=33;
+    for(nf=0;!rc && !bad && nf<(int)dbf_nrec(src);nf++) {
+        dbf_field_spec *f=&spec[nf];unsigned n=0,k;double len,dec;
+        if(dbf_read_rec(src,(uint32_t)nf+1u,row,&del)) { rc=29;break; }
+        while(n<10u && n<row[0].u.c.len && row[0].u.c.p[n]!=' ') { names[nf][n]=m_up1(row[0].u.c.p[n]);n++; }
+        names[nf][n]=0;f->name=names[nf];
+        f->type=m_up1(row[1].u.c.len?row[1].u.c.p[0]:' ');
+        len=row[2].t==XB_N?row[2].u.n:0;dec=f->type=='N' && row[3].t==XB_N?row[3].u.n:0;
+        if(!d_ident(names[nf],n))bad="Illegal field name";
+        for(k=0;!bad && k<(unsigned)nf;k++)if(m_ci_eq(names[k],names[nf]))bad="Field name is already in use.";
+        if(bad)break;
+        if(f->type=='D')len=8;
+        else if(f->type=='L')len=1;
+        else if(f->type=='M') { len=10;memo=1; }
+        else if(f->type=='C') { if(len<1 || len>254)bad="Illegal Character data length"; }
+        else if(f->type!='N')bad="Illegal field type";
+        else if(len<1 || len>19)bad="Illegal Numeric data length";
+        else if(dec<0 || (dec>0 && dec>len-2))bad="Illegal Decimal length";
+        if(bad)break;
+        f->field_len=(uint8_t)len;f->dec=(uint8_t)dec;
+    }
+    if(rc) { dbf_close(src);return d_fail(ec,rc); }
+    if(d_destination(ip,name,ec)) { dbf_close(src);return -INTERP_ERR_EVAL; }
+    if(bad) {
+        char line[64];unsigned n=rt_strlen(bad);
+        dbf_close(src);
+        if(pal->remove)(void)pal->remove(pal,name);
+        xb_interp_output(ip,"\r\n",2);xb_interp_output(ip,bad,n);
+        xb_interp_output(ip,"-- detected on field ",21);
+        dec_format((double)(nf+1),5,0,line);xb_interp_output(ip,line,5);
+        return CMD_OK;
+    }
+    if(dbf_create(pal,name,spec,nf,&out))rc=29;
+    if(!rc && dbf_flush(out))rc=56;
+    if(out)dbf_close(out);
+    dbf_close(src);
+    if(!rc && memo) {
+        d_memo_name(dbt,name);
+        if(dbt_create(pal,dbt,&m) || dbt_flush(m))rc=29;
+        if(m)dbt_close(m);
+    }
+    if(!rc && wa_set_open_rw(env,area,name,0,0))rc=29;
+    if(rc)return d_fail(ec,rc);
+    wa_note_default_ext(env,area,!typed);
+    return CMD_OK;
+}
 static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,int *ec)
 {
     d_copy *c=user;wa_env *env=xb_interp_env(ip);int area=wa_selected(env),del,rc;
     uint32_t r=wa_recno(env,area);
     if(!match)return INTERP_OK;
     if(dbf_read_rec(c->src,r,c->row,&del))return d_fail(ec,29);
-    if(c->mode) {
+    if(c->mode>2) {
+        if((rc=d_sheet_row(c,c->count+1u,r,ec)))return rc;
+    } else if(c->mode) {
         char text[256];
         for(int i=0,first=1;i<c->nf;i++) {
             const dbf_field_t *f=dbf_field(c->src,c->from[i]);
             uint32_t n,b=0;
-            if(f->type=='M')continue;
             if(d_raw(c->src,r,c->from[i],text))return d_fail(ec,29);
             n=f->field_len;
             /* SDF gives an empty logical field as F, DELIMITED as nothing. */
@@ -2225,14 +2469,15 @@ static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,
 static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const char *args,int *ec)
 {
     static d_copy c;
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,memo=0;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,memo=0,extended=0;
     ibase_pal_t *pal=xb_interp_pal(ip);
     dbf_field_spec schema[128];char name[128],dbt[132];
     d_clause cl;const char *p;
     c.src=wa_table(env,area);c.out=0;c.dbt=0;c.memo=wa_memo(env,area);
-    c.count=0;c.mode=0;c.delim='"';c.open=0;c.nf=0;
+    c.count=0;c.mode=0;c.delim='"';c.nf=0;
     if(!c.src)return d_fail(ec,52);
     p=m_skip_ws(args);
+    if(structure && m_match_kw(p,"EXTENDED")) { extended=1;p=m_skip_ws(p+m_match_kw(p,"EXTENDED")); }
     if(!m_match_kw(p,"TO")) {
         /* Genuine III+ 1.1 takes the clauses before TO as well
          * (audit-captures/initech-gm5-copy2: COPY NEXT 2 TO K1, COPY FIELDS
@@ -2260,7 +2505,22 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
     p=cl.head;
     if(p==cl.head_end || !d_word(&p,name,sizeof name))return d_fail(ec,10);
     if(p<cl.head_end)return d_fail(ec,36);
-    if(cl.at[D_CL_STRUCTURE]) { if(cl.at[D_CL_STRUCTURE]!=cl.end[D_CL_STRUCTURE])return d_fail(ec,36);structure=1; }
+    for(const char *q=name;*q;q++)if(*q==',')return d_fail(ec,36);
+    if(cl.at[D_CL_STRUCTURE]) {
+        const char *w=cl.at[D_CL_STRUCTURE];
+        if(w!=cl.end[D_CL_STRUCTURE]) {
+            if(!m_match_kw(w,"EXTENDED") || m_skip_ws(w+m_match_kw(w,"EXTENDED"))<cl.end[D_CL_STRUCTURE])return d_fail(ec,36);
+            extended=1;
+        }
+        structure=1;
+    }
+    if(extended && cl.at[D_CL_FIELDS])return d_fail(ec,36);
+    if(!d_type_word(&cl))return d_fail(ec,36);
+    for(int k=D_CL_DIF;k<=D_CL_WKS;k++)if(cl.at[k]) {
+        if(c.mode || cl.at[k]!=cl.end[k])return d_fail(ec,36);
+        c.mode=3+k-D_CL_DIF;
+    }
+    if(c.mode && (cl.at[D_CL_SDF] || cl.at[D_CL_DELIMITED]))return d_fail(ec,36);
     if(cl.at[D_CL_SDF]) { if(cl.at[D_CL_SDF]!=cl.end[D_CL_SDF])return d_fail(ec,36);c.mode=1; }
     if(cl.at[D_CL_DELIMITED]) {
         const char *w=cl.at[D_CL_DELIMITED];
@@ -2284,7 +2544,7 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             q=m_skip_ws(q);
             while(q<cl.end[D_CL_FIELDS] && *q!=',' && !m_isspace(*q)) { if(len+1>=sizeof field)return d_fail(ec,12);field[len++]=*q++; }
             field[len]=0;q=m_skip_ws(q);
-            if(!len)return d_fail(ec,10);
+            if(!len)return d_fail(ec,c.nf?10:12);
             /* alias->field names the selected table's field too. */
             fi=d_field(c.src,field);
             if(fi<0)return d_fail(ec,12);
@@ -2295,11 +2555,18 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             q++;
         }
     } else for(int i=0;i<dbf_nfields(c.src) && i<128;i++)c.from[c.nf++]=i;
-    if(!d_name(name,sizeof name,c.mode?".TXT":".DBF"))return d_fail(ec,10);
+    if(c.mode) {
+        int kept=0;
+        for(int i=0;i<c.nf;i++)if(dbf_field(c.src,c.from[i])->type!='M')c.from[kept++]=c.from[i];
+        c.nf=kept;
+        if(!kept)return d_fail(ec,138);
+    }
+    if(!d_name(name,sizeof name,c.mode==3?".DIF":c.mode==4?"":c.mode==5?".WKS":c.mode?".TXT":".DBF"))return d_fail(ec,10);
     if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
+    if(extended)return d_copy_extended(pal,c.src,name,ec);
     if(c.mode) {
         if(ibase_file_begin(&c.tx,pal,name))return d_fail(ec,29);
-        c.open=1;
+        if(c.mode>2)rc=d_sheet_begin(&c,ec);
     } else {
         for(int i=0;i<c.nf;i++) {
             const dbf_field_t *f=dbf_field(c.src,c.from[i]);
@@ -2308,15 +2575,13 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
         }
         if(dbf_create(pal,name,schema,c.nf,&c.out))return d_fail(ec,29);
         if(memo) {
-            unsigned n=rt_strlen(name),dot=n;
-            for(unsigned i=0;i<n;i++) { if(name[i]=='.')dot=i;else if(name[i]=='\\'||name[i]==':')dot=n; }
-            rt_memcpy(dbt,name,dot);rt_memcpy(dbt+dot,".DBT",5);
+            d_memo_name(dbt,name);
             if(dbt_create(pal,dbt,&c.dbt)) { dbf_close(c.out);return d_fail(ec,29); }
         }
     }
-    if(!structure)rc=d_walk(ip,&cl,d_copy_visit,&c,ec);
+    if(!structure && rc==INTERP_OK)rc=d_walk(ip,&cl,d_copy_visit,&c,ec);
     if(c.mode) {
-        if(rc==INTERP_OK && (rc=d_copy_put(&c,"\x1a",1,ec))==INTERP_OK && ibase_file_commit(&c.tx,0))rc=d_fail(ec,29);
+        if(rc==INTERP_OK && (rc=c.mode>2?d_sheet_end(&c,ec):d_copy_put(&c,"\x1a",1,ec))==INTERP_OK && ibase_file_commit(&c.tx,0))rc=d_fail(ec,29);
         else if(rc!=INTERP_OK)ibase_file_abort(&c.tx);
     } else {
         if(rc==INTERP_OK && dbf_flush(c.out))rc=d_fail(ec,56);
@@ -2471,6 +2736,7 @@ static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
         cond[k++]=(char)('A'+b-1);cond[k++]='-';cond[k++]='>';
         rt_memcpy(cond+k,key,n+1);
     }
+    m_overflow=0;
     if(wa_nav_go_top(env,b)!=NAV_OK)return d_fail(ec,29);
     while(!wa_eof(env,b)) {
         int t=0;
@@ -2488,7 +2754,7 @@ static IBASE_OVL_TEXT(file) int d_update(xb_interp *ip,const char *args,int *ec)
         if(wa_nav_skip(env,b,1)!=NAV_OK)return d_fail(ec,29);
     }
     if(wa_nav_go_bottom(env,a)==NAV_OK && !wa_eof(env,a))wa_nav_skip(env,a,1);
-    m_talk_count(ip,updated,"updated");
+    m_replaced(ip,updated,"updated");
     return INTERP_OK;
 }
 
@@ -2712,7 +2978,7 @@ static IBASE_OVL_TEXT(file) int d_append_fill(xb_interp *ip,void *user,dbf_table
         block=raw->t==XB_M?(uint32_t)dec_parse(raw->u.c.p,(int)raw->u.c.len):0u;
         if(!block)continue;
         if(dbt_read_into(a->memo,block,&owner,&memo,&len)) { pal_owned_free(a->pal,&owner);return 29; }
-        rc=dbf_memo_append(tbl,memo,len,&at);
+        rc=dbf_memo_copy(tbl,memo,len,&at);
         pal_owned_free(a->pal,&owner);
         if(!rc)rc=dbf_memo_point(tbl,rec,i,at);
         if(rc)return m_write_error(rc);
@@ -2763,6 +3029,10 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
     if(p<cl.head_end || cl.stray)return d_fail(ec,36);
     for(int k=D_CL_WHILE;k<=D_CL_FIELDS;k++)if(cl.at[k])return d_fail(ec,36);
     if(cl.at[D_CL_STRUCTURE])return d_fail(ec,36);
+    if(cl.at[D_CL_TYPE] && !*cl.at[D_CL_TYPE] && !a.mode)return d_fail(ec,10);
+    if(!a.mode && !d_type_word(&cl))return d_fail(ec,36);
+    /* Reading DIF, SYLK and WKS back is on the README omission list. */
+    if(cl.at[D_CL_DIF] || cl.at[D_CL_SYLK] || cl.at[D_CL_WKS])return d_fail(ec,36);
     if(cl.at[D_CL_DELIMITED]) {
         const char *w=cl.at[D_CL_DELIMITED],*end=cl.end[D_CL_DELIMITED];
         if(!a.mode)a.mode=2;
@@ -2837,7 +3107,7 @@ enum { MUT_OP_TYPE = 0, MUT_OP_RENAME = 1, MUT_OP_ERASE = 2, MUT_OP_COPY = 3,
        MUT_OP_PACK = 14, MUT_OP_ZAP = 15,
        MUT_OP_COUNT = 16, MUT_OP_SUM = 17, MUT_OP_AVERAGE = 18,
        MUT_OP_COPY_TO = 19, MUT_OP_COPY_STRUCTURE = 20,
-       MUT_OP_JOIN = 21, MUT_OP_UPDATE = 22 };
+       MUT_OP_JOIN = 21, MUT_OP_UPDATE = 22, MUT_OP_CREATE_FROM = 23 };
 static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     int rc;
@@ -2859,6 +3129,7 @@ static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const cha
         rc = d_copy_run(ip, k == MUT_OP_COPY_STRUCTURE, args, ec); break;
     case MUT_OP_JOIN: rc = d_join(ip, args, ec); break;
     case MUT_OP_UPDATE: rc = d_update(ip, args, ec); break;
+    case MUT_OP_CREATE_FROM: return d_create_from(ip, args, ec);
     default: return CMD_UNKNOWN;
     }
     return (rc == INTERP_OK) ? CMD_OK : rc;
@@ -2870,10 +3141,12 @@ static int m_replace(xb_interp *ip, const char *args, int *ec)
     m_clauses mc;
     wa_env *env=xb_interp_env(ip);
     int old,rc;
-    if(m_split_clauses(args,&mc)) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
+    if((rc=m_split_clauses(ip,args,&mc))!=0) { if(ec) *ec=rc; return -INTERP_ERR_EVAL; }
     if ((rc = xb_interp_ensure_table(ip, ec)) <= 0) return rc;
+    if (mc.has_for && (rc = m_check_cond(ip, mc.forcond, ec)) != INTERP_OK) return rc;
+    if (mc.has_while && (rc = m_check_cond(ip, mc.whilecond, ec)) != INTERP_OK) return rc;
     old=wa_include_deleted(env,mc.scope_kind==MS_RECORD || mc.scope_kind==MS_NEXT || (mc.scope_kind==MS_DEFAULT && !mc.has_for && !mc.has_while));
-    rc=m_replace_impl(ip,args,ec);
+    rc=m_replace_impl(ip,&mc,ec);
     wa_include_deleted(env,old);
     return rc;
 }
@@ -2885,11 +3158,13 @@ static int m_delete_recall(xb_interp *ip, const char *args, int want_delete, int
     int area=wa_selected(env);
     uint32_t recno;
     int old,rc;
-    if(m_split_clauses(args,&mc)) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
+    if((rc=m_split_clauses(ip,args,&mc))!=0 || (mc.head[0] && (rc=36)!=0)) { if(ec) *ec=rc; return -INTERP_ERR_EVAL; }
     if ((rc = xb_interp_ensure_table(ip, ec)) <= 0) return rc;
+    if (mc.has_for && (rc = m_check_cond(ip, mc.forcond, ec)) != INTERP_OK) return rc;
+    if (mc.has_while && (rc = m_check_cond(ip, mc.whilecond, ec)) != INTERP_OK) return rc;
     recno=wa_recno(env,area);
     old=wa_include_deleted(env,mc.scope_kind==MS_RECORD || mc.scope_kind==MS_NEXT || (mc.scope_kind==MS_DEFAULT && !mc.has_for && !mc.has_while));
-    rc=m_delete_recall_impl(ip,args,want_delete,ec);
+    rc=m_delete_recall_impl(ip,&mc,want_delete,ec);
     if(rc)m_reject_records(env,area,recno);
     wa_include_deleted(env,old);
     return rc;
@@ -2932,21 +3207,24 @@ static int mv_count(xb_interp *ip, const char *args, int *ec) { return mv_tally(
 static int mv_sum(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_SUM); }
 static int mv_average(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_AVERAGE); }
 static int mv_join(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_JOIN); }
+/* CREATE <file> FROM <file>; every other CREATE belongs to struct.c, report.c. */
+static int mv_create(xb_interp *ip, const char *args, int *ec)
+{
+    const char *s = m_skip_ws(args);
+    while (*s && !m_isspace(*s)) s++;
+    s = m_skip_ws(s);
+    if (!m_match_kw(s, "FROM") || !*m_skip_ws(s + m_match_kw(s, "FROM"))) return CMD_UNKNOWN;
+    return mutate_cold(ip, args, ec, MUT_OP_CREATE_FROM);
+}
 static int mv_update(xb_interp *ip, const char *args, int *ec) { return mv_tally(ip, args, ec, MUT_OP_UPDATE); }
 
 static inline __attribute__((always_inline)) int mv_copy(xb_interp *ip, const char *args, int *ec)
 {
-    /* COPY FILE, COPY [clauses] TO and COPY STRUCTURE TO. COPY STRUCTURE
-     * EXTENDED and other phrases are genuine III+'s #36
-     * (audit-captures/initech-y29t4-paths, initech-gm5-copy2). */
+    /* COPY FILE, COPY [clauses] TO and COPY STRUCTURE [EXTENDED] TO; other
+     * phrases are genuine III+'s #36 (initech-y29t4-paths, -gm5-copy2). */
     const char *s = m_skip_ws(args);
     int rc;
     if (m_match_kw(s, "FILE")) return mutate_cold(ip, args, ec, MUT_OP_COPY);
-    if (m_match_kw(s, "STRUCTURE") &&
-        !m_match_kw(m_skip_ws(s + m_match_kw(s, "STRUCTURE")), "TO")) {
-        if (ec) *ec = 36;
-        return -INTERP_ERR_SYNTAX;
-    }
     if (*s) {
         rc = xb_interp_ensure_table(ip, ec);
         if (rc <= 0) return rc;

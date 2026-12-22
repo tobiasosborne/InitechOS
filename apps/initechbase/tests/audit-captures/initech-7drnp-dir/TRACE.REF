@@ -1,0 +1,111 @@
+
+> DIR C:
+Database Files    # Records    Last Update     Size
+NUMS.DBF                 3     03/02/92         562
+PARTS.DBF                4     07/19/93         170
+TRAVEL.DBF              49     11/14/85        7098
+
+   7830 bytes in     3 files.
+32968704 bytes remaining on drive.
+
+> DIR C:\
+Database Files    # Records    Last Update     Size
+NUMS.DBF                 3     03/02/92         562
+PARTS.DBF                4     07/19/93         170
+TRAVEL.DBF              49     11/14/85        7098
+
+   7830 bytes in     3 files.
+32968704 bytes remaining on drive.
+
+> DIR ON C:
+Database Files    # Records    Last Update     Size
+NUMS.DBF                 3     03/02/92         562
+PARTS.DBF                4     07/19/93         170
+TRAVEL.DBF              49     11/14/85        7098
+
+   7830 bytes in     3 files.
+32968704 bytes remaining on drive.
+
+> DIR ON C: LIKE *.PRG
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR LIKE C:*.PRG
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR *.PRG LIKE *.DBF
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR ON C
+Database Files    # Records    Last Update     Size
+
+None
+
+32968704 bytes remaining on drive.
+
+> DIR ON C *.PRG
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR ON P *.PRG
+
+
+None
+
+> DIR ON C:LIKE *.PRG
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR ON 'C:' LIKE *.PRG
+ERR         10 Syntax error.
+> DIR LIKE
+Database Files    # Records    Last Update     Size
+NUMS.DBF                 3     03/02/92         562
+PARTS.DBF                4     07/19/93         170
+TRAVEL.DBF              49     11/14/85        7098
+
+   7830 bytes in     3 files.
+32968704 bytes remaining on drive.
+
+> DIR ON
+ERR         10 Syntax error.
+> DIR *.PRG TO PRINT
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> DIR *.PRG ON C:
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> LIST FILES ON C: *.PRG
+CAP.PRG            MINT.PRG           
+
+    824 bytes in     2 files.
+32968704 bytes remaining on drive.
+
+> LIST FILES LIKE
+Database Files    # Records    Last Update     Size
+NUMS.DBF                 3     03/02/92         562
+PARTS.DBF                4     07/19/93         170
+TRAVEL.DBF              49     11/14/85        7098
+
+   7830 bytes in     3 files.
+32968704 bytes remaining on drive.
+
+END

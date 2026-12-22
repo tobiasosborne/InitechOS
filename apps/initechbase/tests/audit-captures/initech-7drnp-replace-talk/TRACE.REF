@@ -1,0 +1,55 @@
+
+> SET TALK ON
+> SELECT 2
+> USE PARTS
+> SELECT 1
+> USE NUMS
+> REPLACE N3 WITH 99999
+      1 record replaced
+Numeric overflow (data was lost).
+> REPLACE ALL N3 WITH 99999
+      3 records replaced
+Numeric overflow (data was lost).
+> REPLACE B->QTY WITH 999999,N3 WITH 99999,N8 WITH 5
+No records replaced
+> REPLACE ALL B->QTY WITH 999999
+      3 records replaced
+Numeric overflow (data was lost).
+> REPLACE N3 WITH 99999,N8 WITH 999999999
+No records replaced
+> DELETE FOR
+ERR         10 Syntax error.
+> DELETE WHILE
+ERR         10 Syntax error.
+> RECALL FOR
+ERR         10 Syntax error.
+> DELETE FOR .F. X
+ERR         36 Unrecognized phrase/keyword in command.
+> DELETE X
+ERR         36 Unrecognized phrase/keyword in command.
+> DELETE NEXT
+ERR         10 Syntax error.
+> DELETE FOR .T. NEXT 1
+No records deleted
+> GO 1
+> DELETE NEXT 1 FOR .T.
+      1 record deleted
+> RECALL ALL FOR 5
+ERR         37 Not a Logical expression.
+> REPLACE N8 WITH 5 NEXT
+ERR         10 Syntax error.
+> REPLACE N8 WITH 5 RECORD
+ERR         10 Syntax error.
+> REPLACE N8 WITH 5 NEXT 1 REST
+      3 records replaced
+> REPLACE B->CODE WITH NAME,B->OK WITH .F.
+No records replaced
+AAA .T.
+> UPDATE ON N3 FROM B REPLACE N3 WITH 1
+ERR         12 Variable not found.
+> SELECT 2
+> USE
+> SELECT 1
+> REPLACE B->QTY WITH 1
+ERR         12 Variable not found.
+END

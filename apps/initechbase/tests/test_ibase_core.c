@@ -119,6 +119,12 @@ static void test_memo_split(ibase_pal_t *p)
     CHECK(dbf_append_blank(t)==0,"MEMO_SPLIT: append record");
     CHECK(dbf_memo_append(t,(const uint8_t *)"hello",5,&b1)==0 && b1==1,"MEMO_SPLIT: first memo takes block 1");
     CHECK(dbf_memo_append(t,(const uint8_t *)"world",5,&b2)==0 && b2==2,"MEMO_SPLIT: second memo takes block 2");
+    /* Real III+ (forms-edit-memo) ends the file at the last 1A 1A; the gap
+     * after an earlier one is filled before the next block is written. */
+    f=fopen(sdbt,"rb");
+    if(f){static uint8_t d[1600];size_t n=fread(d,1,sizeof d,f);fclose(f);
+        CHECK(n==1024u+7u && d[1029]==26 && d[1030]==26,"MEMO_SPLIT: the .DBT ends after 1A 1A");
+        CHECK(d[517]==26 && d[518]==26 && !d[519] && !d[1023],"MEMO_SPLIT: the block before is filled");}
     CHECK(dbf_flush(t)==0,"MEMO_SPLIT: flush");
     f=fopen(sdbf,"rb");
     if(f){memset(b,0,sizeof(b));CHECK(fread(b,1,sizeof(b),f) > 0,"fixture bytes read");fclose(f);}

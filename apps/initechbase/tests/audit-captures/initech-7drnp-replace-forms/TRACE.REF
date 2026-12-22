@@ -1,0 +1,78 @@
+
+> SET TALK ON
+> USE NUMS
+> REPLACE N8
+ERR         36 Unrecognized phrase/keyword in command.
+> REPLACE N8 WITH
+ERR         10 Syntax error.
+> REPLACE N8 N3 WITH 5
+ERR         36 Unrecognized phrase/keyword in command.
+> REPLACE NOSUCH
+ERR         12 Variable not found.
+> REPLACE N8 WITH 5,
+ERR         10 Syntax error.
+> REPLACE N8 WITH 5,,N3 WITH 4
+ERR         10 Syntax error.
+> REPLACE N8 WITH 5 FOO
+ERR         12 Variable not found.
+> REPLACE N8 WITH 5 FOO WITH 6
+ERR         12 Variable not found.
+> REPLACE N8 WITH NOSUCH
+ERR         12 Variable not found.
+> REPLACE N8 WITH 5 WITH 6
+ERR         12 Variable not found.
+> REPLACE N8 WITH 5+
+ERR         10 Syntax error.
+> REPLACE N8 WITH (5) N3 WITH 4
+      1 record replaced
+> REPLACE N8 WITH -5 N3 WITH 4
+      1 record replaced
+      -5   4
+> REPLACE N8 WITH 5 -N3 WITH 4
+ERR         12 Variable not found.
+> REPLACE 'N8' WITH 5
+ERR         10 Syntax error.
+> REPLACE ALL
+ERR         10 Syntax error.
+> REPLACE
+ERR         10 Syntax error.
+> REPLACE 5
+ERR         10 Syntax error.
+> REPLACE A->N8 WITH 7 A->N3 WITH 8
+      1 record replaced
+       7   8
+> REPLACE NOSUCH->N8 WITH 5
+ERR         13 ALIAS not found.
+> REPLACE A->NOSUCH WITH 5
+ERR         12 Variable not found.
+> REPLACE A-> WITH 5
+ERR         12 Variable not found.
+> REPLACE J->N8 WITH 5
+ERR         12 Variable not found.
+> REPLACE Z->N8 WITH 5
+ERR         13 ALIAS not found.
+> REPLACE NAME WITH 'x' + 'y' N3 WITH 9
+      1 record replaced
+xy         9
+> REPLACE N8 WITH 1 FOR
+ERR         10 Syntax error.
+> REPLACE N8 WITH 1 WHILE
+ERR         10 Syntax error.
+> REPLACE FOR .T. N8 WITH 2
+      3 records replaced
+       0
+> REPLACE N8 WITH 5 FOR 1
+ERR         37 Not a Logical expression.
+> STORE 1 TO MV
+1
+> REPLACE MV WITH 2
+ERR         12 Variable not found.
+> REPLACE M->MV WITH 2
+ERR         10 Syntax error.
+> REPLACE N8 WITH 'A' FOR .F.
+ERR          9 Data type mismatch.
+> REPLACE NOSUCH WITH 1 FOR .F.
+ERR         12 Variable not found.
+> REPLACE N8 WITH NOSUCH FOR .F.
+ERR         12 Variable not found.
+END

@@ -1,0 +1,114 @@
+
+> SET TALK ON
+> USE NUMS
+> COPY TO Z1 FIELDS N3 N8
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO Z1,Z2
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO Z1 FOR
+ERR         10 Syntax error.
+> COPY TO Z1 FIELDS
+ERR         12 Variable not found.
+> COPY TO Z1 NEXT
+ERR         10 Syntax error.
+> COUNT TO
+ERR         36 Unrecognized phrase/keyword in command.
+> COUNT TO 5
+ERR         36 Unrecognized phrase/keyword in command.
+> COUNT TO A,B
+ERR         36 Unrecognized phrase/keyword in command.
+> COUNT A
+ERR         36 Unrecognized phrase/keyword in command.
+> SUM N3 N8
+ERR         36 Unrecognized phrase/keyword in command.
+> SUM N3 TO 5
+ERR         10 Syntax error.
+> SUM ALL N3
+      3 records summed
+    N3
+  1001
+> SUM NEXT N3 N3
+No records summed
+    N3
+     0
+> SUM NOSUCH
+ERR         12 Variable not found.
+> COUNT FOR N3
+ERR         37 Not a Logical expression.
+> COUNT FOR
+ERR         10 Syntax error.
+         4 .T.
+> COUNT NEXT 0
+No records 
+> COUNT RECORD 99
+ERR          5 Record is out of range.
+> GO 2
+> COUNT NEXT 1 ALL
+      3 records 
+> GO 2
+> COUNT ALL REST
+      2 records 
+> GO 2
+> COUNT ALL NEXT 1
+      1 record 
+> GO 2
+> COUNT NEXT 1 REST
+      2 records 
+> GO 2
+> COUNT RECORD 1 ALL
+      3 records 
+> GO 2
+> COUNT NEXT 1 NEXT 2
+      2 records 
+> GO 2
+> COUNT WHILE .T. ALL
+      3 records 
+> GO 2
+> COUNT ALL FOR .T. WHILE .T.
+      3 records 
+> COUNT FOR .T. FOR .F.
+No records 
+> GO 1
+> LIST NEXT 1 REST NAME
+Record#  NAME
+      1  ONE     
+      2 *TWO     
+      3  THREE   
+
+> GO 1
+> LIST ALL NEXT 1 NAME
+Record#  NAME
+      1  ONE     
+
+> GO 1
+> LIST NEXT 1 + 1 NAME
+Record#  NAME
+      1  ONE     
+      2 *TWO     
+
+> LIST NAME N3
+
+ERR         10 Syntax error.
+> LIST NAME,
+
+ERR         10 Syntax error.
+> LIST ,NAME
+
+ERR         10 Syntax error.
+> LIST OFF OFF NAME
+ NAME
+ ONE     
+*TWO     
+ THREE   
+
+> LIST FIELDS
+
+ERR         10 Syntax error.
+> LIST NAME FIELDS N3
+
+ERR         10 Syntax error.
+> LIST USERS
+> GO 1
+> LOCATE FOR N3>5 NEXT 1+1
+Record =       1
+END

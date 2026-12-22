@@ -394,6 +394,10 @@ typedef enum {
  *
  * Allocation: none. Uses: <stdint.h>, rt.h, eval.h only. No libc, no PAL.
  */
+/* Where the first complete expression of [s,end) stops: at a name or literal
+ * right after an operand, at a comma outside parentheses, or at end. */
+const char *xb_expr_end(const char *s, const char *end);
+
 int xb_parse(const xb_token *toks, uint32_t ntok,
              xb_node *pool, uint32_t cap,
              int *err_code);

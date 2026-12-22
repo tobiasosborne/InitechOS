@@ -1,5 +1,12 @@
 # test: test_ibase_use
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -483 +482,0 @@
--        if(h==off_at) h=q_skip_ws(h+3);
+@@ -527,7 +527,7 @@
+         }
+         p = q;
+         if (k == 2 || k == 3) { qc->scope_kind = QS_ALL + k - 2; continue; }
+-        if (k == 6) { qc->off = 1; continue; }
++        if (k == 6) continue;
+         to = xb_expr_end(q, end);
+         if (k < 2) {
+             n = rt_copy_span(k == 0 ? qc->forcond : qc->whilecond, Q_MAX_EXPR, q, to);

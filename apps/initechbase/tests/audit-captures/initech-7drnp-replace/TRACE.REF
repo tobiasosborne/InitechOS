@@ -1,0 +1,59 @@
+
+> SET TALK ON
+> SELECT 2
+> USE PARTS ALIAS P
+> INDEX ON CODE TO PI
+   00% indexed  100% indexed           4 Records indexed
+> SEEK 'CCC'
+> SELECT 1
+> USE NUMS
+> REPLACE P->CODE WITH 'AZZ'
+      1 record replaced
+         1 AZZ          1   100
+> REPLACE N8 WITH 7,B->QTY WITH 11,P->CODE WITH 'AZY'
+      1 record replaced
+       7    11 AZY
+> REPLACE ALL B->QTY WITH B->QTY+N3
+      3 records replaced
+         4  1012 .T.
+> REPLACE B->QTY WITH 3
+No records replaced
+> GO 1
+> REPLACE B->QTY WITH 'A'
+ERR          9 Data type mismatch.
+> REPLACE B->QTY WITH 999999
+      1 record replaced
+Numeric overflow (data was lost).
+*****
+> SELECT 2
+         3
+> LIST
+Record#  CODE   QTY OK
+      1  AAA    100 .T.
+      3  AZY  ***** .T.
+      2  BBB    200 .F.
+      4  DDD    300 .T.
+
+> SEEK 'AZY'
+.T.          3
+> SKIP 100
+Record No.      5
+.T.
+> SELECT 1
+> REPLACE B->QTY WITH 3
+      1 record replaced
+> REPLACE N8 WITH 8,B->QTY WITH 3
+      1 record replaced
+       8
+> REPLACE B->OK WITH .F. FOR N3>1
+      2 records replaced
+> REPLACE C->OK WITH .F.
+ERR         12 Variable not found.
+> REPLACE N8 WITH 5 N3 WITH 4
+No records replaced
+> REPLACE N8 WITH 6 ALL N3 WITH 3
+      3 records replaced
+> REPLACE NEXT 1 N8 WITH 6 FOR .T. N3 WITH 3
+No records replaced
+       0   0
+END

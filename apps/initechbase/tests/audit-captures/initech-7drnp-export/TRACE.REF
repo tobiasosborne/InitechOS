@@ -1,0 +1,45 @@
+
+> SET TALK ON
+> USE NUMS
+> GO 2
+> DELETE
+No records deleted
+> COPY TO S1 TYPE SDF
+      3 records copied
+> COPY TO D1 TYPE DELIMITED
+      3 records copied
+> COPY TO D2 TYPE DELIMITED WITH ;
+ERR         36 Unrecognized phrase/keyword in command.
+      3 records copied
+> COPY TO L1 TYPE SYLK
+      3 records copied
+> COPY TO W1 TYPE WKS
+      3 records copied
+> COPY TO F1 TYPE DIF
+      3 records copied
+> COPY TO F2.XYZ TYPE DIF FIELDS N3,NAME NEXT 2
+No records copied
+> COPY TO F2 TYPE
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO F2 TYPE FOO
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO F2 SYLK
+      3 records copied
+> COPY TO F2 TYPE DIF SDF
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO F2 FIELDS N3 TYPE SDF NEXT 1
+No records copied
+> COPY TYPE SDF TO F3
+      3 records copied
+> COPY STRUCTURE TO F3 TYPE SDF
+ERR         36 Unrecognized phrase/keyword in command.
+> SET DELETED ON
+> COPY TO W2 TYPE WKS
+      2 records copied
+> COPY TO L2 TYPE SYLK FOR .F.
+No records copied
+> COPY TO F4 TYPE DIF FOR .F.
+No records copied
+> COPY TO W4 TYPE WKS FOR .F.
+No records copied
+END

@@ -1,0 +1,67 @@
+
+> USE TRAVEL
+> COPY STRUCTURE EXTENDED TO X1
+> COPY STRUCTURE TO X2 EXTENDED
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X3 STRUCTURE EXTENDED
+> COPY STRUCTURE EXTENDED TO X4 FIELDS NOTES
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X5 STRUCTURE EXTENDED FIELDS NOTES
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X6 FIELDS NOTES STRUCTURE EXTENDED
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X7 EXTENDED
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X8 EXTENDED STRUCTURE
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY TO X9 STRUCTURE EXTENDED FOR .T.
+> COPY TO XA STRUCTURE EXTENDED NEXT 2
+> COPY EXTENDED STRUCTURE TO XB
+ERR         36 Unrecognized phrase/keyword in command.
+> COPY FIELDS COST,PAID STRUCTURE TO XC
+> USE X3
+> REPLACE FIELD_TYPE WITH 'Q' FOR RECNO()=1
+> USE
+> SET TALK ON
+> CREATE Y1 FROM X3
+Illegal field type-- detected on field     1
+
+> CREATE Y2 FROM X1
+C:Y2.dbf          0
+> LIST STRUCTURE
+Structure for database: C:Y2.dbf
+Number of data records:       0
+Date of last update   : 03/02/92
+Field  Field Name  Type       Width    Dec
+    1  FIRSTNAME   Character     20
+    2  LASTNAME    Character     20
+    3  PHONE       Character     13
+    4  TRAVELCODE  Character      4
+    5  TRAVELPLAN  Character     40
+    6  DEPARTURE   Date           8
+    7  COST        Numeric       10      2
+    8  PAID        Logical        1
+    9  AGENT       Character      2
+   10  RESERVDATE  Date           8
+   11  NOTES       Memo          10
+** Total **                     137
+
+> USE X1
+> CREATE Y4 FROM X1
+C:Y4.dbf
+> CREATE Y FROM NOSUCH
+ERR          1 File does not exist.
+
+> USE X1
+> COPY TO X4 FIELDS FIELD_TYPE,FIELD_NAME,FIELD_LEN,FIELD_DEC
+     11 records copied
+> CREATE Y FROM X4
+ERR         33 Structure invalid.
+
+> SELECT 2
+> USE X1
+> SELECT 1
+> CREATE Y FROM X1
+ERR          3 File is already open.
+
+END

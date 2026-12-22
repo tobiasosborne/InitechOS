@@ -423,6 +423,7 @@ void wa_name_drive(wa_env *env,int drive)
 {
     for(int a=0;a<WA_NAREAS;a++)if(env->area[a].open){
         dbf_name_drive(env->area[a].tbl,drive);
+        if(env->area[a].memo)dbt_name_drive(env->area[a].memo,drive);
         for(int i=0;i<env->area[a].nidx;i++)
             if(env->area[a].idx[i])ndx_name_drive(env->area[a].idx[i],drive);
     }
