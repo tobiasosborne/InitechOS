@@ -11,7 +11,7 @@ copy_directory() (
   if [ -d "$entry" ]; then
    mmd -i "$image" "$target"
    copy_directory "$entry" "$target"
-   # mmd uses SOURCE_DATE_EPOCH; file mtimes below use the fixed staging date.
+   # mmd uses SOURCE_DATE_EPOCH; file mtimes below use the fixed staging date (stamp.sh).
   else
    mcopy -m -i "$image" "$entry" "$target"
   fi

@@ -9,7 +9,8 @@
 - `build/image/data.img` is the optional DATA A: disk on the IDE primary slave.
   It is an unpartitioned 1.44 MB FAT12 volume built from
   `system/data-volume.list`.
-- File dates are fixed at 1980-01-01. Volume serials are fixed, and copy-tree.sh
+- Every file, folder and volume label is stamped 2-17-92 12:00p, the release
+  stamp (`stamp.sh` gives the reasons). Volume serials are fixed, and copy-tree.sh
   inserts directories and files in lexical order. The order test compares
   literal FAT entries and complete disk bytes for opposite insertion orders.
 

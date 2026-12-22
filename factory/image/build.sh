@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 mkdir -p build/image
 work=$(mktemp -d build/image/mint.XXXXXX)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-export SOURCE_DATE_EPOCH=315532800 TZ=UTC LC_ALL=C MTOOLS_SKIP_CHECK=1
+. factory/image/stamp.sh
 
 # The closed working-volume manifest names the installed component artifacts.
 mkdir "$work/tree"
@@ -16,7 +16,7 @@ while read -r source destination rest; do
  mkdir -p "$work/tree/$(dirname "$destination")"
  cp "$source" "$work/tree/$destination"
 done < system/working-volume.list
-find "$work/tree" -exec touch -d '@315532800' {} +
+find "$work/tree" -exec touch -d "@$RELEASE_STAMP" {} +
 sh factory/image/mk_system_c.sh "$work/boot.img" build/boot/mbr.bin build/boot/stage2.bin \
  build/boot/IO.SYS "${SYSTEM_IMAGE:-build/system/INITDOS.SYS}" build/factory/boot_system "$work/tree"
 

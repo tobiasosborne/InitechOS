@@ -8,7 +8,7 @@ Installed locations: the Base/TPS data and program are in root SAMPLES;
 the compiler, its full source and Hello inputs are in root TURBO. The operating
 directions are root README.TXT. APPS retains its original fourteen entries,
 so every existing desktop application remains in the default visible grid.
-The image builder fixes FAT dates to 1980-01-01. DBF update dates generated
+The image builder stamps every entry 1992-02-17 12:00 (`factory/image/stamp.sh`). DBF update dates generated
 here are 1993-07-19; the recovered TPS table retains 1989-10-16.
 
 | Installed input | Producer and provenance |

@@ -8,7 +8,7 @@
 # Usage: mk_system_c.sh OUT MBR STAGE2 IO.SYS INITDOS.SYS LAYOUT TREE
 set -eu
 out=$1; mbr=$2; loader=$3; io=$4; kernel=$5; layout=$6; tree=$7
-export SOURCE_DATE_EPOCH=315532800 TZ=UTC LC_ALL=C MTOOLS_SKIP_CHECK=1
+. "$(dirname "$0")/stamp.sh"
 work=$(mktemp -d "${out}.mint.XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 image=$work/image
@@ -20,7 +20,7 @@ volume="$image@@32256"
 mformat -i "$volume" -T 16384 -h 16 -s 63 -c 8 -H 63 -N 0x494e4943 ::
 cp -f "$io" "$work/IO.SYS"
 cp -f "$kernel" "$work/INITDOS.SYS"
-touch -d '@315532800' "$work/IO.SYS" "$work/INITDOS.SYS"
+touch -d "@$RELEASE_STAMP" "$work/IO.SYS" "$work/INITDOS.SYS"
 mcopy -m -i "$volume" "$work/IO.SYS" ::IO.SYS
 mcopy -m -i "$volume" "$work/INITDOS.SYS" ::INITDOS.SYS
 mattrib -i "$volume" +h +s +r -a ::IO.SYS ::INITDOS.SYS

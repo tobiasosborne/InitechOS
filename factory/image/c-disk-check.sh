@@ -66,6 +66,20 @@ while read -r source destination attributes; do
  actual=$(mattrib -i "$a" "::/$destination" | awk '{$NF="";gsub(/ /,"");print}')
  case "$attributes:$actual" in H:AH|A:A) ;; *) fail "c-disk: A:$destination attributes [$actual]";; esac
 done < system/data-volume.list; ok
+# Release stamp (stamp.sh, initech-ipg18): mtools lists every file and folder,
+# "." and ".." included, at the literal 1992-02-17 12:00, and each volume label
+# entry carries the packed FAT words 6000h 1851h (12:00:00, 17-2-1992).
+for volume in "$c@@32256" "$a"; do
+ mdir -/ -a -i "$volume" ::/ | grep -E ' [0-9]{4}-[0-9]{2}-[0-9]{2} ' > "$work/dates"
+ [ "$(wc -l < "$work/dates")" -ge 4 ] || fail "c-disk: no dated entries listed"
+ if grep -vE ' 1992-02-17 +12:00( |$)' "$work/dates"; then fail "c-disk: entry not dated 1992-02-17 12:00"; fi; ok
+done
+for entry in "$c:INITECH    " "$a:DATA       "; do
+ words=$(LC_ALL=C grep -aobF "${entry#*:}$(printf '\010')" "${entry%%:*}" | head -n 1 | cut -d: -f1)
+ [ -n "$words" ] || fail "c-disk: no label entry [${entry#*:}]"
+ words=$(od -An -v -tx1 -j $((words+22)) -N 4 "${entry%%:*}" | tr -d ' \n')
+ [ "$words" = 00605118 ] || fail "c-disk: label [${entry#*:}] stamp $words"; ok
+done
 # IDB1 root-window record, its little-endian origin and its size record
 # (kind 7, 332 x 124) from frame/geometry.tsv DRIVEA and
 # flair/desktop/tests/test_frame_desktop.c.

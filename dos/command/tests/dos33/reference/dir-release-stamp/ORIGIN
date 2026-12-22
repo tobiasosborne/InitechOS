@@ -1,0 +1,7 @@
+Independent Packard Bell OEM MS-DOS 3.30, QEMU 486, 8 MiB, booted from A:.
+Media sha256 3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+The fixed disk is a copy of the product's build/image/boot.img after the
+release stamp (factory/image/stamp.sh: every entry 2-17-92 12:00p), on
+2026-12-22. Same session as ../dir-product-disk, whose disk has zero time
+words: sh ../dir-product-disk/capture.sh MEDIA BOOT-IMG NEW-OUT THIS-DIR.
+initech-ipg18.

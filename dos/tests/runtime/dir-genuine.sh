@@ -1,6 +1,6 @@
 #!/bin/sh
 # DIR on the installed C:, against genuine DOS 3.30 on the same disk
-# (dos/command/tests/dos33/reference/dir-product-disk; initech-qypj7).
+# (dos/command/tests/dos33/reference/dir-release-stamp; initech-qypj7, ipg18).
 # DIR C:\SAMPLES > C:\DIRS.TXT must be the captured file byte for byte but
 # for the free-byte count, which follows the disk's contents. On QEMU,
 # DIR C:\ /P must pause after 23 entries with "Strike a key when ready . . ."
@@ -10,7 +10,7 @@ set -eu
 root=$(realpath "${1:?root}") out=${2:?output}
 cd "$root"
 mkdir -p "$out"; out=$(realpath "$out")
-ref=$root/dos/command/tests/dos33/reference/dir-product-disk
+ref=$root/dos/command/tests/dos33/reference/dir-release-stamp
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 LC_ALL=C TZ=UTC
 fail() { echo "FAIL DIR genuine: $*" >&2; exit 1; }
 free() { sed 's/[0-9][0-9]* bytes free/<free> bytes free/' "$1"; }

@@ -517,7 +517,10 @@ c96ee6e60a5dfa55591a5f56a6e1aac9cfde36b7d69dd4f644263c78dbb25d98  ./dir-product-
 d5ed4fe10544da4166ae5b1afac5d2cc5b0de7246aa0a671c8ca767e4dbe3f12  ./dir-product-disk/DIRS.TXT
 6d73b8488da3f2eb230f7f65d9ed12b6f2a0742ffb0db49b3e90701042a38222  ./dir-product-disk/ORIGIN
 8d259d35c044befa74e2643be13a3b1c2bcaa8ad6a92554b760da1a51818b32a  ./dir-product-disk/PAUSE.TXT
-356faf6da5109607a2c423402bf64dcd989ac9a9cf9698593f7a23ddfbf9537a  ./dir-product-disk/capture.sh
+1c72deb473aa5cb21cb22efce51b2df3bf01bebdf4529dbe2036618ac91bea83  ./dir-product-disk/capture.sh
+96198b2890f3d8bec6f630ef4a742cdc97293d46dffe5788fa87fe8d2b0033d4  ./dir-release-stamp/DIRS.TXT
+8755eb3555cbdb0ae7bdd362e23954f4be04c33a6998a43530356025b7931eba  ./dir-release-stamp/ORIGIN
+fbf81bdc11bfc0b150dec6e14d7d3d7390d60b7a93e7ea12bc88be9498a55079  ./dir-release-stamp/PAUSE.TXT
 6c8ace2199e3a53db714a998b51cc64dc67cc1c9963d9d82457cae1bc4518cb7  ./dir-bad-sector/A.TXT
 ef314e6eef91a44aa660ea56c0f7167ce4684ebedfdca251ff919a16b7a4dc00  ./dir-bad-sector/F.TXT
 c092d76a00defaa8fabf9e72510ec791be26a4a7e0e8a67020e705d5e43f1602  ./dir-bad-sector/ORIGIN
