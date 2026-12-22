@@ -276,30 +276,41 @@ the file's format and refuses a page that does not fit.
 (Options, Contents and Exit menus, the five predefined sizes, integer and
 expression entry, the abandon question, F1) and write the 1034-byte .LBL
 that LABEL FORM reads. Every screen and file is graded by the forms replay
-against the genuine captures `forms-l01-*` ... `forms-l09-*`. Not yet: the
-F10 field menu, Ctrl-N/Ctrl-U/Ctrl-T and zoom, `CREATE LABEL ?` and a
-missing name (both still #16).
+against the genuine captures `forms-l01-*` ... `forms-l09-*` and
+`forms-q*`.
+
+Both designers share one line editor for expressions: typing overwrites or
+(Ins) inserts, Home and End go by words, Ctrl-T deletes a word, Ctrl-Y the
+rest of the line, Ctrl-PgDn zooms the expression to row 21 and Ctrl-PgUp
+back, and F10 shows the fields of the table in use with their type and
+width; Enter puts the chosen one after the text. In the Contents menu Ctrl-N
+opens an empty line and Ctrl-U takes one out. In every menu Home and End go
+to the first and the last menu, PgUp and PgDn to the first and the last
+item (between columns in the Columns menu), and a menu's initial letter to
+that menu. Without a file name the
+command asks for one, and for a table first when none is in use; with `?` it
+reports `Data Catalog has not been established.`, as genuine III+ does
+without a catalog (q07, q08, q09).
 
 ### Report designer
 
 `CREATE REPORT <file>` and `MODIFY REPORT <file>` run III+'s report designer (Options, Groups,
 Columns, Locate and Exit; the title and heading boxes, integer and
-expression entry, the toggles, PgUp/PgDn between columns, the Report Format
+expression entry, the toggles, PgUp/PgDn between columns, Ctrl-N and Ctrl-U
+to insert and delete a column, the Report Format
 box, F1 between the help box and the Report Format box, the abandon question;
 an existing file is loaded) and write the 1990-byte .FRM that REPORT FORM
 reads. The forms replay grades every screen and the saved .FRM against the
-genuine captures `forms-p01-*` ... `forms-p10-*`; p06, p08 and p10 also
+genuine captures `forms-p01-*` ... `forms-p10-*` and `forms-q*`; p06, p08 and p10 also
 run REPORT FORM on the saved file. Genuine III+ leaves RAM in parts of the .FRM (unused heap
 offsets, the gap after the heap, each column's fifth byte, the space after
 the columns); the replay clears those bytes on both sides and InitechBase
 writes them blank. REPORT FORM finds the title, groups and headings through
 the footer's expression numbers at 0x7AC, so a column without a heading
-(0xFFFF) reads. Not captured yet and [inferred] in `cmd/report.c`: the
-integer ranges, the fourth and sixth Groups help lines, heading lines 2-4
-in the Report Format box, the pictures of date and logical columns, Enter
-and Esc in the title and heading boxes, where a title goes in the heap of
-a grouped report. Not yet: the F10 field menu, Ctrl-N/Ctrl-U/Ctrl-T and
-zoom, `CREATE REPORT ?` and a missing name (#16).
+(0xFFFF) reads. The integer ranges are those of genuine III+'s RANGE
+messages, read off its screen: the mint cannot answer the message, so that
+the field stays open after it is [inferred]. Not yet: a function key typing
+its SET FUNCTION text into a designer's field.
 
 ### Full-screen forms (initech-p3nn0)
 

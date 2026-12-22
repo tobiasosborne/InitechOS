@@ -330,3 +330,35 @@ differs forms-phrase-b dump:n5 rows:2-21 the key typed at the offer of help answ
 differs forms-phrase-e dump:g4 rows:21+cursor real III+ shows no dot after the page a hidden FREEZE field leaves, until the next key
 differs forms-empty-a dump:h1 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
 differs forms-empty-a dump:h2 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
+case forms-q01-f10-label
+case forms-q02-f10-report
+case forms-q03-f10-wide
+case forms-q04-label-rows
+case forms-q05-label-zoom
+case forms-q06-report-cols
+case forms-q07-noname
+case forms-q10-title-keys
+case forms-q11-line-keys
+case forms-q12-title-lines
+case forms-q13-line-more
+case forms-q14-line-full
+case forms-q15-types
+case forms-q16-line-exits
+case forms-q17-format-scroll
+case forms-q18-box-exits
+case forms-q19-box-zoom
+case forms-q26-f10-pages
+case forms-q27-f10-types
+case forms-q28-blank-column
+case forms-q29-expr-length
+case forms-q30-menu-keys
+case forms-q31-long-types
+case forms-q32-box-ends
+case forms-q33-page-shape
+case forms-q34-group-typed
+case forms-q35-group-f10
+case forms-q36-group-f10b
+case forms-q37-clear-strings
+case forms-q38-restring
+case forms-q08-noname-rep
+case forms-q09-query

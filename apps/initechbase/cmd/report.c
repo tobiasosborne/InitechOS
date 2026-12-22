@@ -66,6 +66,7 @@
 #include "ibase/pal.h"
 #include "ibase/file_write.h"
 #include "ibase/ovl.h"
+#include "ibase/forms.h"
 
 /* query.c engine helpers (expression evaluation + value display text). */
 extern void q_render_val(char *buf, uint32_t *pos, uint32_t cap,
@@ -600,7 +601,7 @@ static IBASE_OVL_TEXT(report) int lbl_run(const char *args,int *ec)
  *       saved 1034-byte .LBL; the Contents box grows with the height;
  *   l05 expression entry, the invalid-expression message, Esc in a field;
  *   l06 the Exit menu, Abandon and its Y/N question, F1 hiding the help box;
- *   l08 with no database in use: #1, File does not exist.;
+ *   l08 MODIFY LABEL, and CREATE LABEL again;
  *   l09 MODIFY LABEL loads the file; editing a line starts after its text;
  *   l10 a size resets the left margin; the remarks are written blank.
  * The ranges come from genuine RANGE messages (one per field): width 1-120,
@@ -618,6 +619,7 @@ static IBASE_OVL_TEXT(generate) int gen_name(const char *name, const char *ext)
     return 0;
 }
 #define LG_W 60
+#define RG_X 254     /* the longest report expression */
 enum { LG_OPT, LG_CON, LG_EXIT };
 static IBASE_OVL_DATA(generate) const char lg_size[5][32] = {
     "3 1/2 x 15/16 by 1", "3 1/2 x 15/16 by 2", "3 1/2 x 15/16 by 3",
@@ -654,6 +656,19 @@ static IBASE_OVL_DATA(generate) const char lg_help[3][80] = {
     "\xBA  Char:     \x1B  \x1A  \xBA Delete word:  ^T \xBA Toggle menu:     F1 \xBA Zoom in:  ^PgDn \xBA",
     "\xBA  Word:  Home End \xBA Delete row:   ^U \xBA Abandon:        Esc \xBA Zoom out: ^PgUp \xBA" };
 
+static IBASE_OVL_DATA(generate) const char rg_text[][80] = {
+    "Position selection bar - \x18\x19.  Change - \x11\xC4\xD9.  Leave menu - \x1B\x1A.",
+    "Position selection bar - \x18\x19.  Select - \x11\xC4\xD9.  Prev/Next column - PgUp/PgDn.",
+    "Enter report title.  Exit - Ctrl-End.",
+    "Enter column heading.  Exit - Ctrl-End.",
+    "Step to any column immediately by selecting the column expression.",
+    "No columns defined.",
+    "Enter new value.  Finish with \x11\xC4\xD9." };
+enum { R_CHANGE, R_CNAV, R_TITLE, R_HEAD, R_LOC, R_NOCOL, R_TEXT };
+enum { RG_OPT, RG_GRP, RG_COL, RG_LOC, RG_EXIT };
+static void lg_menu(void);
+static void rg_menu(void);
+
 /* The report designer's help box (p01). */
 static IBASE_OVL_DATA(generate) const char rg_help[3][80] = {
     "\xBA CURSOR   <-- --> \xBA Delete char:   Del \xBA Insert column: ^N \xBA Insert:   Ins   \xBA",
@@ -662,6 +677,8 @@ static IBASE_OVL_DATA(generate) const char rg_help[3][80] = {
 
 static struct {
     int dim[6], size, menu, sel[5], help, modify, v07, changed, report;
+    int ins, zoom;                              /* Ins on; ^PgDn's line 21 in use */
+    char shown[40];                             /* the entry window ^PgDn left behind (q05) */
     char rem[LG_W], line[16][LG_W + 1], name[16];
 } G;
 
@@ -755,6 +772,7 @@ static IBASE_OVL_TEXT(generate) void lg_status(int k, int n)
         if (k >= 10) b[54] = (char)('0' + k / 10);
         b[k >= 10 ? 55 : 54] = (char)('0' + k % 10);
         b[65] = (char)0xBA; b[72] = (char)0xBA;
+        if (G.ins) rt_memcpy(b + 66, "Ins", 3);
         lg_put(22, 0, 0x70, b, 80);
         return;
     }
@@ -765,6 +783,7 @@ static IBASE_OVL_TEXT(generate) void lg_status(int k, int n)
     if (n >= 10) b[p++] = (char)('0' + n / 10);
     b[p] = (char)('0' + n % 10);
     b[65] = (char)0xBA; b[72] = (char)0xBA;
+    if (G.ins) rt_memcpy(b + 66, "Ins", 3);                 /* q11, q27: it stays on */
     lg_put(22, 0, 0x70, b, 80);
 }
 static IBASE_OVL_TEXT(generate) void lg_optrow(int i, int a)
@@ -861,7 +880,7 @@ static IBASE_OVL_TEXT(generate) int gen_int(int row, int col, int w, int v, int 
         lg_put(row, col + 1, 0x70, b, w);
         lg_cursor(row, col + 1 + pos);
         k = lg_key();
-        if (k < 0 || k == 27) return -1;                    /* [inferred] Esc keeps the value */
+        if (k < 0 || k == 27) return -1;                    /* q30: Esc keeps the value */
         if (k >= '0' && k <= '9' && pos < w) {
             if (!typed) { typed = 1; t = 0; }
             b[pos++] = (char)k; t = t * 10 + k - '0';
@@ -925,51 +944,176 @@ static IBASE_OVL_TEXT(generate) int lg_valid(const char *s)
         e[n++] = c;
     }
 }
-/* One line of text in b (at most max): the marker at col, a win-cell
- * window after it; the cursor starts after the text (l09). Returns the key
- * that ended it: 13, 27 or -1. */
-static IBASE_OVL_TEXT(generate) int gen_line(char *b, int max, int row, int col, int win)
+/* The designers' line editor, off genuine III+ 1.1 (forms-q*):
+ *   q04, q11, q13, q14 the keys below in an expression;
+ *   q12, q18 the same keys in a line of the title and heading boxes;
+ *   q05, q19 zoom: ^PgDn moves an expression to row 21, ^PgUp back.
+ * b holds a line of at most max cells; it is edited padded with blanks and
+ * trimmed again. *pp is the cursor's cell and *op the first cell shown, both
+ * kept for the caller. Typing overwrites, or inserts after Ins; Home and End
+ * go by words, End from the last word to the end of the text and then to the
+ * last cell; ^T deletes to the next word, ^Y to the end. The key that ended
+ * it comes back: any key the line does not use, the ones that would leave it
+ * at either end, and GL_FULL for a character typed in the last cell. */
+#define GL_FULL 0x200
+static IBASE_OVL_TEXT(generate) void gen_trim(char *b, int n)
 {
-    int n = lg_len(b), pos = n, k, off, j;
-    for (;;) {
-        char w[40];
-        off = pos > win - 1 ? pos - win + 1 : 0;            /* [inferred] scrolling */
-        rt_memset(w, ' ', (uint32_t)win);
-        for (j = 0; j < win && off + j < n; j++) w[j] = b[off + j];
-        lg_put(row, col, 0x70, "\x10", 1);
-        lg_put(row, col + 1, 0x70, w, win);
-        lg_cursor(row, col + 1 + pos - off);
-        k = lg_key();
-        if (k < 0 || k == 27 || k == 13) { b[n] = 0; return k; }
-        if (k >= 32 && k < 127 && pos < max) {
-            b[pos++] = (char)k;
-            if (pos > n) n = pos;
-        } else if (k == 0x14B && pos) pos--;
-        else if (k == 0x14D && pos < n) pos++;
-        else if (k == 8 && pos) {
-            for (j = pos - 1; j < n; j++) b[j] = b[j + 1];
-            pos--; n--;
-        } else if (k == 0x153 && pos < n) {
-            for (j = pos; j < n; j++) b[j] = b[j + 1];
-            n--;
-        } else if (k == 0x147) pos = 0;
-        else if (k == 0x14F) pos = n;
-    }
+    while (n && b[n - 1] == ' ') n--;
+    b[n] = 0;
 }
-static IBASE_OVL_TEXT(generate) void lg_expr(int i)
+static IBASE_OVL_TEXT(generate) int gen_edit(char *b, int max, int row, int col, int win, int *pp, int *op, int mark)
 {
-    char b[LG_W + 1];
-    rt_memcpy(b, G.line[i], (uint32_t)lg_len(G.line[i]) + 1u);
-    lg_center(23, 0x0F, lg_text[T_EXPR]);
-    lg_conrow(i, 0x78);
+    int pos = *pp, off = *op, k, j, e, last = max - 1, w;
+    for (j = lg_len(b); j < max; j++) b[j] = ' ';
+    if (pos > last) pos = last;
     for (;;) {
-        if (gen_line(b, LG_W, i + 2, 50, 28) != 13) return;   /* l05: Esc keeps the old line */
-        if (lg_valid(b)) { rt_memcpy(G.line[i], b, (uint32_t)lg_len(b) + 1u); G.changed = 1; return; }
-        lg_center(23, 0x0F, lg_text[T_BAD]);
-        lg_cursor(23, 73);
-        if (lg_key() < 0) return;
-        lg_center(23, 0x0F, lg_text[T_EXPR]);
+        w = G.zoom ? (max < 80 ? max : 80) : win;
+        if (off > max - w) off = max - w;
+        if (pos < off) off = pos;
+        if (pos > off + w - 1) off = pos - w + 1;
+        if (!G.zoom) {
+            if (mark) { lg_put(row, col - 1, 0x70, "\x10", 1); rt_memcpy(G.shown, b + off, (uint32_t)w); }
+            lg_put(row, col, 0x70, b + off, w);
+        } else lg_put(21, 0, 0x70, b + off, w);
+        lg_cursor(G.zoom ? 21 : row, (G.zoom ? 0 : col) + pos - off);
+        k = lg_key();
+        for (e = max; e && b[e - 1] == ' '; e--) ;          /* the end of the text */
+        if (k >= 32 && k < 127) {
+            if (G.ins) for (j = last; j > pos; j--) b[j] = b[j - 1];
+            b[pos] = (char)k;
+            if (pos == last) { k = GL_FULL; break; }
+            pos++;
+        } else if ((k == 0x14B || k == 19) && pos) pos--;
+        else if ((k == 0x14D || k == 4) && pos < last) pos++;
+        else if (k == 0x152 || k == 22) {
+            G.ins = !G.ins;
+            lg_put(22, 66, 0x70, G.ins ? "Ins" : "   ", 3);
+        } else if (k == 0x153 || k == 7 || (k == 8 && pos)) {
+            if (k == 8) pos--;
+            for (j = pos; j < last; j++) b[j] = b[j + 1];
+            b[last] = ' ';
+        } else if (k == 8) continue;
+        else if (k == 25) for (j = pos; j < max; j++) b[j] = ' ';
+        else if ((k == 0x147 || k == 1) && pos) {
+            for (pos--; pos && b[pos] == ' '; pos--) ;
+            while (pos && b[pos - 1] != ' ') pos--;
+        } else if (k == 20 || ((k == 0x14F || k == 6) && pos < last)) {
+            for (j = pos; j < max && b[j] != ' '; j++) ;
+            while (j < max && b[j] == ' ') j++;
+            if (k != 20) { pos = j < max ? j : pos < e && e < max ? e : last; continue; }
+            for (w = pos; w < max; w++) b[w] = j < max ? b[j++] : ' ';
+        } else if (mark && k == 0x176) { if (!G.zoom) { G.zoom = 1; off = 0; } }
+        else if (mark && k == 0x184) { if (G.zoom) { G.zoom = 0; off = 0; lg_fill(21, 0, 7, ' ', 80); } }
+        else break;
     }
+    gen_trim(b, max);
+    *pp = pos; *op = off;
+    return k;
+}
+/* F10 in an expression (q01, q02, q03, q26, q27): the open table's fields, a
+ * page of twelve at a time, and what the chosen one is. PgDn and PgUp go to
+ * the page's last and first field, then on by twelve. Its name in nm (1), or
+ * 0 when the menu was left without a choice. */
+static IBASE_OVL_TEXT(generate) int gen_fields(char *nm)
+{
+    static IBASE_OVL_DATA(generate) const char type[5][10] = { "Character", "Numeric", "Date", "Logical", "Memo" };
+    static IBASE_OVL_DATA(generate) const char head[51] = "\xB3 Field Name           Type       Width  Decimal \xB3";
+    wa_env *env = xb_interp_env(R.ip);
+    int area = wa_selected(env), n, sel = 0, top = 0, k, i, m, r = G.report ? 9 : 16;
+    dbf_table *t = wa_table(env, area);
+    n = t ? dbf_nfields(t) : 0;
+    if (n < 1) return 0;
+    m = n < 12 ? n : 12;
+    lg_box(2, 1, 3 + m, 15);
+    lg_center(23, 0x0F, lg_text[T_NAV]);
+    for (;;) {
+        const dbf_field_t *f;
+        const char *a = wa_alias(env, area);
+        char b[50];
+        if (sel < top || sel >= top + 12) { top = sel / 12 * 12; if (top > n - m) top = n - m; }
+        for (i = 0; i < m; i++) {
+            if (!(f = dbf_field(t, top + i))) return 0;
+            rt_memset(b, ' ', 13);
+            rt_memcpy(b + 1, f->name, (uint32_t)lg_len(f->name));
+            lg_put(3 + i, 2, top + i == sel ? 0x78 : 0x0F, b, 13);
+        }
+        f = dbf_field(t, sel);
+        for (i = 0; i < 5; i += 2) {
+            rt_memset(b, 0xC4, 50);
+            b[0] = "\xDA\xC3\xC0"[i / 2]; b[49] = "\xBF\xB4\xD9"[i / 2];
+            lg_put(r + i, 30, 7, b, 50);
+        }
+        lg_put(r + 1, 30, 7, head, 50);
+        rt_memset(b, ' ', 50);
+        b[0] = b[49] = (char)0xB3;
+        i = lg_len(a);
+        rt_memcpy(b + 2, a, (uint32_t)i); rt_memcpy(b + 2 + i, "->", 2);
+        rt_memcpy(b + 4 + i, f->name, (uint32_t)lg_len(f->name));
+        for (k = 0; k < 4 && type[k][0] != f->type; k++) ;
+        rt_memcpy(b + 23, type[k], (uint32_t)lg_len(type[k]));
+        gen_num(b + 35, f->field_len, 3);
+        if (f->type == 'N') gen_num(b + 43, f->dec_count, 2);
+        lg_put(r + 3, 30, 7, b, 50);
+        if (!G.report || G.menu == RG_GRP) lg_status(sel + 1, n);   /* q02 keeps "Column: 1" */
+        lg_cursor(3 + sel - top, 2);
+        k = lg_key();
+        if (k == 0x148) sel = sel ? sel - 1 : n - 1;
+        else if (k == 0x150) sel = sel < n - 1 ? sel + 1 : 0;
+        else if (k == 0x149) sel = sel > top ? top : sel > 12 ? sel - 12 : 0;
+        else if (k == 0x151) sel = sel < top + m - 1 ? top + m - 1 : sel + 12 < n ? sel + 12 : n - 1;
+        else if (k == 13) { rt_memcpy(nm, f->name, (uint32_t)lg_len(f->name) + 1u); break; }
+        else if (k < 0 || k == 27 || k == 0x14B || k == 0x14D) break;
+    }
+    /* The designer's own screen comes back; the bar keeps the field's number (q01). */
+    for (i = r; i < r + 5; i++) lg_fill(i, 0, 7, ' ', 80);
+    if (G.report) rg_menu(); else lg_menu();
+    if (!G.report || G.menu == RG_GRP) lg_status(sel + 1, n);
+    return k == 13;
+}
+/* One expression into dst (at most max): the marker at col, a win-cell
+ * window after it, the cursor after the text. kind GX_LIST checks each piece
+ * of a label line, GX_EXPR one expression, GX_TEXT nothing. Enter and ^End
+ * check it, filling the last cell takes it unchecked (q13), Esc keeps the old
+ * one; every other key that leaves the line comes back to its end (q16). The
+ * name chosen from the field menu goes after the text (q13). 1 when taken. */
+enum { GX_LIST, GX_EXPR, GX_TEXT };
+static IBASE_OVL_TEXT(generate) int gen_expr(char *dst, int max, int row, int col, int win, int kind)
+{
+    char b[RG_X + 1], nm[12];
+    int k, pos, off = 0, ec, got = 0;
+    xb_val v;
+    const char *msg = kind == GX_TEXT ? rg_text[R_TEXT] : lg_text[T_EXPR];
+    rt_memcpy(b, dst, (uint32_t)lg_len(dst) + 1u);
+    pos = lg_len(b);
+    lg_center(23, 0x0F, msg);
+    for (;;) {
+        k = gen_edit(b, max, row, col + 1, win, &pos, &off, 1);
+        if (k < 0 || k == 27) break;
+        if (k == 13 || k == 23 || k == 0x175 || k == GL_FULL) {
+            got = 1;
+            if (k == GL_FULL || kind == GX_TEXT || !b[0] ||
+                (kind == GX_LIST ? lg_valid(b) : !xb_interp_eval(R.ip, b, &v, &ec))) break;
+            got = 0;
+            lg_center(23, 0x0F, lg_text[T_BAD]);
+            lg_cursor(23, 73);
+            if (lg_key() < 0) break;
+            lg_center(23, 0x0F, msg);
+        } else if (k == 0x144 && kind != GX_TEXT) {
+            pos = lg_len(b);
+            if (gen_fields(nm))
+                for (ec = 0; nm[ec] && pos < max; ec++) { b[pos++] = nm[ec]; b[pos] = 0; }
+            lg_put(row, col, 0x70, "\x10", 1);
+            if (G.zoom) lg_put(row, col + 1, 0x70, G.shown, win);
+            lg_center(23, 0x0F, msg);
+            continue;
+        }
+        pos = lg_len(b); off = 0;
+    }
+    if (G.zoom) { G.zoom = 0; lg_fill(21, 0, 7, ' ', 80); }
+    if (!got) return 0;
+    rt_memcpy(dst, b, (uint32_t)lg_len(b) + 1u);
+    G.changed = 1;
+    return 1;
 }
 /* The fixed 1034-byte .LBL (lbl.md Sec 2, Sec 6; l04/l05/l10 exports). */
 static IBASE_OVL_TEXT(generate) int lg_save(void)
@@ -989,7 +1133,7 @@ static IBASE_OVL_TEXT(generate) int lg_save(void)
     return ibase_file_commit(&R.output, 0) ? 29 : 0;
 }
 /* MODIFY LABEL, or CREATE LABEL of an existing file: 1 loaded, 0 absent,
- * -code on a bad file. [inferred: no capture of either load yet] */
+ * -code on a bad file (l08, l09). */
 static IBASE_OVL_TEXT(generate) int lg_load(void)
 {
     int i, j, n;
@@ -1014,20 +1158,15 @@ static IBASE_OVL_TEXT(generate) int lg_load(void)
     }
     return 1;
 }
-/* "<kw> <file>" for either designer: R.fn and G.name set, 0 or a code. */
-static IBASE_OVL_TEXT(generate) int gen_open(const char *s, const char *kw, const char *ext)
+/* The file name for either designer: R.fn and G.name set, 0 or a code. */
+static IBASE_OVL_TEXT(generate) int gen_open(const char *s, const char *ext)
 {
     const char *b;
     int i, n, rc;
-    wa_env *env = xb_interp_env(R.ip);
     R.pal = xb_interp_pal(R.ip);
-    while (*s == ' ') s++;
-    s += rp_word(s, kw);
     while (*s == ' ') s++;
     for (n = 0; s[n] && s[n] != ' '; n++) ;
     if (s[n]) return 36;
-    if (!n || *s == '?') return 16;                         /* [inferred] not yet captured */
-    if (!wa_is_open(env, wa_selected(env))) return 1;       /* l08: File does not exist. */
     if (!R.pal->paint || !R.pal->set_attr || !R.pal->conin_char) return 29;
     if ((rc = gen_name(s, ext)) != 0) return rc;
     for (b = R.fn, i = 0; R.fn[i]; i++) if (R.fn[i] == '\\' || R.fn[i] == ':') b = R.fn + i + 1;
@@ -1035,31 +1174,69 @@ static IBASE_OVL_TEXT(generate) int gen_open(const char *s, const char *kw, cons
     G.name[i] = 0;
     return 0;
 }
+static IBASE_OVL_TEXT(generate) void gen_begin(int report, int modify)
+{
+    int i;
+    G.report = report; G.modify = modify;
+    G.menu = 0; for (i = 0; i < 5; i++) G.sel[i] = 0;
+    G.help = 1; G.v07 = 0; G.changed = 0; G.ins = G.zoom = 0;
+    lg_fill(0, 0, 7, ' ', 80);
+}
+/* The keys both designers' menus share. 2: another of the m menus (Left,
+ * Right, Home the first, End the last, or its initial letter; q13, q14, q30),
+ * 1: another of the menu's n rows (Up, Down, PgUp the first, PgDn the last),
+ * 0: not a menu key. */
+static IBASE_OVL_TEXT(generate) int gen_move(int k, int m, int n)
+{
+    int *s = &G.sel[G.menu], i, to = -1;
+    if (k == 0x14B) to = (G.menu + m - 1) % m;
+    else if (k == 0x14D) to = (G.menu + 1) % m;
+    else if (k == 0x147) to = 0;
+    else if (k == 0x14F) to = m - 1;
+    else if (k == 0x148) *s = (*s + n - 1) % n;
+    else if (k == 0x150) *s = (*s + 1) % n;
+    else if (k == 0x149) *s = 0;
+    else if (k == 0x151) *s = n - 1;
+    else {
+        if (k >= 'a' && k <= 'z') k -= 32;
+        for (i = 0; i < m; i++) if ((m == 5 ? "OGCLE" : "OCE")[i] == k) to = i;
+        if (to < 0) return 0;
+    }
+    if (to < 0) return 1;
+    G.menu = to; G.sel[to] = 0;
+    return 2;
+}
 static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec)
 {
     int i, k, n, rc;
     xb_ctx *x = xb_interp_ctx(R.ip);
-    if ((rc = gen_open(args, "LABEL", ".LBL")) != 0) { *ec = rc; return -1; }
+    if ((rc = gen_open(args, ".LBL")) != 0) { *ec = rc; return -1; }
     rt_memset(G.rem, ' ', LG_W);
     rt_memset(G.line, 0, sizeof G.line);
     G.size = 0;
     for (i = 0; i < 6; i++) G.dim[i] = lg_sdim[0][i];
     if ((rc = lg_load()) < 0) { *ec = -rc; return -1; }
-    G.modify = modify;
-    G.report = 0;
-    G.menu = LG_OPT; G.sel[0] = G.sel[1] = G.sel[2] = 0; G.help = 1; G.v07 = 0; G.changed = 0;
-    lg_fill(0, 0, 7, ' ', 80);
+    gen_begin(0, modify);
     for (;;) {
         lg_menu();
         k = lg_key();
         if (k < 0) break;
         if (k == 0x13B) { G.help = !G.help; continue; }
-        if (k == 0x14B || k == 0x14D) { G.menu = (G.menu + (k == 0x14D ? 1 : 2)) % 3; G.v07 = 0; continue; }
-        if (k == 0x148 || k == 0x150) {
-            n = G.menu == LG_OPT ? 7 : G.menu == LG_CON ? G.dim[1] : 2;
-            if (G.menu == LG_OPT) G.v07 &= ~(1 << G.sel[0]);
-            G.sel[G.menu] = (G.sel[G.menu] + (k == 0x150 ? 1 : n - 1)) % n;
-            if (G.menu == LG_OPT) G.v07 &= ~(1 << G.sel[0]);
+        n = G.menu == LG_OPT ? 7 : G.menu == LG_CON ? G.dim[1] : 2;
+        i = G.sel[0];
+        if ((rc = gen_move(k, 3, n)) != 0) {
+            if (rc == 2) G.v07 = 0;
+            else if (G.menu == LG_OPT) G.v07 &= ~(1 << i | 1 << G.sel[0]);
+            continue;
+        }
+        if (G.menu == LG_CON && (k == 14 || k == 21)) {
+            /* q04: ^N opens an empty line at the bar, ^U takes the line out. */
+            i = G.sel[1];
+            if (k == 14) for (n = 15; n > i; n--) rt_memcpy(G.line[n], G.line[n - 1], sizeof G.line[0]);
+            else for (n = i; n < 15; n++) rt_memcpy(G.line[n], G.line[n + 1], sizeof G.line[0]);
+            G.line[k == 14 ? i : 15][0] = 0;
+            G.sel[1] = 0;
+            G.changed = 1;
             continue;
         }
         if (k == 27) { if (lg_ask(16)) break; G.v07 = 0; continue; }
@@ -1071,7 +1248,10 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
                 for (i = 0; i < 6; i++) G.dim[i] = lg_sdim[G.size][i];
                 if (G.sel[1] >= G.dim[1]) G.sel[1] = G.dim[1] - 1;
             } else { lg_int(G.sel[0]); G.v07 &= ~(1 << G.sel[0]); }
-        } else if (G.menu == LG_CON) lg_expr(G.sel[1]);
+        } else if (G.menu == LG_CON) {
+            lg_conrow(G.sel[1], 0x78);
+            gen_expr(G.line[G.sel[1]], LG_W, G.sel[1] + 2, 50, 28, GX_LIST);
+        }
         else if (G.sel[2]) { if (lg_ask(0)) break; G.v07 = 0; }
         else {
             /* l01: Save with nothing changed writes no file. */
@@ -1104,7 +1284,10 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
  *       and the Report Format box;
  *   p10 a group and a sub-group, the "Enter new value." heading entry, the
  *       heap order (each level's heading before its expression) and the
- *       grouped REPORT FORM.
+ *       grouped REPORT FORM;
+ *   q02 to q38 the field menu, the keys of an expression and of the boxes,
+ *       ^N and ^U on a column, widths, pictures, margins and scrolling of
+ *       the Report Format box, and the numbers of the strings in the file.
  * The .FRM is frm.md's 1990-byte record with the expression numbers the
  * footer holds at 0x7AC (title, group, subgroup, group heading, subgroup
  * heading; 0xFFFF none), as the three Sample_Programs .FRMs and p03/p06/p07
@@ -1112,9 +1295,9 @@ static IBASE_OVL_TEXT(generate) int lg_run(int modify, const char *args, int *ec
  * carries RAM leftovers between the heap and the column table, after the
  * columns and in each column's fifth byte; they are written blank here. */
 #define RG_COLS 24
-#define RG_X    60      /* [inferred] an expression's length, as a label line */
-#define RG_HL   36      /* the title and heading boxes are 36 cells wide (p03) */
-enum { RG_OPT, RG_GRP, RG_COL, RG_LOC, RG_EXIT };
+#define RG_HL   60      /* a title or heading line (q18), in a box 36 cells wide (p03) */
+#define RG_HT   (4 * (RG_HL + 1))
+#define RG_BW   36
 static IBASE_OVL_DATA(generate) const char rg_oitem[9][28] = {
     "Page title", "Page width (positions)", "Left margin", "Right margin", "Lines per page",
     "Double space report", "Page eject before printing", "Page eject after printing", "Plain page" };
@@ -1131,15 +1314,14 @@ static IBASE_OVL_DATA(generate) const char rg_ohelp[9][80] = {
 static IBASE_OVL_DATA(generate) const char rg_gitem[6][24] = {
     "Group on expression", "Group heading", "Summary report only", "Page eject after group",
     "Sub-group on expression", "Sub-group heading" };
-/* p04 shows the first three, p10 the fifth; the fourth and sixth are
- * [inferred] by analogy. */
+/* p04 shows the first three, p10 the fifth, q35 the fourth and sixth. */
 static IBASE_OVL_DATA(generate) const char rg_ghelp[6][81] = {
     "Enter a field or expression on which to break for the first level of subtotals.",
     "Enter text to display at the beginning of each group.",
     "Choose whether or not to omit detail lines.",
-    "Choose whether or not to eject a page after each group.",
+    "Choose whether or not the printer will form-feed after each group.",
     "Enter a field or expression on which to break for the second level of subtotals.",
-    "Enter text to display at the beginning of each sub-group." };
+    "Enter text to be displayed at the beginning of each sub-group." };
 static IBASE_OVL_DATA(generate) const char rg_citem[5][20] = {
     "Contents", "Heading", "Width", "Decimal places", "Total this column" };
 static IBASE_OVL_DATA(generate) const char rg_chelp[5][72] = {
@@ -1148,24 +1330,71 @@ static IBASE_OVL_DATA(generate) const char rg_chelp[5][72] = {
     "Enter the number of characters for the column width.",
     "Enter the number of decimal places to display for this column.",
     "Choose whether or not to total this column." };
-static IBASE_OVL_DATA(generate) const char rg_text[][80] = {
-    "Position selection bar - \x18\x19.  Change - \x11\xC4\xD9.  Leave menu - \x1B\x1A.",
-    "Position selection bar - \x18\x19.  Select - \x11\xC4\xD9.  Prev/Next column - PgUp/PgDn.",
-    "Enter report title.  Exit - Ctrl-End.",
-    "Enter column heading.  Exit - Ctrl-End.",
-    "Step to any column immediately by selecting the column expression.",
-    "No columns defined.",
-    "Enter new value.  Finish with \x11\xC4\xD9." };
-enum { R_CHANGE, R_CNAV, R_TITLE, R_HEAD, R_LOC, R_NOCOL, R_TEXT };
 typedef struct {
     char x[RG_X + 1], h[4][RG_HL + 1];
-    int w, dec, tot, num, vw, vd;
+    int w, dec, tot, num, vw, vd, pic;           /* pic: the picture's X, D, L or M */
+    uint8_t n[2];                               /* contents' and heading's numbers, rg_keep */
 } rg_col;
-static struct {
-    int opt[4], tog[4], sum, eject, fmt, ncol, cur;
+typedef struct {
+    int opt[4], tog[4], sum, eject, fmt, ncol, cur, nord;
+    uint8_t num[5], ord[55];                    /* title, then g[]; see rg_keep */
     char title[4][RG_HL + 1], g[4][RG_X + 1];   /* group, heading, subgroup, heading */
     rg_col col[RG_COLS + 1];
-} P;
+} rg_state;
+static rg_state *rg_p;          /* acquired for one CREATE or MODIFY REPORT */
+#define P (*rg_p)
+/* A string of the report has a number (0 here none, else one more than the
+ * file's): the lowest free one when it is first entered, given back when it
+ * is emptied or its column goes. The file's heap holds the strings in the
+ * order they were last entered (q06, q38). */
+static IBASE_OVL_TEXT(generate) void rg_keep(uint8_t *n, int on)
+{
+    int i, k;
+    if (!on == !*n) return;
+    if (!on) {
+        for (i = 0; P.ord[i] != *n; i++) ;
+        for (P.nord--; i < P.nord; i++) P.ord[i] = P.ord[i + 1];
+        *n = 0;
+        return;
+    }
+    for (k = 1;; k++) {
+        for (i = 0; i < P.nord && P.ord[i] != k; i++) ;
+        if (i == P.nord) break;
+    }
+    P.ord[P.nord++] = *n = (uint8_t)k;
+}
+static IBASE_OVL_TEXT(generate) int rg_any(char t[4][RG_HL + 1]) { return t[0][0] || t[1][0] || t[2][0] || t[3][0]; }
+/* Every entry in the Groups menu gives back all four strings and numbers
+ * them again: heading, group, sub-group heading, sub-group, the empty ones
+ * left out but for the sub-group heading, which a group always has (q02,
+ * q34 to q37, p10). */
+static IBASE_OVL_TEXT(generate) void rg_groups(void)
+{
+    static IBASE_OVL_DATA(generate) const uint8_t order[4] = { 1, 0, 3, 2 };
+    int i;
+    for (i = 1; i < 5; i++) rg_keep(&P.num[i], 0);
+    for (i = 0; i < 4; i++) rg_keep(&P.num[1 + order[i]], P.g[order[i]][0] || (i == 2 && P.g[0][0]));
+}
+/* Lines joined with ';', trailing empty lines dropped (frm.md Sec 3). */
+static IBASE_OVL_TEXT(generate) void rg_join(char *d, char t[4][RG_HL + 1])
+{
+    int i, n = 0, last = -1;
+    for (i = 0; i < 4; i++) if (t[i][0]) last = i;
+    for (i = 0; i <= last; i++) {
+        if (i) d[n++] = ';';
+        rt_memcpy(d + n, t[i], (uint32_t)lg_len(t[i])); n += lg_len(t[i]);
+    }
+    d[n] = 0;
+}
+/* The first n cells of the joined lines (p03, q02, q18). */
+static IBASE_OVL_TEXT(generate) void rg_lines(char *d, char t[4][RG_HL + 1], int n)
+{
+    char j[RG_HT];
+    int l;
+    rg_join(j, t);
+    l = lg_len(j);
+    rt_memcpy(d, j, (uint32_t)(l < n ? l : n));
+}
 
 static IBASE_OVL_TEXT(generate) int rg_items(void)
 {
@@ -1178,16 +1407,10 @@ static IBASE_OVL_TEXT(generate) int rg_items(void)
 static IBASE_OVL_TEXT(generate) void rg_optrow(int i, int a)
 {
     char b[36];
-    int n, j;
     rt_memset(b, ' ', 36);
     rt_memcpy(b + 1, rg_oitem[i], (uint32_t)lg_len(rg_oitem[i]));
-    if (!i) {                                   /* p03: the title's first 8 cells at col 29 */
-        for (j = n = 0; n < 8 && j < 4; j++) {
-            int k, l = lg_len(P.title[j]);
-            if (j && n) b[28 + n++] = ';';
-            for (k = 0; k < l && n < 8; k++) b[28 + n++] = P.title[j][k];
-        }
-    } else if (i < 5) gen_num(b + 28, P.opt[i - 1], 3);
+    if (!i) rg_lines(b + 28, P.title, 8);
+    else if (i < 5) gen_num(b + 28, P.opt[i - 1], 3);
     else rt_memcpy(b + 28, P.tog[i - 5] ? "Yes" : "No ", 3);
     lg_put(i + 2, 1, a, b, 36);
 }
@@ -1215,53 +1438,58 @@ static IBASE_OVL_TEXT(generate) void rg_colrow(int i, int a)
     rt_memset(b, ' ', 58);
     rt_memcpy(b + 1, rg_citem[i], (uint32_t)lg_len(rg_citem[i]));
     if (!i) { l = lg_len(c->x); rt_memcpy(b + 22, c->x, (uint32_t)(l < 36 ? l : 36)); }
-    else if (i == 1) {
-        for (l = 0; l < 4 && !c->h[l][0]; l++) ;
-        if (l < 4) rt_memcpy(b + 22, c->h[l], (uint32_t)lg_len(c->h[l]));
-    } else if (i == 2) gen_num(b + 22, c->w, 3);
+    else if (i == 1) rg_lines(b + 22, c->h, 36);
+    else if (i == 2) gen_num(b + 22, c->w, 3);
     else if (on) { if (i == 3) gen_num(b + 22, c->dec, 3); else rt_memcpy(b + 22, c->tot ? "Yes" : "No ", 3); }
     lg_put(i + 2, 21, a, b, on ? 58 : 1);
     if (!on) lg_put(i + 2, 22, 7, b + 1, 57);
 }
 /* The Report Format box, rows 13-20 (p01, p03, p05, p06): '>' for the left
- * margin, each column's heading cells and a blank, '-' to the right edge;
- * under the rule each column's picture. [inferred] heading lines 2-4 and
- * the pictures of D and L columns, which no capture shows. */
+ * margin, each column's heading cells and a blank, '-' to the right margin
+ * and '<' for that (q33);
+ * under the rule each column's picture. A column without a width shows '?'
+ * (q06, q28). The box shows 78 cells of the page: the column being edited
+ * starts at cell 45 at the latest (q15, q17). */
 static IBASE_OVL_TEXT(generate) void rg_format(void)
 {
     char b[80];
-    int r, j, c, k;
+    int r, j, c, k, s = P.opt[1], edge = P.opt[0] - P.opt[2];
+    for (j = 0; j < P.cur; j++) s += P.col[j].w + 1;
+    if (s > edge) s = edge;
+    s = s > 45 ? s - 46 : -1;                   /* the page's cell under column 0 of the box */
     rt_memset(b, 0xC4, 80);
     b[0] = (char)0xDA; b[79] = (char)0xBF; rt_memcpy(b + 4, "Report Format", 13);
     lg_put(13, 0, 7, b, 80);
-    for (r = 0; r < 4; r++) {
+#define RG_CELL(p, ch) do { int q_ = (p) - s; if (q_ > 0 && q_ < 79) b[q_] = (char)(ch); } while (0)
+    for (r = 0; r < 5; r++) {
+        if (r == 4) {
+            rt_memset(b, 0xC4, 80); b[0] = (char)0xC3; b[79] = (char)0xB4;
+            lg_put(18, 0, 7, b, 80);
+        }
         rt_memset(b, ' ', 80);
         b[0] = b[79] = (char)0xB3;
-        for (c = 1; c <= P.opt[1] && c < 79; c++) if (!r) b[c] = '>';
+        if (!r) for (c = 0; c < P.opt[0]; c++) RG_CELL(c, c < P.opt[1] ? '>' : c < edge ? '-' : '<');
+        c = P.opt[1];
         for (j = 0; j < P.ncol; j++) {
-            int l = lg_len(P.col[j].h[r]);
-            for (k = 0; k < l && k < P.col[j].w && c + k < 79; k++) b[c + k] = P.col[j].h[r][k];
-            c += P.col[j].w + 1;
+            rg_col *q = &P.col[j];
+            int l = r < 4 ? lg_len(q->h[r]) : q->w;
+            if (!r) for (k = 0; k <= q->w; k++) RG_CELL(c + k, ' ');
+            if (!r && !q->w && c < edge) RG_CELL(c, '?');
+            for (k = 0; k < l && k < q->w && c + k < edge - 1; k++) {
+                int p = k - (q->w - q->vw), ch;
+                /* p05: a numeric column shows its value's picture right-aligned,
+                 * in '#' while it is totalled and in '9' when it is not; p08,
+                 * q15: any other shows its value's own width. */
+                if (r < 4) ch = q->h[r][k];
+                else if (q->num) ch = p < 0 ? ' ' : q->vd && p == q->vw - q->vd - 1 ? '.' : q->tot ? '#' : '9';
+                else ch = k >= q->vw ? ' ' : q->pic == 'D' ? "mm/dd/yy"[k] : q->pic == 'L' ? ".L."[k] : q->pic;
+                RG_CELL(c + k, ch);
+            }
+            c += q->w + 1;
         }
-        if (!r) for (; c < 79; c++) b[c] = '-';
-        lg_put(14 + r, 0, 7, b, 80);
+        lg_put(r < 4 ? 14 + r : 19, 0, 7, b, 80);
     }
-    rt_memset(b, 0xC4, 80); b[0] = (char)0xC3; b[79] = (char)0xB4;
-    lg_put(18, 0, 7, b, 80);
-    rt_memset(b, ' ', 80); b[0] = b[79] = (char)0xB3;
-    c = 1 + P.opt[1];
-    for (j = 0; j < P.ncol; j++) {
-        rg_col *q = &P.col[j];
-        /* p05: a numeric column shows its value's picture right-aligned,
-         * in '#' while it is totalled and in '9' when it is not; p08: any
-         * other column shows the value's width in 'X', whatever its own. */
-        for (k = 0; k < q->w && c + k < 79; k++) {
-            int p = k - (q->w - q->vw);
-            b[c + k] = !q->num ? (k < q->vw ? 'X' : ' ') : p < 0 ? ' ' : q->vd && p == q->vw - q->vd - 1 ? '.' : q->tot ? '#' : '9';
-        }
-        c += q->w + 1;
-    }
-    lg_put(19, 0, 7, b, 80);
+#undef RG_CELL
     rt_memset(b, 0xC4, 80); b[0] = (char)0xC0; b[79] = (char)0xD9;
     lg_put(20, 0, 7, b, 80);
 }
@@ -1312,153 +1540,163 @@ static IBASE_OVL_TEXT(generate) void rg_menu(void)
         lg_cursor(s + 2, 62);
     }
 }
-/* Four lines of text in the 36-cell box at rows r0..r0+5, cols 39-78 (p03).
- * [inferred] Enter moves to the next line; Esc keeps the old text. */
+/* Four lines of text in the 36-cell box at rows r0..r0+5, cols 39-78 (p03;
+ * q12, q18, q19). Enter and a full line go on to the next line, from the
+ * fourth back to the menu; Up and Down keep the cell; Home and Left at a
+ * line's start go to the last cell shown of the line above. ^End, or leaving
+ * the box at either end or by a key it does not use, keeps the text; Esc
+ * does not. */
 static IBASE_OVL_TEXT(generate) void rg_memo(char t[4][RG_HL + 1], int r0, const char *prompt)
 {
-    char b[4][RG_HL + 1];
-    int ln = 0, pos = 0, k, i, n;
+    char b[4][RG_HL + 1], w[RG_BW];
+    int ln = 0, pos = 0, k, i, off[4] = { 0, 0, 0, 0 };
     rt_memcpy(b, t, sizeof b);
     lg_box(r0, 39, r0 + 5, 78);
     lg_center(23, 0x0F, prompt);
-    for (;;) {
-        for (i = 0; i < 4; i++) {
-            char w[RG_HL];
-            rt_memset(w, ' ', RG_HL);
-            rt_memcpy(w, b[i], (uint32_t)lg_len(b[i]));
-            lg_put(r0 + 1 + i, 40, 7, " ", 1);
-            lg_put(r0 + 1 + i, 41, 0x70, w, RG_HL);
-            lg_put(r0 + 1 + i, 77, 7, " ", 1);
-        }
-        lg_cursor(r0 + 1 + ln, 41 + pos);
-        k = lg_key();
-        n = lg_len(b[ln]);
+    for (i = 0; i < 4; i++) {
+        int l = lg_len(b[i]);
+        rt_memset(w, ' ', RG_BW);
+        rt_memcpy(w, b[i], (uint32_t)(l < RG_BW ? l : RG_BW));
+        lg_put(r0 + 1 + i, 40, 7, " ", 1);
+        lg_put(r0 + 1 + i, 41, 0x70, w, RG_BW);
+        lg_put(r0 + 1 + i, 77, 7, " ", 1);
+    }
+    while (ln >= 0 && ln < 4) {
+        k = gen_edit(b[ln], RG_HL, r0 + 1 + ln, 41, RG_BW, &pos, &off[ln], 0);
         if (k < 0 || k == 27) return;
-        if (k == 0x175 || k == 23) { rt_memcpy(t, b, sizeof b); G.changed = 1; return; }
-        if (k >= 32 && k < 127 && n < RG_HL) {
-            for (i = n; i > pos; i--) b[ln][i] = b[ln][i - 1];
-            b[ln][pos++] = (char)k; b[ln][n + 1] = 0;
-        } else if (k == 13 || k == 0x150) { if (ln < 3) ln++; pos = 0; }
-        else if (k == 0x148) { if (ln) ln--; pos = 0; }
-        else if (k == 0x14B && pos) pos--;
-        else if (k == 0x14D && pos < n) pos++;
-        else if (k == 0x147) pos = 0;
-        else if (k == 0x14F) pos = n;
-        else if (k == 8 && pos) { for (i = pos - 1; i < n; i++) b[ln][i] = b[ln][i + 1]; pos--; }
-        else if (k == 0x153 && pos < n) for (i = pos; i < n; i++) b[ln][i] = b[ln][i + 1];
-        if (pos > lg_len(b[ln])) pos = lg_len(b[ln]);
+        if (k == 14 || k == 21) continue;               /* q12: ^N and ^U do nothing here */
+        if (k == 13 || k == GL_FULL || k == 0x150 || k == 0x14D || k == 0x14F || k == 6 || k == 4) {
+            ln++;
+            if (k != 0x150) pos = 0;
+        } else if (k == 0x148) ln--;
+        else if (k == 0x147 || k == 0x14B || k == 1 || k == 19) {
+            if (--ln >= 0) pos = off[ln] + RG_BW - 1;
+        } else break;
     }
-}
-/* One expression into dst (max RG_X): ► at col, a win-cell window after it.
- * 1 when a valid one was entered. */
-static IBASE_OVL_TEXT(generate) int rg_expr(char *dst, int row, int col, int win, int text)
-{
-    char b[RG_X + 1];
-    int k, ec;
-    xb_val v;
-    rt_memcpy(b, dst, (uint32_t)lg_len(dst) + 1u);
-    lg_center(23, 0x0F, text ? rg_text[R_TEXT] : lg_text[T_EXPR]);     /* p10 */
-    for (;;) {
-        k = gen_line(b, RG_X, row, col, win);
-        if (k != 13) return 0;
-        if (text || !b[0] || !xb_interp_eval(R.ip, b, &v, &ec)) break;
-        lg_center(23, 0x0F, lg_text[T_BAD]);
-        lg_cursor(23, 73);
-        if (lg_key() < 0) return 0;
-        lg_center(23, 0x0F, lg_text[T_EXPR]);
-    }
-    rt_memcpy(dst, b, (uint32_t)lg_len(b) + 1u);
+    rt_memcpy(t, b, sizeof b);
     G.changed = 1;
-    return 1;
+}
+/* A column's picture follows its value (p03, p05, q15). 1 when it has none. */
+static IBASE_OVL_TEXT(generate) int rg_value(rg_col *c)
+{
+    xb_val v;
+    int ec;
+    c->num = 0; c->vd = 0; c->vw = c->w; c->pic = 'X';
+    if (!c->x[0]) return 1;
+    if (xb_interp_eval(R.ip, c->x, &v, &ec)) { c->vw = 30; return 0; }     /* q29: taken unchecked */
+    c->num = v.t == XB_N;
+    if (v.t == XB_N) { c->vw = v.num_width; c->vd = v.num_dec; }
+    else if (v.t == XB_C) c->vw = v.u.c.len;
+    else if (v.t == XB_D) { c->vw = 8; c->pic = 'D'; }
+    else if (v.t == XB_L) { c->vw = 3; c->pic = 'L'; }
+    else { c->vw = 30; c->pic = 'M'; }
+    return 0;
+}
+/* A column is at least as wide as its heading (q06, q28). */
+static IBASE_OVL_TEXT(generate) void rg_widen(rg_col *c)
+{
+    int i, n;
+    for (i = 0; i < 4; i++) if ((n = lg_len(c->h[i])) > c->w) c->w = n;
+}
+/* ^N opens an empty column before this one, ^U takes it out (q06, q28). */
+static IBASE_OVL_TEXT(generate) void rg_shift(int in)
+{
+    int i;
+    if (P.cur >= P.ncol || (in && P.ncol >= RG_COLS)) return;
+    if (in) for (i = P.ncol++; i > P.cur; i--) P.col[i] = P.col[i - 1];
+    else for (rg_keep(&P.col[P.cur].n[0], 0), rg_keep(&P.col[P.cur].n[1], 0), P.ncol--, i = P.cur; i < P.ncol; i++) P.col[i] = P.col[i + 1];
+    if (in || P.cur == P.ncol) rt_memset(&P.col[P.cur], 0, sizeof P.col[0]);
+    if (G.sel[RG_COL] >= rg_items()) G.sel[RG_COL] = 0;
+    G.changed = 1;
 }
 static IBASE_OVL_TEXT(generate) void rg_enter(void)
 {
-    int s = G.sel[G.menu], v, ec;
+    int s = G.sel[G.menu], v;
     rg_col *c = &P.col[P.cur];
-    xb_val x;
     if (G.menu == RG_OPT) {
-        /* [inferred] the integer ranges: no RANGE message is captured. */
+        /* The ranges in genuine III+'s RANGE messages: page width 1-500, left
+         * margin 0-499, right margin 0-500, lines 1-500; a column's width
+         * 1-500, its decimal places 0-16. */
         static IBASE_OVL_DATA(generate) const uint8_t lo[4] = { 1, 0, 0, 1 };
-        if (!s) { rg_optrow(0, 0x78); lg_put(2, 28, 0x70, "\x10", 1); lg_fill(2, 29, 0x78, ' ', 8);
-                  rg_memo(P.title, 3, rg_text[R_TITLE]); }
+        if (!s) { rg_optrow(0, 0x78); lg_put(2, 28, 0x70, "\x10", 1);
+                  rg_memo(P.title, 3, rg_text[R_TITLE]); rg_keep(&P.num[0], 0); rg_keep(&P.num[0], rg_any(P.title)); }
         else if (s < 5) {
-            if ((v = gen_int(s + 2, 28, 3, P.opt[s - 1], lo[s - 1], 255, rg_ohelp[s])) >= 0) { P.opt[s - 1] = v; G.changed = 1; }
+            if ((v = gen_int(s + 2, 28, 3, P.opt[s - 1], lo[s - 1], s == 2 ? 499 : 500, rg_ohelp[s])) >= 0) { P.opt[s - 1] = v; G.changed = 1; }
         } else { P.tog[s - 5] = !P.tog[s - 5]; G.changed = 1; }
     } else if (G.menu == RG_GRP) {
         if (s == 2) { P.sum = !P.sum; G.changed = 1; }
         else if (s == 3) { P.eject = !P.eject; G.changed = 1; }
-        else { rg_grprow(s, 0x78); rg_expr(P.g[s < 2 ? s : s - 2], s + 2, 42, 25, s & 1); }
+        else { rg_grprow(s, 0x78); 
+            v = s < 2 ? s : s - 2;
+            gen_expr(P.g[v], RG_X, s + 2, 42, 25, s & 1 ? GX_TEXT : GX_EXPR);
+            rg_groups();
+        }
     } else if (G.menu == RG_COL) {
         if (!s) {
             rg_colrow(0, 0x78);
-            if (rg_expr(c->x, 2, 42, 36, 0) && c->x[0] && !xb_interp_eval(R.ip, c->x, &x, &ec)) {
-                /* p03/p05: the width, decimals and total follow the value. */
-                c->num = x.t == XB_N;
-                c->w = x.t == XB_N ? x.num_width : x.t == XB_C ? x.u.c.len : x.t == XB_D ? 8 : 1;
-                c->dec = x.t == XB_N ? x.num_dec : 0;
-                c->tot = c->num;
-                c->vw = c->w; c->vd = c->dec;
-                if (P.cur == P.ncol) P.ncol++;
+            if (gen_expr(c->x, RG_X, 2, 42, 36, GX_EXPR)) {
+                if (rg_value(c)) c->w = c->dec = c->tot = c->vw = 0;       /* q37: emptied */
+                else {
+                    /* q15, q31, q33: text takes at most 30 cells, and any
+                     * column no more than the page has left. */
+                    int i, room = P.opt[0] - P.opt[2] - P.opt[1] - 1;
+                    for (i = 0; i < P.cur; i++) room -= P.col[i].w + 1;
+                    c->w = c->num || c->vw < 30 ? c->vw : 30;
+                    if (c->w > room) c->w = room > 0 ? room : 0;
+                    c->dec = c->vd; c->tot = c->num;
+                }
+                rg_widen(c);
+                if (P.cur == P.ncol && c->x[0]) P.ncol++;
             }
+            /* q38: numbered again, and the heading after it. */
+            rg_keep(&c->n[0], 0); rg_keep(&c->n[1], 0);
+            rg_keep(&c->n[0], c->x[0]); rg_keep(&c->n[1], rg_any(c->h));
         } else if (s == 1) {
-            rg_colrow(1, 0x78); lg_put(3, 42, 0x70, "\x10", 1); lg_fill(3, 43, 0x78, ' ', 36);
+            rg_colrow(1, 0x78); lg_put(3, 42, 0x70, "\x10", 1);
             rg_memo(c->h, 8, rg_text[R_HEAD]);
-        } else if (s == 2) { if ((v = gen_int(4, 42, 3, c->w, 1, 255, rg_chelp[2])) >= 0) { c->w = v; G.changed = 1; } }
-        else if (s == 3) { if ((v = gen_int(5, 42, 3, c->dec, 0, 15, rg_chelp[3])) >= 0) { c->dec = v; G.changed = 1; } }
+            rg_widen(c);
+            rg_keep(&c->n[1], 0); rg_keep(&c->n[1], rg_any(c->h));
+        } else if (s == 2) { if ((v = gen_int(4, 42, 3, c->w, 1, 500, rg_chelp[2])) >= 0) { c->w = v; G.changed = 1; } }
+        else if (s == 3) { if ((v = gen_int(5, 42, 3, c->dec, 0, 16, rg_chelp[3])) >= 0) { c->dec = v; G.changed = 1; } }
         else { c->tot = !c->tot; G.changed = 1; }
     } else if (G.menu == RG_LOC) {
         if (P.ncol) { P.cur = s; G.menu = RG_COL; G.sel[RG_COL] = 0; }
     }
 }
-/* String s into the heap as the next expression: its number, 0xFFFF for an
- * empty one unless keep, -1 when the heap is full. */
-static IBASE_OVL_TEXT(generate) int rg_add(const char *s, int *heap, int *ns, int keep)
-{
-    uint8_t *f = R.frm;
-    int n = lg_len(s) + 1;
-    if (n == 1 && !keep) return 0xFFFF;
-    if (*ns >= 55 || *heap + n > 0x68C - 0xE0) return -1;
-    rt_memcpy(f + 0xE0 + *heap, s, (uint32_t)n);
-    f[4 + 2 * *ns] = (uint8_t)n; f[5 + 2 * *ns] = (uint8_t)(n >> 8);
-    f[0x72 + 2 * *ns] = (uint8_t)*heap; f[0x73 + 2 * *ns] = (uint8_t)(*heap >> 8);
-    *heap += n;
-    return (*ns)++;
-}
 static IBASE_OVL_TEXT(generate) void rg_put16(int o, int v) { R.frm[o] = (uint8_t)v; R.frm[o + 1] = (uint8_t)(v >> 8); }
-/* Lines joined with ';', trailing empty lines dropped (frm.md Sec 3). */
-static IBASE_OVL_TEXT(generate) void rg_join(char *d, char t[4][RG_HL + 1])
-{
-    int i, n = 0, last = -1;
-    for (i = 0; i < 4; i++) if (t[i][0]) last = i;
-    for (i = 0; i <= last; i++) {
-        if (i) d[n++] = ';';
-        rt_memcpy(d + n, t[i], (uint32_t)lg_len(t[i])); n += lg_len(t[i]);
-    }
-    d[n] = 0;
-}
 static IBASE_OVL_TEXT(generate) int rg_save(void)
 {
     uint8_t *f = R.frm;
-    char t[4 * (RG_HL + 1)];
-    int heap = 0, ns = 0, i, x[5], e, h;
+    char t[RG_HT];
+    int heap = 0, i, j, k, c;
     rt_memset(f, 0, RP_FRM);
     f[0] = 2;
-    rg_join(t, P.title);
-    x[0] = rg_add(t, &heap, &ns, 0);
-    /* p10: each level's heading, then its expression; a level's empty
-     * heading is still written, as an empty string. */
-    x[1] = x[2] = x[3] = x[4] = 0xFFFF;
-    if (P.g[0][0]) { x[3] = rg_add(P.g[1], &heap, &ns, 1); x[1] = rg_add(P.g[0], &heap, &ns, 0); }
-    if (P.g[0][0] && P.g[2][0]) { x[4] = rg_add(P.g[3], &heap, &ns, 1); x[2] = rg_add(P.g[2], &heap, &ns, 0); }
-    for (i = 0; i < 5; i++) { if (x[i] < 0) return 50; rg_put16(0x7AC + 2 * i, x[i]); }
+    for (i = 0; i < P.nord; i++) {
+        const char *q = t;
+        int l;
+        k = P.ord[i];
+        for (j = 0; j < 5 && P.num[j] != k; j++) ;
+        if (!j) rg_join(t, P.title);
+        else if (j < 5) q = P.g[j - 1];
+        else {
+            for (c = 0; P.col[c].n[0] != k && P.col[c].n[1] != k; c++) ;
+            if (P.col[c].n[0] == k) q = P.col[c].x; else rg_join(t, P.col[c].h);
+        }
+        l = lg_len(q) + 1;
+        if (heap + l > 0x68C - 0xE0) return 50;
+        rt_memcpy(f + 0xE0 + heap, q, (uint32_t)l);
+        rg_put16(2 + 2 * k, l); rg_put16(0x70 + 2 * k, heap);
+        heap += l;
+    }
+    /* A number not given is 0xFFFF: P.num is title, group, group heading,
+     * subgroup, subgroup heading; the footer has both headings last. */
+    for (i = 0; i < 5; i++) rg_put16(0x7AC + 2 * i, P.num[i == 2 ? 3 : i == 3 ? 2 : i] - 1);
     rt_memset(f + 0x68C, ' ', 0x7AC - 0x68C);
     for (i = 0; i < P.ncol; i++) {
         int o = 0x68C + 12 * i;
-        rg_join(t, P.col[i].h);
-        if ((e = rg_add(P.col[i].x, &heap, &ns, 0)) < 0 || (h = rg_add(t, &heap, &ns, 0)) < 0) return 50;
         rg_put16(o, P.col[i].w); rg_put16(o + 2, 1);
         f[o + 5] = P.col[i].tot ? 'Y' : 'N';
-        rg_put16(o + 6, P.col[i].dec); rg_put16(o + 8, e); rg_put16(o + 10, h);
+        rg_put16(o + 6, P.col[i].dec); rg_put16(o + 8, P.col[i].n[0] - 1); rg_put16(o + 10, P.col[i].n[1] - 1);
     }
     rg_put16(2, heap);
     rg_put16(0x7B6, P.opt[0]); rg_put16(0x7B8, P.opt[3]); rg_put16(0x7BA, P.opt[1]); rg_put16(0x7BC, P.opt[2]);
@@ -1490,11 +1728,10 @@ static IBASE_OVL_TEXT(generate) int rg_get(int k, char *d, int max, char t[4][RG
     return 0;
 }
 /* CREATE REPORT of an existing file: 1 loaded, 0 absent, -code bad.
- * [inferred: no capture of a load yet] */
+ * (p08, p09). */
 static IBASE_OVL_TEXT(generate) int rg_load(void)
 {
-    int i, n, ec, bad;
-    xb_val v;
+    int i, n;
     pal_fd fd = R.pal->open(R.pal, R.fn, PAL_RD);
     if (fd < 0) return fd == -PAL_ENOENT ? 0 : -29;
     n = R.pal->read(R.pal, fd, R.frm, RP_FRM);
@@ -1508,10 +1745,17 @@ static IBASE_OVL_TEXT(generate) int rg_load(void)
         rg_col *c = &P.col[i];
         if (rg_get(gen_u16(o + 8), c->x, RG_X, 0) || rg_get(gen_u16(o + 10), 0, 0, c->h)) return -50;
         c->w = gen_u16(o); c->dec = gen_u16(o + 6); c->tot = R.frm[o + 5] == 'Y';
-        bad = c->x[0] ? xb_interp_eval(R.ip, c->x, &v, &ec) : 1;
-        c->num = !bad && v.t == XB_N;
-        c->vw = bad ? c->w : v.t == XB_N ? v.num_width : v.t == XB_C ? v.u.c.len : v.t == XB_D ? 8 : 1;
-        c->vd = c->num ? v.num_dec : 0;
+        (void)rg_value(c);
+    }
+    for (i = 0; i < 5; i++) P.num[i] = (uint8_t)(gen_u16(0x7AC + 2 * (i == 2 ? 3 : i == 3 ? 2 : i)) + 1);
+    for (i = 0; i < P.ncol; i++) for (n = 0; n < 2; n++) P.col[i].n[n] = (uint8_t)(gen_u16(0x694 + 12 * i + 2 * n) + 1);
+    /* The strings in use, in heap order. A number used twice is refused. */
+    for (i = 0; i < 5 + 2 * P.ncol; i++) {
+        int k = i < 5 ? P.num[i] : P.col[(i - 5) / 2].n[(i - 5) & 1], j;
+        if (!k) continue;
+        for (j = 0; j < P.nord; j++) if (P.ord[j] == k) return -50;
+        for (j = P.nord++; j && gen_u16(0x70 + 2 * P.ord[j - 1]) > gen_u16(0x70 + 2 * k); j--) P.ord[j] = P.ord[j - 1];
+        P.ord[j] = (uint8_t)k;
     }
     P.opt[0] = gen_u16(0x7B6); P.opt[3] = gen_u16(0x7B8); P.opt[1] = gen_u16(0x7BA); P.opt[2] = gen_u16(0x7BC);
     P.tog[0] = R.frm[0x7C0] == 'Y'; P.sum = R.frm[0x7C1] == 'Y'; P.eject = R.frm[0x7C2] == 'Y';
@@ -1522,30 +1766,19 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
 {
     int k, n, rc, i;
     xb_ctx *x = xb_interp_ctx(R.ip);
-    if ((rc = gen_open(args, "REPORT", ".FRM")) != 0) { *ec = rc; return -1; }
+    ibase_pal_t *p = xb_interp_pal(R.ip);
+    if ((rc = gen_open(args, ".FRM")) != 0) { *ec = rc; return -1; }
+    if (!(rg_p = (rg_state *)p->acquire(p, sizeof P))) { *ec = 43; return -1; }
     rt_memset(&P, 0, sizeof P);
     P.opt[0] = 80; P.opt[1] = 8; P.opt[3] = 58; P.tog[1] = 1;
-    if ((rc = rg_load()) < 0) { *ec = -rc; return -1; }
-    G.report = 1; G.modify = modify;
-    G.menu = RG_OPT; for (i = 0; i < 5; i++) G.sel[i] = 0;
-    G.help = 1; G.changed = 0;
-    lg_fill(0, 0, 7, ' ', 80);
+    if ((rc = rg_load()) < 0) { p->release(p, rg_p); rg_p = 0; *ec = -rc; return -1; }
+    gen_begin(1, modify);
     for (;;) {
         rg_menu();
         k = lg_key();
         if (k < 0) break;
-        if (k == 0x13B) { P.fmt = !P.fmt; continue; }              /* [inferred] */
-        if (k == 0x14B || k == 0x14D) {
-            G.menu = (G.menu + (k == 0x14D ? 1 : 4)) % 5;
-            if (G.menu >= RG_COL) P.fmt = 1;                        /* p01 */
-            if (G.sel[G.menu] >= rg_items()) G.sel[G.menu] = 0;
-            continue;
-        }
-        if (k == 0x148 || k == 0x150) {
-            n = rg_items();
-            G.sel[G.menu] = (G.sel[G.menu] + (k == 0x150 ? 1 : n - 1)) % n;
-            continue;
-        }
+        if (k == 0x13B) { P.fmt = !P.fmt; continue; }              /* p09 */
+        n = rg_items();
         if (G.menu == RG_COL && (k == 0x149 || k == 0x151)) {       /* p05, p06 */
             if (k == 0x149 && P.cur) P.cur--;
             if (k == 0x151 && P.cur < P.ncol && P.cur < RG_COLS - 1) P.cur++;
@@ -1553,6 +1786,8 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
             if (G.sel[RG_COL] >= rg_items()) G.sel[RG_COL] = 0;
             continue;
         }
+        if (gen_move(k, 5, n)) { if (G.menu == RG_COL) P.fmt = 1; continue; }      /* p01, q30 */
+        if (G.menu == RG_COL && (k == 14 || k == 21)) { rg_shift(k == 14); continue; }
         if (k == 27) { if (lg_ask(P.fmt ? 13 : 16)) break; continue; }
         if (k != 13) continue;
         if (G.menu != RG_EXIT) { rg_enter(); continue; }
@@ -1561,6 +1796,7 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
         break;
     }
     G.report = 0;
+    p->release(p, rg_p); rg_p = 0;
     for (i = 0; i < 25; i++) lg_fill(i, 0, 7, ' ', 80);
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
     lg_cursor(0, 0);
@@ -1588,6 +1824,50 @@ static IBASE_OVL_TEXT(report) int report_ovl_entry(int k, xb_interp *ip, const c
 }
 IBASE_OVL_HEADER(report, IBASE_OVL_REPORT, report_ovl_entry);
 
+/* The page the designers leave: blank, the next line on row 1 (q07, q08). */
+static void gen_clear(xb_interp *ip)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    xb_ctx *x = xb_interp_ctx(ip);
+    char b[80];
+    int i;
+    if (!p->paint || !p->set_attr) return;
+    rt_memset(b, ' ', 80);
+    p->set_attr(p, 7);
+    for (i = 0; i < 25; i++) (void)p->paint(p, (uint8_t)i, 0, b, 80);
+    (void)p->paint(p, 0, 0, "", 0);
+    x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
+}
+/* What CREATE and MODIFY LABEL and REPORT ask before the designer opens, as
+ * genuine III+ (q07, q08, q09): a database when none is in use, then the
+ * file's name when the command gives none. Enter alone or Esc ends the
+ * command. A ? needs a catalog, and there is none: error 122. 1 to go on
+ * with the name in buf, 0 done, -1 with *ec. */
+static int gen_ask(xb_interp *ip, int report, const char *args, char *buf, int cap, int *ec)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    const char *q = report ? "\r\nEnter report file name: " : "\r\nEnter label file name: ";
+    int rc, n = 0, k;
+    if ((rc = xb_interp_ensure_table(ip, ec)) <= 0) { gen_clear(ip); return rc; }
+    if (*args == '?') { gen_clear(ip); xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(args); *ec = 122; return -1; }
+    if (*args) return 2;
+    if (!p->paint || !p->conin_char) { *ec = 16; return -1; }
+    p->conout(p, q, rt_strlen(q));
+    for (;;) {
+        k = ibase_get_read_key(p);
+        if (k < 0 || k == IBASE_KEY_ESC || k == IBASE_KEY_ENTER) break;
+        if (k == IBASE_KEY_BS) { if (n) { n--; p->conout(p, "\b \b", 3); } }
+        else if (k >= 32 && k < 127 && n < cap - 1) { buf[n++] = (char)k; p->conout(p, buf + n - 1, 1); }
+    }
+    buf[n] = 0;
+    for (rc = 0; buf[rc] == ' '; rc++) ;
+    for (n = 0; buf[rc] && buf[rc] != ' '; ) buf[n++] = buf[rc++];      /* q09: the first word */
+    buf[n] = 0;
+    if (k == IBASE_KEY_ENTER && n) return 1;
+    gen_clear(ip);
+    if (k == IBASE_KEY_ESC) p->conout(p, "\r\n*** INTERRUPTED ***", 21);
+    return 0;
+}
 static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
                            const char *args, int *err_code)
 {
@@ -1604,7 +1884,16 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
     else return CMD_UNKNOWN;
     R.ip = ip;
     *err_code = 0;
-    if (k >= 2) return IBASE_OVL_CALL(IBASE_OVL_GENERATE, generate_ovl_entry, k, ip, args, err_code);
+    if (k >= 2) {
+        char name[65];
+        int rc;
+        while (*args && *args != ' ') args++;                 /* LABEL or REPORT, perhaps cut to four letters */
+        while (*args == ' ') args++;
+        rc = gen_ask(ip, k >= 4, args, name, sizeof name, err_code);
+        if (rc <= 0) return rc == INTERP_RC_CANCEL || rc == INTERP_RC_QUIT ? rc : rc ? -INTERP_ERR_EVAL : CMD_OK;
+        if (rc == 1) args = name;
+        return IBASE_OVL_CALL(IBASE_OVL_GENERATE, generate_ovl_entry, k, ip, args, err_code);
+    }
     return IBASE_OVL_CALL(IBASE_OVL_REPORT, report_ovl_entry, k, ip, args, err_code);
 }
 
