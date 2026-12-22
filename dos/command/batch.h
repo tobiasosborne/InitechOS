@@ -122,6 +122,7 @@ typedef enum {
     BL_LABEL,       /* :labelname  (a GOTO target; skip execution)             */
     BL_ECHO_ON,     /* ECHO ON      (turn echo on)                             */
     BL_ECHO_OFF,    /* ECHO OFF     (turn echo off)                            */
+    BL_ECHO_LITERAL,/* ECHO.text    (print what follows the character, always) */
     BL_ECHO_TEXT,   /* ECHO <text>  (print text; also "ECHO" with no arg       */
                     /*              -> caller checks echo_text[0] for empty)   */
     BL_GOTO,        /* GOTO :label  (jump to label)                            */

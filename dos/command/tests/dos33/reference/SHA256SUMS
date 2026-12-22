@@ -552,3 +552,8 @@ f5a45b14c23a226413431039061ca6f20eb3255d138326ae5bffa452a5098b4d  ./template-bre
 f77488137590dfb693b86d149cfd0d4e2326b2e4759b583da2d507cd14b3f079  ./template-break/ORIGIN
 389f3c42b55931f3b3f3a36383ce09288261770e9dc5666b45d3ae386a36840c  ./template-break/SHORTER.TXT
 d52955faae99bd79d4f9f904aab4e4d119a41d8a76ea6052d8382fa5a2e159ea  ./template-break/steps
+3c72cdf0fcbb5335150a3ac8b3f6e6abdfeb5815b09940fc171269110230ef24  ./dot-redirect/AUTOEXEC.BAT
+ae912901499e5139ca042536579dd17ec28b5c27d817046e728672818ffe2b50  ./dot-redirect/ORIGIN
+eee36be84c521b07eae9af36123f8e404ee1ab3c00bab7dc0fbbf406a8e3059b  ./dot-redirect/SEP.BAT
+308705a04b7b0ee2e57f3c6f4bd95725aa077b663da298e75677d6e3e72bd98e  ./dot-redirect/outputs.txt
+f9af72e1224dea9ffe09c70c48feb45dc6678dac22ea550f90a0f4b87ed4aafe  ./dot-redirect/result.txt

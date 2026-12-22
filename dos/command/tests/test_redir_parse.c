@@ -68,6 +68,9 @@ static void test_captured_spaces(void)
         { "echo a>p5.txt b", "echo a b" },                   /* P5.TXT  */
         { "> p3.txt echo lead", "echo lead" },               /* P3.TXT  */
         { "echo a < x.txt b > pa.txt", "echo a  b " },       /* PA.TXT  */
+        /* tests/dos33/reference/dot-redirect: OPENQ.OUT and TWOQ.OUT. */
+        { "echo say \"hi > openq.out", "echo say \"hi " },
+        { "echo a \"b > c\" d \"e > twoq.out", "echo a \"b > c\" d \"e " },
     };
     char clean[128], target[128];
     int append;

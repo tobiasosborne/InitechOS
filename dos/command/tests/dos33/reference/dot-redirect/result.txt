@@ -1,0 +1,25 @@
+Bad command or file name                                                        
+DOT                                                                             
+DOTHI                                                                           
+DOTAPP                                                                          
+COMMA                                                                           
+SEMI                                                                            
+COLON                                                                           
+EQUAL                                                                           
+SLASH                                                                           
+PLUS                                                                            
+BRACK                                                                           
+BACK                                                                            
+QUOTE                                                                           
+OPENQ                                                                           
+TWOQ                                                                            
+DRVNUL                                                                          
+A:\                                                                             
+DRVFILE                                                                         
+A:\                                                                             
+DRVBAD                                                                          
+Invalid drive specification                                                     
+BAD                                                                             
+Bad command or file name                                                        
+CAPTURE-DONE                                                                    
+B>                                                                              

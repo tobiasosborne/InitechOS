@@ -1452,7 +1452,13 @@ static int redir_strip_one(const char *line, char opch, int allow_append,
         uint32_t i = 0;
         int quoted = 0;
         while (line[i] != '\0') {
-            if (line[i] == '"') quoted = !quoted;
+            /* A quote that is never closed protects nothing: `echo say "hi > F`
+             * makes F (tests/dos33/reference/dot-redirect). */
+            if (line[i] == '"') {
+                quoted = !quoted;
+                for (uint32_t q = i + 1u; quoted && line[q] != '"'; q++)
+                    if (line[q] == '\0') quoted = 0;
+            }
             if (!quoted && line[i] == opch) {
                 if (allow_append && op_at >= 0) return -1;
                 op_at = (int)i;
@@ -3794,6 +3800,16 @@ static int external_exists(const char *command)
     return 0;
 }
 
+/* The drive a line such as `C:` changes to, 0 for A:, or -1. */
+static int drive_change(const char *line)
+{
+    while (is_space(*line)) line++;
+    unsigned drive=(unsigned char)cmd_upcase_char(line[0])-'A';
+    if (drive>=26u || line[1]!=':') return -1;
+    for (line+=2; is_space(*line); line++) {}
+    return *line ? -1 : (int)drive;
+}
+
 static void run_external(const char *command, const char *tail)
 {
     cmd_path_iter_t cands;
@@ -3954,23 +3970,17 @@ static int dispatch_line(const char *line)
         default:
             break;
     }
-    const char *drive_line=line;
-    while(is_space(*drive_line)) drive_line++;
-    if (drive_line[0] && drive_line[1]==':') {
-        const char *end=drive_line+2;
-        while(is_space(*end)) end++;
-        unsigned drive=(unsigned char)cmd_upcase_char(drive_line[0])-'A';
-        if(!*end && drive<26u) {
-            /* Real SELDISK/GETDISK, IBM DOS 3.30 TR AH=0Eh/19h. */
-            uint32_t ax=0x0e00u, dx=drive;
-            __asm__ __volatile__("int $0x21" : "+a"(ax) : "d"(dx) : "cc","memory");
-            ax=0x1900u;
-            __asm__ __volatile__("int $0x21" : "+a"(ax) : : "cc","memory");
-            if ((ax&255u)!=drive) {
-                dos_error(MSG_DOS_0004 "\r\n$");
-            }
-            return 0;
+    int drive=drive_change(line);
+    if (drive>=0) {
+        /* Real SELDISK/GETDISK, IBM DOS 3.30 TR AH=0Eh/19h. */
+        uint32_t ax=0x0e00u, dx=(unsigned)drive;
+        __asm__ __volatile__("int $0x21" : "+a"(ax) : "d"(dx) : "cc","memory");
+        ax=0x1900u;
+        __asm__ __volatile__("int $0x21" : "+a"(ax) : : "cc","memory");
+        if ((ax&255u)!=(unsigned)drive) {
+            dos_error(MSG_DOS_0004 "\r\n$");
         }
+        return 0;
     }
 
     switch (parsed.kind) {
@@ -4010,7 +4020,8 @@ static int dispatch_line(const char *line)
             builtin_ver();
             break;
         case CMD_ECHO:
-            builtin_echo(parsed.arg);
+            /* Only the blank after ECHO goes (reference/dot-redirect). */
+            builtin_echo(parsed.tail + (parsed.tail[0] != '\0'));
             break;
         case CMD_BREAK:
             builtin_break(parsed.arg);
@@ -4246,6 +4257,9 @@ static int run_with_redirect(const char *line)
 
     int out_has = (has & CMD_REDIR_OUT) != 0;
     int in_has  = (has & CMD_REDIR_IN) != 0;
+
+    /* `C: > F` changes the drive and makes no F (reference/dot-redirect). */
+    if (target[0] && drive_change(clean)>=0) out_has=0;
 
     /* OEM DOS 3.30 compat33/REDIR: BADNAME>BAD.OUT reports on CON and
      * never creates BAD.OUT. Resolve an external command before opening its
@@ -4848,15 +4862,8 @@ static int dispatch_control(const char *line)
     int reopen = line == g_for_reopen_line;
     g_for_reopen_line = 0;
     while (*args==' ' || *args=='\t' || *args=='@') args++;
-    /* ECHO. prints an empty line and ECHO.text prints text; neither
-     * reports nor changes the ECHO state (reference/shell-framing s1-s2). */
-    if ((args[0]|32)=='e' && (args[1]|32)=='c' && (args[2]|32)=='h' &&
-        (args[3]|32)=='o' && args[4]=='.') {
-        dos_puts_raw(args+5);
-        dos_print("\r\n$");
-        return 1;
-    }
     batch_classify(args,&bp);
+    const char *word = args;
     while (*args && *args!=' ' && *args!='\t') args++;
     while (*args==' ' || *args=='\t') args++;
     switch (bp.kind) {
@@ -4864,12 +4871,21 @@ static int dispatch_control(const char *line)
     case BL_ECHO_ON: case BL_ECHO_OFF:
         *echo_on = bp.kind == BL_ECHO_ON;
         return 1;
+    case BL_ECHO_LITERAL:
+        /* ECHO. prints an empty line and ECHO.text prints text; neither
+         * reports nor changes the ECHO state (reference/shell-framing s1-s2). */
+        dos_puts_raw(word+5);
+        dos_print("\r\n$");
+        return 1;
     case BL_ECHO_TEXT:
         if (!bp.echo_text[0]) {
             dos_print(*echo_on ? MSG_DOS_0027 "\r\n$" : MSG_DOS_0028 "\r\n$");
             return 1;
         }
-        return 0;
+        if (is_space(word[4])) return 0;
+        dos_puts_raw(word+5);            /* ECHO,text (reference/dot-redirect) */
+        dos_print("\r\n$");
+        return 1;
     case BL_IF: {
         const char *body = 0;
         batch_if_diagnostic_t diagnostic;

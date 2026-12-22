@@ -344,6 +344,28 @@ static int bat_match_kw(const char *s, const char *kw, const char **rest)
     return 1;
 }
 
+/* The character after ECHO, as DOS 3.30 reads it (tests/dos33/reference/
+ * dot-redirect): . : / + [ ] \ and " begin text whatever it says, and , ; =
+ * stand for a blank. Returns BL_ECHO_LITERAL, BL_ECHO_TEXT, or BL_COMMAND
+ * when the word is not ECHO. */
+static batch_line_kind_t bat_match_echo(const char *s, const char **rest)
+{
+    const char *kw = "ECHO", *literal = ".:/+[]\\\"";
+    while (*kw) if (bat_upcase(*s++) != *kw++) return BL_COMMAND;
+    for (; *literal; literal++) if (*s == *literal) return BL_ECHO_LITERAL;
+    if (*s == ',' || *s == ';' || *s == '=') s++;
+    else if (*s != '\0' && !bat_isspace(*s)) return BL_COMMAND;
+    *rest = bat_skip_ws(s);
+    return BL_ECHO_TEXT;
+}
+
+/* `echo off > F` reaches here as "off ": blanks may follow the word. */
+static int bat_is_word(const char *s, const char *word)
+{
+    while (*word) if (bat_upcase(*s++) != *word++) return 0;
+    return *bat_skip_ws(s) == '\0';
+}
+
 /* ---- batch_classify ------------------------------------------------------ */
 
 batch_line_kind_t batch_classify(const char *line, batch_parsed_t *out)
@@ -401,12 +423,17 @@ batch_line_kind_t batch_classify(const char *line, batch_parsed_t *out)
      *
      * MUTANT BATCH_MUTATE_ECHO_OFF_MISS: skip the OFF check so "ECHO OFF"
      * falls into BL_ECHO_TEXT; the ECHO OFF classify test goes RED. */
-    if (bat_match_kw(p, "ECHO", &rest)) {
-        if (bat_stricmp(rest, "OFF") == 0) {
+    batch_line_kind_t echo = bat_match_echo(p, &rest);
+    if (echo == BL_ECHO_LITERAL) {
+        out->kind = BL_ECHO_LITERAL;
+        return BL_ECHO_LITERAL;
+    }
+    if (echo == BL_ECHO_TEXT) {
+        if (bat_is_word(rest, "OFF")) {
             out->kind = BL_ECHO_OFF;
             return BL_ECHO_OFF;
         }
-        if (bat_stricmp(rest, "ON") == 0) {
+        if (bat_is_word(rest, "ON")) {
             out->kind = BL_ECHO_ON;
             return BL_ECHO_ON;
         }

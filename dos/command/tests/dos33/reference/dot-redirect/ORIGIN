@@ -1,0 +1,8 @@
+MS-DOS 3.30 COMMAND.COM in QEMU 486, by ../../capture-dot-redirect.sh, 22 December 2026.
+AUTOEXEC.BAT ran from A: with the data disk in B:. outputs.txt lists every
+.OUT file left on the data disk with its bytes; the boot disk got none.
+After ECHO, . : / + [ ] \ and " begin text, whatever the text says; , ; and =
+stand for a blank, so ON, OFF and nothing at all mean what they do after one.
+Any other character makes another command name. A drive change opens no
+output file: `a: > DRV.OUT` changes the drive and leaves no DRV.OUT.
+A quote that is never closed protects no > after it; a closed pair does.

@@ -258,6 +258,13 @@ static void test_classify(void)
     CHECK(strcmp(p.echo_text, "hello world") == 0,
           "classify ECHO <text>: echo_text == 'hello world'");
 
+    /* Genuine DOS 3.30, tests/dos33/reference/dot-redirect. */
+    CHECK(batch_classify("echo.on", &p) == BL_ECHO_LITERAL &&
+          batch_classify("echo\\", &p) == BL_ECHO_LITERAL, "ECHO.on is text");
+    CHECK(batch_classify("echo,on ", &p) == BL_ECHO_ON &&
+          batch_classify("echo off ", &p) == BL_ECHO_OFF, "ECHO,on and a blank after OFF set the state");
+    CHECK(batch_classify("echo-on", &p) == BL_COMMAND, "ECHO-on is another command");
+
     k = batch_classify("ECHO", &p);
     CHECK(k == BL_ECHO_TEXT, "classify bare ECHO: BL_ECHO_TEXT");
     CHECK(strcmp(p.echo_text, "") == 0, "classify bare ECHO: echo_text empty");

@@ -148,6 +148,12 @@ smoke-dir-bad-sector:
 	+$(MAKE) -C $(TOP) image
 	sh tests/runtime/dir-bad-sector.sh "$(TOP)" "$(OUT)/smoke-dir-bad-sector"
 
+.PHONY: smoke-dot-redirect
+smoke: smoke-dot-redirect
+smoke-dot-redirect:
+	+$(MAKE) -C $(TOP) image
+	sh tests/runtime/dot-redirect.sh "$(TOP)" "$(OUT)/smoke-dot-redirect"
+
 .PHONY: smoke-md-write-refused
 smoke: smoke-md-write-refused
 smoke-md-write-refused:
