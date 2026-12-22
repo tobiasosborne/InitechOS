@@ -659,6 +659,29 @@ static void quit_check(const char *dir)
     judge(item, agrees, inside, spec, detail);
 }
 
+/* One arena for every case, always at the same place. The command modules
+ * keep their state in registries of 16 entries keyed by the interpreter's
+ * address, and the interpreter is the arena's first allocation: with a
+ * malloc'd arena its address moved from case to case, and once 16 had been
+ * seen every later case failed whatever it tested. Each case starts on a
+ * filled arena, so none can read what the case before it left. */
+static uint8_t arena[4*1024*1024] __attribute__((aligned(16)));
+static uint32_t arena_used;
+static void *h_alloc(ibase_pal_t *p, uint32_t n)
+{
+    (void)p; n = (n + 3u) & ~3u;
+    if (n > sizeof arena - arena_used) return NULL;
+    arena_used += n;
+    return arena + arena_used - n;
+}
+static void h_reset(ibase_pal_t *p, void *mark)
+{
+    uint8_t *m = mark;
+    (void)p;
+    if (!m) arena_used = 0;
+    else if (m >= arena && m <= arena + arena_used) arena_used = (uint32_t)(m - arena);
+}
+
 static void replay(const char *dir)
 {
     char root[2048], temp[128], work[4200];
@@ -683,11 +706,13 @@ static void replay(const char *dir)
     pal->program_key = h_program_key;
     pal->conin_command = h_dot_command; pal->conin_line = h_dot_command;
     host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today; pal->time = h_time;
+    pal->alloc = h_alloc; pal->reset = h_reset;
+    memset(arena, 0xA5, sizeof arena); arena_used = 0;
     clock_y = 1992; clock_m = 3; clock_d = 2;
     page_init();
     phase_setup = 1; setup_i = 0; dumps_seen = dumps_bad = 0; polls = 0;
     xb_interp *ip = xb_interp_make(pal);
-    CHECK(ip != NULL, "replay interpreter");
+    CHECK(ip != NULL && (void *)ip == (void *)arena, "replay interpreter, at the same address for every case");
     if (!ip) return;
     replay_ip = ip;
     (void)ibase_repl(pal, ip);
