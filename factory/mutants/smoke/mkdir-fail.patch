@@ -1,11 +1,11 @@
 --- a/dos/command/command.c
 +++ b/dos/command/command.c
-@@ -2791,7 +2791,7 @@
-         return;
-     }
+@@ -2824,7 +2824,7 @@
      cmd_upcase_str(path);            /* DOS upcases 8.3 path components */
--    if (dos_mkdir(path) != 0u) {
-+    if ((path[0]=='E' && path[1]=='M' && path[2]=='P') || dos_mkdir(path) != 0u) {
+     /* Abort returns to the prompt with nothing more said (genuine DOS 3.30,
+      * tests/dos33/reference/md-write-refused/A.TXT). */
+-    if (dos_mkdir(path) != 0u && !g_shell_break.interrupted) {
++    if (((path[0]=='E' && path[1]=='M' && path[2]=='P') ? 5u : dos_mkdir(path)) != 0u && !g_shell_break.interrupted) {
          dos_print(MSG_DOS_0017 "\r\n$");   /* "Unable to create directory" */
      }
      /* Success is SILENT (DOS MD prints nothing on success). */
