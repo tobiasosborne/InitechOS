@@ -1,0 +1,37 @@
+% MODIFY STRUCTURE (a form of MODIFY, compound) -- apps/initechbase/cmd/
+% struct.c. Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/
+% screen-mint/struct-s05, s07, s09, s10, s15 to s17.
+\begin{XbaseEntry}{MODIFY STRUCTURE}{compound}
+Changes the structure of the database in USE and keeps its records.
+\Syntax
+\SyntaxLine{\kw{MODIFY STRUCTURE}}
+\Usage
+The structure of the database is shown on the screen of \cmd{CREATE}, with the
+same keys.  Change, insert, delete or add fields, and press \key{Ctrl-End}, then
+\key{Enter}, to save the new structure:
+\Screen[label=fig:modstruc]{screens/c-modstruc.txt}{A field for the budget is added to the departments}
+
+InitechBase keeps the old database, with the extension \file{.BAK}, and copies its
+records into the new one.  The old memo file is kept with the extension
+\file{.TBK}.  The records are copied by field name: a field that is new is blank,
+and the contents of a field that was deleted are left behind in the \file{.BAK}
+file.
+
+If you have changed the name of a field, InitechBase asks whether the data should
+be copied for all fields.  \key{Y} copies the fields by their place in the
+structure, so the renamed field keeps its contents.  \key{N} copies by name, and
+the renamed field is blank.
+
+A character value longer than its new width is cut off.  When the type of a
+field is changed, numbers and dates become characters, and characters become
+numbers or dates, as \fn{STR()}, \fn{DTOC()}, \fn{VAL()} and \fn{CTOD()} convert
+them.  A field changed between a number and a date, or to or from a memo, is
+blank.
+
+After the change the database is in USE without its index files.
+\Tips
+Change names in one \cmd{MODIFY STRUCTURE}, and insert, delete or move fields in
+another.  Index the database again afterward; an index made for the old structure
+is not changed.
+\SeeAlso{CREATE, LIST STRUCTURE, INDEX, REINDEX, COPY STRUCTURE}
+\end{XbaseEntry}

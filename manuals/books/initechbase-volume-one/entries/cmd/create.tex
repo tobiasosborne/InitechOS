@@ -1,0 +1,53 @@
+% CREATE -- apps/initechbase/cmd/struct.c. Every screen, key and message is
+% pinned there by genuine dBASE III PLUS 1.1 captures (tests/xbase_prog_diff/
+% screen-mint/struct-s01 to s17). Screens replayed: screens/c-create*.keys.
+\begin{XbaseEntry}{CREATE}{command}
+Makes a new database, with the structure you fill in on the screen.
+\Syntax
+\SyntaxLine{\kw{CREATE} \opt{\xp{file}}}
+\Defaults
+If no extension is given, \file{.DBF} is assumed.  Without a file name,
+InitechBase asks for one.
+\Usage
+\cmd{CREATE} opens the structure screen.  Each row describes one field: its name,
+its type, its width and, for a numeric field, its decimal places.
+\Screen[label=fig:create]{screens/c-create.txt}{Describing the fields of a new database}
+
+A field name has up to ten letters, digits and underscores and begins with a
+letter.  In the \texttt{Type} column, press the first letter of a type, or press
+\key{Space} until the type you want is shown.  Date fields are always 8 characters
+wide, logical fields 1 and memo fields 10; InitechBase fills in these widths.
+\key{Enter} moves to the next column and, at the end of a row, to the next field.
+
+\texttt{Bytes remaining}, at the top of the screen, is the part of the 4000
+characters of a record that is still free.
+
+\ATEHead{Keys of the Structure Screen}
+\noindent\begin{tabular}{@{}p{34mm}p{72mm}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Up}, \key{Down} & To the field above or below\\
+\key{Left}, \key{Right} & One character to the left or right\\
+\key{Ins} & Inserting characters on or off\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-N} & Inserts a field above the cursor\\
+\key{Ctrl-U} & Deletes the field at the cursor\\
+\key{F1} & Hides or shows the box of keys\\
+\key{Ctrl-End} & Saves the structure\\
+\key{Esc} & Abandons it\\
+\hline
+\end{tabular}
+
+\par To finish, press \key{Ctrl-End}, or press \key{Enter} at a blank field name.
+InitechBase asks you to confirm with \key{Enter}, writes the database, leaves it in
+USE and asks whether you want to enter records:
+\Screen[label=fig:create2]{screens/c-create-2.txt}{The new database is saved}
+Press \key{Y} to fill in records on the screen, as with \cmd{APPEND}, or \key{N}
+to return to the dot prompt.
+
+\key{Esc} asks whether you want to abandon the operation; if you press \key{Y}, no
+database is made.  A database of the same name is replaced only after you
+confirm it, while SET SAFETY is ON.
+\SeeAlso{MODIFY STRUCTURE, APPEND, COPY STRUCTURE, LIST STRUCTURE}
+\end{XbaseEntry}

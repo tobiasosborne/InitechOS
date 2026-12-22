@@ -2,8 +2,9 @@
 %% Bead initech-ipu5.5.  A screen is a text file captured from the RUNNING OS
 %% (manuals/screens/capture.sh: QEMU screendump -> harness/console_text), never
 %% text typed into the manual (CLAUDE.md Law 2).  The macro refuses a file that
-%% is not exactly 25 lines of at most 80 printable ASCII characters, so a
-%% hand-edited or truncated capture cannot reach print (Rule 2).
+%% is not exactly 25 lines of at most 80 characters, printable ASCII or the
+%% line-drawing characters and arrows of the screen (initech-screen.lua), so a
+%% hand-edited or truncated capture cannot reach print.
 %%
 %%   \Screen[rows=N, label=key]{file}{caption}
 %%
@@ -27,6 +28,7 @@
 
 \directlua{
 initech_screen = {}
+initech_screen.cells = dofile(kpse.find_file("initech-screen.lua", "tex"))
 function initech_screen.typeset(path, rows)
   local f = io.open(path, "rb")
   if not f then
@@ -45,13 +47,15 @@ function initech_screen.typeset(path, rows)
     return
   end
   for i, line in ipairs(lines) do
-    if \string#line > 80 then
+    if (utf8.len(line) or 81) > 80 then
       tex.error("initech-screen: " .. path .. " line " .. i .. " is wider than 80 columns")
       return
     end
-    if string.find(line, "[^\string\032-\string\126]") then
-      tex.error("initech-screen: " .. path .. " line " .. i .. " is not printable ASCII")
-      return
+    for _, c in utf8.codes(line) do
+      if (c < 32 or c > 126) and not initech_screen.cells.cell(c) then
+        tex.error("initech-screen: " .. path .. " line " .. i .. " has a character a screen cannot hold")
+        return
+      end
     end
     if i > rows and string.find(line, "[^ ]") then
       tex.error("initech-screen: " .. path .. " rows=" .. rows ..
@@ -61,10 +65,13 @@ function initech_screen.typeset(path, rows)
   end
   for i = 1, rows do
     local out = {}
-    local line = lines[i]
+    local line = {}
+    for _, c in utf8.codes(lines[i]) do line[\string#line + 1] = c end
     for j = 1, 80 do
-      local c = string.byte(line, j)
-      if c == nil or c == 32 then
+      local c = line[j]
+      if c \string~= nil and c > 126 then
+        out[\string#out + 1] = initech_screen.cells.cell(c)
+      elseif c == nil or c == 32 then
         out[\string#out + 1] = "\string\\ "
       elseif (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then
         out[\string#out + 1] = string.char(c)

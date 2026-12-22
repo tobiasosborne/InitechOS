@@ -1,0 +1,25 @@
+
+
+                                                       Bytes remaining:   3976
+
+╔═════════════════╦═════════════╦══════════════╦══════════════════════╗
+║ CURSOR  <-- --> ║    INSERT   ║     DELETE   ║  Up a field:    ␘    ║
+║  Char:    ␛ ␚   ║  Char:  Ins ║  Char:   Del ║  Down a field:  ␙    ║
+║  Word: Home End ║  Field: ^N  ║  Word:  ^Y   ║  Exit/Save:    ^End  ║
+║  Pan:    ^␛ ^␚  ║  Help:  F1  ║  Field: ^U   ║  Abort:         Esc  ║
+╚═════════════════╩═════════════╩══════════════╩══════════════════════╝
+     Field Name  Type     Width  Dec             Field Name  Type     Width  Dec
+     ═══════════════════════════════             ═══════════════════════════════
+  1  LASTNAME    Character   14
+  2  FIRSTNAME   Character   10
+  3  EXT         Character
+
+
+
+
+
+
+
+CREATE          ║<A:>║PHONES                 ║Field: 3/3         ║      ║
+                     Press SPACE to change the field type.
+     Character fields contain character information of a specified length.

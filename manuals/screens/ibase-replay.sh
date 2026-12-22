@@ -89,13 +89,7 @@ MTOOLS_SKIP_CHECK=1
 export MTOOLS_SKIP_CHECK
 
 sample=$out/sample.img
-dd if=/dev/zero of="$sample" bs=512 count=2880 status=none
-SOURCE_DATE_EPOCH=$(date -d "1992-03-01 08:00" +%s) \
-    mformat -i "$sample" -f 1440 -N 19920301 -v SAMPLES :: < /dev/null
-for f in "$tools"/disk/*; do
-    touch -d "1992-03-01 08:00" "$f"
-    mcopy -m -i "$sample" "$f" "::$(basename "$f")" < /dev/null
-done
+sh "$root/manuals/screens/sample-img.sh" "$tools/disk" "$sample"
 
 printf '%s\n' "$@" | xargs -r -n 1 -P "${REPLAY_JOBS:-32}" \
     sh "$root/manuals/screens/ibase-replay.sh" --session "$tools" "$out" || :

@@ -1,0 +1,25 @@
+
+
+                                                       Bytes remaining:   3956
+
+╔═════════════════╦═════════════╦══════════════╦══════════════════════╗
+║ CURSOR  <-- --> ║    INSERT   ║     DELETE   ║  Up a field:    ␘    ║
+║  Char:    ␛ ␚   ║  Char:  Ins ║  Char:   Del ║  Down a field:  ␙    ║
+║  Word: Home End ║  Field: ^N  ║  Word:  ^Y   ║  Exit/Save:    ^End  ║
+║  Pan:    ^␛ ^␚  ║  Help:  F1  ║  Field: ^U   ║  Abort:         Esc  ║
+╚═════════════════╩═════════════╩══════════════╩══════════════════════╝
+     Field Name  Type     Width  Dec             Field Name  Type     Width  Dec
+     ═══════════════════════════════             ═══════════════════════════════
+  1  DEPT        Character    4
+  2  DEPTNAME    Character   24
+  3  FLOOR       Numeric      2    0
+  4  MANAGER     Character    4
+  5  BUDGET      Numeric     10    2
+  6              Character
+
+
+
+
+MODIFY STRUCTURE║<A:>║DEPTS                  ║Field: 6/6         ║      ║
+                             Enter the field name.
+Field names begin with a letter and may contain letters, digits and underscores

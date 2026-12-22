@@ -1,7 +1,11 @@
 # Screens for Using InitechBase (1040-0000-10).
 # name|unused|disk; the keystrokes of screen NAME are screens/NAME.keys,
 # read with printf %b (\n = Enter, \\ = backslash); disk c types them at
-# the C:\> prompt of the installed system. manuals/screens/replay.sh
+# the C:\> prompt of the installed system, disk samples at the dot prompt with
+# the sample diskette in drive A; the fourth field ends the session. manuals/screens/replay.sh
 # captures them from the shipped image and `make -C manuals smoke`
 # compares every capture with the file printed here.
 gs-dir|bytes free|c
+c-create||samples|{esc}YQUIT\n
+c-create-2||samples|N\nQUIT\n
+c-modstruc||samples|{esc}YQUIT\n

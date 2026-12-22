@@ -1,0 +1,25 @@
+
+
+                                                       Bytes remaining:   3972
+
+╔═════════════════╦═════════════╦══════════════╦══════════════════════╗
+║ CURSOR  <-- --> ║    INSERT   ║     DELETE   ║  Up a field:    ␘    ║
+║  Char:    ␛ ␚   ║  Char:  Ins ║  Char:   Del ║  Down a field:  ␙    ║
+║  Word: Home End ║  Field: ^N  ║  Word:  ^Y   ║  Exit/Save:    ^End  ║
+║  Pan:    ^␛ ^␚  ║  Help:  F1  ║  Field: ^U   ║  Abort:         Esc  ║
+╚═════════════════╩═════════════╩══════════════╩══════════════════════╝
+     Field Name  Type     Width  Dec             Field Name  Type     Width  Dec
+     ═══════════════════════════════             ═══════════════════════════════
+  1  LASTNAME    Character   14
+  2  FIRSTNAME   Character   10
+  3  EXT         Character    4
+  4              Character
+
+
+
+
+
+
+CREATE          ║<A:>║PHONES                 ║Field: 4/4         ║      ║
+                         Input data records now? (Y/N)
+
