@@ -276,6 +276,14 @@ const fat12_volume_t *startup_disks_init(void)
     return system;
 }
 
+/* The user answers once for a refused creation; its undo asks nothing
+ * (initech-8h8py). */
+static int startup_critical_error(int write, int device_error, int ignore_allowed)
+{
+    if (fat12_undoing()) return CRIT_BLOCKDEV_FAIL;
+    return int21_run_critical_error(write, device_error, ignore_allowed);
+}
+
 /* MS-DOS 4.0 SYSINIT2.ASM: SYSINIT's INT 24h returns Fail (AL=3) without a
  * prompt; the interactive handler arrives with the command processor. The
  * root listing and CONFIG.SYS run before any key can be read. */
@@ -284,5 +292,5 @@ void startup_disks_enable_prompts(void)
     crit_blockdev_set_data_area(startup_data_area);
     crit_blockdev_set_drive_map(startup_failing_drive);
     int21_set_critical_drive(crit_blockdev_failing_drive);
-    crit_blockdev_set_hook(int21_run_critical_error);
+    crit_blockdev_set_hook(startup_critical_error);
 }

@@ -2,7 +2,7 @@
 # test: test-zs24
 --- a/fat12.c
 +++ b/fat12.c
-@@ -1554,63 +1554,15 @@
+@@ -1642,65 +1642,15 @@
  		return FAT12_ERR_WRITE;
  	}
  
@@ -46,7 +46,9 @@
 -	lba = cluster_lba(vol, newc);
 -	if (cluster_fill(vol, lba, NULL, 0u, cluster_buf) != FAT12_OK) {
 -		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+-		g_undo++;
 -		(void)fat12_flush_fats(vol, fat, fat_len);
+-		g_undo--;
 -		return FAT12_ERR_WRITE;
 -	}
 -

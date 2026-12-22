@@ -148,6 +148,12 @@ smoke-dir-bad-sector:
 	+$(MAKE) -C $(TOP) image
 	sh tests/runtime/dir-bad-sector.sh "$(TOP)" "$(OUT)/smoke-dir-bad-sector"
 
+.PHONY: smoke-md-write-refused
+smoke: smoke-md-write-refused
+smoke-md-write-refused:
+	+$(MAKE) -C $(TOP) image
+	sh tests/runtime/md-write-refused.sh "$(TOP)" "$(OUT)/smoke-md-write-refused"
+
 .PHONY: smoke-fat16
 smoke: smoke-fat16
 smoke-fat16:

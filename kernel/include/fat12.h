@@ -209,6 +209,8 @@ int fat12_write_sectors(const fat12_volume_t *vol, uint32_t sector,
 void fat12_set_verify(int on);
 /* Nonzero while fat12 reads a subdirectory's own sectors (initech-mek8c). */
 int fat12_directory_read(void);
+/* Nonzero while MKDIR takes back a refused creation: ask no question. */
+int fat12_undoing(void);
 
 /* ---- FAT12 entry decode + cluster-chain walk (beads initech-adf) ---- */
 

@@ -182,6 +182,15 @@ static int directory_read_sectors(const fat12_volume_t *v, uint32_t s,
 	return rc;
 }
 
+/* Nonzero while MKDIR (or a directory that had to grow) is undone after a
+ * refused write. The user
+ * has answered for that write, so the undo writes ask nothing more: genuine
+ * DOS 3.30 asks once (initech-8h8py; dos/command/tests/dos33/reference/
+ * md-write-refused). The kernel's critical-error hook reads it. No question
+ * means no Abort, so the count is always taken back. */
+static uint8_t g_undo;
+int fat12_undoing(void) { return g_undo != 0u; }
+
 static uint8_t g_verify_writes;
 void fat12_set_verify(int on) { g_verify_writes = on != 0; }
 
@@ -1673,7 +1682,9 @@ static int fat12_grow_dir(const fat12_volume_t *vol, void *fat, uint32_t fat_len
 	lba = cluster_lba(vol, newc);
 	if (cluster_fill(vol, lba, NULL, 0u, cluster_buf) != FAT12_OK) {
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+		g_undo++;
 		(void)fat12_flush_fats(vol, fat, fat_len);
+		g_undo--;
 		return FAT12_ERR_WRITE;
 	}
 
@@ -4293,10 +4304,12 @@ static int fat12_mkdir_inner(const fat12_volume_t *vol, void *fat, uint32_t fat_
 		 * Reached + pinned by the fault-injection oracle scenario [C], beads
 		 * initech-lpf3 (arm the post-grow EOC flush to fault). */
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+		g_undo++;
 		if (parent_grew) {
 			fat12_shrink_dir_tail(vol, fat, fat_len, parent_dir_start,
 			                      parent_newc);
 		}
+		g_undo--;
 		return rc;
 	}
 
@@ -4330,11 +4343,13 @@ static int fat12_mkdir_inner(const fat12_volume_t *vol, void *fat, uint32_t fat_
 		 * (the repository contract). If the parent GREW for this MKDIR, also detach + free the
 		 * freshly-appended parent cluster so it does not leak (the repository contract). */
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+		g_undo++;
 		(void)fat12_flush_fats(vol, fat, fat_len);
 		if (parent_grew) {
 			fat12_shrink_dir_tail(vol, fat, fat_len, parent_dir_start,
 			                      parent_newc);
 		}
+		g_undo--;
 		return FAT12_ERR_WRITE;
 	}
 
@@ -4365,11 +4380,13 @@ static int fat12_mkdir_inner(const fat12_volume_t *vol, void *fat, uint32_t fat_
 		 * freshly-appended parent cluster -- otherwise both leak (the repository contract/the repository contract;
 		 * matches fat12_write_file's partial-allocation rollback discipline). */
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+		g_undo++;
 		(void)fat12_flush_fats(vol, fat, fat_len);
 		if (parent_grew) {
 			fat12_shrink_dir_tail(vol, fat, fat_len, parent_dir_start,
 			                      parent_newc);
 		}
+		g_undo--;
 		return rc;
 	}
 	return FAT12_OK;
@@ -4411,10 +4428,12 @@ int fat12_mkdir_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	rc = fat12_mkdir_inner(vol, fat, fat_len, name83, parent, sector_buf, cluster_buf, mtime, mdate);
 	if (rc == FAT12_OK) return rc;
 	for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
+	if (rc == FAT12_ERR_WRITE) g_undo++;
 	restore_fat = fat12_flush_fats(vol, fat, fat_len);
 	if (have_free)
 		restore_dir = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
 		                                        parent, free_slot, &old, sector_buf);
+	if (rc == FAT12_ERR_WRITE) g_undo--;
 	if (restore_fat != FAT12_OK || restore_dir != FAT12_OK) return FAT12_ERR_WRITE;
 	return rc;
 }

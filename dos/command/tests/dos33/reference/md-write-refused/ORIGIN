@@ -1,0 +1,9 @@
+Independent Packard Bell OEM MS-DOS 3.30, QEMU 486, 8 MiB, booted from A:
+with an AUTOEXEC.BAT of "prompt $p$g". Media sha256
+3612b044c7c1c0160768a26e18c2c7e2d68ecd67b375aae9f5ec43bb8548cc30.
+The fixed disk is a copy of the product's build/image/boot.img (C:) behind
+QEMU blkdebug, every write failing (write_aio, errno 5). `md c:\newdir` was
+typed and answered F (F.TXT), A (A.TXT), or R and then F (RF.TXT, rf.steps),
+with goldens/dataloss/drive.c on 2026-12-22. DOS asks once, and again only
+after R; F prints "Unable to create directory", A returns to the prompt.
+The disk was byte-identical afterwards each time. initech-8h8py.

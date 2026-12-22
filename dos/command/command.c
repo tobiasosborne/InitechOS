@@ -2822,7 +2822,9 @@ static void builtin_md(const char *arg)
         return;
     }
     cmd_upcase_str(path);            /* DOS upcases 8.3 path components */
-    if (dos_mkdir(path) != 0u) {
+    /* Abort returns to the prompt with nothing more said (genuine DOS 3.30,
+     * tests/dos33/reference/md-write-refused/A.TXT). */
+    if (dos_mkdir(path) != 0u && !g_shell_break.interrupted) {
         dos_print(MSG_DOS_0017 "\r\n$");   /* "Unable to create directory" */
     }
     /* Success is SILENT (DOS MD prints nothing on success). */
@@ -2837,7 +2839,7 @@ static void builtin_rd(const char *arg)
     char path[CMD_LINE_MAX];
     if (!single_path_operand(arg, path)) return;
     cmd_upcase_str(path);
-    if (dos_rmdir(path) != 0u) {
+    if (dos_rmdir(path) != 0u && !g_shell_break.interrupted) {
         dos_print(MSG_DOS_0019 "\r\n$");   /* "Invalid path, ... not empty" */
     }
     /* Success is SILENT (DOS RD prints nothing on success). */

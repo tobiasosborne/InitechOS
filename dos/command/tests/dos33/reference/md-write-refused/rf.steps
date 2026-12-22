@@ -1,0 +1,11 @@
+wait A:\>
+type md c:\newdir
+key ret
+wait Fail?
+sleep 1
+key r
+sleep 2
+key f
+sleep 2
+shot end
+end
