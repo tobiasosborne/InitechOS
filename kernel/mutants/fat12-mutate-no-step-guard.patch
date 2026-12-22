@@ -2,7 +2,18 @@
 # test: test-fat-corrupt-fuzz
 --- a/fat12.c
 +++ b/fat12.c
-@@ -1265,9 +1265,13 @@
+@@ -1342,31 +1342,35 @@
+ 
+ 			if (chain_link_unusable(vol, cur)) {
+ 				return FAT12_ERR_CHAIN;
+ 			}
+ 			rc = fat12_next_cluster(vol, fat, fat_len, cur, &next);
+ 			if (rc != FAT12_OK) {
+ 				return rc;
+ 			}
+ 			/* Hitting EOC while still skipping means the chain is shorter than
+ 			 * `offset` demands -- the requested range is past the real data. */
+ 			if (chain_is_eoc(vol, next)) {
  				return FAT12_ERR_CHAIN;
  			}
  			cur = next;
@@ -19,7 +30,29 @@
  		}
  	}
  
-@@ -1315,9 +1319,11 @@
+ 	out    = (uint8_t *)out_buf;
+ 	copied = 0u;
+ 
+ 	/* Copy `to_read` bytes, cluster by cluster. The FIRST cluster starts at
+ 	 * cluster_pos (the within-cluster byte offset); every later cluster starts
+ 	 * at byte 0. The last cluster contributes only the remaining tail. */
+ 	while (copied < to_read) {
+ 		uint32_t       lba;
+ 		uint32_t       in_off;
+ 		uint32_t       remaining;
+ 		uint32_t       take;
+@@ -1392,31 +1396,33 @@
+ 		/* Advance to the next cluster only if more bytes are still wanted. */
+ 		if (copied < to_read) {
+ 			uint16_t next;
+ 			rc = fat12_next_cluster(vol, fat, fat_len, cur, &next);
+ 			if (rc != FAT12_OK) {
+ 				return rc;
+ 			}
+ 			if (chain_is_eoc(vol, next)) {
+ 				/* Chain ended before `to_read` bytes were satisfied -- and the
+ 				 * clamp guarantees to_read <= file_size-offset, so a chain that
+ 				 * cannot cover it is corruption (fail loud, the repository contract). */
  				return FAT12_ERR_CHAIN;
  			}
  			cur = next;
@@ -34,3 +67,14 @@
  		}
  	}
  
+ 	*out_read = copied;
+ 	return FAT12_OK;
+ }
+ 
+ /* ======================================================================== *
+  * FAT12 WRITE path (beads initech-509.11)
+  *
+  * Ref (the repository contract): Microsoft FAT spec (12-bit packed entry encode = inverse of the
+  *   read decode); docs/research/fat12-ground-truth.md Sec 3 (encode) + Sec 4
+  *   (dir entry, normalization note); ADR-0003 DEC-07 (both FATs in sync).
+  * ======================================================================== */
