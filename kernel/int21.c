@@ -3198,6 +3198,8 @@ static void do_chmod(int_frame_t *f)
  * 0x0005 (name already exists, dir full, full volume, read-only). The AH=59h
  * dispatch wrapper auto-notes CF+AX so no int21_note_error here. Ref: DOS 3.3
  * PRM AH=39h; PRD Sec 6.5 (DOS path model); beads initech-u6wa / initech-m0bp. */
+static uint8_t g_mkdir_abort;   /* 1 inside the backend's MKDIR, 2 answered Abort */
+static void do_terminate(int_frame_t *f, uint8_t code);
 static void do_mkdir(int_frame_t *f)
 {
     const char *path = (const char *)(uintptr_t)f->edx;
@@ -3231,7 +3233,13 @@ static void do_mkdir(int_frame_t *f)
         return;
     }
 
+    /* An Abort waits until the backend has taken back what it wrote. Leaving
+     * from inside it lost a cluster and left the FATs unlike (initech-q5vli). */
+    g_mkdir_abort = 1u;
     uint16_t err = g_file->mkdir(leaf, dir_start);
+    uint8_t aborted = g_mkdir_abort == 2u;
+    g_mkdir_abort = 0u;
+    if (aborted) do_terminate(f, 0x23u);   /* returns only with no exit hook */
     if (err != 0) {
         set_ax(f, err);                  /* 0x0005 exists/dir-full / 0x0003 bad path */
         cf_set(f);
@@ -5928,6 +5936,8 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
     const int   failing = g_crit_drive ? g_crit_drive() : -1;
     const unsigned drive = failing >= 0 ? (unsigned)failing : g_io_drive;
 
+    if (g_mkdir_abort == 2u) return INT21_CRIT_FAIL;   /* already answered */
+
     /* A program that owns the screen and keyboard (FLAIR) lends them to
      * the prompt, as DOS 3.30's handler writes over a graphics screen and
      * reads the console (initech-ypgcj). Taken back before any Abort. */
@@ -5988,6 +5998,10 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
             if (g_break_recovery && g_break_recovery->owner == (struct psp *)g_cur_psp) {
                 if (!g_break_recovery->interrupted)  /* a latched ^C still asks */
                     g_break_recovery->interrupted = INT21_BREAK_ABORT;
+                return INT21_CRIT_FAIL;
+            }
+            if (g_mkdir_abort) {       /* do_mkdir ends the program */
+                g_mkdir_abort = 2u;
                 return INT21_CRIT_FAIL;
             }
             do_terminate(&f, 0x23u);

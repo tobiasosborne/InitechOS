@@ -583,6 +583,13 @@ test-commit-outcome_SRCS := tests/runner.c
 test-commit-outcome_ARGS := tests/run.sh test-commit-outcome
 test-commit-outcome_DEPS := $(OUT)/host/tool_test_commit_outcome tests/gates/test-commit-outcome.sh
 
+EXTRA_HOST_TESTS += tool_test_mkdir_abort
+tool_test_mkdir_abort_SRCS := tests/test_mkdir_abort.c int21.c devices.c fileio_fat.c fat12.c ata.c tests/disk/blockdev_file.c sft.c psp.c mcb.c irq.c
+tool_test_mkdir_abort_CFLAGS := -O0 -no-pie
+HOST_TESTS += test-mkdir-abort
+test-mkdir-abort_SRCS := tests/runner.c
+test-mkdir-abort_ARGS := tests/run.sh test-mkdir-abort
+test-mkdir-abort_DEPS := $(OUT)/host/tool_test_mkdir_abort tests/gates/test-mkdir-abort.sh tests/run.sh
 EXTRA_HOST_TESTS += tool_test_mkdir_rollback
 tool_test_mkdir_rollback_SRCS := tests/test_mkdir_rollback.c tests/disk/blockdev_file.c fat12.c
 HOST_TESTS += test-mkdir-rollback

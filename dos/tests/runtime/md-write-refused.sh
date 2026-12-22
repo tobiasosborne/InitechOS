@@ -36,9 +36,36 @@ session() {
     cmp build/image/boot.img "$d/boot.img" || fail "answer $1 changed the disk"
     echo "GREEN MD write refused, answer $1: as genuine DOS 3.30"
 }
+# A program's MKDIR with only FAT 2 refusing its write, answered A
+# (initech-q5vli): the program ends as aborted, 23h, and does not run on, and
+# the FATs and the directory are as they were.
+program() {
+    d=$out/program; mkdir -p "$d"
+    cp build/image/boot.img "$d/boot.img"
+    nasm -f bin dos/tests/runtime/mdprog.asm -o "$d/MDPROG.COM"
+    mcopy -o -i "$d/boot.img@@32256" "$d/MDPROG.COM" ::MDPROG.COM
+    cp "$d/boot.img" "$d/before.img"
+    # The first sector of FAT 2, from the volume's own boot sector.
+    fat2=$((63 + $(od -An -tu2 -j $((32256 + 14)) -N2 "$d/boot.img") + $(od -An -tu2 -j $((32256 + 22)) -N2 "$d/boot.img")))
+    printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\n' "$fat2" > "$d/blkdebug.conf"
+    done_=$(printf '\naborted-23\r\n')
+    ask=$(printf 'mdprog\n' | build/factory/keys | sed 's/,$//; s/^/k/; s/,/,k/g')
+    level=$(printf 'if errorlevel 35 echo aborted-23\n' | build/factory/keys | sed 's/,$//; s/^/k/; s/,/,k/g')
+    DESKTOP_SERIAL="$d/run.serial" build/factory/qemu_harness \
+        --disk "blkdebug:$d/blkdebug.conf:$d/boot.img" --mouse "$ask,Werror writing drive,w700,ka,w1500,$level" --boot-rw \
+        --keys-after SHELL-READY --timeout-ms 25000 --expect "$done_" --quit-after "$done_" \
+        --name run --out "$d" > "$d/stdout" 2> "$d/report" || :
+    tr -d '\r' < "$d/run.serial" > "$d/text"
+    [ "$(grep -c 'Abort, Retry, Fail?' "$d/text")" -eq 1 ] || fail "the program's MKDIR asks once ($d)"
+    if grep -q MKDIR-RETURNED "$d/text"; then fail "the aborted program ran on ($d)"; fi
+    grep -qx aborted-23 "$d/text" || fail "the program did not end with ERRORLEVEL 35 ($d)"
+    cmp "$d/before.img" "$d/boot.img" || fail "the aborted MKDIR changed the disk ($d)"
+    echo 'GREEN MD write refused, a program answered A: ended as aborted, disk unchanged'
+}
+( program ) & prog=$!
 ( session F f ) & f=$!
 ( session A a ) & a=$!
 ( session RF 'r f' ) & rf=$!
 rc=0
-for p in $f $a $rf; do wait "$p" || rc=1; done
+for p in $prog $f $a $rf; do wait "$p" || rc=1; done
 exit $rc
