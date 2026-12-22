@@ -195,10 +195,6 @@ case forms-browse-b
 case forms-browse-c
 case forms-edit-memo
 differs forms-edit-memo export:FORM.DBT tail:1551 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
-differs forms-edit-ends dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
-differs forms-edit-ends dump:b4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
-differs forms-edit-move dump:m3 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
-differs forms-edit-del dump:u6 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
 differs forms-edit-del dump:u3 rows:20 real III+ keeps an abandoned Ctrl-U mark in the record buffer until the pointer moves (initech-2akfl)
 differs forms-edit-del dump:u4 rows:7-9+rows:22 End stops inside a record form are not yet real III+'s (initech-0nqnx)
 case forms-append-a
@@ -206,21 +202,6 @@ case forms-append-b
 case forms-insert-a
 case forms-insert-b
 case forms-insert-memo
-differs forms-append-a dump:d5 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-append-b dump:p5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
-differs forms-insert-a dump:e3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-insert-a dump:e6 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
-differs forms-insert-b dump:b1 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-insert-b dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-insert-b dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
-differs forms-insert-b dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
-differs forms-insert-memo dump:b1 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-insert-memo dump:b3 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
-differs forms-insert-memo dump:b5 rows:22 the dot-prompt bar reads Rec: EOF/5 at EOF in real III+ (initech-s08o0)
-differs forms-insert-memo dump:b7 rows:22 the dot-prompt bar reads Rec: EOF/7 at EOF in real III+ (initech-s08o0)
-differs forms-insert-memo dump:b8 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
-differs forms-browse-b dump:s4 rows:22 the dot-prompt bar reads Rec: EOF/3 at EOF in real III+ (initech-s08o0)
-differs forms-browse-b dump:s7 rows:22 the dot-prompt bar reads Rec: EOF/4 at EOF in real III+ (initech-s08o0)
 case forms-p01-menus
 case forms-p02-options
 case forms-p03-title-column

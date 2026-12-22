@@ -1,0 +1,94 @@
+
+A0
+No find.
+A1 .F. .T.          5
+No find.
+A2 .F. .T.          5
+Record No.      2
+A3
+         2
+A4
+BBB
+A5 .T.
+No find.
+A6
+A7
+A8
+End of LOCATE scope
+B1 .F. .T.          5
+Record =       1
+B2 .T. .F.          1
+Record =       2
+B3 .T. .F.          2
+Record =       3
+B4 .T. .F.          3
+Record =       4
+B5 .T. .F.          4
+End of LOCATE scope
+B6 .F. .T.          5
+End of LOCATE scope
+B7 .F. .F.          2
+End of LOCATE scope
+B8 .F. .F.          1
+End of LOCATE scope
+B9 .F. .F.          1
+Record =       1
+C1 .T. .F.          1
+C2 .F. .T.          5
+C3
+      1 record deleted
+C4
+No find.
+C5 .F. .T.
+ERR          9 Data type mismatch.
+C6
+ERR         26 Database is not indexed.
+C7
+Record No.      5
+ERR          4 End of file encountered.
+C8
+SB1
+End of LOCATE scope
+         2 .F. .F.
+SB2
+Record =       3
+         3 .F. .T.
+End of LOCATE scope
+         3 .F. .F.
+SB3
+End of LOCATE scope
+         4 .T. .F.
+SB4
+End of LOCATE scope
+         4 .T. .F.
+SB5
+Record =       2
+         2 .F. .T.
+SB6
+End of LOCATE scope
+         4 .T. .F.
+SB9
+Record =       1
+         1 .F. .T.
+ERR         42 CONTINUE without LOCATE.
+         1 .F. .T.
+   00% indexed  100% indexed           4 Records indexed
+SC1
+No find.
+.F. .T.
+.T. .F.          2
+ERR          9 Data type mismatch.
+.T. .F.          2
+No find.
+.F. .T.          5
+.T. .F.          1
+No find.
+.F. .T.          5
+SD1
+.T. .F.          1
+.T. .F.          1
+BBB
+.T. .F.          2
+.T. .F.          1
+.T. .F.          3
+END

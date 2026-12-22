@@ -587,7 +587,7 @@ static int m_apply_replace_one(xb_interp *ip, int area, uint32_t recno,
             const dbf_field_t *f = dbf_field(tbl, field_idx);
             char cell[256];
             if (f->type == 'N' && f->field_len &&
-                (dec_format_fit(v.u.n, (int)f->field_len, (int)f->dec_count, cell, 1), cell[0] == '*'))
+                (dec_format_fit(v.u.n, (int)f->field_len, (int)f->dec_count, cell, 2), cell[0] == '*'))
                 xb_interp_output(ip, "\r\nNumeric overflow (data was lost).", 35u);
         }
 
@@ -838,10 +838,14 @@ static void m_reject_records(wa_env *env,int area,uint32_t recno)
     }
 }
 
+/* Fills a new blank record. Returns 0, M_DROP to leave the record out (the
+ * FOR of APPEND FROM), or an error number. */
+#define M_DROP (-1)
+typedef int (*m_fill_fn)(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec);
 /* Complete one new row before releasing its DBF/NDX predecessors.
  * The operator's failure guarantee applies to this record; previously
  * completed records remain committed (Using III+ U5-28; DML-08 capture). */
-static int m_append_record(xb_interp *ip,const int *map,const xb_val *input,int nf,int *ec)
+static int m_append_record(xb_interp *ip,m_fill_fn fill,void *user,int *ec)
 {
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env);
     dbf_table *tbl=wa_table(env,area);dbf_flush_tx table_tx;
@@ -852,9 +856,10 @@ static int m_append_record(xb_interp *ip,const int *map,const xb_val *input,int 
     rc=dbf_append_blank(tbl);
     if(rc){failure=rc==-DBF_ERR_NOMEM?43:m_write_error(rc);goto restore;}
     rec=dbf_nrec(tbl);
-    for(i=0;i<nf;i++)if(map[i]>=0){
-        rc=dbf_replace(tbl,rec,i,&input[map[i]]);
-        if(rc){failure=rc==-39?39:m_write_error(rc);goto restore;}
+    if(fill){
+        rc=fill(ip,user,tbl,rec);
+        if(rc==M_DROP){dbf_drop_last(tbl);if(ec)*ec=0;return INTERP_OK;}
+        if(rc){failure=rc;goto restore;}
     }
     rc=dbf_flush_begin(tbl,&table_tx);
     if(rc){failure=m_write_error(rc);goto restore;}
@@ -911,7 +916,7 @@ static int m_append(xb_interp *ip, const char *args, int *ec)
 
     /* The same complete-record boundary as APPEND FROM, without source
      * fields. On success the cursor remains on the new physical record. */
-    return m_append_record(ip,0,0,0,ec);
+    return m_append_record(ip,0,0,ec);
 }
 
 /* ===================================================================== */
@@ -1808,6 +1813,17 @@ enum { D_CL_FOR, D_CL_WHILE, D_CL_ALL, D_CL_REST, D_CL_NEXT, D_CL_RECORD,
 #define D_TALLY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0"
 #define D_COPY_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0FIELDS\0SDF\0DELIMITED\0STRUCTURE\0"
 typedef struct { const char *at[12], *end[12]; const char *head, *head_end; int stray; } d_clause;
+/* Past DELIMITED WITH <c>: the character is data even when it is a quote,
+ * a bracket or a parenthesis (audit-captures/initech-5esqf). 0 elsewhere. */
+static IBASE_OVL_TEXT(file) const char *d_past_delimiter(const char *p)
+{
+    int n=m_match_kw(p,"DELIMITED");
+    if(!n)return 0;
+    p=m_skip_ws(p+n);
+    if(!(n=m_match_kw(p,"WITH")))return 0;
+    p=m_skip_ws(p+n);
+    return *p?p+1:0;
+}
 /* Split args at top-level clause keywords (outside literals and parentheses,
  * each preceded by a blank). The first of each keyword counts; its text runs
  * to the next keyword. A scope keyword (ALL..RECORD) owns only its count
@@ -1839,7 +1855,8 @@ static IBASE_OVL_TEXT(file) void d_clauses(const char *args,const char *kws,d_cl
             if(k>=D_CL_NEXT)while(*e && !m_isspace(*e))e++;
             c->end[k]=e;orphan=e;last=-1;
         }
-        p+=len-1;
+        { const char *past=d_past_delimiter(p);
+          if(past)p=past-1;else p+=len-1; }
     }
 }
 /* A clause's text, trailing blanks dropped; *ok=0 when it does not fit. */
@@ -2042,24 +2059,27 @@ static IBASE_OVL_TEXT(file) int d_copy_put(d_copy *c,const void *b,uint32_t n,in
     if(pal->write(pal,c->tx.fd,b,n)!=(int32_t)n)return d_fail(ec,56);
     return INTERP_OK;
 }
-/* One field as SDF or DELIMITED text; returns its length in out. */
-static IBASE_OVL_TEXT(file) uint32_t d_copy_text(const dbf_field_t *f,const xb_val *v,char *out)
+/* The bytes the record just read holds for field fi, padded with blanks. */
+static IBASE_OVL_TEXT(file) int d_raw(dbf_table *src,uint32_t rec,int fi,char *out)
 {
-    uint32_t n=f->field_len;
-    if(f->type=='C') {
-        uint32_t len=v->u.c.len<n?v->u.c.len:n;
-        rt_memset(out,' ',n);rt_memcpy(out,v->u.c.p,len);
-    } else if(f->type=='N') dec_format(v->u.n,(int)n,f->dec_count,out);
-    else if(f->type=='L') out[0]=v->u.l?'T':'F';
-    else if(f->type=='D') {
-        if(v->t!=XB_D || xb_date_blank(v->u.d))rt_memset(out,' ',8);
-        else {
-            int32_t y,m,d;ymd_from_jdn((int32_t)v->u.d,&y,&m,&d);
-            dec_format((double)y,4,0,out);dec_format((double)m,2,0,out+4);dec_format((double)d,2,0,out+6);
-            for(int i=4;i<8;i++)if(out[i]==' ')out[i]='0';
-        }
-    }
-    return n;
+    const dbf_field_t *f=dbf_field(src,fi);const uint8_t *b;uint16_t len;
+    rt_memset(out,' ',f->field_len);
+    if(dbf_field_bytes(src,rec,f,&b,&len))return -1;
+    rt_memcpy(out,b,len);
+    return 0;
+}
+/* Copy field fi of src's record rec into field i of out's last record as it
+ * stands: an empty numeric field stays empty in genuine COPY TO, an empty
+ * logical one becomes F (audit-captures/initech-204m7, N1.DBF). Memos keep
+ * the pointer they were given. */
+static IBASE_OVL_TEXT(file) int d_put_raw(dbf_table *out,int i,dbf_table *src,uint32_t rec,int fi)
+{
+    char text[256];xb_val v;
+    if(dbf_field(src,fi)->type=='M')return 0;
+    if(d_raw(src,rec,fi,text))return -DBF_ERR_IO;
+    if(dbf_field(src,fi)->type=='L' && text[0]==' ')text[0]='F';
+    v=xb_c(text,dbf_field(src,fi)->field_len);
+    return dbf_replace_bytes(out,dbf_nrec(out),i,&v);
 }
 static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,int *ec)
 {
@@ -2073,7 +2093,10 @@ static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,
             const dbf_field_t *f=dbf_field(c->src,c->from[i]);
             uint32_t n,b=0;
             if(f->type=='M')continue;
-            n=d_copy_text(f,&c->row[c->from[i]],text);
+            if(d_raw(c->src,r,c->from[i],text))return d_fail(ec,29);
+            n=f->field_len;
+            /* SDF gives an empty logical field as F, DELIMITED as nothing. */
+            if(c->mode==1 && f->type=='L' && text[0]==' ')text[0]='F';
             if(c->mode==2) {
                 if(!first && (rc=d_copy_put(c,c->delim?",":" ",1,ec)))return rc;
                 if(f->type!='C')while(b<n && text[b]==' ')b++;
@@ -2104,6 +2127,7 @@ static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,
             }
         }
         rc=dbf_append_rec(c->out,c->put,del);
+        for(int i=0;!rc && i<c->nf;i++)rc=d_put_raw(c->out,i,c->src,r,c->from[i]);
         if(rc)return d_fail(ec,rc==-DBF_ERR_NOMEM?43:29);
     }
     c->count++;
@@ -2129,6 +2153,8 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
         static char moved[512];
         const char *q=p,*to=0;char quote=0;unsigned depth=0,n=0,i;
         for(;*q;q++) {
+            const char *past=quote||depth?0:d_past_delimiter(q);
+            if(past && (q==p || m_isspace(q[-1]))) { q=past-1;continue; }
             if(rt_literal_byte(*q,&quote))continue;
             if(*q=='(')depth++;
             if(*q==')'&&depth)depth--;
@@ -2155,7 +2181,9 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             if(!m_match_kw(w,"WITH"))return d_fail(ec,36);
             w=m_skip_ws(w+m_match_kw(w,"WITH"));
             if(w>=cl.end[D_CL_DELIMITED])return d_fail(ec,10);
-            if(rt_kw_word(w,"BLANK\0",(int *)0)==0)c.delim=0;else c.delim=*w;
+            if(rt_kw_word(w,"BLANK\0",(int *)0)==0)c.delim=0;
+            else if(m_skip_ws(w+1)<cl.end[D_CL_DELIMITED])return d_fail(ec,36);
+            else c.delim=*w;
         }
     }
     /* A scope, FOR or WHILE does not matter to a structure copy (genuine
@@ -2311,7 +2339,9 @@ static IBASE_OVL_TEXT(file) int d_join(xb_interp *ip,const char *args,int *ec)
             if(v.t==XB_L && v.u.l) {
                 if(dbf_read_rec(ta,wa_recno(env,a),ra,&del) || dbf_read_rec(tb,wa_recno(env,b),rb,&del)) { rc=29;break; }
                 for(int i=0;i<nf;i++)put[i]=src_area[i]==a?ra[src_field[i]]:rb[src_field[i]];
-                if((rc=dbf_append_rec(out,put,0))!=0) { rc=rc==-DBF_ERR_NOMEM?43:29;break; }
+                rc=dbf_append_rec(out,put,0);
+                for(int i=0;!rc && i<nf;i++)rc=d_put_raw(out,i,src_area[i]==a?ta:tb,wa_recno(env,src_area[i]),src_field[i]);
+                if(rc) { rc=rc==-DBF_ERR_NOMEM?43:29;break; }
                 joined++;
             }
             if(wa_nav_skip(env,b,1)!=NAV_OK && !rc)rc=29;
@@ -2460,34 +2490,244 @@ static IBASE_OVL_TEXT(file) int d_run(xb_interp *ip,const char *args,int *ec)
  * Each record is persisted before proceeding. Previously appended records are
  * never rolled back if a later input/write fails; there is no invented batch
  * transaction. Data and all indexes complete together for each source row. */
-static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int *ec)
+/* APPEND FROM <file> [FOR <cond>] [SDF | DELIMITED [WITH <c> | WITH BLANK]],
+ * genuine dBASE III PLUS 1.1 (audit-captures/initech-204m7, initech-204m7-text).
+ * A table gives the fields the two have in common, converted where the types
+ * differ and with memos copied to this table's .DBT; with none in common
+ * nothing is added. Deleted source rows come in unmarked (SET DELETED ON
+ * leaves them out). SDF copies each line's bytes over the fields; DELIMITED
+ * reads comma (or, WITH BLANK, blank) separated values. In text a line ends
+ * at LF, CR is ignored, 1A ends the file, and a last line cut off by the end
+ * of the file without either is not added. FOR is asked of the new record.
+ * The pointer ends on the last record; TALK prints "<n> records added". */
+#define D_IN_EOF (-1)
+#define D_IN_MARK (-2)
+typedef struct {
+    dbf_table *src;dbt_file *memo;
+    int mode,map[128],error,has_for,for_failed,kept;char delim;uint32_t r;
+    char forc[M_MAX_EXPR+1];xb_val in[128];
+    ibase_pal_t *pal;pal_fd fd;int32_t n,at;int c;uint8_t buf[512];
+} d_append;
+static IBASE_OVL_TEXT(file) void d_in_next(d_append *a)
 {
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),del,rc=0,nf,ns;
-    dbf_table *out=wa_table(env,area),*src=0;const char *p=m_skip_ws(args);
-    char name[128];int map[128];xb_val input[128];
-    if(!out)return d_fail(ec,52);
-    p=m_skip_ws(p+4);
-    if(!d_word(&p,name,sizeof name) || *p || !d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
-    if(m_ci_eq(name,dbf_name(out)))return d_fail(ec,3);
-    rc=dbf_open(xb_interp_pal(ip),name,&src);if(rc)return d_fail(ec,rc==-DBF_ERR_NOENT?1:15);
-    nf=dbf_nfields(out);ns=dbf_nfields(src);
-    if(nf>128 || ns>128){rc=43;goto done;}
-    for(int i=0;i<nf;i++) {
-        const dbf_field_t *f=dbf_field(out,i);map[i]=d_field(src,f->name);
-        if(f->type=='M'){rc=34;goto done;}
-        if(map[i]>=0 && dbf_field(src,map[i])->type!=f->type){rc=9;goto done;}
+    if(a->c<0)return;
+    do {
+        if(a->at>=a->n) {
+            a->at=0;a->n=a->pal->read(a->pal,a->fd,a->buf,sizeof a->buf);
+            if(a->n<=0) { if(a->n<0)a->error=29;a->c=D_IN_EOF;return; }
+        }
+        a->c=a->buf[a->at++];
+    } while(a->c=='\r');
+    if(a->c==0x1a)a->c=D_IN_MARK;
+}
+static IBASE_OVL_TEXT(file) int d_in_line(const d_append *a) { return a->c>=0 && a->c!='\n'; }
+/* The next DELIMITED value; -1 when the line has no more. Only a value for a
+ * field that is not Numeric is taken out of its quotes. */
+static IBASE_OVL_TEXT(file) int d_in_value(d_append *a,char type,char *out)
+{
+    int n=0,sep=a->delim?',':' ';
+    if(!d_in_line(a))return -1;
+    while(a->c==' ')d_in_next(a);
+    if(type!='N' && a->delim && a->c==(uint8_t)a->delim) {
+        for(d_in_next(a);d_in_line(a) && a->c!=(uint8_t)a->delim;d_in_next(a))if(n<255)out[n++]=(char)a->c;
+        while(d_in_line(a) && (d_in_next(a),a->c!=sep)) { }
+    } else for(;d_in_line(a) && a->c!=sep;d_in_next(a))if(n<255)out[n++]=(char)a->c;
+    if(a->c==sep)d_in_next(a);
+    return n;
+}
+static IBASE_OVL_TEXT(file) int d_call(xb_interp *ip,const char *fn,const xb_val *args,int n,xb_val *out)
+{
+    int code=0;
+    return xb_call_builtin(fn,(uint16_t)rt_strlen(fn),args,n,xb_interp_ctx(ip),out,&code)?(code?code:9):0;
+}
+/* One value of another table into field i; types that do not convert leave
+ * it blank. */
+static IBASE_OVL_TEXT(file) int d_append_value(xb_interp *ip,d_append *a,dbf_table *tbl,uint32_t rec,int i)
+{
+    const dbf_field_t *f=dbf_field(tbl,i),*from=dbf_field(a->src,a->map[i]);
+    const xb_val *v=&a->in[a->map[i]];
+    xb_val w=*v,args[3];char letter[256];int rc=0;
+    if(f->type=='L') {
+        if(from->type=='L')w=xb_c(v->t==XB_L && v->u.l?"T":"F",1);
+        else if(from->type!='C')return 0;
+        else w.u.c.len=1;
+        rc=dbf_replace_bytes(tbl,rec,i,&w);
+        return rc?m_write_error(rc):0;
     }
-    for(uint32_t r=1;r<=dbf_nrec(src);r++) {
-        if(dbf_read_rec(src,r,input,&del)){rc=29;break;}
-        if(del && wa_get_deleted(env))continue;
-        if(m_append_record(ip,map,input,nf,ec)){
-            rc=ec && *ec?*ec:1001;
-            break;
+    if(f->type!=from->type) {
+        args[0]=*v;
+        if(f->type=='C' && from->type=='N') {
+            args[1]=xb_n(f->field_len);args[2]=xb_n(from->dec_count);
+            rc=d_call(ip,"STR",args,3,&w);
+        } else if(f->type=='C' && from->type=='D')rc=d_call(ip,"DTOC",args,1,&w);
+        else if(f->type=='C' && from->type=='L') {
+            /* the stored letter, blank when it is */
+            if(d_raw(a->src,a->r,a->map[i],letter))return 29;
+            w=xb_c(letter,1);
+        }
+        else if(f->type=='N' && from->type=='C')w=xb_n(dec_parse(v->u.c.p,(int)v->u.c.len));
+        else if(f->type=='D' && from->type=='C')rc=d_call(ip,"CTOD",args,1,&w);
+        else return 0;
+        if(rc)return rc;
+    }
+    rc=dbf_replace(tbl,rec,i,&w);
+    return rc?m_write_error(rc):0;
+}
+static IBASE_OVL_TEXT(file) int d_append_fill(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec)
+{
+    d_append *a=user;wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc,nf=dbf_nfields(tbl);
+    char text[256];
+    a->kept=0;
+    for(int i=0;i<nf;i++) {
+        const dbf_field_t *f=dbf_field(tbl,i);
+        if(f->type=='M')continue;
+        if(!a->mode) {
+            if(a->map[i]>=0 && dbf_field(a->src,a->map[i])->type!='M' &&
+               (rc=d_append_value(ip,a,tbl,rec,i))!=0)return rc;
+        } else {
+            xb_val v;int n=0;
+            if(a->mode==1)for(;n<f->field_len && d_in_line(a);d_in_next(a))text[n++]=(char)a->c;
+            else n=d_in_value(a,f->type,text);
+            if(n<0)continue;
+            if(a->mode==2 && f->type=='N') { v=xb_n(dec_parse(text,n));rc=dbf_replace(tbl,rec,i,&v); }
+            else { v=xb_c(text,(uint16_t)n);rc=dbf_replace_bytes(tbl,rec,i,&v); }
+            if(rc)return m_write_error(rc);
         }
     }
- done:
-    dbf_close(src);
-    return rc?d_fail(ec,rc):INTERP_OK;
+    if(a->mode) {
+        while(d_in_line(a))d_in_next(a);
+        if(a->error)return a->error;
+        if(a->c==D_IN_EOF)return M_DROP;
+        if(a->c=='\n')d_in_next(a);
+    }
+    if(a->has_for) {
+        int match=0,code=0;
+        (void)wa_refresh(env,area,rec);(void)wa_nav_reset(area);
+        if(wa_goto(env,area,rec)!=WA_OK)return 29;
+        if(xb_interp_cond(ip,a->forc,&match,&code)!=INTERP_OK) { a->for_failed=1;return code?code:10; }
+        if(!match)return M_DROP;
+    }
+    /* Memos last: a record its FOR refuses leaves no block behind. */
+    if(!a->mode && a->memo)for(int i=0;i<nf;i++) {
+        const xb_val *raw;uint32_t block,len=0,at=0;uint8_t *memo=0;void *owner=0;
+        if(dbf_field(tbl,i)->type!='M' || a->map[i]<0 || dbf_field(a->src,a->map[i])->type!='M')continue;
+        raw=&a->in[a->map[i]];
+        block=raw->t==XB_M?(uint32_t)dec_parse(raw->u.c.p,(int)raw->u.c.len):0u;
+        if(!block)continue;
+        if(dbt_read_into(a->memo,block,&owner,&memo,&len)) { pal_owned_free(a->pal,&owner);return 29; }
+        rc=dbf_memo_append(tbl,memo,len,&at);
+        pal_owned_free(a->pal,&owner);
+        if(!rc)rc=dbf_memo_point(tbl,rec,i,at);
+        if(rc)return m_write_error(rc);
+    }
+    a->kept=1;
+    return 0;
+}
+/* Open the table and pair its fields with this table's by name. */
+static IBASE_OVL_TEXT(file) int d_append_open(d_append *a,dbf_table *out,const char *name)
+{
+    char dbt[132];unsigned n=0,dot;int common=0,memo=0,nf=dbf_nfields(out),rc;
+    rc=dbf_open(a->pal,name,&a->src);
+    if(rc)return rc==-DBF_ERR_NOENT?1:15;
+    if(nf>128 || dbf_nfields(a->src)>128)return 43;
+    for(int i=0;i<nf;i++) {
+        a->map[i]=d_field(a->src,dbf_field(out,i)->name);
+        if(a->map[i]<0)continue;
+        common=1;
+        if(dbf_field(out,i)->type=='M' && dbf_field(a->src,a->map[i])->type=='M')memo=1;
+    }
+    if(!common)return M_DROP;
+    if(!memo)return 0;
+    for(dot=0;name[n];n++) { dbt[n]=name[n];if(name[n]=='.')dot=n;else if(name[n]=='\\'||name[n]==':')dot=0; }
+    rt_memcpy(dbt+(dot?dot:n),".DBT",5);
+    return dbt_open(a->pal,dbt,0,&a->memo)?41:0;
+}
+static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int *ec)
+{
+    static d_append a;
+    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,del,batch,code=0;
+    dbf_table *out=wa_table(env,area);uint32_t keep=wa_recno(env,area),added=0;
+    int eof=wa_eof(env,area),bof=wa_bof(env,area);
+    char name[128];d_clause cl;const char *p=m_skip_ws(args),*sdf;
+    static char head[M_MAX_EXPR+1];
+    if(!out)return d_fail(ec,52);
+    a.src=0;a.memo=0;a.mode=0;a.delim='"';a.error=0;a.for_failed=0;a.r=0;
+    a.pal=xb_interp_pal(ip);a.fd=-1;a.n=a.at=0;a.c=0;
+    d_clauses(p+4,D_COPY_KWS,&cl);
+    if((sdf=cl.at[D_CL_SDF])!=0) {
+        /* Genuine III+ stops reading at SDF: a FOR after it is not applied,
+         * one before it is (audit-captures/initech-204m7 B4, B3). */
+        a.mode=1;
+        if(d_span(head,p+4,sdf)<=0)return d_fail(ec,18);
+        d_clauses(head,D_COPY_KWS,&cl);
+    }
+    p=cl.head;
+    if(p==cl.head_end || !d_word(&p,name,sizeof name))return d_fail(ec,10);
+    if(p<cl.head_end || cl.stray)return d_fail(ec,36);
+    for(int k=D_CL_WHILE;k<=D_CL_FIELDS;k++)if(cl.at[k])return d_fail(ec,36);
+    if(cl.at[D_CL_STRUCTURE])return d_fail(ec,36);
+    if(cl.at[D_CL_DELIMITED]) {
+        const char *w=cl.at[D_CL_DELIMITED],*end=cl.end[D_CL_DELIMITED];
+        if(!a.mode)a.mode=2;
+        if(w!=end) {
+            if(!m_match_kw(w,"WITH"))return d_fail(ec,36);
+            w=m_skip_ws(w+m_match_kw(w,"WITH"));
+            if(w>=end)return d_fail(ec,36);
+            if(rt_kw_word(w,"BLANK\0",(int *)0)==0)a.delim=0;
+            else if(m_skip_ws(w+1)<end)return d_fail(ec,36);
+            else a.delim=*w;
+        }
+    }
+    a.has_for=0;
+    if(cl.at[D_CL_FOR] && (a.has_for=d_span(a.forc,cl.at[D_CL_FOR],cl.end[D_CL_FOR]))<=0)return d_fail(ec,a.has_for<0?18:10);
+    if(!d_name(name,sizeof name,a.mode?".TXT":".DBF"))return d_fail(ec,10);
+    if(wa_output_is_open(env,name))return d_fail(ec,3);
+    if(a.mode) {
+        a.fd=a.pal->open(a.pal,name,PAL_RD);
+        if(a.fd<0)return d_fail(ec,a.fd==-PAL_ENOENT?1:29);
+        d_in_next(&a);
+        rc=a.error;
+    } else rc=d_append_open(&a,out,name);
+    /* Without an index the new records are published together: one table
+     * write instead of one for each record. What was completed before a
+     * failure is still written, as record by record. */
+    batch=wa_index_count(env,area)==0;
+    while(!rc && (a.mode?a.c>=0:a.r<dbf_nrec(a.src))) {
+        if(!a.mode) {
+            if(dbf_read_rec(a.src,++a.r,a.in,&del)) { rc=29;break; }
+            if(del && wa_get_deleted(env))continue;
+        }
+        if(!batch) {
+            if(m_append_record(ip,d_append_fill,&a,&code))rc=code?code:1001;
+            else if(a.kept)added++;
+            continue;
+        }
+        rc=dbf_append_blank(out);
+        if(rc) { rc=rc==-DBF_ERR_NOMEM?43:m_write_error(rc);break; }
+        rc=d_append_fill(ip,&a,out,dbf_nrec(out));
+        if(rc) { dbf_drop_last(out);if(rc==M_DROP)rc=0; }
+        else added++;
+    }
+    if(rc==M_DROP)rc=0;
+    dbt_close(a.memo);if(a.src)dbf_close(a.src);
+    if(a.fd>=0)a.pal->close(a.pal,a.fd);
+    if(batch && added && (code=dbf_flush(out))!=0) {
+        rc=m_write_error(code);(void)dbf_reload_records(out);
+    }
+    (void)wa_refresh(env,area,keep);(void)wa_nav_reset(area);
+    if(a.for_failed || (rc && !added && !a.r && !a.mode)) {
+        /* A refused FOR leaves the pointer where it was. */
+        if(keep && keep<=dbf_nrec(out))(void)wa_nav_goto(env,area,keep);
+        wa_nav_set_eof(env,area,eof);wa_nav_set_bof(env,area,bof);
+    } else if(rc || !dbf_nrec(out)) {
+        /* A refused APPEND leaves no record current (initech-2cebk). */
+        if(!dbf_nrec(out) || wa_nav_go_bottom(env,area)!=NAV_OK || wa_nav_skip(env,area,1)!=NAV_OK || !wa_eof(env,area))
+            wa_nav_set_eof(env,area,1);
+        wa_nav_set_bof(env,area,0);
+    } else (void)wa_nav_goto(env,area,dbf_nrec(out));
+    if(rc)return d_fail(ec,rc);
+    m_talk_count(ip,added,"added");
+    return INTERP_OK;
 }
 
 /* Overlay FILE (initech-5etom.1; docs/design/ibase-overlays.md Sec 3): the

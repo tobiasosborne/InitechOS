@@ -89,6 +89,15 @@ and its typed text (plus three for SUM). COPY TO writes a table (memos to a
 new .DBT, deleted rows kept marked), SDF or DELIMITED [WITH c | BLANK] text,
 with FIELDS, scope, FOR and WHILE; COPY STRUCTURE TO (or COPY TO x STRUCTURE)
 writes the empty table (audit-captures/initech-gm5-copy).
+The character after DELIMITED WITH may be a quote or a bracket
+(initech-5esqf).
+APPEND FROM reads a table, or a text file with SDF or DELIMITED [WITH c |
+WITH BLANK], with FOR; fields of other types are converted, memos copied to
+the .DBT, and TALK gives the count (audit-captures/initech-204m7,
+initech-204m7-text). As in genuine III+ a FOR after SDF is not applied, and a
+last text line without its line end is not added. LOCATE, CONTINUE, SEEK and
+FIND print III+'s messages under TALK ON (initech-5z6cd). Not yet: APPEND FROM
+without a file name, which III+ asks for (#10).
 JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.

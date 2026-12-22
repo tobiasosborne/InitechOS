@@ -1,0 +1,201 @@
+
+A1
+      4 records added
+         4          4 .F.
+A2
+      1 record added
+         5          5 .F.
+A3
+      4 records added
+         9          9
+A4
+No records added
+         9          9
+A5
+      4 records added
+        13         13
+A6
+      4 records added
+        17         17
+A7
+      4 records added
+        21         21
+A8
+      4 records added
+        25         25
+A9
+ERR          1 File does not exist.
+B1
+ERR          3 File is already open.
+B2
+No records added
+        25         25
+B4
+      4 records added
+        29         29
+B5
+ERR         36 Unrecognized phrase/keyword in command.
+B6
+ERR         36 Unrecognized phrase/keyword in command.
+B7
+ERR         36 Unrecognized phrase/keyword in command.
+B8
+      2 records added
+        31         31
+B9
+        32         32
+C1
+ERR          1 File does not exist.
+C2
+ERR         10 Syntax error.
+C3
+ERR         36 Unrecognized phrase/keyword in command.
+C4
+ERR         36 Unrecognized phrase/keyword in command.
+C5
+ERR         36 Unrecognized phrase/keyword in command.
+C6
+ERR         12 Variable not found.
+         3         32 .F.
+C7
+ERR         37 Not a Logical expression.
+         3         32 .F.
+C8
+No records added
+        32 .F.
+Record#  CODE   QTY OK
+      1  AAA    100 .T.
+      2  BBB    200 .F.
+      3  CCC    100 .T.
+      4  DDD    300 .T.
+      5  AAA    100 .T.
+      6  AAA    100 .T.
+      7  BBB    200 .F.
+      8  CCC    100 .T.
+      9  DDD    300 .T.
+     10  AAA    100 .T.
+     11  BBB    200 .F.
+     12  CCC    100 .T.
+     13  DDD    300 .T.
+     14  AAA    100 .T.
+     15  BBB    200 .F.
+     16  CCC    100 .T.
+     17  DDD    300 .T.
+     18  AAA    100 .T.
+     19  BBB    200 .F.
+     20  CCC    100 .T.
+     21  DDD    300 .T.
+     22  AAA    100 .T.
+     23  BBB    200 .F.
+     24  CCC    100 .T.
+     25  DDD    300 .T.
+     26  AAA    100 .T.
+     27  BBB    200 .F.
+     28  CCC    100 .T.
+     29  DDD    300 .T.
+     30  BBB    200 .F.
+     31  DDD    300 .T.
+     32             .F.
+
+      3 records copied
+D1
+      3 records added
+         3          3 .F.
+Record#  LASTNAME             NOTES
+      1  Buckman                                                                
+                              Paid on 7/15/85    Visa 9999-111-999-999          
+                                                                                
+                              Name on the Card: Claire M. Buckman               
+                                                                                
+                              Expiration Date: 5/86                             
+                                                                                
+                              Approval: JK                                      
+                                                                                
+                                                                                
+      2  Lisbonn                                                                
+                              Payment arrangement made by Rick Trutna,          
+                              supervisor of national sales operations.          
+      3  Bicksby                                                                
+
+D2
+      1 record added
+         4          4 .F.
+D3
+     10 records added
+        14
+D4
+                                                  
+      1 record replaced
+      4 records copied
+E1
+      4 records added
+Record#  NAME      N3       N8          N12   N52            N154                N191 D        L
+      1  ONE        7    12345           99  1.25          3.1416                10.5 03/02/92 .T.
+      2 *TWO       -5        1      1000000 99.99          2.0000                 0.3 12/31/91 .F.
+      3  THREE    999        7            5 -3.50          0.0001                 7.0   /  /   .T.
+      4  BL                                                                             /  /   .F.
+      5  ONE        7    12345           99  1.25          3.1416                10.5 03/02/92 .T.
+      6  TWO       -5        1      1000000 99.99          2.0000                 0.3 12/31/91 .F.
+      7  THREE    999        7            5 -3.50          0.0001                 7.0   /  /   .T.
+      8  BL         0        0            0  0.00          0.0000                 0.0   /  /   .F.
+
+E2
+      3 records added
+E3
+No records added
+E4
+No records added
+        11         11
+Record#  NAME      N3
+      1  ONE        7
+      2 *TWO       -5
+      3  THREE    999
+      4  BL         0
+      5  ONE        7
+      6  TWO       -5
+      7  THREE    999
+      8  BL         0
+      9  ONE        7
+     10  THREE    999
+     11  BL         0
+
+F1
+      4 records added
+ERR         63 STR() : Out of range.
+Record#  L   N3     NAME N52  N8 D          N12 N154 EXTRA
+      1  T        7 ONE  1.2 *** 03/02/92   .F.        
+      2  F       -5 TWO  100   1 12/31/91   .F.        
+      3  T      999 THR   -4   7   /  /     .F.        
+      4           0 BL   0.0   0   /  /     .F.        
+
+F2
+ERR          3 File is already open.
+         4
+F3
+   00% indexed  100% indexed           4 Records indexed
+      4 records added
+ERR         63 STR() : Out of range.
+         8          8 .F.
+Record#  N52 N3
+      3   -4    999
+      7   -4    999
+      4  0.0      0
+      8  0.0      0
+      1  1.2      7
+      5  1.2      7
+      2  100     -5
+      6  100     -5
+
+.T.          2
+No records added
+         8 .F.
+F4
+      4 records added
+ERR         63 STR() : Out of range.
+Record#  N154                N8                        N12                            N191            D   L NAME
+      1               3.1416                                                            /  /                  /  /  
+      2               2.0000                                                            /  /                  /  /  
+      3               0.0001                                                            /  /                  /  /  
+      4               0.0000                                                            /  /                  /  /  
+
+END

@@ -118,6 +118,8 @@ typedef struct {
     int      locate_area;            /* the area the last LOCATE was run in */
     char     for_text[Q_MAX_FORLEN + 1]; /* the stored FOR condition, NUL-term */
     int      has_for;                /* 1 if the stored LOCATE had a FOR clause */
+    int      bounded;                /* LOCATE NEXT n: CONTINUE stays inside it */
+    uint32_t left;                   /* records of that scope still to visit */
 } query_state;
 
 static xb_interp   *g_key[Q_REGISTRY];
@@ -2545,7 +2547,7 @@ io_error:
  */
 static int q_locate_scan(xb_interp *ip, int area, const char *forcond, int has_for,
                          const char *whilecond, int apply_while,
-                         int start_here, uint32_t max_visits, int *matched, int *ec)
+                         int start_here, uint32_t max_visits, uint32_t *seen, int *matched, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     uint32_t visited = 0u;
@@ -2566,9 +2568,8 @@ static int q_locate_scan(xb_interp *ip, int area, const char *forcond, int has_f
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
             continue;
         }
-        if (max_visits != 0u && visited >= max_visits)
-            break;                             /* NEXT n window exhausted: stop */
         visited++;
+        if (seen) *seen = visited;
 
         if (apply_while && whilecond) {
             int t = 0;
@@ -2585,12 +2586,27 @@ static int q_locate_scan(xb_interp *ip, int area, const char *forcond, int has_f
             /* LOCATE with no FOR: positions on the first record of the scope. */
             *matched = 1; if (ec) *ec = 0; return INTERP_OK;
         }
+        /* NEXT n stops on its nth record (genuine initech-5z6cd B1). */
+        if (max_visits != 0u && visited >= max_visits) break;
         rc=wa_nav_skip(env, area, 1);
             if(rc) { if(ec) *ec=wa_view_error(env); return -INTERP_ERR_EVAL; }
     }
 
     if (ec) *ec = 0;
     return INTERP_OK;                          /* exhausted: no match, at EOF */
+}
+
+/* SET TALK after LOCATE and CONTINUE: genuine III+ 1.1 gives the record found
+ * or the end of the scope (audit-captures/initech-5z6cd). */
+static void q_locate_talk(xb_interp *ip, int matched)
+{
+    char buf[24];
+    uint32_t n = 0;
+    if (!set_get_talk(ip)) return;
+    if (!matched) { xb_interp_output(ip, "\r\nEnd of LOCATE scope", 21); return; }
+    q_append_cstr(buf, &n, sizeof buf, "\r\nRecord = ");
+    q_append_uint_rj(buf, &n, sizeof buf, wa_recno(xb_interp_env(ip), wa_selected(xb_interp_env(ip))), 7);
+    xb_interp_output(ip, buf, n);
 }
 
 static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *ec)
@@ -2600,11 +2616,14 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
     query_clauses qc;
     int matched = 0, rc, kind;
     int record_scope = 0;   /* RECORD n: single-record scope (cursor stays at n) */
+    uint32_t seen = 0u;
 
     if (q_split_clauses(args, &qc) != 0) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
 
-    /* LOCATE default scope = ALL: implicit GO TOP unless a scope restricts it. */
+    /* LOCATE default scope = ALL: implicit GO TOP unless a scope restricts it.
+     * A WHILE without a scope is REST (genuine initech-5z6cd B4). */
     kind = qc.scope_kind;
+    if (kind == QS_DEFAULT && qc.has_while) kind = QS_REST;
     if (kind == QS_DEFAULT || kind == QS_ALL) {
         rc = wa_nav_go_top(env, area);
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
@@ -2645,7 +2664,7 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
         uint32_t next_limit = (kind == QS_NEXT) ? qc.scope_n : 0u;
         rc = q_locate_scan(ip, area, qc.forcond, qc.has_for,
                            qc.whilecond, qc.has_while, /*start_here=*/1,
-                           next_limit, &matched, ec);
+                           next_limit, &seen, &matched, ec);
         if (rc != INTERP_OK)
             return rc;
     }
@@ -2654,6 +2673,8 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
     qs->have_locate = 1;
     qs->locate_area = area;
     qs->has_for     = qc.has_for;
+    qs->bounded     = kind == QS_NEXT || record_scope;
+    qs->left        = kind == QS_NEXT && seen < qc.scope_n ? qc.scope_n - seen : 0u;
     {
         int i;
         for (i = 0; i < Q_MAX_FORLEN && qc.forcond[i] != '\0'; i++)
@@ -2661,12 +2682,11 @@ static int q_locate_impl(xb_interp *ip, query_state *qs, const char *args, int *
         qs->for_text[(i < Q_MAX_FORLEN) ? i : Q_MAX_FORLEN] = '\0';
     }
 
-    /* FOUND() / EOF() per the match. A single-record RECORD n scope that missed
-     * leaves the cursor on n (NOT EOF); every other scope that exhausted to the
-     * bottom is at EOF. */
+    /* FOUND() per the match. The pointer stays where the scan stopped: on the
+     * last record of the scope, on the record whose WHILE failed, or at EOF
+     * when the scan ran off the table (genuine initech-5z6cd). */
     wa_set_found(env, area, matched);
-    if (!matched && !record_scope)
-        wa_nav_set_eof(env, area, 1);          /* exhausted scope -> EOF */
+    q_locate_talk(ip, matched);
 
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -2677,25 +2697,29 @@ static int q_continue(xb_interp *ip, query_state *qs, int *ec)
     wa_env *env = xb_interp_env(ip);
     int area = wa_selected(env);
     int matched = 0, rc;
+    uint32_t seen = 0u;
 
-    if (!qs->have_locate || qs->locate_area != area) {
+    /* A LOCATE without FOR leaves nothing to continue (initech-5z6cd B9). */
+    if (!qs->have_locate || qs->locate_area != area || !qs->has_for) {
         /* CONTINUE with no prior LOCATE in this area: fail loud #42. */
         if (ec) *ec = Q_MSG_NO_LOCATE;
         return -INTERP_ERR_SYNTAX;
     }
 
-    /* CONTINUE re-applies ONLY the stored FOR, from the record AFTER the current
-     * one (start_here=0 -> skip one first). NOT the WHILE, NOT the scope -- so
-     * NOT the original LOCATE's NEXT n bound either (max_visits=0, unbounded). */
-    rc = q_locate_scan(ip, area, qs->for_text, qs->has_for,
-                       (const char *)0, /*apply_while=*/0, /*start_here=*/0,
-                       /*max_visits=*/0u, &matched, ec);
-    if (rc != INTERP_OK)
-        return rc;
+    /* CONTINUE re-applies the stored FOR (not the WHILE) from the record after
+     * the current one, inside what is left of a NEXT n (genuine initech-5z6cd
+     * B2: LOCATE NEXT 3 found the third record; CONTINUE stays on it). */
+    if (!qs->bounded || qs->left) {
+        rc = q_locate_scan(ip, area, qs->for_text, qs->has_for,
+                           (const char *)0, /*apply_while=*/0, /*start_here=*/0,
+                           qs->bounded ? qs->left : 0u, &seen, &matched, ec);
+        if (rc != INTERP_OK)
+            return rc;
+        if (qs->bounded) qs->left -= seen < qs->left ? seen : qs->left;
+    }
 
     wa_set_found(env, area, matched);
-    if (!matched)
-        wa_nav_set_eof(env, area, 1);
+    q_locate_talk(ip, matched);
 
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -2762,10 +2786,10 @@ static int q_seek_key(xb_interp *ip, const xb_val *key, int *ec)
 
     rc = ndx_seek(ix, key, ctx ? ctx->set_exact : 0, &recno, &found);
     if (rc != NDX_OK) {
-        if (ec) *ec = 0;
+        /* A key of another type is #9 (genuine initech-5z6cd C6). */
+        if (ec) *ec = rc == -NDX_ERR_BAD_KEYTYPE ? XBEE_MISMATCH : 0;
         return -INTERP_ERR_EVAL;               /* structural index fault */
     }
-
 
     if(found) {
         q_visible_seek v;
@@ -2799,6 +2823,8 @@ static int q_seek_key(xb_interp *ip, const xb_val *key, int *ec)
         /* no match: pointer at EOF, FOUND .F. (III+ has no SOFTSEEK). */
         wa_set_found(env, area, 0);
         wa_nav_set_eof(env, area, 1);
+        /* Genuine III+ 1.1 under SET TALK ON (initech-5z6cd). */
+        if (set_get_talk(ip)) xb_interp_output(ip, "\r\nNo find.", 10);
     }
 
     if (ec) *ec = 0;
@@ -2834,8 +2860,17 @@ static int q_find(xb_interp *ip, const char *args, int *ec)
     xb_val key;
     while (len > 0u && q_isspace(s[len - 1])) len--;
     if (len == 0u) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
+    /* Quotes round the literal are taken off (genuine initech-5z6cd D1). */
+    if (len > 1u && (*s == '"' || *s == '\'') && s[len - 1] == *s) { s++; len -= 2u; }
     /* The literal points into the caller's args buffer (valid for the call). */
     key = xb_c(s, (uint16_t)len);
+    {   /* On a numeric key the literal is read as VAL() reads it: FIND 100
+         * finds 100 and FIND ABC looks for 0 (genuine initech-5z6cd). */
+        wa_env *env = xb_interp_env(ip);
+        int area = wa_selected(env), master = wa_master_order(env, area);
+        ndx_index *ix = master > 0 ? wa_index(env, area, master - 1) : (ndx_index *)0;
+        if (ix && ndx_key_type(ix)) key = xb_n(dec_parse(s, (int)len));
+    }
     return q_seek_key(ip, &key, ec);
 }
 

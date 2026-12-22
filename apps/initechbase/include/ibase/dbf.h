@@ -677,6 +677,8 @@ int dbf_reload_records(dbf_table *);
  * Ref: dbf.md sec 6 (record layout); plan S1.5.
  */
 int dbf_append_blank(dbf_table *tbl);
+/* dbf_drop_last: take back the record dbf_append_blank just made (unflushed). */
+void dbf_drop_last(dbf_table *tbl);
 /* Commit one blank record without rewriting the existing header/records.
  * Ref: dbf.md ss2/4/8; refusal atomicity authored, no local reference.
  * Failure restores the staged count; a failed header rollback fails loud. */

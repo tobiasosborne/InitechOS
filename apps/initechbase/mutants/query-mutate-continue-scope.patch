@@ -1,17 +1,16 @@
 # test: test_ibase_view
 --- a/cmd/query.c
 +++ b/cmd/query.c
-@@ -1175,3 +1175,7 @@
--    /* CONTINUE re-applies ONLY the stored FOR, from the record AFTER the current
--     * one (start_here=0 -> skip one first). NOT the WHILE, NOT the scope -- so
--     * NOT the original LOCATE's NEXT n bound either (max_visits=0, unbounded). */
-+    /* MUTANT (CLAUDE.md, The constitution -- mutants/query-mutate-continue-scope.patch): CONTINUE wrongly RESTARTS
-+     * from GO TOP and re-applies a scope/WHILE-like bound instead of resuming
-+     * the FOR-only scan from the record AFTER the current one. This re-finds the
-+     * SAME first match the LOCATE found, so a LOCATE/CONTINUE loop that should
-+     * walk distinct recnos instead loops on the first one -> the oracle's
-+     * "CONTINUE finds the NEXT match" recno checks go RED. */
+@@ -2709,9 +2709,11 @@
+     /* CONTINUE re-applies the stored FOR (not the WHILE) from the record after
+      * the current one, inside what is left of a NEXT n (genuine initech-5z6cd
+      * B2: LOCATE NEXT 3 found the third record; CONTINUE stays on it). */
++    /* fault: CONTINUE restarts from GO TOP, so it finds LOCATE's record again */
 +    (void)wa_nav_go_top(env, area);
-@@ -1179 +1183 @@
--                       (const char *)0, /*apply_while=*/0, /*start_here=*/0,
-+                       (const char *)0, /*apply_while=*/0, /*start_here=*/1,
+     if (!qs->bounded || qs->left) {
+         rc = q_locate_scan(ip, area, qs->for_text, qs->has_for,
+-                           (const char *)0, /*apply_while=*/0, /*start_here=*/0,
++                           (const char *)0, /*apply_while=*/0, /*start_here=*/1,
+                            qs->bounded ? qs->left : 0u, &seen, &matched, ec);
+         if (rc != INTERP_OK)
+             return rc;

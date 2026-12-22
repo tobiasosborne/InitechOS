@@ -39,12 +39,17 @@ for directory in tests/audit-captures/initech-*/; do
         # typed spelling (tests/w2_host.c), so find the table either way.
         out=$case_dir/$name
         for candidate in "$case_dir"/*; do
+            [ ! -f "$out" ] || break
             base=${candidate##*/}
-            if [ ! -f "$out" ] && [ "$(printf '%s' "$base" | tr a-z A-Z)" = "$name" ]; then
+            [ ${#base} -eq ${#name} ] || continue
+            if [ "$(printf '%s' "$base" | tr a-z A-Z)" = "$name" ]; then
                 out=$candidate
             fi
         done
-        if python3 -I tests/conformance/read_dbf.py "$table" > "$case_dir/$name.ref.json" &&
+        # Equal bytes need no reader.
+        if cmp -s "$table" "$out"; then
+            :
+        elif python3 -I tests/conformance/read_dbf.py "$table" > "$case_dir/$name.ref.json" &&
             python3 -I tests/conformance/read_dbf.py "$out" > "$case_dir/$name.json" &&
             cmp "$case_dir/$name.ref.json" "$case_dir/$name.json"; then
             :

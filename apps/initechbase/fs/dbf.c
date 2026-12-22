@@ -180,6 +180,7 @@ struct dbf_table {
     uint16_t      header_length;   /* offset 0x08, u16 LE */
     uint16_t      record_length;   /* offset 0x0A, u16 LE */
     uint32_t      nrec;            /* offset 0x04, u32 LE */
+    uint32_t      disk_nrec;       /* records in the file; the rest are in rec_region */
     uint16_t      nfields;         /* derived: scan-to-0x0D / DBF_DESC_STRIDE */
     uint8_t       version;         /* offset 0x00 */
     uint8_t       year;            /* offset 0x01 (year - 1900) */
@@ -482,6 +483,7 @@ static int dbf_open_common(ibase_pal_t *pal, const char *name, dbf_table **out,
     tbl->month         = hdr[DBF_HDR_MONTH_OFF];
     tbl->day           = hdr[DBF_HDR_DAY_OFF];
     tbl->nrec          = nrec;
+    tbl->disk_nrec     = nrec;
     tbl->header_length = header_length;
     tbl->record_length = record_length;
     tbl->nfields       = nfields;
@@ -790,8 +792,14 @@ static int dbf_read_rec_impl(dbf_table *tbl, uint32_t recno,
     /* Read the entire record into the reusable rec_buf.
      * read_exact seeks to rec_off and reads record_length bytes. */
     tbl->raw_recno=0;
-    if(tbl->pal->seek(tbl->pal,tbl->fd,rec_off,PAL_SEEK_SET)!=rec_off)return -DBF_ERR_IO;
-    rc=tbl->pal->read(tbl->pal,tbl->fd,tbl->rec_buf,tbl->record_length);
+    if(tbl->writable && tbl->rec_region && !physical && recno>tbl->disk_nrec) {
+        /* Appended and not flushed yet: the arena is the only copy. */
+        rt_memcpy(tbl->rec_buf,tbl->rec_region+(recno-1u)*(uint32_t)tbl->record_length,tbl->record_length);
+        rc=tbl->record_length;
+    } else {
+        if(tbl->pal->seek(tbl->pal,tbl->fd,rec_off,PAL_SEEK_SET)!=rec_off)return -DBF_ERR_IO;
+        rc=tbl->pal->read(tbl->pal,tbl->fd,tbl->rec_buf,tbl->record_length);
+    }
     if(rc<0)return -DBF_ERR_IO;
     if(rc==0 || (rc==1 && tbl->rec_buf[0]==0x1a))return -DBF_ERR_BAD_RECNO;
     if(rc<tbl->record_length){
@@ -925,7 +933,9 @@ static int dbf_read_rec_impl(dbf_table *tbl, uint32_t recno,
             /*
              * Logical: 1 byte. T/t/Y/y -> xb_l(1); F/f/N/n -> xb_l(0);
              * space (0x20) -> xb_l(0); '?' (0x3F) -> xb_u() (uninitialised).
-             * Any other byte is corrupt -> fail loud (CLAUDE.md, The constitution).
+             * Any other byte reads .F., as genuine III+ lists the '.' that
+             * APPEND FROM ... DELIMITED stores for ".T."
+             * (audit-captures/initech-204m7-text).
              * Ref: dbf.md sec 5 L; dbf_ref.py decode_field('L').
              * Note: corpus fixtures only exhibit T and F (no '?' seen in
              * TRAVEL.DBF PAID column), but we handle all defined values.
@@ -935,19 +945,13 @@ static int dbf_read_rec_impl(dbf_table *tbl, uint32_t recno,
                 if (lb == (uint8_t)'T' || lb == (uint8_t)'t' ||
                     lb == (uint8_t)'Y' || lb == (uint8_t)'y') {
                     out[fi] = xb_l(1);
-                } else if (lb == (uint8_t)'F' || lb == (uint8_t)'f' ||
-                           lb == (uint8_t)'N' || lb == (uint8_t)'n') {
-                    out[fi] = xb_l(0);
-                } else if (lb == (uint8_t)' ') {
+                } else if (lb == (uint8_t)'?') {
+                    out[fi] = xb_u();   /* uninitialised L field */
+                } else {
                     /* Blank, as APPEND BLANK writes it: genuine III+ lists
                      * and displays it as .F., TYPE() is "L" and .NOT. of it
                      * is .T. (audit-captures/initech-zifav). */
                     out[fi] = xb_l(0);
-                } else if (lb == (uint8_t)'?') {
-                    out[fi] = xb_u();   /* uninitialised L field */
-                } else {
-                    /* Unknown L byte: corrupt data. Fail loud (CLAUDE.md, The constitution). */
-                    return -DBF_ERR_BAD_REC;
                 }
             }
             break;
@@ -1069,7 +1073,7 @@ static void fmt_field(uint8_t *dst, uint8_t flen, char ftype, uint8_t dec,
         /* Shared APPEND/REPLACE precision-reducing codec (DT2 F12/F13).
          * Blank/wrong -> spaces. */
         if (v && v->t == XB_N) {
-            (void)dec_format_fit(v->u.n, (int)flen, (int)dec, (char *)dst, 1);
+            (void)dec_format_fit(v->u.n, (int)flen, (int)dec, (char *)dst, 2);
         } else {
             rt_memset(dst, ' ', (uint32_t)flen);   /* blank numeric */
         }
@@ -1229,6 +1233,7 @@ int dbf_create(ibase_pal_t *pal, const char *name,
     tbl->version       = has_memo ? (uint8_t)DBF_VERSION_WITH_MEMO
                                   : (uint8_t)DBF_VERSION_NO_MEMO;
     tbl->nrec          = 0u;
+    tbl->disk_nrec     = 0u;
     tbl->record_length = (uint16_t)sum_lens;
     tbl->header_length = (uint16_t)hdr_len;
     tbl->nfields       = (uint16_t)nfields;
@@ -1515,7 +1520,7 @@ int dbf_flush_begin(dbf_table *tbl,dbf_flush_tx *tx)
     if(rc){
         tbl->header_length=tx->header_length;tbl->term_extra=tx->term_extra;
         if(tbl->fd<0)tbl->fd=tbl->pal->open(tbl->pal,tbl->name,PAL_RDWR);
-    }
+    } else tbl->disk_nrec=tbl->nrec;
     return rc;
 }
 int dbf_flush(dbf_table *tbl)
@@ -1542,6 +1547,7 @@ int dbf_reload_records(dbf_table *tbl)
     /* Recovery must hold the predecessor, including its deleted records;
      * PACK keeps its capacity, so only a rejected append can need more. */
     if(dbf_region_reserve(tbl,count,count)!=DBF_OK)return -DBF_ERR_NOMEM;
+    tbl->disk_nrec=count;
     region=tbl->rec_region;
     if(count){
         rc=read_exact(tbl->pal,tbl->fd,offset,region,count*tbl->record_length);
@@ -1668,6 +1674,12 @@ int dbf_append_blank(dbf_table *tbl)
     return DBF_OK;
 }
 
+/* Take back the record dbf_append_blank just made, before any flush. */
+void dbf_drop_last(dbf_table *tbl)
+{
+    if (tbl && tbl->nrec) { tbl->nrec--; tbl->raw_recno = 0; }
+}
+
 /* INSERT's record move (owner B; real III+ forms-insert-b): records recno..
  * nrec move down one place byte for byte, delete mark and memo pointers
  * with them, and record recno becomes a blank live record as
@@ -1757,7 +1769,7 @@ static int coerce_and_write_field(uint8_t *dst, uint8_t flen, char ftype,
          * Ref: xbase_coercion.json target:N, expr:N, on_overflow:stars_fill. */
         if (!v || v->t != XB_N)
             return -DBF_ERR_MISMATCH;
-        (void)dec_format_fit(v->u.n, (int)flen, (int)dec, (char *)dst, 1);
+        (void)dec_format_fit(v->u.n, (int)flen, (int)dec, (char *)dst, 2);
         return DBF_OK;
     }
 

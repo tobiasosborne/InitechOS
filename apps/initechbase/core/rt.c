@@ -683,7 +683,21 @@ double dec_parse(const char *s, int len)
     /* Combine: ipart + fpart * 10^-fdec */
     result = (double)ipart;
     if (fdec > 0) {
-        result += (double)fpart / (double)pow10_tbl[fdec];
+        /* One division of the whole digit string gives the nearest double
+         * (VAL("1.555") stores 1.55 in N(5,2), as genuine III+ does). */
+        if ((double)ipart * (double)pow10_tbl[fdec] < 9007199254740992.0)
+            result = (double)(ipart * pow10_tbl[fdec] + fpart) / (double)pow10_tbl[fdec];
+        else
+            result += (double)fpart / (double)pow10_tbl[fdec];
+    }
+    /* An exponent: genuine VAL("1E3") is 1000, and APPEND FROM reads 1e3 the
+     * same way (audit-captures/initech-204m7-numbers). */
+    if (i + 1 < end && i > 0 && (s[i] == 'E' || s[i] == 'e') &&
+        ((s[i-1] >= '0' && s[i-1] <= '9') || s[i-1] == '.')) {
+        int down = s[++i] == '-', e = 0;
+        if (s[i] == '-' || s[i] == '+') i++;
+        while (i < end && s[i] >= '0' && s[i] <= '9' && e < 400) e = e * 10 + (s[i++] - '0');
+        while (e-- > 0) result = down ? result / 10.0 : result * 10.0;
     }
     if (neg) {
         result = -result;

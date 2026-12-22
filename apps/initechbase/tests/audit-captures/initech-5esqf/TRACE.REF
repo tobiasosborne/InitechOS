@@ -1,0 +1,106 @@
+
+A1
+      2 records copied
+A2
+      2 records copied
+A3
+No records copied
+A4
+No records copied
+A5
+No records copied
+A6
+      3 records copied
+A7
+ERR         36 Unrecognized phrase/keyword in command.
+A8
+ERR         36 Unrecognized phrase/keyword in command.
+A9
+ERR         36 Unrecognized phrase/keyword in command.
+B1
+No records copied
+B2
+      3 records copied
+B3
+      1 record copied
+B4
+      1 record copied
+B5
+ERR         10 Syntax error.
+B6
+      3 records copied
+B7
+ERR         36 Unrecognized phrase/keyword in command.
+B8
+      3 records copied
+B9
+      3 records copied
+C1
+      3 records copied
+C2
+ERR         36 Unrecognized phrase/keyword in command.
+F1
+'ONE',7
+'TWO',-5
+
+F2
+"ONE",7
+"THREE",999
+
+F3
+
+F4
+
+F5
+
+F6
+'ONE',7
+'TWO',-5
+'THREE',999
+
+F7
+ERR          1 File does not exist.
+F8
+ERR          1 File does not exist.
+F9
+ERR          1 File does not exist.
+G1
+
+G2
+'ONE',7
+'TWO',-5
+'THREE',999
+
+G3
+'ONE',7,12345,99,1.25,3.1416,10.5,19920302,T
+
+G4
+'ONE',7,12345,99,1.25,3.1416,10.5,19920302,T
+
+G5
+ERR          1 File does not exist.
+G6
+XONEX,7
+XTWOX,-5
+XTHREEX,999
+
+G7
+ERR          1 File does not exist.
+G8
+"ONE",7
+"TWO",-5
+"THREE",999
+
+G9
+;ONE;,7
+;TWO;,-5
+;THREE;,999
+
+H1
+)ONE),7
+)TWO),-5
+)THREE),999
+
+H2
+ERR          1 File does not exist.
+END
