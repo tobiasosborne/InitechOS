@@ -8,6 +8,7 @@ values that InitechBase calculates, and describe the records you want with
 conditions.
 
 \begin{ChapterCovers}
+\item The files of the diskette and the structure of a database
 \item Choosing fields
 \item Comparing numbers, dates and character strings
 \item Logical fields and \texttt{.NOT.}
@@ -24,11 +25,19 @@ open the staff database:
 \item Type \type{USE STAFF} and press \key{Enter}.
 \end{Steps}
 
+\ATEHead{What There Is to Look At}
+\cmd{DIR} lists the databases of the diskette, with the number of records in
+each.  \cmd{LIST STRUCTURE} shows the fields of the database in USE.
+\begin{Steps}[resume]
+\item Type \type{DIR} and press \key{Enter}.
+\item Type \type{LIST STRUCTURE} and press \key{Enter}.
+\ATEResponse{InitechBase lists the name, type and width of each field.}
+\end{Steps}
+\DotExample{examples/l2-structure}
+
 \ATEHead{Choosing Fields}
 After \cmd{LIST} you name the fields you want, separated by commas, in the
-order you want them.  Field names are the names of the structure of the
-database; Chapter~1 of \doctitle{Using InitechBase} lists those of
-\file{STAFF.DBF}.
+order you want them.  Use the names that \cmd{LIST STRUCTURE} shows.
 \begin{Steps}[resume]
 \item Type \type{LIST LASTNAME, HIRED, SALARY} and press \key{Enter}.
 \end{Steps}
@@ -136,6 +145,8 @@ move from record to record.
 
 \ATEHead{Summary}
 \begin{enumerate}
+\item \cmd{DIR} lists the databases; \cmd{LIST STRUCTURE} lists the fields of the
+  database in USE.
 \item \cmd{LIST} \xp{field list} lists the fields named, in the order named.
 \item \kw{FOR} \xp{condition} lists only the records for which the condition is
   true.

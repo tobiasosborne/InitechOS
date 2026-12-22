@@ -1,0 +1,5 @@
+. DISPLAY FILES LIKE *.FRM
+INVRPT.FRM         STAFFRPT.FRM
+
+   3980 bytes in     2 files.
+1406464 bytes remaining on drive.

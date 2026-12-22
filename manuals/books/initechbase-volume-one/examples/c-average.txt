@@ -1,0 +1,5 @@
+. USE STAFF
+. AVERAGE SALARY, DATE() - HIRED FOR EXEMPT
+      8 records averaged
+   SALARY DATE() - HIRED
+ 57187.50           1859

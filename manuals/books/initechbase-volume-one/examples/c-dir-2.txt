@@ -1,0 +1,6 @@
+. DIR *.NDX
+DEPTS.NDX          INVCUST.NDX        INVNO.NDX          STAFFDPT.NDX
+STAFFNAM.NDX       STAFFNO.NDX        STAFFSAL.NDX
+
+   7168 bytes in     7 files.
+1406464 bytes remaining on drive.

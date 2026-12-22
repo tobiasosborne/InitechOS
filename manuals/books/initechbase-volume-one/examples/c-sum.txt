@@ -1,0 +1,11 @@
+. USE STAFF
+. SUM
+     13 records summed
+      SALARY
+   594350.00
+. SUM SALARY, SALARY/12 TO MYEAR, MMONTH FOR DEPT = 'SOFT'
+      6 records summed
+      SALARY     SALARY/12
+   298200.00      24850.00
+. ? MYEAR, MMONTH
+    298200.00      24850.00

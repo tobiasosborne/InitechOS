@@ -1,0 +1,9 @@
+. DIR
+Database Files    # Records    Last Update     Size
+ARBATCH.DBF              3     03/01/92         264
+DEPTS.DBF                5     03/01/92         337
+INVOICE.DBF              4     03/01/92         334
+STAFF.DBF               13     03/01/92        1167
+
+   2102 bytes in     4 files.
+1406464 bytes remaining on drive.

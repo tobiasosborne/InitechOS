@@ -1,0 +1,16 @@
+% A form of the DISPLAY command (compound). apps/initechbase/cmd/query.c q_files.
+% Genuine dBASE III PLUS 1.1: apps/initechbase/tests/audit-captures/
+% initech-s3-dir.
+\begin{XbaseEntry}{DISPLAY FILES}{compound}
+Lists the database files, or other files, of a disk.
+\Syntax
+\SyntaxLine{\kw{DISPLAY FILES} \opt{\kw{ON} \xp{drive}} \opt{\kw{LIKE} \xp{skeleton}}}
+\Usage
+\cmd{DISPLAY FILES} gives the same report as \cmd{DIR}.  Without \kw{LIKE} it
+lists the database files, with their records, dates and sizes; with \kw{LIKE} it
+lists the names of the files that match the skeleton.  \kw{ON} names another
+drive.
+\Examples
+\DotExample{examples/c-files}
+\SeeAlso{DIR, LIST FILES, FILE()}
+\end{XbaseEntry}

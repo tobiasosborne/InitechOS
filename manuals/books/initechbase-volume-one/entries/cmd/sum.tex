@@ -1,0 +1,28 @@
+% SUM -- apps/initechbase/cmd/mutate.c (the tally commands). Genuine dBASE III
+% PLUS 1.1: apps/initechbase/tests/audit-captures/initech-gm5-tally.
+\begin{XbaseEntry}{SUM}{command}
+Adds up numeric fields or expressions.
+\Syntax
+\SyntaxLine{\kw{SUM} \opt{\xp{scope}} \opt{\xp{expression list}}
+  \opt{\kw{TO} \xp{memvar list}} \opt{\kw{FOR} \xp{condition}}
+  \opt{\kw{WHILE} \xp{condition}}}
+\Defaults
+The scope is \kw{ALL}.  With a \kw{WHILE} clause and no scope, the sum begins at
+the current record.  Without an expression list, every numeric field is summed.
+\Usage
+\cmd{SUM} evaluates each expression for the records of the scope that meet the
+conditions and displays the number of records and the totals.  The heading over
+the totals shows the expressions as typed; SET HEADING OFF leaves it out.
+Records marked for deletion are included unless SET DELETED is ON.
+
+Every expression must be numeric; any other is refused with \xmsg{27}{Not a
+numeric expression.}  While SET TALK is OFF, nothing is displayed.
+\Options
+\kw{TO} \xp{memvar list} stores the totals in memory variables, one for each
+expression and in the same order.  If the list does not hold as many names as
+there are expressions, the command is refused with \xmsg{10}{Syntax error.}
+\Examples
+The payroll, and the yearly and monthly payroll of the Software department:
+\DotExample{examples/c-sum}
+\SeeAlso{AVERAGE, COUNT, TOTAL, SET HEADING}
+\end{XbaseEntry}

@@ -11,6 +11,8 @@
 # those rows hold. QUIT clears the page, so a session that ends with QUIT
 # is read just before it, and its printed ". QUIT" line is left out of
 # the comparison.
+# REPLAY_ONLY="<stem> ..." checks only the sessions of those names, for work
+# on a few pages; the smoke leaves it unset and checks every one.
 # A transcript listed in tests/ibase-known.txt with its product fault is
 # reported and not failed while it differs, and fails once it matches.
 set -eu
@@ -20,14 +22,22 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 sh manuals/screens/ibase-tools.sh "$out/tools"
 bad=0 n=0 n_known=0
+# The sessions of a book, one path a line.
+sessions() {
+    for f in manuals/books/$1/examples/*.dot; do
+        case " ${REPLAY_ONLY:-$(basename "$f" .dot)} " in
+        *" $(basename "$f" .dot) "*) echo "$f" ;;
+        esac
+    done
+}
 # Every session of every named book goes into one queue of boots.
 dots=
 for book do
-    dots="$dots $(echo manuals/books/$book/examples/*.dot)"
+    dots="$dots $(sessions "$book")"
 done
-[ -z "$dots" ] || sh manuals/screens/ibase-replay.sh "$out/tools" "$out" $dots || :
+[ -z "${dots# }" ] || sh manuals/screens/ibase-replay.sh "$out/tools" "$out" $dots || :
 for book do
-    for dot in manuals/books/$book/examples/*.dot; do
+    for dot in $(sessions "$book"); do
         name=$(basename "$dot" .dot)
         n=$((n + 1))
         if [ ! -f "$out/$book/$name.txt" ]; then
@@ -65,5 +75,5 @@ for book do
         fi
     done
 done
-[ "$bad" -eq 0 ] || exit 1
+[ "$bad" -eq 0 ] && [ "$n" -gt 0 ] || exit 1
 printf 'manuals smoke: %s InitechBase transcripts replayed on the shipped image, all equal but %s known product faults\n' "$n" "$n_known"

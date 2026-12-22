@@ -16,6 +16,7 @@ that convert one kind of value into another.
 \item Dates and date arithmetic
 \item SET DATE, SET CENTURY and SET DECIMALS
 \item Choosing a value with \fn{IIF()}
+\item Totals and averages with \cmd{COUNT}, \cmd{SUM} and \cmd{AVERAGE}
 \end{ChapterCovers}
 
 \ATEHead{Preparing for This Chapter}
@@ -90,6 +91,19 @@ says otherwise:
 when it is false:
 \DotExample{examples/l6-iif}
 
+\ATEHead{Counting and Adding Up}
+\cmd{COUNT}, \cmd{SUM} and \cmd{AVERAGE} read the whole database and calculate one
+answer from it.  A \kw{FOR} clause chooses the records, as it does for \cmd{LIST}.
+\begin{Steps}[resume]
+\item Type \type{USE STAFF}.
+\item Type \type{COUNT FOR SALARY > 40000}.
+\ATEResponse{InitechBase displays the number of employees who earn more than
+40,000.}
+\item Type \type{SUM SALARY FOR DEPT = 'ACCT'}.
+\item Type \type{AVERAGE SALARY FOR DEPT = 'ACCT'}.
+\end{Steps}
+\DotExample{examples/l6-totals}
+
 \ATEHead{Where Do You Go From Here?}
 You can now calculate with fields, memory variables and functions.  Chapter~6
 of \doctitle{Using InitechBase} describes every function.  In Chapter~7 you
@@ -106,4 +120,6 @@ print a report.
 \item \fn{DATE()} is today; dates can be subtracted, and days added to them.
 \item SET DATE, SET CENTURY and SET DECIMALS change how values are shown.
 \item \fn{IIF()} chooses between two values.
+\item \cmd{COUNT} counts records; \cmd{SUM} and \cmd{AVERAGE} total and average a
+  field.
 \end{enumerate}

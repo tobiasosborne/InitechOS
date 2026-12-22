@@ -1,0 +1,26 @@
+. USE STAFF
+. DIR
+Database Files    # Records    Last Update     Size
+ARBATCH.DBF              3     03/01/92         264
+DEPTS.DBF                5     03/01/92         337
+INVOICE.DBF              4     03/01/92         334
+STAFF.DBF               13     03/01/92        1167
+
+   2102 bytes in     4 files.
+1406464 bytes remaining on drive.
+
+. LIST STRUCTURE
+Structure for database: A:STAFF.dbf
+Number of data records:      13
+Date of last update   : 03/01/92
+Field  Field Name  Type       Width    Dec
+    1  EMPNO       Character      4
+    2  LASTNAME    Character     14
+    3  FIRSTNAME   Character     10
+    4  DEPT        Character      4
+    5  EXT         Character      4
+    6  HIRED       Date           8
+    7  SALARY      Numeric        9      2
+    8  EXEMPT      Logical        1
+    9  NOTES       Memo          10
+** Total **                      65

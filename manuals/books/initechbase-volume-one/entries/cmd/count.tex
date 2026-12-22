@@ -1,0 +1,25 @@
+% COUNT -- apps/initechbase/cmd/mutate.c (the tally commands; clauses in any
+% order; default ALL, REST with WHILE alone). Genuine dBASE III PLUS 1.1:
+% apps/initechbase/tests/audit-captures/initech-gm5-tally.
+\begin{XbaseEntry}{COUNT}{command}
+Counts the records that meet a condition.
+\Syntax
+\SyntaxLine{\kw{COUNT} \opt{\xp{scope}} \opt{\kw{FOR} \xp{condition}}
+  \opt{\kw{WHILE} \xp{condition}} \opt{\kw{TO} \xp{memvar}}}
+\Defaults
+The scope is \kw{ALL}.  With a \kw{WHILE} clause and no scope, the count begins
+at the current record.
+\Usage
+\cmd{COUNT} examines the records of the scope and displays the number of those
+that meet the conditions.  Records marked for deletion are counted unless SET
+DELETED is ON.  The clauses may be given in any order.
+
+While SET TALK is OFF, the count is not displayed; use \kw{TO} to keep it.
+\Options
+\kw{TO} \xp{memvar} stores the count in a memory variable, which is created if
+it does not exist.
+\Examples
+The employees of the staff database, and those of the Software department:
+\DotExample{examples/c-count}
+\SeeAlso{SUM, AVERAGE, RECCOUNT(), SET DELETED}
+\end{XbaseEntry}

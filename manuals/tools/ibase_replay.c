@@ -16,7 +16,9 @@
  * Enter; ibase-replay.sh types such a line without Enter (-k names them). The console is
  * attached, as at the InitechDOS prompt, so an error is shown as
  * INITBASE.EXE shows it; COMSPEC is C:\COMMAND.COM, as on the installed
- * system. The date is 03/01/92, the edition date.
+ * system. The date is 03/01/92, the edition date. DIR and DISPLAY FILES see
+ * <dir> as the diskette ibase-replay.sh makes of it: the files in the order of
+ * their names on a 1.44 MB volume.
  *
  * The host PAL writes a byte stream; the shipped console of INITBASE.EXE
  * (apps/initechbase/pal/pal_dos.c over core/screen.c) lays it out on an
@@ -41,6 +43,8 @@
 #include <string.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <dirent.h>
+#include <sys/stat.h>
 #include "ibase/interp.h"
 #include "ibase/pal.h"
 struct pal_host_cfg { uint8_t yy, mm, dd; uint32_t heap_size; };
@@ -158,6 +162,83 @@ static int32_t key_in(ibase_pal_t *p)
     return line[0] ? (unsigned char)line[0] : '\r';
 }
 
+/* The diskette: 2847 clusters of 512 bytes, files in name order. */
+enum { CLUSTER = 512, CLUSTERS = 2847 };
+static int by_name(const struct dirent **a, const struct dirent **b)
+{
+    return strcmp((*a)->d_name, (*b)->d_name);
+}
+/* A DOS wild-card pattern against an 8.3 name, part by part. */
+static int part(const char *p, const char *pe, const char *n, const char *ne, int width)
+{
+    char c = 0;
+    for (int i = 0; i < width; i++) {
+        if (c != '*') c = p < pe ? *p++ : ' ';
+        char k = n < ne ? *n++ : ' ';
+        if (c != '*' && c != '?' && (c >= 'a' && c <= 'z' ? c - 32 : c) != k) return 0;
+    }
+    return 1;
+}
+static int matches(const char *p, const char *n)
+{
+    const char *pd = strchr(p, '.'), *nd = strchr(n, '.');
+    const char *pe = p + strlen(p), *ne = n + strlen(n);
+    return part(p, pd ? pd : pe, n, nd ? nd : ne, 8) &&
+        part(pd ? pd + 1 : pe, pe, nd ? nd + 1 : ne, ne, 3);
+}
+static int find(ibase_pal_t *p, const char *pattern, pal_find *f)
+{
+    static char pat[64];
+    static int at;
+    struct dirent **e;
+    int i, rc = -(int)PAL_ENOENT;
+    (void)p;
+    if (pattern) {
+        if (pattern[0] && pattern[1] == ':') {
+            if (pattern[0] != 'A' && pattern[0] != 'a') {
+                fprintf(stderr, "ibase_replay: %s: a search of drive %c\n", g_file, pattern[0]);
+                _Exit(1);
+            }
+            pattern += 2;
+        }
+        snprintf(pat, sizeof pat, "%s", pattern);
+        at = 0;
+    }
+    int n = scandir(".", &e, NULL, by_name);
+    if (n < 0) return -(int)PAL_ENOPATH;
+    for (i = 0; i < n; i++) {
+        struct stat st;
+        if (rc && i >= at && e[i]->d_name[0] != '.' && strlen(e[i]->d_name) < sizeof f->name &&
+            matches(pat, e[i]->d_name) && !stat(e[i]->d_name, &st)) {
+            strcpy(f->name, e[i]->d_name);
+            f->size = (uint32_t)st.st_size;
+            at = i + 1;
+            rc = PAL_OK;
+        }
+        free(e[i]);
+    }
+    free(e);
+    return rc;
+}
+static int drivespace(ibase_pal_t *p, int drive, uint32_t *bytes)
+{
+    struct dirent **e;
+    uint32_t used = 0;
+    (void)p;
+    if (drive && drive != 'A') return -(int)PAL_ENOPATH;
+    int n = scandir(".", &e, NULL, by_name);
+    if (n < 0) return -(int)PAL_EIO;
+    for (int i = 0; i < n; i++) {
+        struct stat st;
+        if (e[i]->d_name[0] != '.' && !stat(e[i]->d_name, &st))
+            used += ((uint32_t)st.st_size + CLUSTER - 1) / CLUSTER;
+        free(e[i]);
+    }
+    free(e);
+    *bytes = (CLUSTERS - used) * CLUSTER;
+    return PAL_OK;
+}
+
 int main(int argc, char **argv)
 {
     int keys = argc == 4 && !strcmp(argv[1], "-k");
@@ -175,6 +256,8 @@ int main(int argc, char **argv)
     p->program_key = console_key;
     p->curdrive = drive_a;
     p->getenv = env;
+    p->find = find;
+    p->drivespace = drivespace;
     int rc = ibase_repl(p, ip);
     xb_interp_free(ip);
     pal_host_free(p);

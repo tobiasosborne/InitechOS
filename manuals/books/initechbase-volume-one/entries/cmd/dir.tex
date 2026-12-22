@@ -1,0 +1,29 @@
+% DIR -- apps/initechbase/cmd/query.c q_files. Genuine dBASE III PLUS 1.1:
+% apps/initechbase/tests/audit-captures/initech-s3-dir.
+\begin{XbaseEntry}{DIR}{command}
+Lists the database files, or other files, of a disk.
+\Syntax
+\SyntaxLine{\kw{DIR} \opt{\xp{drive}} \opt{\xp{path}} \opt{\xp{skeleton}}}
+\Defaults
+Without a skeleton, \cmd{DIR} lists the database files of the current directory.
+\Usage
+For each database file, \cmd{DIR} shows the number of records, the date of the
+last update and the size in bytes.  A file with the extension \file{.DBF} that
+is not a database is listed as \texttt{not readable}.  A name without an
+extension is taken as the name of a database file.
+
+A skeleton with an extension, in which \texttt{*} stands for any characters and
+\texttt{?} for any one character, as in InitechDOS, lists the names of the
+matching files, four on a line.
+
+The list ends with the bytes and the number of files listed and the space that
+remains on the disk.  \texttt{None} is displayed when no file matches.
+\Tips
+\type{DIR *.DBF} lists only the names of the databases; \type{DIR} alone shows
+their records and dates as well.
+\Examples
+\DotExample{examples/c-dir}
+The index files of the sample diskette:
+\DotExample{examples/c-dir-2}
+\SeeAlso{DISPLAY FILES, LIST STRUCTURE, DISKSPACE(), RUN}
+\end{XbaseEntry}

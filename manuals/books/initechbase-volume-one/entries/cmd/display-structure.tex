@@ -1,0 +1,19 @@
+% A form of the DISPLAY command (compound). apps/initechbase/cmd/query.c
+% qi_structure. Genuine dBASE III PLUS 1.1: apps/initechbase/tests/
+% audit-captures/initech-gm5-structure.
+\begin{XbaseEntry}{DISPLAY STRUCTURE}{compound}
+Shows the structure of the database in USE, pausing when the screen is full.
+\Syntax
+\SyntaxLine{\kw{DISPLAY STRUCTURE}}
+\Usage
+The report names the database file and gives its number of records and the date
+of its last update.  One line for each field follows, with the number, name,
+type and width of the field and, for a numeric field, its decimal places.
+
+The total is one more than the sum of the widths: the first character of each
+record holds the mark for deletion.
+The display stops when the screen is full and goes on when a key is pressed.
+\Examples
+\DotExample{examples/c-structure}
+\SeeAlso{LIST STRUCTURE, COPY STRUCTURE, DIR, RECSIZE()}
+\end{XbaseEntry}

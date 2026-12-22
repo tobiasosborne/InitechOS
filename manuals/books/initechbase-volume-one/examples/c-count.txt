@@ -1,0 +1,7 @@
+. USE STAFF
+. COUNT
+     13 records
+. COUNT FOR DEPT = 'SOFT' TO MSOFT
+      6 records
+. ? MSOFT
+         6

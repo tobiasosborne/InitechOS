@@ -1,0 +1,23 @@
+% AVERAGE -- apps/initechbase/cmd/mutate.c (the tally commands). Genuine dBASE
+% III PLUS 1.1: apps/initechbase/tests/audit-captures/initech-gm5-tally.
+\begin{XbaseEntry}{AVERAGE}{command}
+Calculates the average of numeric fields or expressions.
+\Syntax
+\SyntaxLine{\kw{AVERAGE} \opt{\xp{scope}} \opt{\xp{expression list}}
+  \opt{\kw{TO} \xp{memvar list}} \opt{\kw{FOR} \xp{condition}}
+  \opt{\kw{WHILE} \xp{condition}}}
+\Defaults
+The scope is \kw{ALL}.  With a \kw{WHILE} clause and no scope, the average begins
+at the current record.  Without an expression list, every numeric field is
+averaged.
+\Usage
+\cmd{AVERAGE} works as \cmd{SUM} does and displays, for each expression, the sum
+divided by the number of records that met the conditions.
+\Options
+\kw{TO} \xp{memvar list} stores the averages in memory variables, one for each
+expression and in the same order.
+\Examples
+The average salary and length of service, in days, of the exempt employees:
+\DotExample{examples/c-average}
+\SeeAlso{SUM, COUNT, SET HEADING}
+\end{XbaseEntry}

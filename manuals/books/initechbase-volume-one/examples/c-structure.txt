@@ -1,0 +1,16 @@
+. USE STAFF
+. DISPLAY STRUCTURE
+Structure for database: A:STAFF.dbf
+Number of data records:      13
+Date of last update   : 03/01/92
+Field  Field Name  Type       Width    Dec
+    1  EMPNO       Character      4
+    2  LASTNAME    Character     14
+    3  FIRSTNAME   Character     10
+    4  DEPT        Character      4
+    5  EXT         Character      4
+    6  HIRED       Date           8
+    7  SALARY      Numeric        9      2
+    8  EXEMPT      Logical        1
+    9  NOTES       Memo          10
+** Total **                      65

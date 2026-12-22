@@ -1,0 +1,11 @@
+. USE STAFF
+. COUNT FOR SALARY > 40000
+      5 records
+. SUM SALARY FOR DEPT = 'ACCT'
+      2 records summed
+      SALARY
+    80900.00
+. AVERAGE SALARY FOR DEPT = 'ACCT'
+      2 records averaged
+   SALARY
+ 40450.00
