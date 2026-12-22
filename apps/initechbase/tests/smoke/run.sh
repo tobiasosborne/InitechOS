@@ -115,7 +115,7 @@ run_emulator() {
     --timeout-ms "${IBASE_SMOKE_TIMEOUT_MS:-180000}" --name run --out "$dir" > "$dir/stdout" 2> "$dir/report"; then
   cat "$dir/report"; fail "$emulator session incomplete";
  fi
- tr -d "\r" < "$dir/run.serial" | sed "s/\[DML-BEGIN\]//g; s/\[DML-END\].*//; s/\. [a-z?].*//" > "$dir/serial.txt"
+ tr -d "\r" < "$dir/run.serial" | sed "s/\[DML-BEGIN\]//g; s/\[DML-END\].*//; s/\. [a-z?].*//; s/\. $//" > "$dir/serial.txt"
  if [ "$emulator" = qemu ]; then
   grep -F 'triple_fault=0 cpu_reset=2 guest_errors=0' "$dir/report" || fail 'QEMU faults'
   test "$(grep -c 'CPU Reset' "$dir/run.qemu.log")" -eq 2 || fail 'QEMU resets'

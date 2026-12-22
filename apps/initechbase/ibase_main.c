@@ -88,6 +88,7 @@
 #include "ibase/pal.h"
 #include "ibase/set.h"
 #include "ibase/help.h"
+#include "ibase/forms.h"
 
 /* ---------------------------------------------------------------------------
  * The four S5.4..S5.7 command modules. Their register functions are defined in
@@ -570,6 +571,148 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
  * full contract. Returns INTERP_OK on a clean exit (EOF / QUIT / EXIT), or a
  * negative interp_err if module registration failed before the loop began.
  */
+/* The dot prompt's command line at a keyboard (genuine III+ 1.1,
+ * screen-mint/cmd-n01-recall to cmd-n10-wrap): a character field of 254 cells
+ * seen through columns 2 to 78, which slide to keep the cursor in view. Its
+ * keys are READ's, plus Ctrl-T; Up and Down bring back the lines of HISTORY,
+ * newest first. A key that leaves a field in READ (Home at the start, End at
+ * the far end, PgUp, PgDn) comes back to its first cell and keeps the text;
+ * Esc returns to the text last kept. Enter shows the whole line. */
+#define CL_WIDTH 254
+#define CL_VIEW  77
+typedef struct {
+    ibase_pal_t *pal;
+    char text[CL_WIDTH], kept[CL_WIDTH], shown[CL_VIEW];
+    int pos, left;
+    uint8_t row;
+} command_line;
+
+static void cl_show(command_line *c)
+{
+    int a = 0, b = CL_VIEW;
+    const char *view;
+    if (c->pos < c->left) c->left = c->pos;
+    if (c->pos >= c->left + CL_VIEW) c->left = c->pos - CL_VIEW + 1;
+    view = c->text + c->left;
+    while (a < b && view[a] == c->shown[a]) a++;
+    while (b > a && view[b - 1] == c->shown[b - 1]) b--;
+    if (a < b) {
+        rt_memcpy(c->shown + a, view + a, (uint32_t)(b - a));
+        c->pal->paint(c->pal, c->row, (uint8_t)(2 + a), view + a, (uint32_t)(b - a));
+    }
+    c->pal->paint(c->pal, c->row, (uint8_t)(2 + c->pos - c->left), "", 0);
+}
+static int cl_length(const command_line *c)
+{
+    int n = CL_WIDTH;
+    while (n && c->text[n - 1] == ' ') n--;
+    return n;
+}
+/* The start of the next word, or CL_WIDTH when there is none. */
+static int cl_next_word(const command_line *c, int p)
+{
+    while (p < CL_WIDTH && c->text[p] != ' ') p++;
+    while (p < CL_WIDTH && c->text[p] == ' ') p++;
+    return p;
+}
+static void cl_delete(command_line *c, int at, int n)
+{
+    int i;
+    for (i = at; i < CL_WIDTH; i++) c->text[i] = i + n < CL_WIDTH ? c->text[i + n] : ' ';
+}
+static void cl_keep(command_line *c)
+{
+    rt_memcpy(c->kept, c->text, CL_WIDTH);
+    c->pos = 0;
+}
+/* The history line `back` places from the newest (1), or NULL. */
+static const char *cl_history(xb_interp *ip, uint32_t back)
+{
+    const set_state *ss = set_get_state(ip);
+    if (!ss || !ss->hist || !back || back > ss->hist_cap) return (const char *)0;
+    return ss->hist[(ss->hist_next + ss->hist_cap - back) % ss->hist_cap];
+}
+static int32_t repl_command_line(ibase_pal_t *pal, xb_interp *ip, char *line)
+{
+    command_line c;
+    uint32_t back = 0;
+    int n;
+    c.pal = pal;
+    c.pos = c.left = 0;
+    c.row = xb_interp_ctx(ip)->set_status ? 21 : 24;
+    rt_memset(c.text, ' ', CL_WIDTH);
+    rt_memset(c.kept, ' ', CL_WIDTH);
+    rt_memset(c.shown, ' ', CL_VIEW);
+    for (;;) {
+        const char *old;
+        int i, k = ibase_get_read_key(pal);
+        if (k < 0) return -1;
+        /* F1 is HELP, whatever stands on the line (forms-h10-program). */
+        if (k == IBASE_KEY_F1) { rt_memcpy(line, "HELP", 5); return 4; }
+        if (k == IBASE_KEY_ENTER || k == IBASE_KEY_CTRLEND || k == 23) break;
+        switch (k) {
+        case IBASE_KEY_UP: case 5: case IBASE_KEY_DOWN: case 24:
+            if (k == IBASE_KEY_UP || k == 5) {
+                if (cl_history(ip, back + 1)) back++;
+            } else if (back) back--;
+            old = cl_history(ip, back);
+            rt_memset(c.text, ' ', CL_WIDTH);
+            for (i = 0; old && old[i] && i < CL_WIDTH; i++) c.text[i] = old[i];
+            cl_keep(&c);
+            break;
+        case IBASE_KEY_LEFT: case 19: if (c.pos) c.pos--; break;
+        case IBASE_KEY_RIGHT: case 4: if (c.pos < CL_WIDTH - 1) c.pos++; break;
+        case IBASE_KEY_HOME: case 1:
+            if (!c.pos) { cl_keep(&c); break; }
+            i = c.pos - 1;
+            while (i && c.text[i] == ' ') i--;
+            while (i && c.text[i - 1] != ' ') i--;
+            c.pos = i;
+            break;
+        case IBASE_KEY_END: case 6:
+            /* The next word, the end of the text, the last cell, the start. */
+            i = cl_next_word(&c, c.pos);
+            n = cl_length(&c);
+            if (i < CL_WIDTH) c.pos = i;
+            else if (c.pos < n && n < CL_WIDTH) c.pos = n;
+            else if (c.pos < CL_WIDTH - 1) c.pos = CL_WIDTH - 1;
+            else cl_keep(&c);
+            break;
+        case IBASE_KEY_PGUP: case 18: case IBASE_KEY_PGDN: case 3: case IBASE_KEY_CTRLHOME:
+            cl_keep(&c);
+            break;
+        case IBASE_KEY_ESC: case 17:
+            rt_memcpy(c.text, c.kept, CL_WIDTH);
+            c.pos = 0;
+            break;
+        case IBASE_KEY_INS: case 22: (void)pal_insert(pal, !pal_insert(pal, -1)); break;
+        case IBASE_KEY_DEL: case 7: cl_delete(&c, c.pos, 1); break;
+        case IBASE_KEY_BS: if (c.pos) cl_delete(&c, --c.pos, 1); break;
+        case 20: cl_delete(&c, c.pos, cl_next_word(&c, c.pos) - c.pos); break;
+        case 25: rt_memset(c.text + c.pos, ' ', (uint32_t)(CL_WIDTH - c.pos)); break;
+        default:
+            if (k < 32 || k > 126) continue;
+            if (pal_insert(pal, -1))
+                for (i = CL_WIDTH - 1; i > c.pos; i--) c.text[i] = c.text[i - 1];
+            c.text[c.pos] = (char)k;
+            if (c.pos < CL_WIDTH - 1) c.pos++;
+        }
+        cl_show(&c);
+    }
+    n = cl_length(&c);
+    rt_memcpy(line, c.text, (uint32_t)n);
+    line[n] = 0;
+    if (n > CL_VIEW) {      /* the whole line, on as many rows as it needs */
+        pal->paint(pal, c.row, 2, "", 0);
+        repl_puts(pal, line);
+    } else if (c.left) {
+        c.pos = 0;
+        cl_show(&c);
+    }
+    pal->conout(pal, "\r", 1);
+    return n;
+}
+
 /*
  * repl_loop: the dot-prompt loop body shared by the session prompt and the
  * nested prompt of a SUSPENDed program (Using III+ U5-273 SUSPEND/RESUME; the
@@ -597,6 +740,7 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
 
         n = pal->conin_command ? pal->conin_command(pal,line,(uint32_t)REPL_LINE_CAP) :
                                 pal->conin_line(pal,line,(uint32_t)REPL_LINE_CAP);
+        if (n == -PAL_EKEYS) n = repl_command_line(pal, ip, line);
         if (n == -PAL_ELONG || n > REPL_LINE_CAP - 2) {
             repl_render_error(pal, 18);
             continue;

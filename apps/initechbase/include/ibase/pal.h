@@ -89,7 +89,8 @@ typedef enum {
 	PAL_EACCES = 5,    /* access denied / bad handle */
 	PAL_ENOSPC = 28,   /* device full (no free space) */
 	PAL_EIO    = 29,   /* I/O error (short read/write, device fault) */
-	PAL_ELONG  = 34    /* command line consumed but too long */
+	PAL_ELONG  = 34,   /* command line consumed but too long */
+	PAL_EKEYS  = 35    /* conin_command: edit the line from conin_char's keys */
 } pal_err;
 
 enum { PAL_KEY_NONE, PAL_KEY_ESCAPE, PAL_KEY_QUEUED, PAL_KEY_CONSOLE };
@@ -215,7 +216,9 @@ struct ibase_pal {
     /* Real III+ at-dot/at-enter: prepare the bottom-row dot prompt; command
      * input echoes CR only, leaving LF/scroll to the next prompt. Optional
      * on stream PALs, where conin_line retains the transcript contract.
-     * -PAL_ELONG means the limit was exceeded and the line was consumed. */
+     * -PAL_ELONG means the limit was exceeded and the line was consumed;
+     * -PAL_EKEYS that nothing was read: a keyboard and a screen are there and
+     * the dot prompt edits the line itself with conin_char and paint. */
     void (*prompt)(ibase_pal_t *,int scoreboard,int cleared);
     int32_t (*conin_command)(ibase_pal_t *,char *,uint32_t);
 

@@ -145,7 +145,13 @@ empty table it reports #4, as EDIT does: not captured.
 
 The dot prompt also handles EXIT and RESUME directly (RESUME without a
 suspended program reports #101, `Not suspended.`).
-Commands through 254 characters fit the dot prompt. A longer line is
+At a keyboard the command line is III+'s field of 254 cells, seen through
+columns 2 to 78, which slide with the cursor (`cmd-n01-recall` to
+`cmd-n11-wrap`): Up and Down (^E ^X) bring back the lines of HISTORY, READ's
+keys edit it (Left, Right, Home, End, Ins, Del, Backspace, ^Y) and ^T deletes
+a word; Home at the start, End at the end, PgUp and PgDn keep the text and go
+to its first cell, and Esc returns to the text last kept. Typing past cell
+254 overwrites that cell. A redirected line longer than 254 characters is
 consumed and reports #18 before the next prompt. During a running program,
 ON KEY runs its command and leaves the triggering key available to INKEY().
 
@@ -230,9 +236,7 @@ DO and SET PROCEDURE end a program at its first 1Ah, wherever that stands
 Insert mode is one state for the dot prompt, this editor, READ and the
 record forms: Ins or Ctrl-V in any of them turns it on or off for all, and
 "Ins" stands on the bar at column 66, or with STATUS OFF and SCOREBOARD ON
-on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`). The dot
-prompt's own line still only appends and erases, so the mode has no effect
-on what is typed there.
+on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`).
 
 ### HELP
 

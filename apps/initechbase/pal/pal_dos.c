@@ -767,16 +767,12 @@ static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
         if(c<0) return -1;
         /* IBM/DOS extended keys arrive as one 00,scan pair (8011ad44).
          * Consume navigation/function scans as keys, never printable text.
-         * This line editor appends/erases; it has no interior insertion point. */
+         * This line editor appends/erases; it has no interior insertion point.
+         * The dot prompt has its own (ibase_main.c repl_command_line). */
         if(c==0) {
-            c=dos_conin_char(p);
-            if(c<0)return -1;
-            if(c==0x52 && echo==2) (void)pal_insert(p,!pal_insert(p,-1));
-            /* F1 is HELP, whatever stands on the line (forms-h10-program). */
-            if(c==0x3B && echo==2 && cap>4) { rt_memcpy(buf,"HELP",5);return 4; }
+            if(dos_conin_char(p)<0)return -1;
             continue;
         }
-        if(c==22 && echo==2) { (void)pal_insert(p,!pal_insert(p,-1));continue; }  /* Ctrl-V */
         if(c=='\r' || c=='\n') break;
         if(c=='\b') {
             if(overflow) overflow--;
@@ -854,7 +850,8 @@ static int32_t dos_conin_command(ibase_pal_t *p,char *buf,uint32_t cap)
     /* Using III+ U7, error 18, and the phase 4 length capture. Consume the
      * complete rejected line before returning control to the dot prompt. */
     if (cap > 255u) cap = 255u;
-    if (dos_is_console(0)) return dos_terminal_line(p, buf, cap, 2);
+    if (dos_is_console(0))
+        return dos_is_console(1) ? -PAL_EKEYS : dos_terminal_line(p, buf, cap, 2);
     return ibase_line_read_limit(&state_of(p)->input, dos_input_read, p,
                                  buf, cap, -PAL_ELONG);
 }

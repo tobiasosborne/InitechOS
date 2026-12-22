@@ -271,7 +271,17 @@ static int32_t next_byte(void)
     }
     return ev[iev++].byte;
 }
-static int32_t h_conin_char(ibase_pal_t *p) { (void)p; return next_byte(); }
+static void setup_done(ibase_pal_t *p)
+{
+    /* SETUP has run; the mint's RUN SCREEN left a cleared page with the
+     * cursor on the last row, where `. DO ...` appears in every case. */
+    if (!phase_setup || setup_cmd[setup_i]) return;
+    phase_setup = 0; page_init(); model.row = 24; model.col = 0;
+    forget_setup_history();
+    model.scoreboard = 0;   /* every SETUP.PRG sets SCOREBOARD OFF */
+    h_conout(p, ". ", 2);   /* the prompt the REPL printed before asking */
+}
+static int32_t h_conin_char(ibase_pal_t *p) { setup_done(p); return next_byte(); }
 static unsigned polls;
 static int32_t h_conin_poll(ibase_pal_t *p)
 {
@@ -324,29 +334,19 @@ static int32_t h_exec(ibase_pal_t *p, const char *cmd)
     }
     return host_exec ? host_exec(p, cmd) : -1;
 }
-/* pal_dos.c dos_terminal_line, echo mode 2 (the dot prompt). */
+/* pal_dos.c dos_terminal_line: ACCEPT, INPUT and a prompt without a console. */
 static int32_t h_command(ibase_pal_t *p, char *buf, uint32_t cap)
 {
     uint32_t n = 0; int32_t c;
-    if (phase_setup && !setup_cmd[setup_i]) {
-        /* SETUP has run; the mint's RUN SCREEN left a cleared page with the
-         * cursor on the last row, where `. DO ...` appears in every case. */
-        phase_setup = 0; page_init(); model.row = 24; model.col = 0;
-        forget_setup_history();
-        model.scoreboard = 0;   /* every SETUP.PRG sets SCOREBOARD OFF */
-        h_conout(p, ". ", 2);   /* the prompt the REPL printed before asking */
-    }
+    setup_done(p);
     for (;;) {
         c = next_byte();
         if (c < 0) return -1;
         if (c == 0) {
             c = next_byte();
             if (c < 0) return -1;
-            if (c == 0x52) (void)pal_insert(p, !pal_insert(p, -1));
-            if (c == 0x3B && cap > 4) { memcpy(buf, "HELP", 5); return 4; }
             continue;
         }
-        if (c == 22) { (void)pal_insert(p, !pal_insert(p, -1)); continue; }
         if (c == '\r' || c == '\n') break;
         if (c == '\b') { if (n) { n--; h_conout(p, "\b \b", 3); } continue; }
         if (c < 32 || c > 126) continue;
@@ -355,6 +355,11 @@ static int32_t h_command(ibase_pal_t *p, char *buf, uint32_t cap)
     h_conout(p, "\r", 1);
     buf[n] = 0;
     return (int32_t)n;
+}
+
+static int32_t h_dot_command(ibase_pal_t *p, char *buf, uint32_t cap)
+{
+    return h_program_key(p, PAL_KEY_QUERY) == PAL_KEY_CONSOLE ? -PAL_EKEYS : h_command(p, buf, cap);
 }
 
 /* BIOS words from tests/screen_tool.c's KEY table, as DOS AH=07h returns them:
@@ -670,7 +675,7 @@ static void replay(const char *dir)
     pal->message = h_message; pal->insert_mode = h_insert;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;
-    pal->conin_command = h_command; pal->conin_line = h_command;
+    pal->conin_command = h_dot_command; pal->conin_line = h_command;
     host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today; pal->time = h_time;
     clock_y = 1992; clock_m = 3; clock_d = 2;
     page_init();

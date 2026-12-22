@@ -1532,8 +1532,9 @@ UPPER(<expC>)                 The string in capitals.
  Syntax      :  SET HISTORY TO <expN>
                 SET HISTORY ON/OFF
 
- Description :  Sets how many commands are remembered for LIST HISTORY. It is
-                20 at the start. OFF stops the recording.
+ Description :  Sets how many commands are remembered for LIST HISTORY and for
+                the Up and Down arrows at the dot prompt. It is 20 at the
+                start. OFF stops the recording.
 
  See also    :  LIST HISTORY, SET DOHISTORY
 
