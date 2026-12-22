@@ -573,7 +573,10 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     repl_puts(pal,message);
     repl_puts(pal,"\r\n");
     pal->conout(pal,marker,col);
-    repl_puts(pal,line);
+    if(code==122 && ctx->error_tail>1u) {    /* FORM ?: genuine III+ cuts its line there (q60) */
+        for(len=0;line[len] && line[len]!='?';len++) ;
+        pal->conout(pal,line,len);
+    } else repl_puts(pal,line);
     if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip,line);
 }
 

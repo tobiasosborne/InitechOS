@@ -1500,11 +1500,12 @@ static int proc_escape(void *vip)
  * prompt and the program error prompt print them. */
 const char *ibase_report_fault(int n)
 {
-    static const char *const t[5] = {
+    static const char *const t[7] = {
         "Improper data type in group expression.", "Improper data type in sub-group expression.",
         "Syntax error in group expression.", "Syntax error in sub-group expression.",
-        "Syntax error in field expression." };
-    return n >= 1 && n <= 5 ? t[n - 1] : 0;
+        "Syntax error in field expression.", "Label contents must be Character type.",
+        "Syntax error in contents expression." };
+    return n >= 1 && n <= 7 ? t[n - 1] : 0;
 }
 
 /* Phase 4 III+ DO BAD capture. Pause while the command and its active

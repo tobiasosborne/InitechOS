@@ -378,3 +378,8 @@ case forms-q52-width-heap
 case forms-q53-dec-heap
 case forms-q54-total-heap
 case forms-q55-heading
+case forms-q56-label-print
+case forms-q57-label-prompt
+case forms-q58-label-sample
+case forms-q59-label-blank
+case forms-q60-form-clauses

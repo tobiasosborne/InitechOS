@@ -1,0 +1,41 @@
+
+
+   NORTH ADAMS               NORTH ADAMS
+   CHAIR                     DESK WITH A LONG NAME
+      2 03/01/91                1 03/02/91
+   xNORTH y                  xNORTH y
+
+
+
+
+   NORTH BAKER               NORTH BAKER
+   LAMP                      STAPLER
+     10 03/04/91                3 03/04/91
+   xNORTH y                  xNORTH y
+
+
+
+
+   SOUTH BAKER               SOUTH CLARK
+   CHAIR                     DESK
+      4 03/05/91                2 03/06/91
+   xSOUTH y                  xSOUTH y
+
+
+
+
+   SOUTH CLARK               WEST DAVIS
+   PEN;PENCIL                LAMP
+     50 03/06/91                1 03/07/91
+   xSOUTH y                  xWEST  y
+
+
+
+
+   WEST DAVIS                WEST EVANS
+      0   /  /               TABLE
+   xWEST  y                     1 03/08/91
+                             xWEST  y
+
+
+

@@ -315,7 +315,7 @@ int main(int argc, char **argv)
     expect(host, base, "REPORT FORM TRAVELER TO PRINT", "126  Printer is either not connected or turned off.", "U7-16: TO PRINT refused, InitechOS has no printer");
     expect(host, base, "REPORT FORM NOSUCH", "1  File does not exist.", "missing .frm is #1");
     expect(host, base, "REPORT FORM UNIVERS", "50  Report file invalid.", "U7-17: corrupt UNIVERS.FRM control is #50");
-    expect(host, base, "REPORT FORM ?", "36  Unrecognized phrase/keyword in command.", "? picklist refused #36");
+    expect(host, base, "REPORT FORM ?", "Data Catalog has not been established.", "no catalog for the ? picklist (forms-q60)");
     {
         static const char *const c[] = { "CLOSE DATABASES", "REPORT FORM TRAVELER" };
         session(host, "refuse", base, c, 2);

@@ -51,7 +51,7 @@
  *                  report without an initial eject; IBASE has no ALTERNATE,
  *                  so a report starts at line 0 (the alternate-free goldens).
  *   Refused LOUD, never guessed: TO PRINT (#126, InitechOS has no printer),
- *   the ? picklist and unknown clauses (#36).
+ *   and, there being no catalog, the ? picklist (#122).
  *   The rest is read off forms-q40 and forms-q42..q46 (tests/xbase_prog_diff/
  *   screen-mint): double space puts a blank line after each record, summary
  *   leaves the records out, page eject after group replaces the blank line
@@ -117,7 +117,7 @@ static int rp_word(const char *s, const char *w)
 static IBASE_OVL_TEXT(report) int rp_fault(int n, int *ec)
 {
     xb_interp_ctx(R.ip)->report_fault = (uint8_t)n;
-    *ec = n < 3 ? 9 : 10;
+    *ec = n < 3 || n == 6 ? 9 : 10;
     return -1;
 }
 
@@ -397,8 +397,8 @@ static IBASE_OVL_TEXT(report) int rp_load(void)
 }
 
 /* ---- clause parsing (U5-177 syntax) ---- */
-enum { K_FOR, K_WHILE, K_HEADING, K_TO, K_NEXT, K_RECORD, K_PLAIN, K_NOEJECT, K_SUMMARY, K_ALL, K_REST, K_N };
-static const char *const g_kw[K_N] = { "FOR", "WHILE", "HEADING", "TO", "NEXT", "RECORD", "PLAIN", "NOEJECT", "SUMMARY", "ALL", "REST" };
+enum { K_FOR, K_WHILE, K_HEADING, K_TO, K_NEXT, K_RECORD, K_PLAIN, K_NOEJECT, K_SUMMARY, K_ALL, K_REST, K_SAMPLE, K_N };
+static const char *const g_kw[K_N] = { "FOR", "WHILE", "HEADING", "TO", "NEXT", "RECORD", "PLAIN", "NOEJECT", "SUMMARY", "ALL", "REST", "SAMPLE" };
 
 static IBASE_OVL_TEXT(report) int rp_cond(const char *c, int *ec)    /* 1 true, 0 false, -1 fault */
 {
@@ -409,25 +409,57 @@ static IBASE_OVL_TEXT(report) int rp_cond(const char *c, int *ec)    /* 1 true, 
     return v.u.l != 0;
 }
 
-/* Position for the scope (default ALL; WHILE implies REST), set the column
- * types from the starting record, print the first page header, then walk. */
-static IBASE_OVL_TEXT(report) int rp_walk(char *cl[K_N], int *ec)
+/* Position for the scope: default ALL, WHILE implies REST. *lim is the
+ * record count, 0 none. */
+static IBASE_OVL_TEXT(report) int rp_scope(char *cl[K_N], uint32_t *lim, int *ec)
 {
     wa_env *env = xb_interp_env(R.ip);
-    int area = wa_selected(env), first = 1, t, i;
-    uint32_t lim = 0, seen = 0;
+    int area = wa_selected(env);
     const char *n = cl[K_NEXT] ? cl[K_NEXT] : cl[K_RECORD];
-    xb_val v;
+    *lim = 0;
     if (n) {                                  /* literal count, as LIST */
-        while (*n >= '0' && *n <= '9') lim = lim * 10u + (uint32_t)(*n++ - '0');
-        if (*n || !lim) { *ec = 10; return -1; }
+        while (*n >= '0' && *n <= '9') *lim = *lim * 10u + (uint32_t)(*n++ - '0');
+        if (*n || !*lim) { *ec = 10; return -1; }
     }
     if (cl[K_RECORD]) {
-        if (wa_nav_goto(env, area, lim) != NAV_OK) { *ec = 5; return -1; }
-        lim = 1;
+        if (wa_nav_goto(env, area, *lim) != NAV_OK) { *ec = 5; return -1; }
+        *lim = 1;
     } else if (!n && !cl[K_REST] && !cl[K_WHILE] && wa_nav_go_top(env, area) != NAV_OK) {
         *ec = wa_view_error(env); return -1;
     }
+    return 0;
+}
+static IBASE_OVL_TEXT(report) int lbl_record(int *ec);
+/* The scope's records, one by one, to the report or the labels. */
+static IBASE_OVL_TEXT(report) int rp_rows(char *cl[K_N], uint32_t lim, int label, int *ec)
+{
+    wa_env *env = xb_interp_env(R.ip);
+    int area = wa_selected(env), first = 1, t;
+    uint32_t seen = 0;
+    while (!wa_eof(env, area)) {
+        t = cl[K_RECORD] ? 1 : wa_visible(env, area);
+        if (t < 0) { *ec = wa_view_error(env); return -1; }
+        if (t) {
+            if (lim && seen >= lim) break;
+            seen++;
+            if ((t = rp_cond(cl[K_WHILE], ec)) <= 0) { if (t) return -1; break; }
+            if ((t = rp_cond(cl[K_FOR], ec)) < 0) return -1;
+            if (t) { if (label ? lbl_record(ec) : rp_record(first, ec)) return -1; first = 0; }
+            if (lim && seen >= lim) break;    /* NEXT n stays on record n */
+        }
+        if (wa_nav_skip(env, area, 1)) { *ec = wa_view_error(env); return -1; }
+    }
+    return 0;
+}
+
+/* Set the column types from the starting record, print the first page
+ * header, the records and the end bands. */
+static IBASE_OVL_TEXT(report) int rp_walk(char *cl[K_N], int *ec)
+{
+    int i;
+    uint32_t lim;
+    xb_val v;
+    if (rp_scope(cl, &lim, ec)) return -1;
     /* The first record gives the types, the blank one at EOF as well (q55): a
      * bad expression ends the command before a line is printed, numeric
      * columns right-align their headings, and a total asked of another type
@@ -445,19 +477,7 @@ static IBASE_OVL_TEXT(report) int rp_walk(char *cl[K_N], int *ec)
     if (!cl[K_NOEJECT] && !(R.frm[0x7C3] & 1)) rp_raw("\r\f", 2);
     R.L = 0; R.page = 1;
     rp_header();
-    while (!wa_eof(env, area)) {
-        t = cl[K_RECORD] ? 1 : wa_visible(env, area);
-        if (t < 0) { *ec = wa_view_error(env); return -1; }
-        if (t) {
-            if (lim && seen >= lim) break;
-            seen++;
-            if ((t = rp_cond(cl[K_WHILE], ec)) <= 0) { if (t) return -1; break; }
-            if ((t = rp_cond(cl[K_FOR], ec)) < 0) return -1;
-            if (t) { if (rp_record(first, ec)) return -1; first = 0; }
-            if (lim && seen >= lim) break;    /* NEXT n stays on record n */
-        }
-        if (wa_nav_skip(env, area, 1)) { *ec = wa_view_error(env); return -1; }
-    }
+    if (rp_rows(cl, lim, 0, ec)) return -1;
     /* End bands print even for an empty selection [verified: R4HT]. */
     if (R.nlev > 1) rp_total(1);
     if (R.nlev) rp_total(0);
@@ -465,35 +485,40 @@ static IBASE_OVL_TEXT(report) int rp_walk(char *cl[K_N], int *ec)
     return 0;
 }
 
-static IBASE_OVL_TEXT(report) int rp_run(const char *args, int *ec)
+/* "FORM <file> [clauses]" of either command: the file's name goes to R.fn,
+ * the clauses into cl as pieces of a. A word that belongs to no clause is
+ * #36 for REPORT and #10 for LABEL, marked at the word (q57, q60). */
+static IBASE_OVL_TEXT(report) int rp_clauses(char *a, const char *args, char *cl[K_N], int label, int *ec)
 {
-    char a[RP_TXT], *cl[K_N], *s, *e, *last = 0;
-    int k = -1, q = 0, depth = 0, rc = 0, i;
-    wa_env *env = xb_interp_env(R.ip);
-    xb_val v;
-    R.pal = xb_interp_pal(R.ip);
-    R.fd = -1; R.err = 0; R.pos = 0;
-    i = rt_strlen(args);
-    if (i >= RP_TXT) { *ec = 18; return -1; }
-    rt_memcpy(a, args, (uint32_t)i + 1u);
+    char *s, *e, *last = 0;
+    int k = -1, q = 0, depth = 0, rc = 0, i, len = rt_strlen(args);
+    if (len >= RP_TXT) { *ec = 18; return -1; }
+    rt_memcpy(a, args, (uint32_t)len + 1u);
     for (s = a; *s == ' '; s++) ;
     if (!rp_word(s, "FORM")) { *ec = 36; return -1; }
+    if (*(e = s + 4) == ' ') { while (*e == ' ') e++; if (*e == '?') {        /* no catalog (q60) */
+        xb_interp_ctx(R.ip)->error_tail = (uint16_t)rt_strlen(s); *ec = 122; return -1; } }
     for (s += 4; *s == ' '; s++) ;
     for (e = s; *e && *e != ' '; e++) ;
     if (*e) *e++ = 0;
-    if (*s == '?' || (rc = rp_name(s, ".FRM")) != 0) { *ec = rc ? rc : 36; return -1; }
+    if ((rc = rp_name(s, label ? ".LBL" : ".FRM")) != 0) { *ec = rc; return -1; }
     for (i = 0; i < K_N; i++) cl[i] = 0;
     /* Split the rest at top-level clause keywords. */
     for (s = e;; e++) {
         int kw = -1;
         if (!q && !depth && (e == s || e[-1] == ' '))
-            for (i = 0; i < K_N && kw < 0; i++) if (rp_word(e, g_kw[i])) kw = i;
+            for (i = 0; i < K_N && kw < 0; i++)
+                if (rp_word(e, g_kw[i]) && (label ? i != K_HEADING && (i < K_PLAIN || i > K_SUMMARY) : i != K_SAMPLE)) kw = i;
         if (kw >= 0 || !*e) {
             int kwlen = kw >= 0 ? rp_word(e, g_kw[kw]) : 0;
             char *t = last ? last : s, *z = e;
             while (*t == ' ') t++;
             while (z > t && z[-1] == ' ') z--;
-            if (k < 0 ? (z > t) : (k >= K_PLAIN && z > t)) { *ec = 36; return -1; }
+            if (k < 0 ? (z > t) : (k >= K_PLAIN && z > t)) {
+                xb_interp_ctx(R.ip)->error_tail = (uint16_t)(len - (int)(t - a));
+                *ec = label ? 10 : 36;
+                return -1;
+            }
             if (!*e) { if (k >= 0) { *z = 0; cl[k] = t; } break; }
             if (k >= 0) { *z = 0; cl[k] = t; }
             k = kw; e += kwlen; last = e; e--;
@@ -512,6 +537,40 @@ static IBASE_OVL_TEXT(report) int rp_run(const char *args, int *ec)
         for (s += 4; *s == ' '; s++) ;
         cl[K_TO] = s;
     }
+    return 0;
+}
+/* The TO FILE file, when there is one. */
+static IBASE_OVL_TEXT(report) int rp_begin(char *cl[K_N], int *ec)
+{
+    int rc;
+    if (!cl[K_TO]) return 0;
+    if ((rc = rp_name(cl[K_TO], ".TXT")) != 0) { *ec = rc; return -1; }   /* U5-178 */
+    if (wa_output_is_open(xb_interp_env(R.ip), R.fn)) { *ec = 3; return -1; }
+    if (ibase_file_begin(&R.output, R.pal, R.fn)) { *ec = 29; return -1; }
+    R.fd = R.output.fd;
+    return 0;
+}
+static IBASE_OVL_TEXT(report) int rp_end(int rc, int *ec)
+{
+    if (R.fd >= 0) {
+        if (!rc && !R.err && R.pal->write(R.pal, R.fd, "\x1a", 1u) != 1) R.err = 29;
+        if (rc || R.err) ibase_file_abort(&R.output);
+        else if (ibase_file_commit(&R.output, 0)) R.err = 29;
+        R.fd = -1;
+    }
+    if (!rc && R.err) { *ec = R.err; rc = -1; }
+    return rc;
+}
+
+static IBASE_OVL_TEXT(report) int rp_run(const char *args, int *ec)
+{
+    char a[RP_TXT], *cl[K_N];
+    int rc, i;
+    wa_env *env = xb_interp_env(R.ip);
+    xb_val v;
+    R.pal = xb_interp_pal(R.ip);
+    R.fd = -1; R.err = 0; R.pos = 0;
+    if (rp_clauses(a, args, cl, 0, ec)) return -1;
     if (!wa_is_open(env, wa_selected(env))) { *ec = 52; return -1; }
     if ((rc = rp_load()) != 0) { *ec = rc; return -1; }
     R.plain = cl[K_PLAIN] || (R.frm[0x7C3] & 4);
@@ -525,114 +584,133 @@ static IBASE_OVL_TEXT(report) int rp_run(const char *args, int *ec)
         R.hd[p] = 0;
     }
     rt_memset(R.acc, 0, sizeof R.acc);
-    if (cl[K_TO]) {
-        if ((rc = rp_name(cl[K_TO], ".TXT")) != 0) { *ec = rc; return -1; }   /* U5-178 */
-        if(wa_output_is_open(env,R.fn)){*ec=3;return -1;}
-        if(ibase_file_begin(&R.output,R.pal,R.fn)){*ec=29;return -1;}
-        R.fd=R.output.fd;
-    }
+    if (rp_begin(cl, ec)) return -1;
     i = wa_include_deleted(env, cl[K_RECORD] || cl[K_NEXT]);
     rc = rp_walk(cl, ec);
     wa_include_deleted(env, i);
     if (!rc) rp_raw(R.after ? "\r\f" : "\r\n", 2);
-    if (R.fd >= 0) {
-        if(!rc && !R.err && R.pal->write(R.pal,R.fd,"\x1a",1u)!=1)R.err=29;
-        if(rc || R.err)ibase_file_abort(&R.output);
-        else if(ibase_file_commit(&R.output,0))R.err=29;
-        R.fd = -1;
-    }
-    if (!rc && R.err) { *ec = R.err; rc = -1; }
-    return rc;
+    return rp_end(rc, ec);
 }
 
-/* LABEL FORM: Using III+ U5-143; DML-15 ADDRESS.LBL and EXTRA-01..05
- * independently pin comma trimming, across columns and CR band terminators. */
-static IBASE_OVL_TEXT(report) int lbl_run(const char *args,int *ec)
+/* ---- LABEL FORM: Using III+ U5-143; DML-15 ADDRESS.LBL and EXTRA-01..05 pin
+ * comma trimming, labels across and the CR after a band. Read off genuine
+ * III+ 1.1 output (tests/xbase_prog_diff/screen-mint/forms-q56 ... q60): the
+ * scope and SAMPLE clauses, the types, the messages and the blank lines. ---- */
+#define LBL_LINE 512
+static struct { int h, w, lm, gap, across, spacing, col, len[16]; char (*band)[LBL_LINE]; } L;
+
+/* Line n of the current record's label into cell: its length, or -1. */
+static IBASE_OVL_TEXT(report) int lbl_line(int n, char *cell, int *ec)
 {
-    char a[256],*p,*s,*e,expr[61],band[16][512];int len[16];
-    int h,w,lm,gap,across,spacing,area,col=0,rc=0;
-    wa_env *env=xb_interp_env(R.ip);pal_fd form;
-    R.pal=xb_interp_pal(R.ip);R.fd=-1;R.err=0;
-    if(rt_strlen(args)>=sizeof a){*ec=18;return -1;}
-    rt_memcpy(a,args,rt_strlen(args)+1);p=a;
-    while(*p==' ')p++;
-    if(!rp_word(p,"FORM")){*ec=36;return -1;}
-    for(p+=4;*p==' ';p++);
-    for(e=p;*e && *e!=' ';e++);
-    if(*e)*e++=0;
-    if((*ec=rp_name(p,".LBL")))return -1;
-    form=R.pal->open(R.pal,R.fn,PAL_RD);if(form<0){*ec=form==-PAL_ENOENT?1:29;return -1;}
-    int n=R.pal->read(R.pal,form,R.frm,sizeof R.frm);
-    if(R.pal->close(R.pal,form)){*ec=29;return -1;}
-    if(n>=0 && n<1034){*ec=4;return -1;}      /* q40 */
-    if(n!=1034 || R.frm[0]!=2 || R.frm[1033]!=2){*ec=54;return -1;}
-    h=rp_u16(61);w=rp_u16(63);lm=rp_u16(65);spacing=rp_u16(67);gap=rp_u16(69);across=rp_u16(71);
-    if(h<1 || h>16 || !w || across<1 || across>16 || lm+(w+gap)*across>512 || spacing>100){*ec=54;return -1;}
-    for(p=e;*p==' ';p++);
-    if(*p) {
-        if(!rp_word(p,"TO")){*ec=36;return -1;}
-        for(p+=2;*p==' ';p++);
-        if(!rp_word(p,"FILE")){*ec=36;return -1;}
-        for(p+=4;*p==' ';p++);
-        if((*ec=rp_name(p,".TXT")))return -1;
-        if(wa_output_is_open(env,R.fn)){*ec=3;return -1;}
-        if(ibase_file_begin(&R.output,R.pal,R.fn)){*ec=29;return -1;}
-        R.fd=R.output.fd;
+    char expr[61], *p, *s, *e;
+    uint32_t pos = 0, z;
+    rt_memcpy(expr, R.frm + 73 + n * 60, 60); expr[60] = 0;
+    for (p = expr; *p; p = s) {
+        int q = 0, depth = 0;
+        xb_val v;
+        for (e = p; *e; e++) {
+            if (q) { if (*e == q) q = 0; }
+            else if (*e == '"' || *e == '\'' || *e == '[') q = *e == '[' ? ']' : *e;
+            else if (*e == '(') depth++;
+            else if (*e == ')') depth--;
+            else if (*e == ',' && !depth) break;
+        }
+        s = *e ? e + 1 : e; *e = 0;
+        while (*p == ' ') p++;
+        if (!*p) continue;
+        if (xb_interp_eval(R.ip, p, &v, ec)) return rp_fault(7, ec);
+        if (v.t == XB_L || v.t == XB_M) return rp_fault(6, ec);
+        z = pos;                              /* a blank between, none for a blank piece */
+        if (pos && pos < LBL_LINE) cell[pos++] = ' ';
+        q = (int)pos;
+        q_render_val(cell, &pos, LBL_LINE, &v, xb_interp_ctx(R.ip), 0);
+        while (pos > (uint32_t)q && cell[pos - 1] == ' ') pos--;
+        if (pos == (uint32_t)q) pos = z;
     }
-    area=wa_selected(env);
-    if(!wa_is_open(env,area)){*ec=52;rc=-1;goto done;}
-    rt_memset(band,' ',sizeof band);rt_memset(len,0,sizeof len);
-    if(wa_nav_index_top(env,area)!=NAV_OK){*ec=29;rc=-1;goto done;}
-    while(!wa_eof(env,area)) {
-        for(int line=0;line<h;line++) {
-            unsigned pos=0;int first=1;char cell[512];
-            rt_memcpy(expr,R.frm+73+line*60,60);expr[60]=0;
-            for(p=expr;*p;) {
-                int q=0,depth=0;xb_val v;
-                for(e=p;*e;e++) {
-                    if(q){if(*e==q)q=0;}
-                    else if(*e=='"' || *e=='\'' || *e=='[')q=*e=='['?']':*e;
-                    else if(*e=='(')depth++;
-                    else if(*e==')')depth--;
-                    else if(*e==',' && !depth)break;
-                }
-                s=*e?e+1:e;if(*e)*e=0;
-                while(*p==' ')p++;
-                if(*p) {
-                    if(xb_interp_eval(R.ip,p,&v,ec)){rc=-1;goto done;}
-                    if(v.t!=XB_C){*ec=9;rc=-1;goto done;}
-                    unsigned z=v.u.c.len;
-                    while(z && v.u.c.p[z-1]==' ')z--;
-                    if(z) {
-                        if(!first && pos<sizeof cell)cell[pos++]=' ';
-                        first=0;
-                        for(unsigned j=0;j<z && pos<sizeof cell;j++)cell[pos++]=v.u.c.p[j];
-                    }
-                }
-                p=s;
+    return (int)pos;
+}
+static IBASE_OVL_TEXT(report) void lbl_flush(void)
+{
+    int i;
+    if (!L.col) return;
+    for (i = 0; i < L.h; i++) { rp_raw("\r\n", 2); rp_raw(L.band[i], L.len[i]); }
+    for (i = 0; i < L.spacing; i++) rp_raw("\r\n", 2);
+    rp_raw("\r", 1);
+    rt_memset(L.band, ' ', (uint32_t)L.h * LBL_LINE); rt_memset(L.len, 0, sizeof L.len);
+    L.col = 0;
+}
+/* One label. Its blank lines close up, and what is left stands in the middle
+ * of the label's height, the odd line below (q59). */
+static IBASE_OVL_TEXT(report) int lbl_record(int *ec)
+{
+    char cell[LBL_LINE];
+    int i, n, used = 0, at = L.lm + L.col * (L.w + L.gap), take[16];
+    for (i = 0; i < L.h; i++) {
+        if ((n = lbl_line(i, cell, ec)) < 0) return -1;
+        if (!n) continue;
+        take[used] = n > L.w ? L.w : n;
+        rt_memcpy(L.band[used] + at, cell, (uint32_t)take[used]);
+        used++;
+    }
+    n = (L.h - used) / 2;
+    for (i = used - 1; i >= 0; i--) {
+        if (n) {
+            rt_memcpy(L.band[i + n] + at, L.band[i] + at, (uint32_t)L.w);
+            rt_memset(L.band[i] + at, ' ', (uint32_t)L.w);
+        }
+        L.len[i + n] = at + take[i];
+    }
+    if (++L.col == L.across) lbl_flush();
+    return 0;
+}
+/* SAMPLE: a band of asterisks as often as the user wants one (q58, q60). */
+static IBASE_OVL_TEXT(report) void lbl_sample(void)
+{
+    int i, k;
+    do {
+        for (L.col = 0; L.col < L.across; L.col++)
+            for (i = 0; i < L.h; i++) {
+                int at = L.lm + L.col * (L.w + L.gap);
+                rt_memset(L.band[i] + at, '*', (uint32_t)L.w);
+                L.len[i] = at + L.w;
             }
-            unsigned start=(unsigned)(lm+col*(w+gap)),take=pos>(unsigned)w?(unsigned)w:pos;
-            rt_memcpy(band[line]+start,cell,take);
-            if(take)len[line]=(int)(start+take);
-        }
-        col++;
-        if(wa_nav_skip(env,area,1)!=NAV_OK){*ec=29;rc=-1;goto done;}
-        if(col==across || wa_eof(env,area)) {
-            for(int i=0;i<h;i++){rp_raw("\r\n",2);rp_raw(band[i],len[i]);}
-            for(int i=0;i<spacing;i++)rp_raw("\r\n",2);
-            rp_raw("\r",1);col=0;
-            rt_memset(band,' ',sizeof band);rt_memset(len,0,sizeof len);
-        }
-    }
- done:
-    if(R.fd>=0) {
-        if(!rc && !R.err && R.pal->write(R.pal,R.fd,"\x1a",1)!=1)R.err=29;
-        if(rc || R.err)ibase_file_abort(&R.output);
-        else if(ibase_file_commit(&R.output,0))R.err=29;
-        R.fd=-1;
-    }
-    if(!rc && R.err){*ec=R.err;rc=-1;}
-    return rc;
+        lbl_flush();
+        R.pal->conout(R.pal, "\r\nDo you want more samples? (Y/N) ", 34);
+        do k = ibase_get_read_key(R.pal); while (k >= 0 && k != 'Y' && k != 'y' && k != 'N' && k != 'n');
+        k = k == 'Y' || k == 'y';
+        R.pal->conout(R.pal, k ? "Yes" : "No", k ? 3 : 2);
+    } while (k);
+}
+static IBASE_OVL_TEXT(report) int lbl_run(const char *args, int *ec)
+{
+    char a[RP_TXT], *cl[K_N], band[16][LBL_LINE], cell[LBL_LINE];
+    int n, i, rc;
+    uint32_t lim;
+    pal_fd form;
+    wa_env *env = xb_interp_env(R.ip);
+    R.pal = xb_interp_pal(R.ip); R.fd = -1; R.err = 0;
+    if (rp_clauses(a, args, cl, 1, ec)) return -1;
+    form = R.pal->open(R.pal, R.fn, PAL_RD);
+    if (form < 0) { *ec = form == -PAL_ENOENT ? 1 : 29; return -1; }
+    n = R.pal->read(R.pal, form, R.frm, sizeof R.frm);
+    if (R.pal->close(R.pal, form)) { *ec = 29; return -1; }
+    if (n >= 0 && n < 1034) { *ec = 4; return -1; }                           /* q40 */
+    if (n != 1034 || R.frm[0] != 2 || R.frm[1033] != 2) { *ec = 54; return -1; }
+    L.h = rp_u16(61); L.w = rp_u16(63); L.lm = rp_u16(65); L.spacing = rp_u16(67); L.gap = rp_u16(69); L.across = rp_u16(71);
+    if (L.h < 1 || L.h > 16 || !L.w || L.across < 1 || L.across > 16 || L.lm + (L.w + L.gap) * L.across > LBL_LINE || L.spacing > 100) { *ec = 54; return -1; }
+    if (!wa_is_open(env, wa_selected(env))) { *ec = 52; return -1; }
+    if (rp_begin(cl, ec)) return -1;
+    L.band = band; L.col = 0;
+    rt_memset(band, ' ', sizeof band); rt_memset(L.len, 0, sizeof L.len);
+    i = wa_include_deleted(env, cl[K_RECORD] || cl[K_NEXT]);
+    rc = rp_scope(cl, &lim, ec);
+    for (n = 0; !rc && n < L.h; n++) rc = lbl_line(n, cell, ec) < 0 ? -1 : 0;   /* before a line is printed (q57) */
+    if (!rc && cl[K_SAMPLE]) lbl_sample();
+    if (!rc) rc = rp_rows(cl, lim, 1, ec);
+    if (!rc) lbl_flush();
+    wa_include_deleted(env, i);
+    L.band = 0;
+    return rp_end(rc, ec);
 }
 
 /* ---- CREATE LABEL / MODIFY LABEL: the label designer (GOLDEN-MASTER item 5).
@@ -1964,20 +2042,12 @@ static void gen_clear(xb_interp *ip)
     (void)p->paint(p, 0, 0, "", 0);
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
 }
-/* What CREATE and MODIFY LABEL and REPORT ask before the designer opens, as
- * genuine III+ (q07, q08, q09): a database when none is in use, then the
- * file's name when the command gives none. Enter alone or Esc ends the
- * command. A ? needs a catalog, and there is none: error 122. 1 to go on
- * with the name in buf, 0 done, -1 with *ec. */
-static int gen_ask(xb_interp *ip, int report, const char *args, char *buf, int cap, int *ec)
+/* A form file's name typed at the console: its first word (q09), the key that
+ * ended it. */
+static int gen_read_name(ibase_pal_t *p, int report, char *buf, int cap)
 {
-    ibase_pal_t *p = xb_interp_pal(ip);
     const char *q = report ? "\r\nEnter report file name: " : "\r\nEnter label file name: ";
-    int rc, n = 0, k;
-    if ((rc = xb_interp_ensure_table(ip, ec)) <= 0) { gen_clear(ip); return rc; }
-    if (*args == '?') { gen_clear(ip); xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(args); *ec = 122; return -1; }
-    if (*args) return 2;
-    if (!p->paint || !p->conin_char) { *ec = 16; return -1; }
+    int i, n = 0, k;
     p->conout(p, q, rt_strlen(q));
     for (;;) {
         k = ibase_get_read_key(p);
@@ -1986,10 +2056,26 @@ static int gen_ask(xb_interp *ip, int report, const char *args, char *buf, int c
         else if (k >= 32 && k < 127 && n < cap - 1) { buf[n++] = (char)k; p->conout(p, buf + n - 1, 1); }
     }
     buf[n] = 0;
-    for (rc = 0; buf[rc] == ' '; rc++) ;
-    for (n = 0; buf[rc] && buf[rc] != ' '; ) buf[n++] = buf[rc++];      /* q09: the first word */
+    for (i = 0; buf[i] == ' '; i++) ;
+    for (n = 0; buf[i] && buf[i] != ' '; ) buf[n++] = buf[i++];
     buf[n] = 0;
-    if (k == IBASE_KEY_ENTER && n) return 1;
+    return k;
+}
+/* What CREATE and MODIFY LABEL and REPORT ask before the designer opens, as
+ * genuine III+ (q07, q08, q09): a database when none is in use, then the
+ * file's name when the command gives none. Enter alone or Esc ends the
+ * command. A ? needs a catalog, and there is none: error 122. 1 to go on
+ * with the name in buf, 0 done, -1 with *ec. */
+static int gen_ask(xb_interp *ip, int report, const char *args, char *buf, int cap, int *ec)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    int rc, k;
+    if ((rc = xb_interp_ensure_table(ip, ec)) <= 0) { gen_clear(ip); return rc; }
+    if (*args == '?') { gen_clear(ip); xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(args); *ec = 122; return -1; }
+    if (*args) return 2;
+    if (!p->paint || !p->conin_char) { *ec = 16; return -1; }
+    k = gen_read_name(p, report, buf, cap);
+    if (k == IBASE_KEY_ENTER && buf[0]) return 1;
     gen_clear(ip);
     if (k == IBASE_KEY_ESC) p->conout(p, "\r\n*** INTERRUPTED ***", 21);
     return 0;
@@ -2021,6 +2107,15 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
         rc = IBASE_OVL_CALL(IBASE_OVL_GENERATE, generate_ovl_entry, k, ip, args, err_code);
         if (rc < 0 && (*err_code == 4 || *err_code == 50 || *err_code == 54)) gen_clear(ip);   /* q40 */
         return rc;
+    }
+    /* LABEL FORM and REPORT FORM without a name ask for one (q57, q60). */
+    char form[72] = "FORM ";
+    const char *t = args + rp_word(args, "FORM");
+    ibase_pal_t *p = xb_interp_pal(ip);
+    while (*t == ' ') t++;
+    if (t != args && !*t && p->paint && p->conin_char) {
+        if (gen_read_name(p, !k, form + 5, 65) != IBASE_KEY_ENTER || !form[5]) return CMD_OK;
+        args = form;
     }
     return IBASE_OVL_CALL(IBASE_OVL_REPORT, report_ovl_entry, k, ip, args, err_code);
 }

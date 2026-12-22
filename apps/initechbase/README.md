@@ -279,6 +279,14 @@ that LABEL FORM reads. Every screen and file is graded by the forms replay
 against the genuine captures `forms-l01-*` ... `forms-l09-*` and
 `forms-q*`.
 
+`LABEL FORM` takes the clauses of `REPORT FORM` that have a meaning for it
+(scope, FOR, WHILE, TO FILE) and SAMPLE, which prints a block of asterisks and
+asks `Do you want more samples? (Y/N)`. A blank line inside a label closes up
+and the text is centred in the label's height (q56, q59). Without a file name
+both commands ask for one, and for a table first when none is in use (q57);
+a bad word among the clauses gets the message and marker of q60. A label's
+bad contents are messages without a number, as REPORT FORM's are.
+
 Both designers share one line editor for expressions: typing overwrites or
 (Ins) inserts, Home and End go by words, Ctrl-T deletes a word, Ctrl-Y the
 rest of the line, Ctrl-PgDn zooms the expression to row 21 and Ctrl-PgUp
