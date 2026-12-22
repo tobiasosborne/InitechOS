@@ -1,6 +1,10 @@
 . USE STAFF
 . GO 6
-. ? LEN(TRIM(NOTES)), TYPE("NOTES")
-        61 M
-. ? LEFT(NOTES, 20)
-Takes the specificat
+. ? NOTES
+Takes the specifications from the customers to the
+engineers.
+. SET MEMOWIDTH TO 30
+. ? NOTES
+Takes the specifications from
+the customers to the
+engineers.

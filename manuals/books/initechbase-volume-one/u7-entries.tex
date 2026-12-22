@@ -560,7 +560,7 @@ An operation was attempted on a logical field that logical fields do not allow.
 
 % 34 -- apps/initechbase/cmd/report.c:234 (rp_text: XB_M value)
 \begin{XbaseMessageEntry}{34}{Operation with Memo field invalid.}
-\cmd{REPORT FORM} met a memo field where a report column or heading needs a character, numeric or date value.
+A function was given a memo field, or \cmd{SORT} was given a database that has one.  No function but \fn{TYPE()}, which takes the name of the field in quotation marks, accepts a memo field.  \cmd{REPORT FORM} reports the same message for a memo field where a column or heading needs a character, numeric or date value.
 
 Edit the report form so that its columns use character, numeric, date or logical expressions only.
 \end{XbaseMessageEntry}

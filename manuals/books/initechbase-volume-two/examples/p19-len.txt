@@ -1,0 +1,9 @@
+. USE STAFF
+. GO 6
+. ? TYPE("NOTES")
+M
+. ? LEN(TRIM(NOTES))
+Operation with Memo field invalid.
+                   ?
+? LEN(TRIM(NOTES))
+Do you want some help? (Y/N) No

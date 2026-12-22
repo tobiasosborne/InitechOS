@@ -1,0 +1,6 @@
+. USE STAFF
+. GO 6
+. REPLACE NOTES WITH 'Retired 31 January 1992.'
+      1 record replaced
+. ? NOTES
+Retired 31 January 1992.

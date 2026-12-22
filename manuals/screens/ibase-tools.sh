@@ -13,8 +13,7 @@ cc=${CC:-cc}
 mkdir -p "$work"
 $cc -O1 -D_POSIX_C_SOURCE=200809L -DFLOW_MAX_REGISTRY=1 -DFLOW_MEMVAR_ARENA=6000 \
     -I$b/include -o "$work/ibase_replay" manuals/tools/ibase_replay.c $b/ibase_main.c \
-    $b/cmd/workarea.c $b/cmd/nav.c $b/cmd/flow.c $b/cmd/query.c $b/cmd/mutate.c \
-    $b/cmd/set.c $b/cmd/proc.c $b/cmd/report.c $b/fs/dbf.c $b/fs/dbt.c $b/fs/ndx.c \
+    $b/cmd/*.c $b/fs/dbf.c $b/fs/dbt.c $b/fs/ndx.c \
     $b/core/eval.c $b/core/parse.c $b/core/lex.c $b/core/value.c $b/core/rt.c \
     $b/core/fn_builtins.c $b/pal/pal_host.c
 $cc -O1 -D_POSIX_C_SOURCE=200809L -I$b/include -o "$work/ibase_sample_disk" \

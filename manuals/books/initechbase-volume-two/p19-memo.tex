@@ -1,50 +1,67 @@
 % Programming with InitechBase, Chapter 19: Memo Fields in Programs (AN-16).
 % Panels replayed (examples/p19-*.dot); sources fs/dbt.c (the memo text
-% read with its record), core/fn_builtins.c (memo accepted where <expC> is),
-% the program NOTES.PRG.  A memo field is read by programs; REPLACE into a
-% memo field does not store in this version (Using InitechBase, REPLACE).
+% read with its record), cmd/query.c (LIST and ? wrap it at SET MEMOWIDTH),
+% core/fn_builtins.c (a memo argument is 34; genuine dBASE III PLUS 1.1:
+% apps/initechbase/tests/audit-captures/initech-lx2zs-memo), cmd/mutate.c
+% (REPLACE into a memo field), the program NOTES.PRG.
 \chapter{Memo Fields in Programs}
 \Gates{test-pubs-examples, test-dbt-read, test-xbase-fn-a}
 The field \texttt{NOTES} of the staff roster is a memo field: its text, of any
-length, is kept in \file{STAFF.DBT}.  A program reads it like a character
-field.
+length, is kept in \file{STAFF.DBT}.  A program prints the text and stores a new
+one, but does not work on it with functions as it does on a character field.
 
 \begin{ChapterCovers}
-\item Memo text as a character value
-\item Functions on memo fields
-\item Printing the remarks of the roster
+\item Printing a memo field
+\item The width of memo text
+\item What functions do with a memo field
+\item Storing a remark
+\item Printing the remarks of a department
 \end{ChapterCovers}
 
 \ATEHead{Preparing for This Chapter}
 Start InitechBase with a fresh copy of the sample diskette, and type
 \type{USE STAFF}.
 
-\ATEHead{Memo Text}
-In an expression, a memo field is the text of the current record's memo.
-\fn{TYPE()} reports it as M.  \fn{TRIM()}, \fn{LEFT()}, \fn{SUBSTR()} and
-\fn{UPPER()} accept it as a character value; \fn{LEN()} does not, and raises
-\xmsg{34}{Operation with Memo field invalid.}, so measure the memo with
-\fn{LEN(TRIM(NOTES))}:
+\ATEHead{Printing a Memo Field}
+\cmd{?} prints the text of the current record's memo.  The text is broken
+between words into lines of 50 columns; SET MEMOWIDTH gives another width:
 \DotExample{examples/p19-memo}
-A record with no memo has an empty memo field.
+\cmd{LIST} and \cmd{DISPLAY} print the text in a column of its own when the memo
+field is named:
+\DotExample{examples/p19-list}
+A record with no memo leaves the column blank, and \cmd{?} prints an empty line
+for it.
 
-\ATEHead{The Remarks of the Roster}
-\file{NOTES.PRG} prints the remark of every employee who has one:
+\ATEHead{Functions and Memo Fields}
+No function of Chapter~17 takes a memo field.  \fn{LEN()}, \fn{TRIM()},
+\fn{LEFT()}, \fn{UPPER()} and the others refuse it with
+\xmsg{34}{Operation with Memo field invalid.}, one inside another as well:
+\DotExample{examples/p19-len}
+\fn{TYPE()} takes the name of the field in quotation marks and reports it as M.
+Keep in a character field anything a program has to search, compare or measure.
+
+\ATEHead{Storing a Remark}
+\cmd{REPLACE} stores a character value in a memo field.  The new text takes the
+place of the whole of the old one:
+\DotExample{examples/p19-replace}
+
+\ATEHead{The Remarks of a Department}
+\file{NOTES.PRG} prints the remarks of the Software department, each under the
+name of the employee:
 \ProgramListing{NOTES.PRG}
 \DotExample{examples/p19-notes}
-\fn{TRIM()} and \fn{LEN()} together tell whether the memo holds any text.
-
-\begin{AteNote}
-The programs of this manual read memo fields; they do not change them.
-\end{AteNote}
+The condition tests \texttt{DEPT}, a character field; the memo field is only
+printed.
 
 \ATEHead{Where Do You Go From Here?}
 Chapter~20 changes the order of the records and hides some of them.
 
 \ATEHead{Summary}
 \begin{enumerate}
-\item A memo field is used as a character value by \fn{TRIM()}, \fn{LEFT()},
-  \fn{SUBSTR()} and \fn{UPPER()}; \fn{LEN()} needs \fn{TRIM()} around it.
-\item \fn{TYPE()} of a memo field is M.
-\item \fn{LEN(TRIM(NOTES))} is 0 for a record without a remark.
+\item \cmd{?}, \cmd{LIST} and \cmd{DISPLAY} print the text of a memo field, in
+  lines of the width given by SET MEMOWIDTH.
+\item No function accepts a memo field, except that \fn{TYPE()} of its name is
+  M.
+\item \cmd{REPLACE} stores a character value in a memo field in place of the old
+  text.
 \end{enumerate}

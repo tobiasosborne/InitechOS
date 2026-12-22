@@ -10,7 +10,7 @@
  *   .NDX  ndx_build                   (os/samir/fs/ndx.c) over one field
  *   .FRM  the 1990-byte report form of dbase3-decomp
  *         specs/file-formats/frm.md Sec 2-5 (header tables, heap, 12-byte
- *         columns at 0x68C, footer at 0x7B6); the shipped reader is
+ *         columns at 0x68C, footer at 0x7AC); the shipped reader is
  *         os/samir/cmd/report.c rp_load, which refuses anything else (#50)
  *   .LBL  the 1034-byte label form of dbase3-decomp
  *         specs/file-formats/lbl.md Sec 2-4 (signature 0x02, 60-byte
@@ -185,7 +185,7 @@ static void table(const char *outdir, const char *name)
 }
 
 /* ---- the report form (frm.md) ---- */
-static uint8_t FRM[1990]; static int heap, nstr, ncol, ngroup;
+static uint8_t FRM[1990]; static int heap, nstr, ncol, ngroup, gexpr[2], ghead[2];
 static void put16x(uint8_t *b, int o, int v) { b[o] = (uint8_t)(v & 255); b[o + 1] = (uint8_t)(v >> 8); }
 static void put16(int o, int v) { put16x(FRM, o, v); }
 static int string(const char *s)        /* returns the 1-based pointer index */
@@ -309,7 +309,7 @@ static void manifest_entry(const char *dir, const char *outdir, const char *name
             memcpy(FRM + 0xE0, arg, (size_t)len); put16(0x04, len); heap = len;
         } else if (!strcmp(line, "GROUP")) {
             if (ncol || ngroup == 2 || split(arg, vals, 2) != 2) die("GROUP <expr>|<heading>, before the columns, at most two");
-            string(vals[0]); string(vals[1]); ngroup++;
+            gexpr[ngroup] = string(vals[0]); ghead[ngroup] = string(vals[1]); ngroup++;
         } else if (!strcmp(line, "COLUMN")) {
             int w, dec; char tot; char *rest;
             if (sscanf(arg, "%d %d %c", &w, &dec, &tot) != 3 || !(rest = strchr(arg, ' ')) ||
@@ -338,6 +338,14 @@ static void manifest_entry(const char *dir, const char *outdir, const char *name
     } else if (report) {
         if (!heap || !ncol) die("a report needs a TITLE and a COLUMN");
         put16(0x00, 2); put16(0x02, heap); put16(0x7BE, ncol);
+        /* The title, group, subgroup, group heading and subgroup heading by
+         * expression number, 0xFFFF for none, as genuine CREATE REPORT
+         * writes them (apps/initechbase/cmd/report.c rp_load). */
+        put16(0x7AC, 0);
+        for (int i = 0; i < 2; i++) {
+            put16(0x7AE + 2 * i, i < ngroup ? gexpr[i] : 0xFFFF);
+            put16(0x7B2 + 2 * i, i < ngroup ? ghead[i] : 0xFFFF);
+        }
         FRM[0x7C0] = FRM[0x7C1] = FRM[0x7C2] = 'N'; put16(0x7C4, 2);
         /* Unused heap and gap bytes: zero up to the column table. */
         memset(FRM + 0xE0 + heap, 0, (size_t)(0x68C - 0xE0 - heap));
