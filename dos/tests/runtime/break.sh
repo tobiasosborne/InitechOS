@@ -19,7 +19,7 @@ sh dos/tests/runtime/execute.sh "$root" "$boot" "$out" "$(cat "$out/keys")" TRAN
 mv "$out/text" "$out/serial-text"
 mtype -i "$out/data.img" ::TRACE.TXT > "$out/trace" || error 'break trace missing'
 tr -d '\r' < "$out/trace" | grep -v '^$' > "$out/text"
-printf 'BEGIN\nBREAK is off\nBREAK is on\nBREAK is on\nBREAK is on\nBREAK is off\nEND\n' > "$out/expected"
+printf 'BEGIN \nBREAK is off\nBREAK is on\nBREAK is on\nBREAK is on\nBREAK is off\nEND \n' > "$out/expected"
 require 'captured BREAK state sequence on stdout' cmp "$out/expected" "$out/text"
 require 'invalid BREAK operands report Must specify ON or OFF on CON twice' \
   test "$(grep -c 'Must specify ON or OFF' "$out/serial-text")" -eq 2

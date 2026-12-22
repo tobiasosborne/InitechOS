@@ -1392,9 +1392,8 @@ int cmd_path_candidates(const char *word, const char *path_value,
  *
  * Implementation: a single left-to-right scan that records the position of the
  * output operator (and whether it was `>>`) plus the bounds of the target
- * token that follows it.  We then rebuild `clean_out` = [prefix before op] +
- * " " (one space, only if both sides are non-empty) + [suffix after target],
- * with leading/trailing whitespace trimmed.  Pure: no asm, no I/O.
+ * token that follows it.  `clean_out` is the line without them, every other
+ * character kept.  Pure: no asm, no I/O.
  *
  * MUTATION hooks (the repository contract; the test_redir_parse oracle proves they
  * bite):
@@ -1420,7 +1419,7 @@ static int redir_is_space(char c)
  *   - The TARGET token is the next whitespace-delimited run after the operator,
  *     stopping at EITHER redirect char ('>' or '<') so a combined `cmd<in>out`
  *     splits cleanly regardless of order.
- *   - `clean_out` = prefix [0,op_at) + suffix after the target, whitespace-tidied.
+ *   - `clean_out` = prefix [0,op_at) + suffix after the target.
  *   - Returns 1 iff `opch` was present, 0 if absent, and -1 for repeated output.
  *
  * the repository contract: every write is bounded by its cap; NUL-terminated within the buffer,
@@ -1513,39 +1512,16 @@ static int redir_strip_one(const char *line, char opch, int allow_append,
         target_out[k] = '\0';
     }
 
-    /* Rebuild clean_out = prefix [0, op_at) + suffix [tgt_end, end), with one
-     * separating space inserted only when both sides have non-space content, and
-     * the whole result whitespace-trimmed at both ends (the repository contract, bounded). */
+    /* Take the operator and its target out and leave every other character,
+     * spaces included: DOS 3.30's `ECHO sp > F` writes "sp " and
+     * `ECHO a > F b` writes "a  b" (reference/redirect-spaces). Only blanks
+     * that would begin the command go. */
     if (clean_out != 0 && clean_cap > 0u) {
         uint32_t w = 0;
-
-        {
-            uint32_t p = 0;
-            while (p < (uint32_t)op_at && w + 1u < clean_cap) {
-                clean_out[w++] = line[p++];
-            }
-        }
-        while (w > 0u && redir_is_space(clean_out[w - 1u])) {
-            w--;
-        }
-        uint32_t prefix_len = w;
-
-        uint32_t suf = tgt_end;
-        while (line[suf] != '\0' && redir_is_space(line[suf])) {
-            suf++;
-        }
-
-
-        if (line[suf] != '\0' && prefix_len > 0u && w + 1u < clean_cap) {
-            clean_out[w++] = ' ';
-        }
-
-        while (line[suf] != '\0' && w + 1u < clean_cap) {
-            clean_out[w++] = line[suf++];
-        }
-
-        while (w > 0u && redir_is_space(clean_out[w - 1u])) {
-            w--;
+        for (uint32_t p = 0; line[p] != '\0' && w + 1u < clean_cap; p++) {
+            if (p == (uint32_t)op_at) p = tgt_end;
+            if (line[p] == '\0') break;
+            if (w > 0u || !redir_is_space(line[p])) clean_out[w++] = line[p];
         }
         clean_out[w] = '\0';
     }

@@ -46,15 +46,17 @@ tr -d '\r' < "$out/qemu.serial" > "$out/qemu.txt"
 line "$out/qemu.txt" 'InitechDOS  Version 3.30' 'QEMU banner'
 line "$out/qemu.txt" 'InitechDOS Version 3.30' 'QEMU VER'
 line "$out/qemu.txt" " Directory of  C:\\" 'QEMU DIR'
-line "$out/qemu.txt" 'written-by-command' 'QEMU TYPE'
+# DOS 3.30 ECHO writes the blank before its redirection too
+# (dos/command/tests/dos33/reference/redirect-spaces/SP.TXT).
+line "$out/qemu.txt" 'written-by-command ' 'QEMU TYPE'
 line "$out/qemu.txt" '        1 File(s) copied' 'QEMU COPY'
-line "$out/qemu.txt" 'batch-ok' 'QEMU IF/GOTO'
-line "$out/qemu.txt" 'apple' 'QEMU filters'
+line "$out/qemu.txt" 'batch-ok ' 'QEMU IF/GOTO'
+line "$out/qemu.txt" 'apple ' 'QEMU filters'
 line "$out/qemu.txt" 'smoke-complete' 'QEMU completion'
 grep -F 'bytes total disk space' "$out/qemu.txt" >/dev/null || fail 'QEMU CHKDSK did not run'
 echo 'ok QEMU: banner, VER, DIR, directories, TYPE, COPY, REN, DEL, IF/GOTO, SORT, MORE, FIND, CHKDSK'
 # Oracle is mtools, independently reading the guest's on-disk FAT/dir entries.
-printf 'written-by-command\r\n' > "$out/expected.txt"
+printf 'written-by-command \r\n' > "$out/expected.txt"
 mcopy -o -i "$media_volume" ::CHECK/PROOF.TXT "$out/proof.txt"
 cmp "$out/expected.txt" "$out/proof.txt" || fail 'mtools persisted file bytes'
 for file in SAVED RENAMED; do
@@ -63,13 +65,13 @@ for file in SAVED RENAMED; do
  attr=$(mattrib -i "$media_volume" "::CHECK/$file.TXT" | awk '{$NF="";gsub(/ /,"");print}')
  [ "$attr" = A ] || fail "$file copied/renamed attributes [$attr]"
 done
-printf 'apple\r\nzebra\r\n' > "$out/expected-sort.txt"
+printf 'apple \r\nzebra \r\n' > "$out/expected-sort.txt"
 mcopy -o -i "$media_volume" ::SORTED.TXT "$out/sorted.txt"
 cmp "$out/expected-sort.txt" "$out/sorted.txt" || fail 'SORT file bytes'
 mcopy -o -i "$media_volume" ::WORDS.TXT "$out/words.txt"
 mcopy -o -i "$media_volume" ::MORE.TXT "$out/more.txt"
 cmp "$out/words.txt" "$out/more.txt" || fail 'MORE file bytes'
-printf 'apple\r\n' > "$out/expected-find.txt"
+printf 'apple \r\n' > "$out/expected-find.txt"
 mcopy -o -i "$media_volume" ::FOUND.TXT "$out/found.txt"
 cmp "$out/expected-find.txt" "$out/found.txt" || fail 'FIND file bytes'
 # A failed listing is an I/O failure, never evidence of absence.

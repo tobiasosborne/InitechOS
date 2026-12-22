@@ -27,11 +27,11 @@ A:\>ver
 InitechDOS Version 3.30
  Directory of  A:\
 A:\CHECK>type proof.txt
-written-by-command
+written-by-command 
         1 File(s) copied
-batch-ok
-apple
-zebra
+batch-ok 
+apple 
+zebra 
   1457664 bytes total disk space
 A:\>echo smoke-complete
 smoke-complete
@@ -39,8 +39,8 @@ smoke-complete
 
 QEMU report: `triple_fault=0 cpu_reset=2 guest_errors=0`, `OK=1`.
 Bochs report: `triple_fault=0`, `OK=1`; its loader emits VBE-E00 then VGA13.
-The guest file read back by mtools is exactly `written-by-command\r\n`;
-SORTED.TXT is `apple\r\nzebra\r\n`; MORE.TXT equals WORDS.TXT. Both the deleted
+The guest file read back by mtools is exactly `written-by-command \r\n`;
+SORTED.TXT is `apple \r\nzebra \r\n`; MORE.TXT equals WORDS.TXT. Both the deleted
 renamed copy and removed EMPTY directory are absent to mtools.
 
 C. Replaced the builtin VER prefix with `InitechDOS Wrong Version`, ran

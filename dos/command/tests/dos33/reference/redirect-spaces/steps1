@@ -1,0 +1,31 @@
+type echo sp > sp.txt
+key ret
+sleep 1
+type echo two  >sp2.txt
+key ret
+sleep 1
+type echo app >> sp.txt
+key ret
+sleep 1
+type echo.>sp3.txt
+key ret
+sleep 1
+type echo > sp4.txt
+key ret
+sleep 1
+type echo pipe | find "p" > sp5.txt
+key ret
+sleep 2
+type echo > sp6.txt mid dle
+key ret
+sleep 1
+type if exist x.txt echo cond > sp7.txt
+key ret
+sleep 1
+type for %a in (1 2) do echo %a >> sp8.txt
+key ret
+sleep 1
+type rem x > sp9.txt
+key ret
+sleep 1
+shot end

@@ -1,0 +1,4 @@
+MS-DOS 3.30 COMMAND.COM in QEMU 486, as template-break/, 22 December 2026.
+steps1 and steps2 are the key scripts and each .TXT the file its redirection
+wrote. COMMAND takes the operator and the file name out of the line and
+keeps every other character: `echo sp > sp.txt` writes "sp ".

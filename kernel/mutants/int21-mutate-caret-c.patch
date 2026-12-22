@@ -2,12 +2,12 @@
 # test: test-dos-break
 --- a/int21.c
 +++ b/int21.c
-@@ -5090,7 +5090,7 @@
- {
-     /* MS-DOS 3.3 Reference p.159: abort command with ^C on CON.
-      * Factory debugging remains on its separate serial-only seam. */
--    con_puts("^C\r\n");
-+    con_puts("INT23-BREAK\n");
+@@ -5426,7 +5426,7 @@
+     /* MS-DOS 3.3 Reference p.159: abort the command, showing ^C. It goes to
+      * the program's standard output, a file when redirected
+      * (dos/command/tests/batch_break_mint/exec-output.raw). */
+-    stdout_emit("^C\r\n", 4u);
++    stdout_emit("INT23-BREAK\n", 12u);
      if (g_break_trace) {
          const char *s = "INT23-BREAK\n";
          while (*s) g_break_trace(*s++);

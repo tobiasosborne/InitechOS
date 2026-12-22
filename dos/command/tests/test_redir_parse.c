@@ -55,6 +55,28 @@ static int run_redir2(const char *line, char *clean, char *target, int *append,
                            in_target, 128u);
 }
 
+/* Genuine DOS 3.30 (tests/dos33/reference/redirect-spaces): the line its ECHO
+ * was given, as the file shows it, with "echo" and one blank before it. */
+static void test_captured_spaces(void)
+{
+    static const struct { const char *line, *clean; } captured[] = {
+        { "echo sp > sp.txt", "echo sp " },                  /* SP.TXT  */
+        { "echo two  >sp2.txt", "echo two  " },              /* SP2.TXT */
+        { "echo.>sp3.txt", "echo." },                        /* SP3.TXT */
+        { "echo > sp6.txt mid dle", "echo  mid dle" },       /* SP6.TXT */
+        { "echo a > p4.txt b", "echo a  b" },                /* P4.TXT  */
+        { "echo a>p5.txt b", "echo a b" },                   /* P5.TXT  */
+        { "> p3.txt echo lead", "echo lead" },               /* P3.TXT  */
+        { "echo a < x.txt b > pa.txt", "echo a  b " },       /* PA.TXT  */
+    };
+    char clean[128], target[128];
+    int append;
+    for (unsigned i = 0; i < sizeof captured / sizeof *captured; i++) {
+        run_redir(captured[i].line, clean, target, &append);
+        CHECK_STR_EQ(clean, captured[i].clean, captured[i].line);
+    }
+}
+
 /* --- no-redirect passthrough -------------------------------------------- */
 static void test_no_redirect(void)
 {
@@ -91,7 +113,7 @@ static void test_truncate(void)
     CHECK(has == 1, "'>' (spaced): has_redirect == 1");
     CHECK(append == 0, "'>' (spaced): append == 0 (truncate)");
     CHECK_STR_EQ(target, "OUT.TXT", "'>' (spaced): target == OUT.TXT");
-    CHECK_STR_EQ(clean, "echo HELLO", "'>' (spaced): clean == 'echo HELLO'");
+    CHECK_STR_EQ(clean, "echo HELLO ", "'>' (spaced): clean == 'echo HELLO'");
 
     /* No-space form: "echo HELLO>OUT.TXT". */
     has = run_redir("echo HELLO>OUT.TXT", clean, target, &append);
@@ -110,7 +132,7 @@ static void test_truncate(void)
     has = run_redir("dir > log", clean, target, &append);
     CHECK(has == 1, "'>' (dir): has_redirect == 1");
     CHECK_STR_EQ(target, "log", "'>' (dir): target == log");
-    CHECK_STR_EQ(clean, "dir", "'>' (dir): clean == 'dir'");
+    CHECK_STR_EQ(clean, "dir ", "'>' (dir): clean == 'dir'");
 }
 
 /* --- append `>>` --------------------------------------------------------- */
@@ -125,7 +147,7 @@ static void test_append(void)
     CHECK(has == 1, "'>>' (spaced): has_redirect == 1");
     CHECK(append == 1, "'>>' (spaced): append == 1 (THE append assertion)");
     CHECK_STR_EQ(target, "log", "'>>' (spaced): target == log");
-    CHECK_STR_EQ(clean, "dir", "'>>' (spaced): clean == 'dir'");
+    CHECK_STR_EQ(clean, "dir ", "'>>' (spaced): clean == 'dir'");
 
     /* No-space form: "echo HI>>log.txt". */
     has = run_redir("echo HI>>log.txt", clean, target, &append);
@@ -139,7 +161,7 @@ static void test_append(void)
     CHECK(has == 1, "'>>' (mixed): has_redirect == 1");
     CHECK(append == 1, "'>>' (mixed): append == 1");
     CHECK_STR_EQ(target, "b.log", "'>>' (mixed): target == b.log");
-    CHECK_STR_EQ(clean, "type a.txt", "'>>' (mixed): clean preserves the arg");
+    CHECK_STR_EQ(clean, "type a.txt ", "'>>' (mixed): clean preserves the arg");
 }
 
 static void test_repeated_output(void)
@@ -159,7 +181,7 @@ static void test_repeated_output(void)
     has = run_redir("type a.txt b.txt > out", clean, target, &append);
     CHECK(has == 1, "multi-arg cmd: has_redirect == 1");
     CHECK_STR_EQ(target, "out", "multi-arg cmd: target == out");
-    CHECK_STR_EQ(clean, "type a.txt b.txt",
+    CHECK_STR_EQ(clean, "type a.txt b.txt ",
                  "multi-arg cmd: clean keeps BOTH args");
 }
 
@@ -175,13 +197,13 @@ static void test_edges(void)
     int has = run_redir("echo hi >", clean, target, &append);
     CHECK(has == 1, "no target: has_redirect == 1 (operator present)");
     CHECK_STR_EQ(target, "", "no target: target empty (driver aborts the line)");
-    CHECK_STR_EQ(clean, "echo hi", "no target: clean keeps the command");
+    CHECK_STR_EQ(clean, "echo hi ", "no target: clean keeps the command");
 
     /* Trailing whitespace after the operator only: "dir >   ". */
     has = run_redir("dir >   ", clean, target, &append);
     CHECK(has == 1, "ws-only target: has_redirect == 1");
     CHECK_STR_EQ(target, "", "ws-only target: target empty");
-    CHECK_STR_EQ(clean, "dir", "ws-only target: clean == 'dir'");
+    CHECK_STR_EQ(clean, "dir ", "ws-only target: clean == 'dir'");
 
     /* Leading operator (no command): "> file" -- degenerate but must not crash;
      * clean becomes empty, target captured. */
@@ -282,7 +304,7 @@ static void test_input(void)
     CHECK(has == CMD_REDIR_IN, "'<' (spaced): bitmask == CMD_REDIR_IN exactly");
     CHECK_STR_EQ(in_tgt, "in.txt", "'<' (spaced): in_target == in.txt");
     CHECK_STR_EQ(target, "", "'<' (spaced): OUTPUT target empty");
-    CHECK_STR_EQ(clean, "sort", "'<' (spaced): clean == 'sort'");
+    CHECK_STR_EQ(clean, "sort ", "'<' (spaced): clean == 'sort'");
     CHECK(append == 0, "'<' (spaced): append cleared to 0");
 
     /* No-space form: "gobble<data.dat". */
@@ -301,7 +323,7 @@ static void test_input(void)
     has = run_redir2("find abc < in", clean, target, &append, in_tgt);
     CHECK((has & CMD_REDIR_IN) != 0, "'<' (args): CMD_REDIR_IN set");
     CHECK_STR_EQ(in_tgt, "in", "'<' (args): in_target == in");
-    CHECK_STR_EQ(clean, "find abc", "'<' (args): clean keeps the arg");
+    CHECK_STR_EQ(clean, "find abc ", "'<' (args): clean keeps the arg");
 
     /* Last `<` wins (DOS: a later stdin redirect supersedes). */
     has = run_redir2("sort < a < b", clean, target, &append, in_tgt);
@@ -313,7 +335,7 @@ static void test_input(void)
     has = run_redir2("sort <", clean, target, &append, in_tgt);
     CHECK((has & CMD_REDIR_IN) != 0, "no in-target: CMD_REDIR_IN set (operator present)");
     CHECK_STR_EQ(in_tgt, "", "no in-target: in_target empty (driver aborts the line)");
-    CHECK_STR_EQ(clean, "sort", "no in-target: clean keeps the command");
+    CHECK_STR_EQ(clean, "sort ", "no in-target: clean keeps the command");
 
     /* A plain OUTPUT redirect must NOT set CMD_REDIR_IN (regression guard). */
     has = run_redir2("echo hi > out", clean, target, &append, in_tgt);
@@ -336,14 +358,14 @@ static void test_combined(void)
     CHECK_STR_EQ(in_tgt, "in.txt", "combined (< then >): in_target == in.txt");
     CHECK_STR_EQ(target, "out.txt", "combined (< then >): out target == out.txt");
     CHECK(append == 0, "combined (< then >): append == 0 (truncate)");
-    CHECK_STR_EQ(clean, "sort", "combined (< then >): clean == 'sort'");
+    CHECK_STR_EQ(clean, "sort  ", "combined (< then >): clean == 'sort'");
 
     /* Output then input: "sort > out.txt < in.txt". */
     has = run_redir2("sort > out.txt < in.txt", clean, target, &append, in_tgt);
     CHECK(has == (CMD_REDIR_IN | CMD_REDIR_OUT), "combined (> then <): both bits set");
     CHECK_STR_EQ(in_tgt, "in.txt", "combined (> then <): in_target == in.txt");
     CHECK_STR_EQ(target, "out.txt", "combined (> then <): out target == out.txt");
-    CHECK_STR_EQ(clean, "sort", "combined (> then <): clean == 'sort'");
+    CHECK_STR_EQ(clean, "sort  ", "combined (> then <): clean == 'sort'");
 
     /* Append + input, no spaces: "find x<in>>log". */
     has = run_redir2("find x<in>>log", clean, target, &append, in_tgt);
@@ -497,6 +519,7 @@ static void test_pipe_bounds(void)
 
 int main(void)
 {
+    test_captured_spaces();
     test_no_redirect();
     test_truncate();
     test_append();

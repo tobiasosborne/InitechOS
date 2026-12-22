@@ -1,0 +1,37 @@
+wait C:\TP55>
+type path a:\
+key ret
+type echo pipe | sort > p1.txt
+key ret
+sleep 6
+type echo  two  |sort>p2.txt
+key ret
+sleep 6
+type > p3.txt echo lead
+key ret
+sleep 1
+type echo a > p4.txt b
+key ret
+sleep 1
+type echo a>p5.txt b
+key ret
+sleep 1
+type echo off > p6.txt
+key ret
+sleep 1
+type echo > p7.txt
+key ret
+sleep 1
+type echo on > p8.txt
+key ret
+sleep 1
+type set v=1 > nul
+key ret
+type set > p9.txt
+key ret
+sleep 1
+type echo a < x.txt b > pa.txt
+key ret
+sleep 1
+shot end
+end

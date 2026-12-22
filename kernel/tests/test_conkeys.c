@@ -53,6 +53,24 @@ int main(void) {
     V("Esc ends insert","abcd","\0\122x\033y\0\075\r","ybcd",0);
     V("F5 ends insert","old","\0\122new\0\077x\0\075\r","xew",0);
     V("Backspace rewinds template","abc","\0\073\b\0\075\r","abc",0);
+    /* Genuine DOS 3.30 at Ctrl-C (dos/command/tests/dos33/reference/
+     * template-break): the last completed line stays the template, but F5
+     * has already written over it. "echo first" is that line each time. */
+    static const struct { const char *name,*typed,*recalled; } broken[]={
+        {"Ctrl-C keeps the template under a longer line","echo cancelled\003","echo first"}, /* LONGER.TXT */
+        {"Ctrl-C keeps the template under a shorter line","ec\003","echo first"},            /* SHORTER.TXT */
+        {"Ctrl-C after Esc keeps the template","\003","echo first"},                         /* F1.TXT */
+        {"F5 then Ctrl-C leaves its text in the template",0,"abcdefirst"}};                  /* F5.TXT */
+    for(unsigned i=0;i<4;i++) {
+        static const char f5[]="abcdef\0\077xyz\003";
+        memset(buf,0,260);buf[0]=255;buf[1]=10;memcpy(buf+2,"echo first",10);
+        keys=(const unsigned char *)(broken[i].typed?broken[i].typed:f5);
+        left=broken[i].typed?strlen(broken[i].typed):sizeof f5-1;
+        int_frame_t b={0};b.eax=0x0a00;b.edx=(uint32_t)(uintptr_t)buf;int21_dispatch(&b);
+        keys=(const unsigned char *)"\0\075\r";left=3;
+        b.eax=0x0a00;int21_dispatch(&b);
+        check(buf[1]==10&&memcmp(buf+2,broken[i].recalled,10)==0,broken[i].name);
+    }
     V("Ctrl-S consumes resume","","a\023zb\r","ab","ab\r\n");
     check(strstr(trace,"CONKEYS-PAUSE")&&strstr(trace,"CONKEYS-RESUME"),"Ctrl-S pause/resume debug seam");
     V("Ctrl-P/Ctrl-N","","\020p\016n\r","pn","pn\r\n");

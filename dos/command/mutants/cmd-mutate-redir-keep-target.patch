@@ -2,14 +2,12 @@
 # test: test-command test-shell-files-host test-batch-break-host test-dos-batch2-host test-dos-stamp-host test-del-directory-host test-redir-parse
 --- a/command/command.c
 +++ b/command/command.c
-@@ -1497,6 +1497,10 @@
-             suf++;
+@@ -1519,7 +1519,7 @@
+     if (clean_out != 0 && clean_cap > 0u) {
+         uint32_t w = 0;
+         for (uint32_t p = 0; line[p] != '\0' && w + 1u < clean_cap; p++) {
+-            if (p == (uint32_t)op_at) p = tgt_end;
++            if (p == (uint32_t)op_at) p = tgt_start;
+             if (line[p] == '\0') break;
+             if (w > 0u || !redir_is_space(line[p])) clean_out[w++] = line[p];
          }
- 
-+        /* MUTANT: rewind the suffix start back over the target token so the
-+         * target filename stays in clean_out -> the clean-command oracle goes
-+         * RED.  NEVER in a real build. */
-+        suf = tgt_start;
- 
-         if (line[suf] != '\0' && prefix_len > 0u && w + 1u < clean_cap) {
-             clean_out[w++] = ' ';

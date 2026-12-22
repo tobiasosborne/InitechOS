@@ -114,10 +114,10 @@ extract() {
  fi
  require "$1 bytes" cmp "$out/got" "$2"
 }
-printf 'secondary\r\n' > "$out/expected"; extract SEC.TXT "$out/expected"
-printf 'parent\r\n' > "$out/expected"; extract ENV.TXT "$out/expected"
-printf 'argument\r\n' > "$out/expected"; extract SHIFT.OUT "$out/expected"
-printf 'redirect-data\r\n' > "$out/expected"; extract REDIR.TXT "$out/expected"
+printf 'secondary \r\n' > "$out/expected"; extract SEC.TXT "$out/expected"
+printf 'parent \r\n' > "$out/expected"; extract ENV.TXT "$out/expected"
+printf 'argument \r\n' > "$out/expected"; extract SHIFT.OUT "$out/expected"
+printf 'redirect-data \r\n' > "$out/expected"; extract REDIR.TXT "$out/expected"
 printf 'pipe-data\r\n' > "$out/expected"; extract PIPE.OUT "$out/expected"
 printf 'apple\r\n' > "$out/expected"; extract FIND.TXT "$out/expected"
 extract MORE.TXT "$out/words"; extract SORTED.TXT "$out/words"; extract STAMP.TXT "$out/words"

@@ -1596,13 +1596,30 @@ static void conedit_stdout_emit(uint8_t c, void *ctx)
     }
 }
 
-static uint8_t conin_cooked_line(uint8_t *out, uint8_t cap,
-                                  const uint8_t *tmpl, unsigned len,
-                                  int_frame_t *f, int *broke)
+/* Edit a line whose template is the `len` bytes in `line`, and on Enter store
+ * it there. Genuine DOS 3.30 edits a copy: after Ctrl-C the last completed
+ * line is still the template, except that F5 has already written its text
+ * over it, its length unchanged ("abcdef" F5 "xyz" Ctrl-C F3 over "echo first"
+ * gives "abcdefirst": dos/command/tests/dos33/reference/template-break). */
+static uint8_t conin_edit_line(uint8_t *out, uint8_t cap, conedit_t *edit,
+                               int_frame_t *f, int *broke);
+static uint8_t conin_cooked_line(uint8_t *line, uint8_t cap, unsigned len,
+                                 int_frame_t *f, int *broke)
 {
+    uint8_t edited[255];
     conedit_t editor;
-    conedit_init(&editor, tmpl, len);
-    if (broke) *broke = 0;
+    conedit_init(&editor, line, len);
+    editor.saved = line;
+    uint8_t count = conin_edit_line(edited, cap, &editor, f, broke);
+    if (!*broke)
+        for (unsigned i = 0u; i < count; i++) line[i] = edited[i];
+    return count;
+}
+
+static uint8_t conin_edit_line(uint8_t *out, uint8_t cap, conedit_t *edit,
+                               int_frame_t *f, int *broke)
+{
+    *broke = 0;
     /* Genuine DOS 3.30 with a file as standard input (stdin33, buffered33):
      * the same editing, echoed to standard output. An LF that begins the
      * call is dropped silently; a later LF echoes CR LF and is not stored;
@@ -1613,32 +1630,32 @@ static uint8_t conin_cooked_line(uint8_t *out, uint8_t cap,
         if (c == 0x0a) c = stdin_file_byte(f);
         for (;; c = stdin_file_byte(f)) {
             if (c == -2) {
-                if (broke) *broke = 1;
-                return (uint8_t)editor.count;
+                *broke = 1;
+                return (uint8_t)edit->count;
             }
             if (c == 0x0a) {
                 conedit_stdout_emit(13, 0);
                 conedit_stdout_emit(10, 0);
                 continue;
             }
-            if (c == 0x0d && !editor.extended && !editor.target) {
+            if (c == 0x0d && !edit->extended && !edit->target) {
                 conedit_stdout_emit(13, 0);
-                return (uint8_t)editor.count;
+                return (uint8_t)edit->count;
             }
-            if (conedit_key(&editor, (uint8_t)c, out, cap, conedit_stdout_emit, 0))
-                return (uint8_t)editor.count;
+            if (conedit_key(edit, (uint8_t)c, out, cap, conedit_stdout_emit, 0))
+                return (uint8_t)edit->count;
         }
     }
     if (!g_conin_get && g_conin_pushback < 0) return 0;
     for (;;) {
         uint8_t c = (uint8_t)conin_get_pb();
         if (conin_check_ctrlc(c, f)) {
-            if (broke) *broke = 1;
-            return (uint8_t)editor.count;
+            *broke = 1;
+            return (uint8_t)edit->count;
         }
-        if (!editor.extended && !editor.target && con_control(c)) continue;
-        if (conedit_key(&editor, c, out, cap, conedit_console_emit, 0)) {
-            return (uint8_t)editor.count;
+        if (!edit->extended && !edit->target && con_control(c)) continue;
+        if (conedit_key(edit, c, out, cap, conedit_console_emit, 0)) {
+            return (uint8_t)edit->count;
         }
     }
 }
@@ -1666,11 +1683,9 @@ static void do_buffered_input(int_frame_t *f)
     uint8_t cap = (max >= 1u) ? (uint8_t)(max - 1u) : 0u;
     int broke = 0;
     /* Ref: MS-DOS 3.3 User's Guide pp.154-155,157: recall the remaining
-     * previous line from the current template column. Snapshot before echo
-     * overwrites buf[2..]; the caller retains the returned count and text. */
+     * previous line from the current template column. */
     unsigned template_len = buf[1] < max ? buf[1] : cap;
-    uint8_t count = conin_cooked_line(&buf[2], cap, &buf[2],
-                                       template_len, f, &broke);
+    uint8_t count = conin_cooked_line(&buf[2], cap, template_len, f, &broke);
 
     /* ^C aborted the line (beads initech-4tw; DEC-16 Sec 3.3 Fork A): INT 23h has
      * already fired. In the kernel int23's default action terminated and never
@@ -3364,7 +3379,7 @@ static void con_handle_read(int_frame_t *f, sft_entry_t *e, uint8_t *buf,
         }
         int broke = 0;
         uint8_t n = conin_cooked_line(g_con_line, INT21_CON_LINE_MAX,
-                                      g_con_line, g_con_template_len, f, &broke);
+                                      g_con_template_len, f, &broke);
         if (!broke) g_con_template_len = n;
         g_con_line_pos = g_con_line_len = 0u;
         if (broke || (!g_conin_get && g_conin_pushback < 0)) {
@@ -5408,9 +5423,10 @@ static void int22_dispatch_body(int_frame_t *frame)
  * ^C; the independent trace sink emits the serial debug marker. */
 static void int23_dispatch_body(int_frame_t *frame)
 {
-    /* MS-DOS 3.3 Reference p.159: abort command with ^C on CON.
-     * Factory debugging remains on its separate serial-only seam. */
-    con_puts("^C\r\n");
+    /* MS-DOS 3.3 Reference p.159: abort the command, showing ^C. It goes to
+     * the program's standard output, a file when redirected
+     * (dos/command/tests/batch_break_mint/exec-output.raw). */
+    stdout_emit("^C\r\n", 4u);
     if (g_break_trace) {
         const char *s = "INT23-BREAK\n";
         while (*s) g_break_trace(*s++);

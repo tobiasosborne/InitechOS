@@ -1,0 +1,12 @@
+C:\TP55>echo first
+first
+C:\TP55>echo cancelled^C
+C:\TP55>echo first
+first
+C:\TP55>ec^C
+C:\TP55>echo first\
+        ^C
+C:\TP55>ech^C
+C:\TP55>abcdef@
+        xyz^C
+C:\TP55>abcdefirst

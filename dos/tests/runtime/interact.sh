@@ -30,13 +30,6 @@ DOS_SESSION_KEYS_AFTER=INTERACT-READY sh dos/tests/runtime/execute.sh "$root" \
 mdir -a -b -i "$out/data.img" :: > "$out/names"
 require 'interactive redirected INT.TXT exists' grep -F -x '::/INT.TXT' "$out/names"
 mtype -i "$out/data.img" ::INT.TXT > "$out/actual" || error 'read INT.TXT'
-# Scope: percent literals/FOR payload. Exact input and raw output are retained.
-# The real replay also proved a separate ECHO/redirection trailing-blank bug;
-# that fidelity issue is tracked independently, never called byte-exact here.
-tr -d '\r' < "$ref/files/INT.TXT" > "$out/reference-lines" || error 'read capture'
-sed 's/ *$//' "$out/reference-lines" > "$out/expected-payload" || error 'capture projection'
-tr -d '\r' < "$out/actual" > "$out/actual-lines" || error 'read actual text'
-sed 's/ *$//' "$out/actual-lines" > "$out/actual-payload" || error 'actual projection'
-grep -Fx INT-DONE "$out/expected-payload" >/dev/null || error 'incomplete independent capture'
-require 'typed percent literals and FOR payload match genuine DOS 3.30 INTERACT' cmp "$out/expected-payload" "$out/actual-payload"
-echo 'GREEN INTERACT: genuine DOS 3.30 prompt literals and FOR payload (trailing blanks tracked separately)'
+grep -F INT-DONE "$ref/files/INT.TXT" >/dev/null || error 'incomplete independent capture'
+require 'typed percent literals and FOR payload match genuine DOS 3.30 INTERACT' cmp "$ref/files/INT.TXT" "$out/actual"
+echo 'GREEN INTERACT: genuine DOS 3.30 prompt literals and FOR payload, byte for byte'

@@ -46,5 +46,5 @@ tr -d '\r' < "$out/actual" > "$out/text"
 require 'SORT refuses unsupported switch' grep -Fx 'Invalid parameter' "$out/text"
 mtype -i "$out/data.img" ::BAD.RC > "$out/status" || error 'SORT status missing'
 tr -d '\r' < "$out/status" > "$out/text"
-require 'SORT unsupported switch sets failure status' grep -Fx 'REFUSED' "$out/text"
+require 'SORT unsupported switch sets failure status' grep -Fx 'REFUSED ' "$out/text"
 echo 'GREEN SORT: manual column examples and explicit unsupported-switch refusal'

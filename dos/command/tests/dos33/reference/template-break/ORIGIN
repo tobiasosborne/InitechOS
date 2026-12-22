@@ -1,0 +1,7 @@
+MS-DOS 3.30 COMMAND.COM in QEMU 486, keys sent and the text page read by
+turbopascal-decomp's tools/qemu_mint.c, 22 December 2026. steps is the key
+script; each screen is what followed the first command. Ctrl-C keeps the
+last completed line as the template, whether the abandoned one was longer
+(LONGER.TXT) or shorter (SHORTER.TXT). F5 writes its text over the template
+at once and leaves the length: "abcdef" F5 "xyz" Ctrl-C F3 gives
+"abcdefirst" (F5.TXT).

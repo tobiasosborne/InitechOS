@@ -1,0 +1,36 @@
+wait C:\TP55>
+type echo first
+key ret
+sleep 1
+type echo cancelled
+key ctrl-c
+sleep 1
+key f3
+sleep 1
+shot longer
+key ret
+sleep 1
+type ec
+key ctrl-c
+sleep 1
+key f3
+sleep 1
+shot shorter
+key esc
+key ctrl-c
+sleep 1
+key f1
+key f1
+key f1
+sleep 1
+shot f1
+key ctrl-c
+sleep 1
+type abcdef
+key f5
+type xyz
+key ctrl-c
+sleep 1
+key f3
+sleep 1
+shot f5

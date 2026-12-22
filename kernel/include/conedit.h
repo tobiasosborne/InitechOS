@@ -12,12 +12,14 @@ typedef struct {
     uint8_t text[255];
     unsigned length,pos,count;
     int insert,extended,target;
+    uint8_t *saved; /* F5 also writes the caller's saved line, if it has one */
 } conedit_t;
 typedef void (*conedit_emit_fn)(uint8_t,void *);
 static void conedit_init(conedit_t *s,const uint8_t *text,unsigned n) {
     if(n>254)n=254;
     for(unsigned i=0;i<n;i++)s->text[i]=text[i];
     s->length=n;s->pos=s->count=0;s->insert=s->extended=s->target=0;
+    s->saved=0;
 }
 static void conedit_erase(conedit_t *s,conedit_emit_fn emit,void *ctx) {
     if(s->count){s->count--;if(s->pos&&!s->insert)s->pos--;emit(8,ctx);emit(' ',ctx);emit(8,ctx);}
@@ -62,7 +64,7 @@ static int conedit_key(conedit_t *s,uint8_t c,uint8_t *out,unsigned cap,conedit_
             conedit_copy(s,out,cap,end,emit,ctx);break;}
         case 0x3f:
             s->length=s->count;
-            for(unsigned i=0;i<s->length;i++)s->text[i]=out[i];
+            for(unsigned i=0;i<s->length;i++){s->text[i]=out[i];if(s->saved)s->saved[i]=out[i];}
             emit('@',ctx);emit(13,ctx);emit(10,ctx);
             s->count=s->pos=0;s->insert=0;break;
         default:break;

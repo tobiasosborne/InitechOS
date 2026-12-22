@@ -75,7 +75,7 @@ utility_transport "$out/report"
 if [ "$output" = NUL ]; then
  mtype -i "$out/data.img" ::FIT.RC > "$out/status" || error 'fit status missing'
  tr -d '\r' < "$out/status" > "$out/status-text"
- require 'SORT accepts 7680 lines' grep -Fx 'ACCEPTED' "$out/status-text"
+ require 'SORT accepts 7680 lines' grep -Fx 'ACCEPTED ' "$out/status-text"
 else
  mtype -i "$out/data.img" "::$output" > "$out/output" || error 'output missing'
  tr -d '\r' < "$out/output" > "$out/text"
@@ -83,7 +83,7 @@ else
 fi
 mtype -i "$out/data.img" ::STATUS.TXT > "$out/status" || error 'status missing'
 tr -d '\r' < "$out/status" > "$out/status-text"
-require "$refusal" grep -Fx 'REFUSED' "$out/status-text"
+require "$refusal" grep -Fx 'REFUSED ' "$out/status-text"
 echo "GREEN $program: input limit refusal returns nonzero status"
 if [ "$program" = SORT ] && [ "${FILTER_BOUNDARIES:-0}" = 1 ]; then
  for spec in 'FIT.OUT fit-lines' 'EXACT.OUT exact-expected'; do
