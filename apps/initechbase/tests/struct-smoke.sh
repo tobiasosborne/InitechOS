@@ -28,7 +28,9 @@ struct_keys() {
   # Bochs settles each T dump on its own (empty keyboard ring, stable
   # page); its waits stay short to fit the journey in the session timeout,
   # except where a command reads the disk before the page is dumped.
-  $1 == "WAIT" && NF == 2 { emit("w" (NR == 1 ? 1000 : emulator == "bochs" && full == "" ? 100 : 55 * $2)); next }
+  # Those are host time: on a busy machine the single tick time ended between
+  # the last record listed and the prompt, and that page held still.
+  $1 == "WAIT" && NF == 2 { emit("w" (NR == 1 ? 1000 : emulator != "bochs" ? 55 * $2 : full == "" ? 100 : 110 * $2)); next }
   $1 == "DUMP" && NF == 2 {
    if (emulator == "qemu") emit("D" dir "/" prefix "-" $2 ".ppm")
    else {
