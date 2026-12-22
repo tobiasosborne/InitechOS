@@ -706,13 +706,13 @@ static void comparator_controls(void)
 int main(void)
 {
     FILE *f = screen_open("tests/forms_replay.cases", "rb");
-    char line[512], cases[160][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
+    char line[512], cases[512][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
     const char *only = getenv("REPLAY_CASE");
     if (only && !*only) only = NULL;
     while (fgets(line, sizeof line, f)) {
         char a[64], b[64], c[96];
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 160) snprintf(cases[ncases++], 64, "%s", a); continue; }
+        if (sscanf(line, "case %63s", a) == 1) { if (ncases < 512) snprintf(cases[ncases++], 64, "%s", a); continue; }
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&

@@ -1293,7 +1293,9 @@ static void q_get_paint_span(xb_interp *ip,const xb_get *g,unsigned first,unsign
     uint8_t std=ss?(uint8_t)ss->color_standard:0x07;
     uint8_t enh=(ss&&!ss->intensity)?std:(ss?(uint8_t)ss->color_enhanced:0x70);
     if(!pal||!pal->paint)return;
-    int logical_blank=g->type==XB_L&&g->buf[0]==' ';
+    /* A new record's blank logical cell stays blank (real III+
+     * forms-fill-append a1, a4). */
+    int logical_blank=g->type==XB_L&&g->buf[0]==' '&&g->kind!=5;
     if(logical_blank)end=first+1;
     if(pal->set_attr)pal->set_attr(pal,enh);
     while(first<end) {
@@ -1998,6 +2000,9 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
             /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
             if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
             else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
+            /* CONFIRM OFF: the one cell is full (forms-fill-read c2, c5;
+             * forms-fill-append a2, a3). */
+            if(accepted&&!confirm)result=IBASE_GET_FULL;
         } else if(g->pic[0]&&g->type==XB_N) {
             int tl,ti,off=q_pic_off(g),dot=-1;const char *tp=q_pic_template(g->pic,&tl);
             for(ti=0;ti<tl;ti++)if(tp[ti]=='.')dot=off+ti;
@@ -2051,19 +2056,23 @@ int ibase_get_key(xb_interp *ip,xb_get *g,ibase_get_edit *st,int k)
                 else if(tc=='#')ok=(k>='0'&&k<='9')||k==' ';
                 /* The cursor stays on a full mask's last cell under
                  * CONFIRM ON (forms-f10 M1 CURSOR 05 13, M2 05 16). */
-                if(ok){int np;g->buf[mp]=(tc=='!'||q_pic_upper(g))?u:(char)k;np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;accepted=1;}
+                if(ok){int np;g->buf[mp]=(tc=='!'||q_pic_upper(g))?u:(char)k;np=q_pic_next_mask(g,mp+1);pos=np>=0?np:mp;accepted=1;
+                    /* CONFIRM OFF: a full mask goes on (forms-fill-pic p1, p2, p4). */
+                    if(np<0&&!confirm)result=IBASE_GET_FULL;}
             }
-        } else if(g->type==XB_L) {
-            char u=q_up1((char)k);
-            int tl;const char *tp=q_pic_template(g->pic,&tl);
-            int yform=g->pic[0]&&tl==1&&tp[0]=='Y';
-            /* The typed letter itself (forms-f20m: n shows N, y shows Y). */
-            if(u=='T'||u=='Y'){g->buf[0]=yform?'Y':u;accepted=1;}
-            else if(u=='F'||u=='N'){g->buf[0]=yform?'N':u;accepted=1;}
         } else if(g->type==XB_D) {
             if(k>='0'&&k<='9') {
                 while(pos<g->width&&(g->buf[pos]=='/'||g->buf[pos]=='-'||g->buf[pos]=='.'))pos++;
-                if(pos<g->width){g->buf[pos]=(char)k;accepted=1;if(pos<g->width-1)pos++;}
+                if(pos<g->width) {
+                    g->buf[pos]=(char)k;accepted=1;
+                    if(pos<g->width-1)pos++;
+                    /* CONFIRM OFF: a full date goes on to the next GET
+                     * (forms-fill-read c1, c6; forms-fill-append a1), an
+                     * invalid one stays (forms-fill-baddate h1). Under
+                     * CONFIRM ON a key overwrites the last cell
+                     * (forms-fill-confirm e1). */
+                    else if(!confirm)result=IBASE_GET_FULL;
+                }
                 /* The cursor passes a separator straight after a digit:
                  * forms-f20l 01 over 01/01/02 leaves it on cell 3,
                  * forms-f20b 0202 on cell 6. */
@@ -2229,8 +2238,14 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
                 int w=q_get_write(ip,g,ec);
                 if(w==-2)return -INTERP_ERR_EVAL;
                 if(w==-1){q_bell(ip);pos=0;}
-                else if(cur+1>=hi){code=15;done=1;break;}
-                else {cur++;pos=0;g=&ctx->gets[cur];}
+                /* BROWSE: the last field, full, goes to the next record
+                 * keeping the field, as Down does (forms-fill-browse g3). */
+                else if(cur+1>=hi){code=form&&rf->browse?5:15;done=1;break;}
+                else {
+                    /* To its first slot (forms-fill-pic p3: past the bracket). */
+                    cur++;g=&ctx->gets[cur];pos=g->pic[0]?q_pic_next_mask(g,0):0;
+                    if(pos<0)pos=0;
+                }
                 q_get_edit_cursor(ip,g,(unsigned)pos);continue;
             }
         }

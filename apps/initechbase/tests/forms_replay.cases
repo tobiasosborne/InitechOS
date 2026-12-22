@@ -197,6 +197,17 @@ case forms-edit-memo
 differs forms-edit-memo export:FORM.DBT tail:1551 the last memo block is padded to 512 bytes where real III+ ends the .DBT after its 1A 1A (initech-nc320)
 differs forms-edit-del dump:u3 rows:20 real III+ keeps an abandoned Ctrl-U mark in the record buffer until the pointer moves (initech-2akfl)
 differs forms-edit-del dump:u4 rows:7-9+rows:22 End stops inside a record form are not yet real III+'s (initech-0nqnx)
+# A full field goes on to the next one under CONFIRM OFF (initech-h1887).
+case forms-fill-append
+case forms-fill-edit
+case forms-fill-browse
+case forms-fill-confirm
+case forms-fill-read
+case forms-fill-pic
+differs forms-fill-browse dump:g2 rows:8 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
+differs forms-fill-browse dump:g3 rows:8 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
+differs forms-fill-browse dump:g4 rows:18 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
+differs forms-fill-browse export:FILL.DBF bytes:269-270 End after one digit keeps the number's other cells in real III+ (forms-fill-num2)
 case forms-append-a
 case forms-append-b
 case forms-insert-a

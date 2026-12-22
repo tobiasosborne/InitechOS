@@ -312,7 +312,9 @@ the end but repaints only what it types, so old digits stay on screen
 (F22a `12       0`, F22i `512.34` stores 5.00 and `1934` typed mid-field
 stores 19); the point right-justifies and repaints the integer part
 (F22i); past the last slot a key overwrites it (F22a); under CONFIRM OFF
-a full numeric GET goes on to the next (F22a). PgUp, Ctrl-R, Ctrl-W,
+a full GET of any type goes on to the next: numbers (F22a), dates, logicals
+and pictured text (forms-fill-read, forms-fill-pic), in the record editors
+too (forms-fill-append, -edit, -browse); an invalid full date stays. PgUp, Ctrl-R, Ctrl-W,
 Ctrl-End and End on an invalid date stay in READ as PgDn does (F22c,
 F22e, F22g). A known, deliberate difference: pressing Up, or Home a
 second time at the start of the field, on an invalid date. Real III+
