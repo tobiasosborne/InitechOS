@@ -1,0 +1,1 @@
+Genuine dBASE III PLUS 1.1 under DOS 3.30, 22 December 2026: an open quote is error 35 only where the expression can still use it; after a complete expression the line is error 36, after X = it is error 10.

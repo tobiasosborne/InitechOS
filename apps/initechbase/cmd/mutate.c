@@ -1885,7 +1885,7 @@ static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
 /* ===================================================================== */
 /* COUNT, SUM, AVERAGE (GOLDEN-MASTER item 5, operator 2026-12-06)        */
 /* ===================================================================== */
-/* Genuine dBASE III PLUS 1.1 on DOS 3.30 (audit-captures/initech-s3-tally
+/* Genuine dBASE III PLUS 1.1 on DOS 3.30 (audit-captures/initech-gm5-tally
  * and its README): clauses come in any order; the default scope is ALL and
  * a WHILE without a scope is REST; NEXT n leaves the pointer on its nth row.
  * REST and NEXT take the current record even when SET DELETED hides it, and

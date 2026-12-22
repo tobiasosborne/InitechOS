@@ -60,6 +60,6 @@ EXIT statement L9
 EXIT stmt-if L9
 EXIT statement L9
 EXIT block L9
-EXIT program L10
+EXIT program L9
 TURBO-PARSE-OK
 TURBO-PARSE-END
