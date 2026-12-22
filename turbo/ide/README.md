@@ -31,6 +31,10 @@ Reset, Rewrite and Assign close an open file first (seed/rt/fileio.asm).
   `DEMO.BAK` must equal the bytes TP 5.5 saved in the same journey.
 - `unnamed`: Verify Y opens Rename, Esc retains the dirty buffer, and retry
   saves before Quit; five screens and saved bytes come from repeated MINT08.
+- `directory-names` (tier 1 only, in `make smoke`'s IDE leg): `.`, `C:`,
+  `C:.`, `SUB\.` and `SUB\..` at F3 list that directory, screen for screen
+  with TP 5.5 (`tests/directory-names/`). The host's file system answers
+  for such names, so only the installed disk can show it.
 - `list-keys`: PgUp, PgDn, Home and End in multi-page Load lists, a
   directory name at F3, and the 247-entry list bound with "Too many
   files", fifteen screens compared with TP 5.5 captures

@@ -250,10 +250,10 @@ Independent FAT read-back checks the saved demo, its backup, the
 unchanged installed source and compiler, and the two whole output
 containers. Evidence remains in `build/turbo/finale`.
 The installed finale, separate self-host and independent Free Pascal
-bootstrap runs on both emulators matched at 255411 bytes with SHA-256
-c3e5263eabd78b7b6f189ee103f433902d0f073756a16fd9766b1563cbef42ea.
+bootstrap runs on both emulators matched at 261199 bytes with SHA-256
+e9b1f4e55613a156f2da189a7b9f7639771f3163acd560ad01b19186c95ea55a.
 The compiler source SHA-256 is
-70c022b53551533519e5c44550bf42377cc8be66577af8feeeb94b3c51ff262d.
+9fcb69350608337b87cde6af9ced545b16f3ff50913df1a345d420fde0dbeb36.
 
 ### Packaging
 
