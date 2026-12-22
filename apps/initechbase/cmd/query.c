@@ -1621,6 +1621,16 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
 /* Append a resolved GET, paint it (with delimiter brackets) and leave the
  * cursor after it. Split from resolution so a combined SAY/GET whose GET
  * clause is invalid paints nothing at all (forms-f19 badcombo). */
+/* SET DELIMITERS ON: the marks on either side of a GET's cells. */
+void ibase_get_delims(xb_interp *ip,const xb_get *g)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);
+    unsigned close=q_get_cell(g,g->width);
+    if(!ss||!ss->delimiters||!pal->paint||!g->col)return;
+    if(pal->set_attr)pal->set_attr(pal,(uint8_t)ss->color_standard);
+    (void)pal->paint(pal,g->row,(uint8_t)(g->col-1),&ss->delim_l,1);
+    if(close<25u*80)(void)pal->paint(pal,(uint8_t)(close/80u),(uint8_t)(close%80u),&ss->delim_r,1);
+}
 static int q_get_commit(xb_interp *ip,xb_get *g,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);
@@ -1634,21 +1644,13 @@ static int q_get_commit(xb_interp *ip,xb_get *g,int *ec)
         ctx->gets=next;ctx->gets_cap=ncap;
     }
     ctx->gets[ctx->ngets++]=*g;
-    if(delim&&pal->paint) {
-        if(pal->set_attr)pal->set_attr(pal,(uint8_t)ss->color_standard);
-        (void)pal->paint(pal,g->row,(uint8_t)(g->col-1),&ss->delim_l,1);
-    }
     q_get_paint(ip,&ctx->gets[ctx->ngets-1]);
+    if(!q_quiet)ibase_get_delims(ip,g);
     {
         /* Real III+ forms-get: @ 8,75 GET of ten characters with
          * delimiters continues under column 76, closes at (10,78) and
          * leaves ROW()/COL() at (10,79), the same cells the edit uses. */
-        unsigned close=q_get_cell(g,g->width);
         unsigned after=q_get_cell(g,g->width+(delim?1u:0u));
-        if(delim&&pal->paint&&close<25u*80) {
-            if(pal->set_attr)pal->set_attr(pal,(uint8_t)ss->color_standard);
-            (void)pal->paint(pal,(uint8_t)(close/80u),(uint8_t)(close%80u),&ss->delim_r,1);
-        }
         if(after>=25u*80) {   /* a field starting past column 79 */
             after=g->row*80u+g->col+g->width+(delim?1u:0u);
         }

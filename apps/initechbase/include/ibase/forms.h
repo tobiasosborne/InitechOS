@@ -75,6 +75,8 @@ int ibase_get_init(xb_interp *ip, xb_get *g, int row, int col, int type,
 int ibase_get_value(xb_interp *ip, const xb_get *g, xb_val *out);
 void ibase_get_paint(xb_interp *ip, const xb_get *g);
 void ibase_get_cursor(xb_interp *ip, xb_get *g, int pos);
+/* SET DELIMITERS ON: the marks beside the GET's cells; else nothing. */
+void ibase_get_delims(xb_interp *ip, const xb_get *g);
 void ibase_get_free(xb_interp *ip, xb_get *g);
 
 /* A pending GET on field `name` of the selected work area at (row,col),

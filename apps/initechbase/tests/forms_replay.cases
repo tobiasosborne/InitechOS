@@ -294,6 +294,13 @@ case forms-scope-c
 case forms-scope-d
 case forms-edit-memo2
 case forms-opt-i
+case forms-set-a
+case forms-set-b
+case forms-set-c
+case forms-set-d
+differs forms-set-a dump:a7 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
+differs forms-set-a dump:a8 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
+differs forms-set-d dump:d7 rows:21-24+cursor the key typed at the offer of help answers it in real III+ (initech-4894f)
 case forms-append-memo
 case forms-p01-menus
 case forms-p02-options

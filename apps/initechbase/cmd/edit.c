@@ -160,6 +160,7 @@ static void ed_page(xb_interp *ip, const edit_form *f)
         xb_get *g = &ctx->gets[f->top + i];
         g->row = (uint8_t)(base + i);
         ibase_get_paint(ip, g);
+        ibase_get_delims(ip, g);
     }
 }
 
@@ -167,22 +168,24 @@ static void ed_page(xb_interp *ip, const edit_form *f)
  * added: every field's cell is a pending GET, so what is typed on one page
  * stays pending on the others and Esc abandons it all (forms-edit-wide2
  * y1); the page from f->top is shown. A memo field's cell reads memo, with
- * text or without (forms-edit-types f1, forms-edit-memo k1). */
-static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
+ * text or without (forms-edit-types f1, forms-edit-memo k1). A field's
+ * GET moves one column on for SET DELIMITERS ON's mark, and so does a memo's
+ * cell (forms-set-a a5). */
+static int ed_cells(xb_interp *ip, const edit_form *f, int blank, int *ec)
 {
     dbf_table *t = wa_table(xb_interp_env(ip), f->area);
-    int base = f->menu ? 7 : 1, i, rc;
+    const set_state *ss = set_get_state(ip);
+    int i, rc;
 
     for (i = 0; i < f->nf; i++) {
         const dbf_field_t *fd = dbf_field(t, f->field[i]);
-        /* A cell off the page takes its row when its page is shown. */
-        int row = base + (i >= f->top && i < f->top + ed_fit(f) ? i - f->top : 0);
-        if (fd->type == 'M') rc = ibase_get_memo(ip, row, 12, f->field[i], ec);
-        else if (blank) rc = ibase_get_blank(ip, row, 12, fd->name, ec);
+        /* A cell takes its row when its page is shown. */
+        if (fd->type == 'M') rc = ibase_get_memo(ip, 0, ss && ss->delimiters ? 13 : 12, f->field[i], ec);
+        else if (blank) rc = ibase_get_blank(ip, 0, 12, fd->name, ec);
         else {
             const uint8_t *raw;
             uint16_t len, k = 0;
-            rc = ibase_get_field(ip, row, 12, fd->name, ec);
+            rc = ibase_get_field(ip, 0, 12, fd->name, ec);
             /* A number APPEND BLANK left blank shows empty cells
              * (forms-append-b p3), not 0.00. */
             if (!rc && fd->type == 'N' &&
@@ -196,6 +199,15 @@ static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
         }
         if (rc) return rc;
     }
+    return INTERP_OK;
+}
+static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
+{
+    int rc;
+    ibase_gets_quiet(1);
+    rc = ed_cells(ip, f, blank, ec);
+    ibase_gets_quiet(0);
+    if (rc) return rc;
     ed_page(ip, f);
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -449,6 +461,9 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
             else {
                 if (!added && wa_nrec(env, f->area)) (void)wa_nav_go_bottom(env, f->area);
                 if (step >= 0 || !wa_nrec(env, f->area)) return INTERP_OK;
+                /* PgUp goes back to the last record added, not to the last
+                 * in the index's order (forms-set-c c7). */
+                (void)wa_nav_goto(env, f->area, wa_nrec(env, f->area));
                 blank = 0;
             }
         } else {
@@ -745,7 +760,9 @@ typedef struct {
     int off;                  /* the first field shown past them */
     int freeze;               /* the one field to edit, or -1 */
     int clip;                 /* WIDTH: a character column's most, 0 none */
-    int nomenu, nofollow, noappend;
+    int nomenu, nofollow, noappend, century;
+    int nlist;                /* rows of `list`, 0: the rows follow the order */
+    uint32_t list[24];        /* the records shown while new ones are added */
     int mute;                 /* row 24 stays blank (br_idle) */
     int n;                    /* the columns on the screen */
     uint8_t idx[80];          /* the listed field of each */
@@ -763,12 +780,12 @@ static int br_rows(const br_form *f) { int r = (19 - br_first(f)) / f->high; ret
 static int br_low(const br_form *f) { return br_rows(f) - 1; }
 static int br_row(const br_form *f, int r) { return br_first(f) + r * f->high; }
 
-/* A cell's width as its GET shows it: a date takes eight cells and a memo
- * four (memo). WIDTH narrows character fields only (forms-phrase-a d3,
+/* A cell's width as its GET shows it: a date takes eight cells, or ten under
+ * SET CENTURY ON (forms-set-a a1), and a memo four (memo). WIDTH narrows character fields only (forms-phrase-a d3,
  * forms-phrase-d e1). */
-static int br_cells(const dbf_field_t *fd)
+static int br_cells(const br_form *f, const dbf_field_t *fd)
 {
-    if (fd->type == 'D') return 8;
+    if (fd->type == 'D') return f->century ? 10 : 8;
     if (fd->type == 'M') return 4;
     return fd->field_len;
 }
@@ -792,7 +809,7 @@ static void br_layout(const dbf_table *t, br_form *f)
         if (i >= f->lock && i < f->off) i = f->off;
         if (i >= f->nf) break;
         fd = dbf_field(t, f->field[i]);
-        w = (int)rt_strlen(fd->name); c = br_cells(fd);
+        w = (int)rt_strlen(fd->name); c = br_cells(f, fd);
         if (f->clip && fd->type == 'C') {
             if (w > f->clip) w = f->clip;
             if (c > f->clip) c = f->clip;
@@ -924,6 +941,7 @@ static int br_paint(xb_interp *ip, const br_form *f, int all, int *ec)
     }
     if (wa_nav_goto(env, f->area, f->top) == NAV_OK) {
         for (r = 0; r < br_rows(f) && !wa_eof(env, f->area) && rc == INTERP_OK; r++) {
+            if (f->nlist && (r >= f->nlist || wa_nav_goto(env, f->area, f->list[r]) != NAV_OK)) break;
             if (all || r != f->row || f->adding) {
                 uint32_t g0 = ctx->ngets;
                 rc = br_cells_get(ip, f, 0, 1, ec);
@@ -931,7 +949,7 @@ static int br_paint(xb_interp *ip, const br_form *f, int all, int *ec)
                     br_plain(ip, f, &ctx->gets[g0 + (uint32_t)i], i, br_row(f, r));
                 ibase_gets_trim(ip, g0);
             }
-            if (wa_nav_skip(env, f->area, 1) != NAV_OK) break;
+            if (!f->nlist && wa_nav_skip(env, f->area, 1) != NAV_OK) break;
         }
     }
     if (cur_eof) {
@@ -1024,6 +1042,30 @@ static void br_to_new(br_form *f, wa_env *env)
     (void)wa_nav_go_bottom(env, f->area);
     br_place(f, env, wa_recno(env, f->area));
     br_down_row(f, env);
+    (void)wa_nav_go_bottom(env, f->area);
+    (void)wa_nav_skip(env, f->area, 1);
+}
+
+/* While records are added they stay in the rows where they were typed, though
+ * an index puts them elsewhere (forms-set-c c1). br_keep notes the rows above
+ * the new one before it is stored, br_added puts it below them. */
+static void br_keep(br_form *f, wa_env *env)
+{
+    if (f->nlist || wa_nav_goto(env, f->area, f->top) != NAV_OK) return;
+    while (f->nlist < f->row && f->nlist < 23 && !wa_eof(env, f->area)) {
+        f->list[f->nlist++] = wa_recno(env, f->area);
+        if (wa_nav_skip(env, f->area, 1) != NAV_OK) break;
+    }
+}
+static void br_added(br_form *f, wa_env *env, uint32_t recno)
+{
+    int i;
+    if (f->nlist >= br_low(f) && f->nlist > 0) {
+        f->nlist = br_low(f);
+        for (i = 1; i < f->nlist; i++) f->list[i - 1] = f->list[i];
+        f->list[f->nlist - 1] = recno;
+    } else f->list[f->nlist++] = recno;
+    f->row = f->nlist;
     (void)wa_nav_go_bottom(env, f->area);
     (void)wa_nav_skip(env, f->area, 1);
 }
@@ -1166,7 +1208,7 @@ static int bo_enter(xb_interp *ip, br_form *f, int b, int *value, int *ec)
         for (;;) {   /* Down ends an entry as Enter does (forms-opt-e x6) */
             k = ibase_get_read_key(pal);
             if (k < 0 || k == IBASE_KEY_ESC || k == IBASE_KEY_ENTER || k == IBASE_KEY_DOWN) break;
-            (void)ibase_get_key(ip, &g, &st, k);
+            if (k > 0 && k < IBASE_KEY_F1) (void)ibase_get_key(ip, &g, &st, k);
         }
         for (i = 0; i < g.width; i++) if (g.buf[i] != ' ') text[n++] = ed_up(g.buf[i]);
         text[n] = 0;
@@ -1313,6 +1355,7 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
             moved = 1;
         }
         added = f->adding && code != 12 && rf.any_change;
+        if (added) br_keep(f, env);
         if (rc == INTERP_OK && code != 12) rc = br_save(ip, f, &rf, ec);
         ibase_gets_clear(ip);
         if (rc) return rc;
@@ -1323,16 +1366,24 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
         if (moved) moved = prev != br_near(f, env, cur, -1) || next != br_near(f, env, cur, 1);
         if (moved && !f->nofollow) br_head(f, env, cur);
         rf.any_change = 0; rf.pos = 0;
-        if (go) { f->adding = 0; br_head(f, env, go); continue; }
+        if (go) { f->adding = 0; f->nlist = 0; br_head(f, env, go); continue; }
         if (code == 12 || code == 14) return INTERP_OK;
         if (code == 15) rf.cur = 0;
+        /* The save has left SET DELETED or the filter no record to show
+         * (forms-set-d d6). */
+        cur = wa_recno(env, f->area);
+        if (!f->adding && (wa_nav_go_top(env, f->area) != NAV_OK || wa_eof(env, f->area))) {
+            if (ec) *ec = 4;
+            return -INTERP_ERR_EVAL;
+        }
+        if (!f->adding) (void)wa_nav_goto(env, f->area, cur);
         if (f->adding) {
             if (code == 5 || code == 15 || code == 7) {
-                if (added) br_to_new(f, env);   /* the next new record */
+                if (added) br_added(f, env, wa_nrec(env, f->area));  /* the next new record */
                 continue;
             }
             /* Up or PgUp from the new record: back to the records. */
-            f->adding = 0;
+            f->adding = 0; f->nlist = 0;
             if (!added) { (void)wa_nav_go_bottom(env, f->area); br_place(f, env, wa_recno(env, f->area)); continue; }
             br_place(f, env, wa_recno(env, f->area));
         }
@@ -1341,7 +1392,10 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
             if (code == 7 || code == 6) f->top = turn;
             else if (code == 4 ? prev : next) { br_head(f, env, code == 4 ? prev : next); continue; }
         } else {
-            prev = br_near(f, env, cur, -1); next = br_near(f, env, cur, 1);
+            /* Up goes to the row above, though SET DELETED or a filter now
+             * passes its record over (forms-set-b b5). */
+            prev = f->row > 1 ? br_near(f, env, f->top, f->row - 1) : f->row ? f->top : br_near(f, env, cur, -1);
+            next = br_near(f, env, cur, 1);
             if (code == 7 || code == 6) f->top = br_turn(f, env, code == 7);
         }
         if (code == 5 || code == 15) {
@@ -1401,6 +1455,7 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     if (rc <= 0) return rc < 0 ? rc : INTERP_OK;
     rt_memset(&f, 0, sizeof f);
     f.area = wa_selected(env); f.menu = !xb_interp_ctx(ip)->menu_off; f.freeze = -1; f.high = 1;
+    f.century = set_get_century(ip);
     t = wa_table(env, f.area);
     rc = ed_clauses(args, text, sizeof text,
                     "FIELDS\0LOCK\0FREEZE\0NOFOLLOW\0NOMENU\0WIDTH\0NOAPPEND\0", BC_N, clause, &head, ec);
@@ -1455,6 +1510,7 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     /* BROWSE leaves the page clear (forms-browse-a r8, forms-browse-b s3). */
     rt_memset(line, ' ', sizeof line);
     for (i = 0; i < 25; i++) if (i != 22) br_put(ip, i, 0, br_std(ip), line, 80);
+    if (rc) br_centre(ip, 24, br_std(ip), "Enter a dBASE III PLUS command.");   /* forms-set-d d6 */
     return ed_finish(ip, rc, ec);
 }
 
