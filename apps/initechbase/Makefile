@@ -133,13 +133,16 @@ TARGET_OUT := $(OUT)/target
 TARGET_INCLUDES := $(LOCAL_INC)
 TARGET_EXTRA_CFLAGS = $(TARGET_PROFILE) $(TARGET_INC)
 include $(TOP)/mk/target.mk
-TARGET_ARTIFACTS := $(OUT)/INITBASE.EXE $(OUT)/INITBASE.OVL
+TARGET_ARTIFACTS := $(OUT)/INITBASE.EXE $(OUT)/INITBASE.OVL $(OUT)/HELP.DBS
 # Soft-float is a semantic ABI contract, not a size optimisation. Keep all
 # linked TUs coherent. FLOW settings preserve the shipped runtime profile.
 TARGET_PROFILE := -msoft-float -mno-80387 -ffunction-sections -fdata-sections -DIBASE_OVERLAYS -DFLOW_MAX_REGISTRY=1 -DFLOW_MEMVAR_ARENA=6000
 all: $(TARGET_OBJS) $(OUT)/target/crt0.o $(OUT)/target/ibase.ld $(OUT)/target/ibase-mz.args $(OUT)/tools/ibase_ovl_pack $(TARGET_ARTIFACTS) | mz-tools
 .PHONY: package
-package: $(OUT)/INITBASE.EXE $(OUT)/INITBASE.OVL
+package: $(OUT)/INITBASE.EXE $(OUT)/INITBASE.OVL $(OUT)/HELP.DBS
+# The text of HELP (cmd/help.c); its packer refuses a page that does not fit.
+$(OUT)/HELP.DBS: help/help.txt $(OUT)/tools/ibase_help_pack
+	$(OUT)/tools/ibase_help_pack $< $@
 $(OUT)/target/pal/pal_dos.o: private TARGET_INC := $(LOADER_INC)
 $(OUT)/target/pal/pal_dos.o: $(LOADER_HDRS)
 $(OUT)/target/crt0.o: boot/ibase_crt0.asm FORCE

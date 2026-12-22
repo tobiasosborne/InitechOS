@@ -1,0 +1,6 @@
+ce8351dcfdbd7beccd0179ec697daca901fbec2bade7d0eaa8db47a9df592b43  ./assign.screen
+b40fef1b14db23edf8c468cb32464a36bd0bc003dfc25442e3c9c574bb7e4963  ./do.screen
+3f4b091efca71aba10cfb35633a81983316f0c2fd1e3b3e70eb3fced69b05638  ./esc.screen
+ad88bd6b0cfefa004bfeefa7a833ba16ae6656255a0ff4371e7544acac21b3fa  ./nosuch.screen
+cd1376588c7381112f2c2243725376207ab9d7e0138444dd12e97b95102b810b  ./set.screen
+2cf38689a29c82ab3cf404d77ca6725e0d64800d1ddf4bfb5a57f4263716c4ec  ./what.screen

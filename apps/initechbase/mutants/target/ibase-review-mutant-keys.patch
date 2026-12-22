@@ -1,7 +1,7 @@
 # target: native-keys
 --- a/pal/pal_dos.c
 +++ b/pal/pal_dos.c
-@@ -763,16 +763,6 @@
+@@ -766,18 +766,6 @@
      for(;;) {
          c=dos_conin_char(p);
          if(c<0) return -1;
@@ -12,6 +12,8 @@
 -            c=dos_conin_char(p);
 -            if(c<0)return -1;
 -            if(c==0x52 && echo==2) (void)pal_insert(p,!pal_insert(p,-1));
+-            /* F1 is HELP, whatever stands on the line (forms-h10-program). */
+-            if(c==0x3B && echo==2 && cap>4) { rt_memcpy(buf,"HELP",5);return 4; }
 -            continue;
 -        }
 -        if(c==22 && echo==2) { (void)pal_insert(p,!pal_insert(p,-1));continue; }  /* Ctrl-V */

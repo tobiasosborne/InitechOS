@@ -227,3 +227,52 @@ case forms-p07-options-save
 case forms-p08-modify
 case forms-p09-f1-existing
 case forms-p10-groups-save
+case forms-h01-menus
+case forms-h02-submenus
+case forms-h03-names
+case forms-h04-field
+case forms-h05-command
+case forms-h06-abbreviations
+case forms-h07-series
+case forms-h08-offer
+case forms-h09-nofile
+case forms-h10-program
+differs forms-h02-submenus dump:commands rows:4-12+cursor the title and so its column carry the product's name
+differs forms-h02-submenus dump:functions rows:4-12+cursor the title and so its column carry the product's name
+differs forms-h02-submenus dump:dates rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h02-submenus dump:back rows:4-12+cursor the title and so its column carry the product's name
+differs forms-h02-submenus dump:strings rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h02-submenus dump:f10 rows:4-12+cursor the title and so its column carry the product's name
+differs forms-h03-names dump:starter rows:4-21 the title, and InitechBase's own commands: III+ lists 44
+differs forms-h03-names dump:dir rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h03-names dump:howdoi rows:8 the option names the product
+differs forms-h03-names dump:quit rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:long rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:bad rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:again rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:typed rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:ins rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h04-field dump:fone rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h05-command dump:list rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h05-command dump:modify rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h05-command dump:substr rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h05-command dump:talk rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h05-command dump:setto rows:8-21 III+ lists 24 SET TO options, InitechBase its own 15
+differs forms-h06-abbreviations dump:dis rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:d rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:mod rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:setst rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:lifi rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:lead rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:say rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h06-abbreviations dump:args rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h07-series dump:starting rows:4-21 the title names the product; the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h07-series dump:using rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h07-series dump:keys rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h07-series dump:last rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h07-series dump:back rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h08-offer dump:do rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h08-offer dump:what rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h08-offer dump:assign rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h08-offer dump:set rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked
+differs forms-h10-program dump:prog rows:8-21 the text of the screen is InitechBase's own (help/help.txt); the capture's is masked

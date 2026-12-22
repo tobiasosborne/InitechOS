@@ -50,7 +50,7 @@ extern void pal_host_free(ibase_pal_t *);
 
 #define BASE "tests/xbase_prog_diff/screen-mint"
 #define MAX_EV 4096
-#define MAX_DIFFERS 128
+#define MAX_DIFFERS 256
 
 /* ---- page model: the DOS PAL's console (pal/pal_dos.c) on the host ---- */
 static screen_file page;
@@ -343,6 +343,7 @@ static int32_t h_command(ibase_pal_t *p, char *buf, uint32_t cap)
             c = next_byte();
             if (c < 0) return -1;
             if (c == 0x52) (void)pal_insert(p, !pal_insert(p, -1));
+            if (c == 0x3B && cap > 4) { memcpy(buf, "HELP", 5); return 4; }
             continue;
         }
         if (c == 22) { (void)pal_insert(p, !pal_insert(p, -1)); continue; }
@@ -453,6 +454,21 @@ static int copy_setup(const char *dir, const char *work)
     char path[1024];
     snprintf(path, sizeof path, BASE "/%s/SETUP", dir);
     return copy_tree(path, work);
+}
+
+/* A case whose MEDIA names HELP.DBS runs with the product's own HELP.DBS;
+ * the rows of the genuine text are masked (screen-mint/README.md). */
+static void copy_help(const char *dir, const char *work)
+{
+    char path[1024];
+    FILE *a, *b;
+    int c;
+    snprintf(path, sizeof path, BASE "/%s/MEDIA", dir);
+    if (access(path, F_OK) != 0) return;
+    snprintf(path, sizeof path, "%s/HELP.DBS", work);
+    a = screen_open(HELP_DBS, "rb"); b = screen_open(path, "wb");
+    while ((c = fgetc(a)) != EOF) fputc(c, b);
+    fclose(a); fclose(b);
 }
 
 static long file_bytes(const char *path, unsigned char **out)
@@ -641,6 +657,7 @@ static void replay(const char *dir)
     case_name = dir;
     int barriers = copy_setup(dir, work);
     CHECK(barriers >= 0, "case SETUP copied");
+    copy_help(dir, work);
     if (barriers < 0 || load_keys(dir, barriers)) { CHECK(0, "case key stream compiled"); return; }
     int planned = 0;
     for (int i = 0; i < nev; i++) planned += ev[i].kind == EV_DUMP;

@@ -46,7 +46,7 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
      * prompt reads Suspended. */
     {
         static const char *const label[]={"","Command Line","Command","Suspended",
-            "EDIT","CHANGE","APPEND","INSERT","BROWSE","CREATE"};
+            "EDIT","CHANGE","APPEND","INSERT","BROWSE","CREATE","HELP"};
         put(row,0,16,mode>0&&mode<(int)(sizeof label/sizeof label[0])?label[mode]:"Command");
     }
     row[16]=row[21]=row[45]=row[65]=row[72]=(char)0xba;

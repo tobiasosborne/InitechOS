@@ -158,6 +158,15 @@ int main(int argc,char **argv)
     }
     if (argc==5 && !strcmp(argv[1],"compile")) { compile(argv[2],argv[3],argv[4]); return 0; }
     if (argc==4 && !strcmp(argv[1],"encode")) { screen_raw(argv[2],&g); screen_write(argv[3],&g); return 0; }
+    if (argc==4 && !strcmp(argv[1],"mask")) {
+        /* Rows A-B become blanks of attribute 0: words that are not ours to
+         * publish (the text of III+'s HELP.DBS), never mistaken for a page. */
+        int from,to;
+        if (sscanf(argv[3],"%d-%d",&from,&to)!=2 || from<0 || from>to || to>24) screen_die("mask rows A-B");
+        screen_read(argv[2],&g);
+        for (int i=from*80;i<(to+1)*80;i++) { g.bytes[2*i]=' '; g.bytes[2*i+1]=0; }
+        screen_write(argv[2],&g); return 0;
+    }
     if (argc==4 && !strcmp(argv[1],"decode")) {
         screen_read(argv[2],&g); FILE *f=screen_open(argv[3],"wb");
         if (fwrite(g.bytes,1,4002,f)!=4002 || fclose(f)) screen_die("raw write failed");
@@ -177,6 +186,7 @@ int main(int argc,char **argv)
         screen_write(argv[3],&g); return 0;
     }
     fprintf(stderr,"usage: screen_tool compile KEYS DUMPS EVENTS | encode RAW SCREEN | decode SCREEN RAW\n"
+                   "       screen_tool mask SCREEN ROWS\n"
                    "       screen_tool compare GOLDEN SCREEN | compare-raw GOLDEN RAW\n"
                    "       screen_tool mutate-cell|mutate-attr|mutate-cursor SCREEN OUTPUT\n");
     return 2;

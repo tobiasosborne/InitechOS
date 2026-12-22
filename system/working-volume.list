@@ -3,6 +3,7 @@ build/apps/initech123/123.EXE           APPS/123.EXE
 build/apps/initech123/123.MNU           APPS/123.MNU
 build/apps/initechbase/INITBASE.EXE     APPS/INITBASE.EXE
 build/apps/initechbase/INITBASE.OVL     APPS/INITBASE.OVL
+build/apps/initechbase/HELP.DBS         APPS/HELP.DBS
 build/apps/initechword/WORD.EXE         APPS/WORD.EXE
 build/apps/calculator/CALCULAT.EXE     APPS/CALCULAT.EXE
 build/apps/notepad/NOTEPAD.EXE        APPS/NOTEPAD.EXE

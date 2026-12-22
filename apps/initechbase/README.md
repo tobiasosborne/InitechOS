@@ -3,7 +3,7 @@
 InitechBase provides a dBASE III PLUS 1.1 command interpreter with DBF tables,
 DBT memos, NDX indexes, ten work areas, command programs and a dot prompt.
 
-`make` builds INITBASE.EXE and INITBASE.OVL. `make test` runs 80 independent
+`make` builds INITBASE.EXE, INITBASE.OVL and HELP.DBS. `make test` runs 82 independent
 host suites with a budget of 60 CPU seconds, excluding compilation (about 19 s
 on a quiet machine, 32 s measured on a busy one on 2026-12-22), and
 validates the real target pair. `make test THOROUGH=1` adds the live genuine
@@ -80,6 +80,7 @@ the accepted host capture lists, and attic/triage/triage.md's Base findings.
   REPORT, LABEL.
 - Record editors (cmd/edit.c): EDIT, CHANGE, APPEND (the form), INSERT,
   BROWSE.
+- HELP (cmd/help.c).
 
 LIST and DISPLAY also take STRUCTURE (audit-captures/initech-gm5-structure).
 COUNT, SUM and AVERAGE follow genuine III+ (audit-captures/initech-gm5-tally):
@@ -184,7 +185,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - ASSIST, CREATE (every form but CREATE <file>, LABEL and
-  REPORT), HELP, MODIFY (all but COMMAND, FILE, LABEL, REPORT and
+  REPORT), MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - COPY STRUCTURE EXTENDED (any COPY other than COPY FILE, COPY TO and COPY
@@ -231,6 +232,28 @@ record forms: Ins or Ctrl-V in any of them turns it on or off for all, and
 on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`). The dot
 prompt's own line still only appends and erases, so the mode has no effect
 on what is typed there.
+
+### HELP
+
+HELP, HELP <name>, F1 at the dot prompt and Y to `Do you want some help?`
+show III+'s help screens: the main menu and its submenus, the lists of
+commands and SET options, a screen for each command, function group and
+subject. HELP.DBS, beside INITBASE.EXE, holds the text; without it HELP says
+`HELP text not found.` as III+ does.
+
+What is graded: the genuine captures `forms-h01-*` ... `forms-h10-*` pin the
+screens' names, titles, places and attributes, the bar, the key lines, the
+menus and their highlight, the ENTER > field, its editing and its message,
+how a name is matched, PgUp, PgDn, F10 and Esc, the screens a mistyped
+command leads to, HELP in a program and HELP without its file.
+What is ours: the words. `help/help.txt` is written for InitechBase and lists
+only what InitechBase has. III+'s text is not in this repository: the mint
+blanks rows 8 to 21 of its text screens (the case's `MASK` file) before a
+capture is written, and the replay's `differs` lines name those rows and the
+rows that carry the product's name. `test-ibase-help` requires a screen for
+every verb, SET option and function in the product's own tables, so a new
+command needs a page in `help/help.txt`; `tools/ibase_help_pack.c` describes
+the file's format and refuses a page that does not fit.
 
 ### Label designer
 

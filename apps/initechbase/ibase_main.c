@@ -87,6 +87,7 @@
 #include "ibase/rt.h"
 #include "ibase/pal.h"
 #include "ibase/set.h"
+#include "ibase/help.h"
 
 /* ---------------------------------------------------------------------------
  * The four S5.4..S5.7 command modules. Their register functions are defined in
@@ -482,6 +483,9 @@ static int repl_register_modules(xb_interp *ip)
     rc = struct_register(ip);
     if (rc != INTERP_OK) return rc;
 
+    rc = help_register(ip);
+    if (rc != INTERP_OK) return rc;
+
     return INTERP_OK;
 }
 
@@ -491,13 +495,12 @@ static int repl_register_modules(xb_interp *ip)
 
 #define REPL_LINE_CAP 256   /* dBASE line cap is 254; +slack for NUL */
 
-/* F27: the ordinary dot-prompt help offer, including the acknowledgement
- * when the running installation has no HELP text. */
-static void repl_error_help(ibase_pal_t *pal, xb_interp *ip)
+/* F27: the ordinary dot-prompt help offer; Y shows the screen of the
+ * command's verb, or that there is no HELP text (cmd/help.c). */
+static void repl_error_help(ibase_pal_t *pal, xb_interp *ip, const char *line)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
     static const char ask[]="Do you want some help? (Y/N) ";
-    char blank[80];
     int32_t key;
     /* STATUS ON puts the offer on the message row: column 25 in attribute
      * 0F, the cursor at (23,56) (real III+ forms-append-b p6, edit-wide w5),
@@ -513,14 +516,8 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip)
     if(key<0)return;
     /* Real III+ forms-help: Enter answers No. */
     if(key=='N' || key=='n' || key=='\r') { if(!row23) repl_puts(pal,"No");return; }
-    repl_puts(pal,"Yes\r\nHELP text not found.  Press any key to continue.");
-    if(pal->conin_char(pal)==0) (void)pal->conin_char(pal);
-    rt_memset(blank,' ',sizeof blank);
-    for(uint8_t row=0;row<25;row++) (void)pal->paint(pal,row,0,blank,sizeof blank);
-    (void)pal->paint(pal,0,0,"",0);
-    ctx->screen_row=ctx->screen_col=0;
-    ctx->screen_cleared=1;
-    ibase_status_repaint(ip);
+    repl_puts(pal,"Yes");
+    ibase_help_command(ip,line);
 }
 
 /* F15/F19/F27: display the catalogue text on its own row, point into the
@@ -565,7 +562,7 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     repl_puts(pal,"\r\n");
     pal->conout(pal,marker,col);
     repl_puts(pal,line);
-    if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip);
+    if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip,line);
 }
 
 /*

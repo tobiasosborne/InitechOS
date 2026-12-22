@@ -5,7 +5,9 @@
 #   sh mint.sh CASE_DIR DEST_DIR SCREEN_TOOL SCREEN.COM
 # CASE_DIR holds SETUP/ (CONFIG.DB, SETUP.PRG, data files), KEYS, DUMPS and
 # optionally EXPORTS (one DOS file name per line, read back after the run) and
-# MEDIA (files the case needs from the genuine diskettes, such as HELP.DBS).
+# MEDIA (files the case needs from the genuine diskettes, such as HELP.DBS) and
+# MASK (lines "DUMP A-B": rows blanked before the capture is written, because
+# they show text of the genuine product that this repository does not publish).
 set -eu
 export LC_ALL=C TZ=UTC
 src=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -63,6 +65,9 @@ while IFS= read -r name || [ -n "$name" ]; do
  "$tool" encode "$work/DUMP$i.BIN" "$work/output/$name.screen"
  i=$((i + 1))
 done < "$case_dir/DUMPS"
+if [ -f "$case_dir/MASK" ]; then
+ while read -r name rows; do "$tool" mask "$work/output/$name.screen" "$rows"; done < "$case_dir/MASK"
+fi
 if [ -f "$case_dir/EXPORTS" ]; then
  while IFS= read -r f || [ -n "$f" ]; do
   case $f in ''|'#'*) continue ;; esac
@@ -83,6 +88,7 @@ cp -f "$work/result.txt" "$work/result.vga" "$dest/" 2>/dev/null || :
  sha256sum KEYS DUMPS
  test ! -f EXPORTS || sha256sum EXPORTS
  test ! -f MEDIA || sha256sum MEDIA
+ test ! -f MASK || sha256sum MASK
 ) > "$dest/INPUTS.sha256"
 (
  for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL $media_files; do

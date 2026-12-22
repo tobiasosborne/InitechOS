@@ -18,3 +18,5 @@ Then `ATTR`, 25 rows of 160 uppercase hex digits (one CGA byte/cell), `CURSOR rr
 SHA256SUMS, INPUTS.sha256 and ORACLE.sha256 are enforced pins; the TSR must freshly save CAPTURE.OK with every declared dump bit.
 Input mtimes are 1986-07-24 noon, DOS time frozen; 32MiB drive/16MiB free (512/32/2048/1024 geometry), fixed 386/10000 cycles.
 Gates: make test-screen-mint test-screen-mint-repro test-screen-mint-samir test-screen-mint-mutants; see docs/screen-mint.md.
+`MEDIA` (optional): files the case needs from the genuine diskettes, one name per line (HELP.DBS).
+`MASK` (optional): `dump A-B` per line; rows A to B are blanked with attribute 00 before the capture is written, because they show the genuine product's text (HELP).

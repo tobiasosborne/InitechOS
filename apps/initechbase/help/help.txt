@@ -1,0 +1,2174 @@
+; The text of HELP: InitechBase's own words, packed into HELP.DBS by
+; tools/ibase_help_pack.c, which describes this format. The screens, their
+; names and their order are III+'s, read off the pinned forms-h* captures;
+; the text is not taken from its HELP.DBS. Names match in file order.
+@MAIN MENU
+%main
+~Help Main Menu
+>1 STARTING|1 - Getting Started
+>2 WHAT IS A ...|2 - What Is a ...
+>3 HOW DO I ...|3 - How Do I ...
+>4 CREATING|4 - Creating a Database File
+>5 USING A DATABASE|5 - Using an Existing Database File
+>6 COMMANDS/FUNCTIONS|6 - Commands and Functions
+
+@COMMAND
+%info
+~Command
+ What it is  :  A command is a line that begins with a verb telling InitechBase
+                what to do, as in LIST or USE CLIENTS. It is typed at the dot
+                prompt or kept with others in a program file. Verbs and
+                keywords may be cut to their first four letters.
+
+ See also    :  SYNTAX, COMMANDS/FUNCTIONS, DO
+
+@FILES
+%info
+~File
+ What it is  :  InitechBase keeps its work in files. The extension tells what a
+                file holds:
+                  .DBF  database          .DBT  its memo fields
+                  .NDX  index             .MEM  memory variables
+                  .FRM  report layout     .LBL  label layout
+                  .PRG  program           .TXT  text
+                The extension is added for you except by the commands that work
+                on files of any kind.
+
+ See also    :  DIR, DATABASE NAME
+
+@COMMANDS/FUNCTIONS
+%menu
+~InitechBase Commands and Functions
+>1 STARTER|1 - Commands (Starter Set)
+>2 ADVANCED|2 - Commands (Advanced Set)
+>3 FUNCTIONS|3 - Functions
+>4 SET TO|4 - SET TO Commands
+>5 SET ON/OFF|5 - SET ON/OFF Commands
+
+@STARTER
+%names
+~InitechBase Commands --- Starter Set
+    1 - ?              11 - DELETE         21 - LABEL          31 - REPORT
+    2 - APPEND         12 - DELETE FILE    22 - LIST           32 - SEEK
+    3 - AVERAGE        13 - DIR            23 - LOCATE         33 - SET
+    4 - BROWSE         14 - DISPLAY        24 - MODIFY         34 - SKIP
+    5 - CHANGE         15 - DO             25 - PACK           35 - SORT
+    6 - CLEAR          16 - EDIT           26 - QUIT           36 - STORE
+    7 - CONTINUE       17 - ERASE          27 - RECALL         37 - SUM
+    8 - COPY           18 - FIND           28 - RELEASE        38 - TOTAL
+    9 - COUNT          19 - GO/GOTO        29 - RENAME         39 - TYPE
+   10 - CREATE         20 - INDEX          30 - REPLACE        40 - USE
+#1 ?/??
+#2 APPEND
+#3 AVERAGE
+#4 BROWSE
+#5 CHANGE
+#6 CLEAR
+#7 CONTINUE
+#8 COPY
+#9 COUNT
+#10 CREATE
+#11 DELETE
+#12 DELETE FILE
+#13 DIR
+#14 DISPLAY
+#15 DO
+#16 EDIT
+#17 ERASE
+#18 FIND
+#19 GO/GOTO
+#20 INDEX
+#21 LABEL
+#22 LIST
+#23 LOCATE
+#24 MODIFY CMDS
+#25 PACK
+#26 QUIT
+#27 RECALL
+#28 RELEASE
+#29 RENAME
+#30 REPLACE
+#31 REPORT
+#32 SEEK
+#33 SET
+#34 SKIP
+#35 SORT
+#36 STORE
+#37 SUM
+#38 TOTAL
+#39 TYPE
+#40 USE
+
+@ADVANCED
+%names
+~InitechBase Commands --- Advanced Set
+    1 - @              11 - HELP           21 - ON             31 - RETURN
+    2 - ACCEPT         12 - IF             22 - PARAMETERS     32 - RUN/!
+    3 - CANCEL         13 - INPUT          23 - PRIVATE        33 - SAVE
+    4 - CLOSE          14 - INSERT         24 - PROCEDURE      34 - SELECT
+    5 - COPY FILE      15 - JOIN           25 - PUBLIC         35 - UPDATE
+    6 - DISPLAY CMDS   16 - LIST CMDS      26 - READ           36 - WAIT
+    7 - DO CASE        17 - LOOP           27 - REINDEX        37 - ZAP
+    8 - DO WHILE       18 - MACRO/&        28 - RESTORE
+    9 - EJECT          19 - MODIFY CMDS    29 - RESUME
+   10 - EXIT           20 - NOTE/*         30 - RETRY
+#1 @
+#2 ACCEPT
+#3 CANCEL
+#4 CLOSE
+#5 COPY FILE
+#6 DISPLAY CMDS
+#7 DO CASE
+#8 DO WHILE
+#9 EJECT
+#10 EXIT
+#11 HELP
+#12 IF
+#13 INPUT
+#14 INSERT
+#15 JOIN
+#16 LIST CMDS
+#17 LOOP
+#18 MACRO
+#19 MODIFY CMDS
+#20 NOTE/*
+#21 ON
+#22 PARAMETERS
+#23 PRIVATE
+#24 PROCEDURE
+#25 PUBLIC
+#26 READ
+#27 REINDEX
+#28 RESTORE
+#29 RESUME
+#30 RETRY
+#31 RETURN
+#32 RUN
+#33 SAVE
+#34 SELECT
+#35 UPDATE
+#36 WAIT
+#37 ZAP
+
+@?/??
+%info
+~?/??
+ Syntax      :  ? [<exp list>]
+                ?? <exp list>
+
+ Description :  Works out each expression and shows the values with a blank
+                between them. ? begins a new line first; ?? goes on where the
+                cursor stands. ? by itself gives an empty line.
+
+ See also    :  @...SAY, DISPLAY, SET ALTERNATE, SET PRINT
+
+@RUN
+%info
+~RUN/!
+ Syntax      :  RUN <DOS command>
+                ! <DOS command>
+
+ Description :  Hands the command to InitechDOS and comes back to InitechBase
+                when it has finished. Open files stay open, so do not rename or
+                erase a file that is in use.
+
+ See also    :  DIR, TYPE
+
+@@
+%menu
+~@ Commands
+>1 @...GET|1 - @...GET
+>2 @...SAY|2 - @...SAY
+>3 @...TO|3 - @...TO
+>4 @...CLEAR|4 - @...CLEAR
+
+@@...GET
+%info
+~@...GET
+ Syntax      :  @ <row>,<col> [SAY <exp>] GET <variable>
+                    [PICTURE <expC>] [FUNCTION <expC>]
+
+ Description :  Puts the value of a field or memory variable in an entry cell
+                at that place on the screen. READ then lets the operator go
+                through the cells and change them.
+
+ See also    :  READ, PICTURE, @...SAY, CLEAR, SET DELIMITERS
+
+        Note :  A memory variable must exist before GET can show it.
+
+@@...SAY
+%info
+~@...SAY
+ Syntax      :  @ <row>,<col> SAY <exp> [PICTURE <expC>]
+                    [FUNCTION <expC>]
+
+ Description :  Writes the value at that row and column. Rows run from 0 to 24
+                and columns from 0 to 79. After SET DEVICE TO PRINT the value
+                goes to the printer instead.
+
+ See also    :  @...GET, PICTURE, SET DEVICE, ROW(), COL()
+
+@@...TO
+%info
+~@...TO
+ Syntax      :  @ <row1>,<col1> TO <row2>,<col2> [DOUBLE]
+
+ Description :  Draws a box between the two corners, or a straight line when
+                they share a row or a column. DOUBLE draws it with a double
+                line.
+
+ See also    :  @...CLEAR, @...SAY
+
+@@...CLEAR
+%info
+~@...CLEAR
+ Syntax      :  @ <row>,<col> [CLEAR [TO <row2>,<col2>]]
+
+ Description :  Blanks part of the screen. With only a position, the rest of
+                that row goes; CLEAR blanks everything below and to the right;
+                TO sets the other corner of the area.
+
+ See also    :  CLEAR, @...TO
+
+@PICTURE
+%info
+~PICTURE
+ Syntax      :  PICTURE "[@<functions>] [<template>]"
+
+ Description :  Shapes the value in @...SAY, @...GET and TRANSFORM(). The
+                template has one symbol for each character:
+                  9 digit, blank or sign      # digit, blank, sign or point
+                  A letter                    N letter or digit
+                  X any character             ! any, made upper case
+                  L logical value             Y logical, shown Y or N
+                  $ * fill leading blanks     . , point and thousands
+                Functions after @: ! upper case, B left, Z blank if zero, ( and
+                X CR and DB for the sign, D E dates, R literals not stored.
+
+ See also    :  @...GET, @...SAY, TRANSFORM()
+
+@ACCEPT
+%info
+~ACCEPT
+ Syntax      :  ACCEPT [<prompt>] TO <memvar>
+
+ Description :  Shows the prompt, waits for a line from the keyboard, and
+                stores what was typed as a character memory variable. No
+                quotation marks are needed. Enter by itself stores an empty
+                string.
+
+ See also    :  INPUT, WAIT, @...GET
+
+@APPEND
+%info
+~APPEND
+ Syntax      :  APPEND
+                APPEND BLANK
+                APPEND FROM <file> [FOR <condition>]
+
+ Description :  Adds records at the end of the file in use. APPEND opens an
+                entry form for each new record. BLANK adds one empty record
+                without a form. FROM brings records over from another database
+                file; fields of the same name are filled.
+
+ See also    :  BROWSE, COPY, EDIT, INSERT, REPLACE
+
+        Note :  Enter in the first cell of an empty form ends the work.
+
+@AVERAGE
+%info
+~AVERAGE
+ Syntax      :  AVERAGE [<expN list>] [<scope>] [FOR <condition>]
+                    [WHILE <condition>] [TO <memvar list>]
+
+ Description :  Works out the mean of each numeric expression over the records
+                chosen. Without a list every numeric field is averaged; without
+                a scope, the whole file.
+
+ See also    :  COUNT, SUM, TOTAL, SCOPE
+
+@BROWSE
+%info
+~BROWSE
+ Syntax      :  BROWSE [FIELDS <field list>]
+
+ Description :  Shows the file as a table, one record to a row, and lets you
+                change any cell in it. PgUp and PgDn move by screens, Home and
+                End by fields. Ctrl-U marks a record for deletion or unmarks
+                it. Ctrl-End saves and leaves; Esc leaves without the change
+                just typed.
+
+ See also    :  APPEND, CHANGE, EDIT
+
+@CANCEL
+%info
+~CANCEL
+ Syntax      :  CANCEL
+
+ Description :  Stops the program that is running, closes its files and goes
+                back to the dot prompt.
+
+ See also    :  RESUME, RETURN, QUIT
+
+@CHANGE
+%info
+~CHANGE
+ Syntax      :  CHANGE [<expN>] [FIELDS <field list>]
+
+ Description :  Shows a record on a full-screen form so that its fields can be
+                changed. It does the same work as EDIT.
+
+ See also    :  BROWSE, EDIT, REPLACE
+
+@CLEAR
+%info
+~CLEAR
+ Syntax      :  CLEAR
+                CLEAR ALL
+                CLEAR GETS
+                CLEAR MEMORY
+                CLEAR TYPEAHEAD
+
+ Description :  CLEAR by itself empties the screen. ALL closes the database
+                files, releases the memory variables and selects work area 1.
+                GETS drops the pending @...GET cells. MEMORY releases every
+                memory variable. TYPEAHEAD forgets keys struck but not yet
+                read.
+
+ See also    :  CLOSE, RELEASE, @...CLEAR
+
+@CLOSE
+%info
+~CLOSE
+ Syntax      :  CLOSE ALL
+                CLOSE ALTERNATE
+                CLOSE DATABASES
+                CLOSE INDEX
+                CLOSE PROCEDURE
+
+ Description :  Closes files of one kind. DATABASES takes the index files with
+                it, in every work area. INDEX closes those of the present work
+                area only.
+
+ See also    :  CLEAR, QUIT, SET ALTERNATE, SET INDEX, USE
+
+@CONTINUE
+%info
+~CONTINUE
+ Syntax      :  CONTINUE
+
+ Description :  Goes on with the search that the last LOCATE began, from the
+                record after the present one.
+
+ See also    :  LOCATE, FOUND(), EOF()
+
+@COPY
+%info
+~COPY
+ Syntax      :  COPY TO <file> [<scope>] [FIELDS <list>]
+                    [FOR <condition>] [WHILE <condition>]
+                    [SDF / DELIMITED [WITH <character>]]
+                COPY STRUCTURE TO <file> [FIELDS <list>]
+
+ Description :  Writes the chosen records of the file in use to a new file. SDF
+                and DELIMITED write plain text for other programs. STRUCTURE
+                copies the field definitions without any records.
+
+ See also    :  APPEND, COPY FILE, SORT
+
+@COPY FILE
+%info
+~COPY FILE
+ Syntax      :  COPY FILE <file> TO <new file>
+
+ Description :  Makes a copy of a file of any kind. Give both names in full,
+                with their extensions. A memo file (.DBT) has to be copied
+                together with its database file.
+
+ See also    :  COPY, ERASE, RENAME
+
+@COUNT
+%info
+~COUNT
+ Syntax      :  COUNT [<scope>] [FOR <condition>]
+                    [WHILE <condition>] [TO <memvar>]
+
+ Description :  Counts the records that meet the conditions, and stores the
+                number when TO is given.
+
+ See also    :  AVERAGE, SUM, RECCOUNT()
+
+@CREATE
+%info
+~CREATE
+ Syntax      :  CREATE <file>
+
+ Description :  Opens the form on which the fields of a new database file are
+                laid out: name, type, width and decimals. Ctrl-End saves the
+                structure and asks whether to enter records now.
+
+ See also    :  CREATING, MODIFY STRUCTURE, USE
+
+@DELETE
+%info
+~DELETE
+ Syntax      :  DELETE [<scope>] [FOR <condition>]
+                    [WHILE <condition>]
+
+ Description :  Marks records for deletion. A marked record stays in the file,
+                with a star in front of it in a LIST, until PACK removes it.
+                RECALL takes the mark off again.
+
+ See also    :  PACK, RECALL, SET DELETED, ZAP
+
+@DELETE FILE
+%info
+~DELETE FILE
+ Syntax      :  DELETE FILE <file>
+
+ Description :  Removes a file from the disk. Give the extension as well. The
+                file must not be open.
+
+ See also    :  CLOSE, DIR, ERASE
+
+@DIR
+%info
+~DIR
+ Syntax      :  DIR [<drive>] [<skeleton>]
+
+ Description :  Lists the database files on a disk with their record counts,
+                dates of last change and sizes. With a skeleton it lists the
+                names of all the files that match, as in DIR *.PRG.
+
+ See also    :  LIST FILES, SKELETON
+
+@DISPLAY
+%info
+~DISPLAY
+ Syntax      :  DISPLAY [<scope>] [<exp list>] [FOR <condition>]
+                    [WHILE <condition>] [OFF] [TO PRINT]
+
+ Description :  Shows the present record, or the records chosen, and waits for
+                a key after each screenful. OFF leaves out the record numbers.
+
+ See also    :  LIST, SCOPE, SET HEADINGS
+
+@DISPLAY FILES
+%info
+~DISPLAY FILES
+ Syntax      :  DISPLAY FILES [LIKE <skeleton>] [ON <drive>]
+                    [TO PRINT]
+
+ Description :  Lists the files on a disk, as DIR does.
+
+ See also    :  DIR, LIST FILES
+
+@DISPLAY HISTORY
+%info
+~DISPLAY HISTORY
+ Syntax      :  DISPLAY HISTORY [LAST <expN>] [TO PRINT]
+
+ Description :  Shows the commands most lately given, oldest first, and waits
+                for a key after each screenful. LAST limits it to that many.
+
+ See also    :  LIST HISTORY, SET HISTORY
+
+@DISPLAY MEMORY
+%info
+~DISPLAY MEMORY
+ Syntax      :  DISPLAY MEMORY [TO PRINT]
+
+ Description :  Shows each memory variable with its type and value, and how
+                much room the variables take, a screenful at a time.
+
+ See also    :  LIST MEMORY, RELEASE, STORE
+
+@DISPLAY STATUS
+%info
+~DISPLAY STATUS
+ Syntax      :  DISPLAY STATUS [TO PRINT]
+
+ Description :  Shows the open database and index files, the settings of the
+                SET commands and the function keys, a screenful at a time.
+
+ See also    :  LIST STATUS, SET
+
+@DISPLAY STRUCTURE
+%info
+~DISPLAY STRUCTURE
+ Syntax      :  DISPLAY STRUCTURE [TO PRINT]
+
+ Description :  Shows the field definitions of the file in use, the number of
+                its records and the date of its last change.
+
+ See also    :  LIST STRUCTURE, MODIFY STRUCTURE
+
+@DISPLAY CMDS
+%menu
+~DISPLAY Commands
+>1 DISPLAY|1 - DISPLAY
+>2 DISPLAY FILES|2 - DISPLAY FILES
+>3 DISPLAY HISTORY|3 - DISPLAY HISTORY
+>4 DISPLAY MEMORY|4 - DISPLAY MEMORY
+>5 DISPLAY STATUS|5 - DISPLAY STATUS
+>6 DISPLAY STRUCTURE|6 - DISPLAY STRUCTURE
+
+@DO
+%info
+~DO
+ Syntax      :  DO <program file> [WITH <parameter list>]
+
+ Description :  Runs a program (.PRG), or a procedure from the open procedure
+                file, and returns when it ends. WITH hands values to the
+                program's PARAMETERS.
+
+ See also    :  MODIFY COMMAND, PARAMETERS, RETURN, SET PROCEDURE
+
+@DO CASE
+%info
+~DO CASE
+ Syntax      :  DO CASE
+                    CASE <condition>
+                        <commands>
+                    [OTHERWISE
+                        <commands>]
+                ENDCASE
+
+ Description :  Carries out the commands under the first CASE that is true and
+                skips the others. OTHERWISE serves when none is true.
+
+ See also    :  DO WHILE, IF
+
+        Note :  For use in programs only.
+
+@DO WHILE
+%info
+~DO WHILE
+ Syntax      :  DO WHILE <condition>
+                    <commands>
+                    [LOOP]
+                    [EXIT]
+                ENDDO
+
+ Description :  Repeats the commands for as long as the condition is true. It
+                is tested before each round. LOOP goes back to the test at
+                once; EXIT leaves the loop.
+
+ See also    :  DO CASE, EXIT, IF, LOOP
+
+        Note :  For use in programs only.
+
+@EDIT
+%info
+~EDIT
+ Syntax      :  EDIT [<expN>] [FIELDS <field list>]
+
+ Description :  Shows a record on a full-screen form so that its fields can be
+                changed. PgUp and PgDn go to the records before and after.
+                Ctrl-U marks the record for deletion. Ctrl-Home opens a memo
+                field and Ctrl-End saves and leaves.
+
+ See also    :  APPEND, BROWSE, CHANGE, READ
+
+@EJECT
+%info
+~EJECT
+ Syntax      :  EJECT
+
+ Description :  Sends the printer to the top of the next page.
+
+ See also    :  SET DEVICE, SET PRINT
+
+@ERASE
+%info
+~ERASE
+ Syntax      :  ERASE <file>
+
+ Description :  Removes a file from the disk. Give the extension as well. The
+                file must not be open.
+
+ See also    :  CLOSE, DELETE FILE, DIR
+
+@EXIT
+%info
+~EXIT
+ Syntax      :  EXIT
+
+ Description :  Leaves the DO WHILE loop and goes on with the command after its
+                ENDDO.
+
+ See also    :  DO WHILE, LOOP
+
+        Note :  For use in programs only.
+
+@FIND
+%info
+~FIND
+ Syntax      :  FIND <characters>
+
+ Description :  Looks in the master index for the first key that begins with
+                the characters and goes to its record. Quotation marks are not
+                needed. To look for the value of a memory variable, put &
+                before its name.
+
+ See also    :  INDEX, LOCATE, MACRO, SEEK
+
+@GO/GOTO
+%info
+~GO/GOTO
+ Syntax      :  GO <expN>
+                GO TOP
+                GO BOTTOM
+
+ Description :  Goes to the record with that number. TOP and BOTTOM are the
+                first and last records, in index order when an index file is
+                open.
+
+ See also    :  SKIP, BOF(), EOF(), RECNO()
+
+@HELP
+%info
+~HELP
+ Syntax      :  HELP [<name>]
+
+ Description :  Shows these screens: the main menu, or the screen for the
+                command, function or subject named. F1 at the dot prompt does
+                the same as HELP.
+
+ See also    :  USING HELP, HELP KEYS, SET HELP
+
+@IF
+%info
+~IF
+ Syntax      :  IF <condition>
+                    <commands>
+                [ELSE
+                    <commands>]
+                ENDIF
+
+ Description :  Carries out the first commands when the condition is true, and
+                those after ELSE when it is not.
+
+ See also    :  DO CASE, IIF()
+
+        Note :  For use in programs only.
+
+@INDEX
+%info
+~INDEX
+ Syntax      :  INDEX ON <key expression> TO <index file> [UNIQUE]
+
+ Description :  Writes an index file (.NDX) that puts the records in the order
+                of the key, and opens it. The database file itself is not
+                rearranged. UNIQUE keeps only the first record of each key.
+
+ See also    :  FIND, REINDEX, SEEK, SET INDEX, SORT, USE
+
+@INPUT
+%info
+~INPUT
+ Syntax      :  INPUT [<prompt>] TO <memvar>
+
+ Description :  Shows the prompt, waits for an expression and stores its value;
+                the variable takes the type of the value. Characters need
+                quotation marks here.
+
+ See also    :  ACCEPT, WAIT, @...GET
+
+@INSERT
+%info
+~INSERT
+ Syntax      :  INSERT [BLANK] [BEFORE]
+
+ Description :  Puts a new record right after the present one, or in front of
+                it with BEFORE. BLANK adds it without the entry form. When an
+                index file is open the record goes at the end.
+
+ See also    :  APPEND, BROWSE
+
+@JOIN
+%info
+~JOIN
+ Syntax      :  JOIN WITH <alias> TO <file> FOR <condition>
+                    [FIELDS <field list>]
+
+ Description :  Makes a new database file from two open ones: one record for
+                each pair that meets the condition. The result can be large;
+                try it first on a small file.
+
+ See also    :  SELECT, SET RELATION, UPDATE
+
+@LABEL
+%info
+~LABEL
+ Syntax      :  LABEL FORM <label file> [SAMPLE] [<scope>]
+                    [FOR <condition>] [WHILE <condition>]
+                    [TO FILE <file>]
+
+ Description :  Turns out mailing labels from the file in use, in the layout
+                kept in the label file (.LBL). SAMPLE gives a test label for
+                lining up the forms.
+
+ See also    :  MODIFY LABEL, REPORT
+
+@LIST
+%info
+~LIST
+ Syntax      :  LIST [<scope>] [<exp list>] [FOR <condition>]
+                    [WHILE <condition>] [OFF] [TO PRINT]
+
+ Description :  Shows the records of the file in use without stopping. All are
+                listed unless a scope or condition says otherwise. OFF leaves
+                out the record numbers.
+
+ See also    :  DISPLAY, SCOPE, SET HEADINGS
+
+@LIST FILES
+%info
+~LIST FILES
+ Syntax      :  LIST FILES [LIKE <skeleton>] [ON <drive>] [TO PRINT]
+
+ Description :  Lists the files on a disk, as DIR does.
+
+ See also    :  DIR, DISPLAY FILES
+
+@LIST HISTORY
+%info
+~LIST HISTORY
+ Syntax      :  LIST HISTORY [LAST <expN>] [TO PRINT]
+
+ Description :  Shows the commands most lately given, oldest first, without
+                stopping. LAST limits it to that many.
+
+ See also    :  DISPLAY HISTORY, SET HISTORY
+
+@LIST MEMORY
+%info
+~LIST MEMORY
+ Syntax      :  LIST MEMORY [TO PRINT]
+
+ Description :  Shows each memory variable with its type and value, without
+                stopping.
+
+ See also    :  DISPLAY MEMORY
+
+@LIST STATUS
+%info
+~LIST STATUS
+ Syntax      :  LIST STATUS [TO PRINT]
+
+ Description :  Shows the open files and the settings of the SET commands,
+                without stopping.
+
+ See also    :  DISPLAY STATUS
+
+@LIST STRUCTURE
+%info
+~LIST STRUCTURE
+ Syntax      :  LIST STRUCTURE [TO PRINT]
+
+ Description :  Shows the field definitions of the file in use, without
+                stopping.
+
+ See also    :  DISPLAY STRUCTURE
+
+@LIST CMDS
+%menu
+~LIST Commands
+>1 LIST|1 - LIST
+>2 LIST FILES|2 - LIST FILES
+>3 LIST HISTORY|3 - LIST HISTORY
+>4 LIST MEMORY|4 - LIST MEMORY
+>5 LIST STATUS|5 - LIST STATUS
+>6 LIST STRUCTURE|6 - LIST STRUCTURE
+
+@LOCATE
+%info
+~LOCATE
+ Syntax      :  LOCATE [<scope>] FOR <condition> [WHILE <condition>]
+
+ Description :  Reads through the file in use for the first record that meets
+                the condition. No index file is needed. CONTINUE looks for the
+                next one.
+
+ See also    :  CONTINUE, FIND, SEEK, FOUND()
+
+@LOOP
+%info
+~LOOP
+ Syntax      :  LOOP
+
+ Description :  Goes straight back to the DO WHILE at the top of the loop, past
+                the commands that remain.
+
+ See also    :  DO WHILE, EXIT
+
+        Note :  For use in programs only.
+
+@MACRO
+%info
+~Macro
+ Syntax      :  &<memvar>[.]
+
+ Description :  Puts the contents of a character memory variable into the
+                command line, as if they had been typed there. A period marks
+                the end of the name when more characters follow it.
+
+ See also    :  FIND, STORE
+
+@MODIFY COMMAND
+%info
+~MODIFY COMMAND/FILE
+ Syntax      :  MODIFY COMMAND <file>
+                MODIFY FILE <file>
+
+ Description :  Opens a program or other text file in the program editor.
+                MODIFY COMMAND adds the extension .PRG when none is given. F1
+                shows or hides the editing keys, Ctrl-End saves and Esc
+                abandons. The text before the change is kept with the extension
+                .BAK.
+
+ See also    :  DO, TYPE
+
+        Note :  The editor holds up to 5000 characters.
+
+@MODIFY LABEL
+%info
+~CREATE/MODIFY LABEL
+ Syntax      :  CREATE LABEL <label file>
+                MODIFY LABEL <label file>
+
+ Description :  Opens the label designer, where the size of a label and the
+                contents of its lines are set. LABEL FORM prints from the file
+                it saves (.LBL).
+
+ See also    :  LABEL
+
+@MODIFY REPORT
+%info
+~CREATE/MODIFY REPORT
+ Syntax      :  CREATE REPORT <report file>
+                MODIFY REPORT <report file>
+
+ Description :  Opens the report designer, where the title, page, groups and
+                columns of a report are set. REPORT FORM prints from the file
+                it saves (.FRM).
+
+ See also    :  REPORT
+
+@MODIFY STRUCTURE
+%info
+~MODIFY STRUCTURE
+ Syntax      :  MODIFY STRUCTURE
+
+ Description :  Shows the field definitions of the file in use so that they can
+                be changed. The records are put back into the new structure
+                afterwards, field by field, by name.
+
+ See also    :  CREATE, DISPLAY STRUCTURE
+
+        Note :  Change names and widths in separate sittings.
+
+@MODIFY CMDS
+%menu
+~MODIFY Commands
+>1 MODIFY COMMAND|1 - MODIFY COMMAND/FILE
+>2 MODIFY LABEL|2 - MODIFY LABEL form
+>3 MODIFY REPORT|3 - MODIFY REPORT form
+>4 MODIFY STRUCTURE|4 - MODIFY database STRUCTURE
+
+@NOTE/*
+%info
+~NOTE/*
+ Syntax      :  NOTE <text>
+                * <text>
+                <command> && <text>
+
+ Description :  Remarks for the people who read the program. InitechBase passes
+                over them. && may follow a command on the same line.
+
+ See also    :  MODIFY COMMAND
+
+@ON
+%info
+~ON
+ Syntax      :  ON ERROR [<command>]
+                ON ESCAPE [<command>]
+                ON KEY [<command>]
+
+ Description :  Names a command to be carried out when an error occurs, when
+                Esc is pressed, or when any key is pressed while a program
+                runs. Without a command the arrangement ends.
+
+ See also    :  RETRY, RETURN, ERROR(), INKEY(), MESSAGE()
+
+@PACK
+%info
+~PACK
+ Syntax      :  PACK
+
+ Description :  Removes for good the records that are marked for deletion, and
+                brings the open index files up to date.
+
+ See also    :  DELETE, RECALL, REINDEX, ZAP
+
+        Note :  A packed record cannot be recalled.
+
+@PARAMETERS
+%info
+~PARAMETERS
+ Syntax      :  PARAMETERS <memvar list>
+
+ Description :  Names the memory variables that receive the values given with
+                DO ... WITH. It has to be the first command of the program or
+                procedure.
+
+ See also    :  DO, PRIVATE, PROCEDURE
+
+@PRIVATE
+%info
+~PRIVATE
+ Syntax      :  PRIVATE <memvar list>
+                PRIVATE ALL [LIKE / EXCEPT <skeleton>]
+
+ Description :  Hides variables of the same name that belong to a higher
+                program, so that this one can use the names freely. The old
+                values come back when it ends.
+
+ See also    :  PARAMETERS, PUBLIC
+
+@PROCEDURE
+%info
+~PROCEDURE
+ Syntax      :  PROCEDURE <name>
+
+ Description :  Marks the beginning of a procedure in a procedure file. DO
+                <name> runs it once SET PROCEDURE has opened the file.
+
+ See also    :  DO, RETURN, SET PROCEDURE
+
+@PUBLIC
+%info
+~PUBLIC
+ Syntax      :  PUBLIC <memvar list>
+
+ Description :  Makes memory variables that every program can use and that
+                remain when the program ends. They hold .F. until something is
+                stored in them.
+
+ See also    :  PRIVATE, STORE
+
+@QUIT
+%info
+~QUIT
+ Syntax      :  QUIT
+
+ Description :  Closes all files and goes back to where InitechBase was
+                started. Always leave this way: a file that is open when the
+                power goes off may lose records.
+
+ See also    :  CLOSE
+
+@READ
+%info
+~READ
+ Syntax      :  READ
+
+ Description :  Lets the operator fill in the @...GET cells now on the screen.
+                Enter and the arrow keys go from cell to cell. Ctrl-End saves
+                and leaves; Esc leaves without the change just typed.
+
+ See also    :  @...GET, CLEAR, READKEY(), SET CONFIRM
+
+@RECALL
+%info
+~RECALL
+ Syntax      :  RECALL [<scope>] [FOR <condition>]
+                    [WHILE <condition>]
+
+ Description :  Takes the deletion mark off records. By itself it does so for
+                the present record only; RECALL ALL does it for the file.
+
+ See also    :  DELETE, PACK, SET DELETED
+
+        Note :  Records removed by PACK or ZAP do not come back.
+
+@REINDEX
+%info
+~REINDEX
+ Syntax      :  REINDEX
+
+ Description :  Builds the open index files anew from the database file. Use it
+                when a file was changed while its index files were closed.
+
+ See also    :  INDEX, SET INDEX
+
+@RELEASE
+%info
+~RELEASE
+ Syntax      :  RELEASE <memvar list>
+                RELEASE ALL [LIKE / EXCEPT <skeleton>]
+
+ Description :  Removes memory variables and frees the room they took. LIKE
+                takes the names that match, EXCEPT all the others.
+
+ See also    :  CLEAR, SAVE, STORE
+
+@RENAME
+%info
+~RENAME
+ Syntax      :  RENAME <old name> TO <new name>
+
+ Description :  Gives a file another name. Write both with their extensions.
+                The file must not be open.
+
+ See also    :  COPY FILE, DIR
+
+@REPLACE
+%info
+~REPLACE
+ Syntax      :  REPLACE [<scope>] <field> WITH <exp>
+                    [,<field2> WITH <exp2>...]
+                    [FOR <condition>] [WHILE <condition>]
+
+ Description :  Puts new values into fields of the present record, or of every
+                record chosen.
+
+ See also    :  BROWSE, EDIT, STORE
+
+        Note :  Do not replace the key of the index in use over more than one
+                record; the record moves as its key changes.
+
+@REPORT
+%info
+~REPORT
+ Syntax      :  REPORT FORM <report file> [<scope>]
+                    [FOR <condition>] [WHILE <condition>] [PLAIN]
+                    [HEADING <expC>] [NOEJECT] [SUMMARY]
+                    [TO FILE <file>]
+
+ Description :  Turns out a report on the file in use, in the layout kept in
+                the report file (.FRM). SUMMARY leaves the detail lines out;
+                PLAIN leaves out page numbers and date.
+
+ See also    :  LABEL, MODIFY REPORT, SET MARGIN
+
+@RESTORE
+%info
+~RESTORE
+ Syntax      :  RESTORE FROM <memory file> [ADDITIVE]
+
+ Description :  Brings back the memory variables kept by SAVE. Those now in
+                memory are released first, unless ADDITIVE is given.
+
+ See also    :  SAVE, STORE
+
+@RESUME
+%info
+~RESUME
+ Syntax      :  RESUME
+
+ Description :  Goes on with a program that was suspended from the error box,
+                at the command after the one it stopped at.
+
+ See also    :  CANCEL, RETRY
+
+@RETRY
+%info
+~RETRY
+ Syntax      :  RETRY
+
+ Description :  Goes back to the calling program and carries out its command
+                again. After ON ERROR it gives the operator a second chance.
+
+ See also    :  ON, RETURN
+
+@RETURN
+%info
+~RETURN
+ Syntax      :  RETURN [TO MASTER]
+
+ Description :  Ends the program or procedure and goes back to the one that
+                called it, or to the dot prompt. TO MASTER goes back to the
+                first program in the chain.
+
+ See also    :  CANCEL, DO, RETRY
+
+@SAVE
+%info
+~SAVE
+ Syntax      :  SAVE TO <memory file>
+
+ Description :  Keeps the memory variables in a file on disk (.MEM).
+
+ See also    :  RELEASE, RESTORE
+
+@SEEK
+%info
+~SEEK
+ Syntax      :  SEEK <expression>
+
+ Description :  Looks in the master index for the first key that agrees with
+                the value and goes to its record. The value must be of the type
+                of the key.
+
+ See also    :  FIND, INDEX, LOCATE, FOUND()
+
+@SELECT
+%info
+~SELECT
+ Syntax      :  SELECT <work area / alias>
+
+ Description :  Chooses one of ten work areas, 1 to 10 or A to J. Each holds
+                one database file with its index files and its own place in it.
+                Fields of the other areas are written alias->field.
+
+ See also    :  CLOSE, SET RELATION, USE
+
+@SET
+%info
+~SET
+ Syntax      :  SET <option> ON/OFF
+                SET <option> TO <value>
+
+ Description :  Changes the way InitechBase works until it is changed again or
+                you QUIT. Settings wanted every time may be kept in a program
+                and set by DO.
+
+ See also    :  SET TO, SET ON/OFF, DISPLAY STATUS
+
+@SKIP
+%info
+~SKIP
+ Syntax      :  SKIP [<expN>]
+
+ Description :  Goes forward by that number of records, or back when it is
+                negative; without a number, to the next record. An open index
+                file sets the order.
+
+ See also    :  GO/GOTO, BOF(), EOF()
+
+@SORT
+%info
+~SORT
+ Syntax      :  SORT TO <new file> ON <field> [/A] [/C] [/D]
+                    [,<field2>...] [<scope>]
+                    [FOR <condition>] [WHILE <condition>]
+
+ Description :  Writes the records in order to a new database file. /A goes up,
+                /D down, and /C pays no heed to capitals. The two letters may
+                stand together, as /DC.
+
+ See also    :  COPY, INDEX
+
+        Note :  A file cannot be sorted to itself.
+
+@STORE
+%info
+~STORE
+ Syntax      :  STORE <exp> TO <memvar list>
+                <memvar> = <exp>
+
+ Description :  Puts a value into memory variables, which are made if need be.
+                The equals sign serves for one variable.
+
+ See also    :  ACCEPT, INPUT, MEMORY VARIABLE, REPLACE
+
+@SUM
+%info
+~SUM
+ Syntax      :  SUM [<expN list>] [<scope>] [FOR <condition>]
+                    [WHILE <condition>] [TO <memvar list>]
+
+ Description :  Adds up each numeric expression over the records chosen.
+                Without a list every numeric field is added up.
+
+ See also    :  AVERAGE, COUNT, TOTAL
+
+@TOTAL
+%info
+~TOTAL
+ Syntax      :  TOTAL ON <key field> TO <new file> [<scope>]
+                    [FIELDS <field list>] [FOR <condition>]
+                    [WHILE <condition>]
+
+ Description :  Writes one record for each value of the key, with the numeric
+                fields added up. The file in use has to be sorted or indexed on
+                that key.
+
+ See also    :  INDEX, SORT, SUM
+
+@TYPE
+%info
+~TYPE
+ Syntax      :  TYPE <file> [TO PRINT]
+
+ Description :  Shows the contents of a text file. Give the extension as well.
+
+ See also    :  MODIFY COMMAND
+
+@UPDATE
+%info
+~UPDATE
+ Syntax      :  UPDATE ON <key field> FROM <alias>
+                    REPLACE <field> WITH <exp> [,<field2>...]
+                    [RANDOM]
+
+ Description :  Changes the file in use with values from a file in another work
+                area, wherever the keys agree. Both files are to be in key
+                order, unless the first is indexed and RANDOM is given.
+
+ See also    :  JOIN, REPLACE, SELECT
+
+@USE
+%info
+~USE
+ Syntax      :  USE [<file>] [INDEX <index file list>]
+                    [ALIAS <alias>]
+
+ Description :  Opens a database file in the present work area, and closes the
+                one that was open there. The first index file sets the order of
+                the records. USE by itself only closes.
+
+ See also    :  CLOSE, CREATE, INDEX, SELECT
+
+@WAIT
+%info
+~WAIT
+ Syntax      :  WAIT [<prompt>] [TO <memvar>]
+
+ Description :  Stops until a key is pressed. TO keeps the key as a character
+                memory variable.
+
+ See also    :  ACCEPT, INKEY(), INPUT
+
+@ZAP
+%info
+~ZAP
+ Syntax      :  ZAP
+
+ Description :  Removes every record of the file in use for good. The structure
+                remains.
+
+ See also    :  DELETE, PACK
+
+        Note :  Make a copy with COPY FILE first.
+
+@FUNCTIONS
+%menu
+~InitechBase Functions
+>1 DATABASE FUNC|1 - Database Functions
+>2 DATE FUNCTIONS|2 - Date Functions
+>3 ENVIRONMENT FUNC|3 - Environment Functions
+>4 NUMERIC FUNCTIONS|4 - Numeric Functions
+>5 STRING FUNCTIONS|5 - String Functions
+
+@DATABASE FUNC
+%next
+~Database Functions
+Function                      Gives
+--------                      -----
+BOF()                         .T. once SKIP has tried to pass the first record.
+DBF()                         The name of the database file in use.
+DELETED()                     .T. when the present record is marked for
+                              deletion.
+EOF()                         .T. past the last record of the file.
+FIELD(<expN>)                 The name of the field with that number, or an
+                              empty string when there is none.
+FOUND()                       .T. when the last FIND, SEEK, LOCATE or CONTINUE
+                              reached its record.
+
+@DATA FUNC 2
+%info
+~Database Functions, Cont.
+Function                      Gives
+--------                      -----
+LUPDATE()                     The date on which the file was last changed.
+NDX(<expN>)                   The name of the open index file with that number.
+RECCOUNT()                    The number of records in the file.
+RECNO()                       The number of the present record.
+RECSIZE()                     The length of one record, in bytes.
+
+@DATE FUNCTIONS
+%info
+~Date Functions
+Function                      Gives
+--------                      -----
+CDOW(<expD>)                  The day of the week by name, as in Monday.
+CMONTH(<expD>)                The month by name.
+CTOD(<expC>)                  The date that the characters stand for.
+DATE()                        Today's date, from InitechDOS.
+DAY(<expD>)                   The day of the month, a number.
+DOW(<expD>)                   The day of the week, from 1 for Sunday to 7.
+DTOC(<expD>)                  The date as characters, in the order set by SET
+                              DATE.
+MONTH(<expD>)                 The month, from 1 to 12.
+YEAR(<expD>)                  The year in full, as in 1991.
+
+@ENVIRONMENT FUNC
+%next
+~Environment Functions
+Function                      Gives
+--------                      -----
+COL()                         The column in which the cursor stands.
+DISKSPACE()                   The free room on the disk, in bytes.
+ERROR()                       The number of the last error, for ON ERROR.
+FILE(<expC>)                  .T. when a file of that name exists. The name
+                              needs its extension.
+FKLABEL(<expN>)               The name of a function key: FKLABEL(1) is F2.
+
+@ENV FUNC 2
+%next
+~Environment Functions, Cont.
+Function                      Gives
+--------                      -----
+GETENV(<expC>)                The value of a DOS environment variable, as in
+                              GETENV("PATH").
+INKEY()                       The code of a key pressed, or 0. It does not
+                              wait.
+ISCOLOR()                     .T. on a color display.
+MESSAGE()                     The text of the last error.
+OS()                          The name and version of the operating system.
+PCOL()                        The column at which the printer stands.
+
+@ENV FUNC 3
+%info
+~Environment Functions, Cont.
+Function                      Gives
+--------                      -----
+PROW()                        The line at which the printer stands.
+READKEY()                     A number for the key that ended full-screen work:
+                              256 more when something was changed.
+ROW()                         The row in which the cursor stands.
+TIME()                        The time of day as characters, hh:mm:ss.
+TYPE(<expC>)                  C, N, D, L or M, the type of the expression in
+                              the string; U when it cannot be worked out.
+VERSION()                     The release of InitechBase.
+
+@NUMERIC FUNCTIONS
+%next
+~Numeric Functions
+Function                      Gives
+--------                      -----
+ABS(<expN>)                   The number without its sign.
+EXP(<expN>)                   e raised to that power.
+IIF(<expL>, <exp1>, <exp2>)   <exp1> when <expL> is true, otherwise <exp2>.
+INT(<expN>)                   The whole part, with the decimals cut off.
+LOG(<expN>)                   The natural logarithm of a number above zero.
+
+@NUM FUNC 2
+%next
+~Numeric Functions, Cont.
+Function                      Gives
+--------                      -----
+MAX(<expN1>, <expN2>)         The larger of the two.
+MIN(<expN1>, <expN2>)         The smaller of the two.
+MOD(<expN1>, <expN2>)         What remains when the first is divided by the
+                              second.
+ROUND(<expN1>, <expN2>)       <expN1> rounded to <expN2> decimal places.
+SQRT(<expN>)                  The square root of a number not below zero.
+
+@NUM FUNC 3
+%info
+~Numeric Functions, Cont.
+Function                      Gives
+--------                      -----
+STR(<expN> [,<width>          The number as characters. The width is 10 and the
+    [,<decimals>]])           decimals none unless given; stars mean it does
+                              not fit.
+TRANSFORM(<exp>, <expC>)      The value shaped by a PICTURE, for LIST, REPORT
+                              and ?.
+VAL(<expC>)                   The number that the characters begin with, or 0.
+
+@STRING FUNCTIONS
+%next
+~String Functions
+Function                      Gives
+--------                      -----
+ASC(<expC>)                   The ASCII code of the first character.
+AT(<expC1>, <expC2>)          The place at which <expC1> begins in <expC2>, or
+                              0.
+CHR(<expN>)                   The character with that ASCII code.
+ISALPHA(<expC>)               .T. when the string begins with a letter.
+ISLOWER(<expC>)               .T. when it begins with a small letter.
+ISUPPER(<expC>)               .T. when it begins with a capital.
+LEFT(<expC>, <expN>)          The first <expN> characters.
+
+@STR FUNC 2
+%next
+~String Functions, Cont.
+Function                      Gives
+--------                      -----
+LEN(<expC>)                   How many characters the string has.
+LOWER(<expC>)                 The string in small letters.
+LTRIM(<expC>)                 The string from its first character that is not
+                              blank.
+REPLICATE(<expC>, <expN>)     The string written <expN> times over.
+
+@STR FUNC 3
+%info
+~String Functions, Cont.
+Function                      Gives
+--------                      -----
+RIGHT(<expC>, <expN>)         The last <expN> characters.
+RTRIM(<expC>)                 The string up to its last character that is not
+                              blank.
+SPACE(<expN>)                 That many blanks.
+STUFF(<expC1>, <n1>, <n2>,    <expC1> with <n2> characters from place <n1>
+    <expC2>)                  taken out and <expC2> put there.
+SUBSTR(<expC>, <n1> [,<n2>])  <n2> characters from place <n1>, or all the rest.
+TRIM(<expC>)                  The same as RTRIM().
+UPPER(<expC>)                 The string in capitals.
+
+@SET TO
+%names
+~SET TO Commands
+         1 - SET ALTERNATE        6 - SET DEVICE          11 - SET MEMOWIDTH
+         2 - SET COLOR            7 - SET FILTER          12 - SET ORDER
+         3 - SET DATE             8 - SET HISTORY         13 - SET PRINT
+         4 - SET DECIMALS         9 - SET INDEX           14 - SET PROCEDURE
+         5 - SET DELIMITERS      10 - SET MARGIN          15 - SET RELATION
+#1 SET ALTERNATE
+#2 SET COLOR
+#3 SET DATE
+#4 SET DECIMALS
+#5 SET DELIMITERS
+#6 SET DEVICE
+#7 SET FILTER
+#8 SET HISTORY
+#9 SET INDEX
+#10 SET MARGIN
+#11 SET MEMOWIDTH
+#12 SET ORDER
+#13 SET PRINT
+#14 SET PROCEDURE
+#15 SET RELATION
+
+@SET ALTERNATE
+%info
+~SET ALTERNATE
+ Syntax      :  SET ALTERNATE TO [<text file>]
+                SET ALTERNATE ON/OFF
+
+ Description :  TO opens a text file (.TXT) for a record of the session. While
+                ALTERNATE is ON, whatever InitechBase shows is written there
+                too, except the output of @...SAY and full-screen work.
+
+ See also    :  CLOSE, SET CONSOLE
+
+@SET COLOR
+%info
+~SET COLOR
+ Syntax      :  SET COLOR TO [<standard> [,<enhanced> [,<border>]]]
+
+ Description :  Sets the colors of plain text, of entry cells and of the
+                border, each as foreground/background:
+                  N black   B blue   G green   BG cyan
+                  R red     RB magenta   GR brown   W white
+                + after a letter is bright and * blinks, as in GR+/B. On a
+                monochrome screen U underlines and I reverses. Without values
+                the first colors come back.
+
+ See also    :  SET INTENSITY, ISCOLOR()
+
+@SET DATE
+%info
+~SET DATE
+ Syntax      :  SET DATE AMERICAN / ANSI / BRITISH / ITALIAN /
+                         FRENCH / GERMAN
+
+ Description :  Sets the order in which dates are shown and typed:
+                  AMERICAN  mm/dd/yy     ANSI     yy.mm.dd
+                  BRITISH   dd/mm/yy     FRENCH   dd/mm/yy
+                  ITALIAN   dd-mm-yy     GERMAN   dd.mm.yy
+
+ See also    :  DATE(), SET ON/OFF
+
+@SET DECIMALS
+%info
+~SET DECIMALS
+ Syntax      :  SET DECIMALS TO <expN>
+
+ Description :  Sets the least number of decimal places shown in the results of
+                division, SQRT(), LOG() and EXP(). It is 2 at the start.
+
+ See also    :  SET ON/OFF, ROUND()
+
+@SET DELIMITERS
+%info
+~SET DELIMITERS
+ Syntax      :  SET DELIMITERS TO [<one or two characters> / DEFAULT]
+                SET DELIMITERS ON/OFF
+
+ Description :  Sets the marks that stand on either side of an entry cell in
+                @...GET. They are colons until changed, and appear only while
+                DELIMITERS is ON.
+
+ See also    :  @...GET, SET INTENSITY
+
+@SET DEVICE
+%info
+~SET DEVICE
+ Syntax      :  SET DEVICE TO SCREEN / PRINT
+
+ Description :  Sends the output of @...SAY to the screen or to the printer.
+
+ See also    :  @...SAY, EJECT
+
+@SET FILTER
+%info
+~SET FILTER
+ Syntax      :  SET FILTER TO [<condition>]
+
+ Description :  Hides the records of the file in use that do not meet the
+                condition. Without a condition all of them show again. Follow
+                it with GO TOP to reach the first record that shows.
+
+ See also    :  DISPLAY, SET DELETED
+
+@SET HISTORY
+%info
+~SET HISTORY
+ Syntax      :  SET HISTORY TO <expN>
+                SET HISTORY ON/OFF
+
+ Description :  Sets how many commands are remembered for LIST HISTORY. It is
+                20 at the start. OFF stops the recording.
+
+ See also    :  LIST HISTORY, SET DOHISTORY
+
+@SET INDEX
+%info
+~SET INDEX
+ Syntax      :  SET INDEX TO [<index file list>]
+
+ Description :  Opens index files for the database file in use. The first one
+                sets the order of the records and all are kept up to date.
+                Without a name the index files are closed.
+
+ See also    :  INDEX, REINDEX, SET ORDER, USE
+
+@SET MARGIN
+%info
+~SET MARGIN
+ Syntax      :  SET MARGIN TO <expN>
+
+ Description :  Sets the left margin of the printer, in columns.
+
+ See also    :  REPORT, SET PRINT
+
+@SET MEMOWIDTH
+%info
+~SET MEMOWIDTH
+ Syntax      :  SET MEMOWIDTH TO <expN>
+
+ Description :  Sets the width of memo text in LIST, DISPLAY and ?. It is 50
+                columns at the start.
+
+ See also    :  DISPLAY, LIST
+
+@SET ORDER
+%info
+~SET ORDER
+ Syntax      :  SET ORDER TO [<expN>]
+
+ Description :  Makes another of the open index files the master, by its place
+                in the list given to USE or SET INDEX. 0 gives the order in
+                which the records were entered.
+
+ See also    :  SET INDEX, USE
+
+@SET PRINT
+%info
+~SET PRINT
+ Syntax      :  SET PRINT ON/OFF
+
+ Description :  While PRINT is ON, whatever appears on the screen is printed as
+                well, except the output of @...SAY.
+
+ See also    :  EJECT, SET DEVICE, SET MARGIN
+
+@SET PROCEDURE
+%info
+~SET PROCEDURE
+ Syntax      :  SET PROCEDURE TO [<procedure file>]
+
+ Description :  Opens a file of procedures, so that DO finds them by name. One
+                such file can be open at a time.
+
+ See also    :  CLOSE, DO, PROCEDURE
+
+@SET RELATION
+%info
+~SET RELATION
+ Syntax      :  SET RELATION TO [<key expression> / RECNO()
+                    INTO <alias>]
+
+ Description :  Ties the file in use to a file in another work area, which then
+                follows it from record to record. The other file must be
+                indexed on the key; without an index file the number is taken
+                as a record number.
+
+ See also    :  JOIN, SELECT
+
+@SET ON/OFF
+%next
+~SET ON/OFF Commands
+SET <option>              While it is ON:
+------------              ---------------
+SET BELL ON/off           Sounds the bell when an entry cell is full or holds a
+                          value that is not allowed.
+SET CENTURY on/OFF        Shows years with four digits, as in 12/31/1991.
+SET CONFIRM on/OFF        Waits for Enter at the end of an entry cell, instead
+                          of going on by itself when it is full.
+SET CONSOLE ON/off        Lets output appear on the screen. For programs.
+
+@SET ON/OFF 2
+%next
+~SET ON/OFF Commands, Cont.
+SET <option>              While it is ON:
+------------              ---------------
+SET DELETED on/OFF        Passes over records marked for deletion.
+SET DOHISTORY on/OFF      Records the commands of programs in the history.
+SET ESCAPE ON/off         Lets Esc stop a program.
+SET EXACT on/OFF          Compares strings to the end of both, instead of to
+                          the end of the right-hand one.
+SET FIXED on/OFF          Shows every number with the decimal places set by SET
+                          DECIMALS.
+
+@SET ON/OFF 3
+%next
+~SET ON/OFF Commands, Cont.
+SET <option>              While it is ON:
+------------              ---------------
+SET HEADINGS ON/off       Shows the names of the columns above LIST, DISPLAY,
+                          SUM and AVERAGE.
+SET HELP ON/off           Offers help after a mistake at the dot prompt.
+SET INTENSITY ON/off      Shows entry cells in the enhanced color.
+SET SAFETY ON/off         Asks before a file is written over.
+SET SCOREBOARD ON/off     Shows Ins, Del and other notices on the top line
+                          while the status bar is off.
+
+@SET ON/OFF 4
+%info
+~SET ON/OFF Commands, Cont.
+SET <option>              While it is ON:
+------------              ---------------
+SET STATUS on/OFF         Shows the status bar on line 22, with the drive, the
+                          file in use and the record.
+SET TALK ON/off           Reports the results and progress of commands.
+SET UNIQUE on/OFF         Has INDEX leave out records whose key is already in
+                          the index file.
+
+@HOW DO I ...
+%menu
+~How Do I ...
+>1 QUIT|1 - Get Out of InitechBase
+>2 SET PRINT|2 - Turn the Printer On/Off
+>3 USE|3 - Open a Database File
+>4 SAVING|4 - Save a Database File
+>5 DIR|5 - Display the Disk Directory
+>6 RENAME|6 - Rename a File
+>7 DELETE FILE|7 - Delete a File
+>8 COPY FILE|8 - Copy a File
+
+@WHAT IS A ...
+%menu
+~What Is a ...
+>0 COMMAND|0 - Command
+>1 EXPRESSION|1 - Expression
+>2 FIELD LIST|2 - Field List
+>3 FILES|3 - File
+>4 KEY FIELD|4 - Key Field
+>5 MEMORY VARIABLE|5 - Memory Variable
+>6 OPERATOR|6 - Operator
+>7 RECORD|7 - Record
+>8 SCOPE|8 - Scope
+>9 SKELETON|9 - Skeleton
+
+@STARTING
+%next
+~Getting Started With InitechBase
+ To begin    :  Type a command after the dot and press Enter. The usual order
+                of work is:
+                  USE CLIENTS       open a database file
+                  LIST              look at its records
+                  APPEND            add records
+                  EDIT 3            change record 3
+                  QUIT              put everything away
+                If the file does not exist yet, make it with CREATE.
+
+@USING HELP
+%next
+~Using HELP
+ To choose   :  Move the bar to a line of the menu with the arrow keys and
+                press Enter, or type its number after ENTER >. The name of any
+                command, function or subject may be typed there on every
+                screen, and the first letters of its words are enough.
+                From the dot prompt, HELP followed by a name goes to its screen
+                directly.
+
+@HELP KEYS
+%next
+~HELP Keys
+ Keys        :    Up, Down     move the selection bar
+                  Enter        select, or look up the name typed
+                  PgUp         go back to the screen before
+                  PgDn         go on to the next screen of a series
+                  F10          go back to the menu
+                  Home, End    first and last place of the entry
+                  Ins, Del     insert and delete characters in it
+                  Esc          leave HELP
+
+@SYNTAX
+%info
+~Command Syntax
+ Signs used  :    CAPITALS     type the word as it stands
+                  < >          put your own name or value here
+                  [ ]          may be left out
+                  /            choose one or the other
+                  ...          may be repeated
+                  <exp>        an expression of any type; ends in C, N, D
+                               or L when it must be of that type
+                  <scope>      ALL, NEXT <n>, RECORD <n> or REST
+
+        Note :  Do not type the angle brackets or the square brackets.
+
+@CREATING
+%menu
+~Creating a Database File
+                The CREATE command makes a new database file.
+
+                It asks for the name of the file, and for the name, type
+                and size of each field. The rules are given here:
+
+>1 NARRATIVE|1 - Narrative Description
+>2 DATABASE NAME|2 - Database File Name
+>3 FIELD NAME|3 - Field Name
+>4 FIELD TYPE|4 - Field Type
+>5 FIELD SIZE|5 - Field Size
+
+@USING A DATABASE
+%menu
+~Using an Existing Database File
+>1 APPEND|1 - Add New Records
+>2 EDITING|2 - Edit Records
+>3 MODIFY STRUCTURE|3 - Change the Structure
+>4 EXTRACTING|4 - Extract Data
+>5 INDEX/SORT|5 - Index and Sort
+>6 LOCATING|6 - Locate a Record
+>7 RECORD COPY|7 - Copy Records
+>8 RECORD DELETE|8 - Delete Record
+
+@SAVING
+%info
+~Save a Database File
+ To save     :  Records are written to the disk as you work. To be sure that a
+                file is complete on the disk, close it with USE, CLOSE
+                DATABASES or QUIT.
+                Before you change many records at once, close the file and copy
+                it:
+                  COPY FILE CLIENTS.DBF TO CLIENTS.OLD
+
+ See also    :  CLOSE, COPY FILE, QUIT, USE
+
+@EXPRESSION
+%next
+~Expressions and Conditions
+ What it is  :  An expression is anything InitechBase can work out to one
+                value: a field, a memory variable, a constant or a function, or
+                several of these joined by operators.
+                  character   "Milton"   TRIM(NAME) + ", " + CITY
+                  numeric     40.5       HOURS * RATE
+                  date        DATE() + 30
+                  logical     .T.        PAID .AND. AMOUNT > 100
+
+@EXP 2
+%info
+~Expressions, Cont.
+ Rules       :  All parts of an expression have to be of one type. Change types
+                with STR(), VAL(), CTOD() and DTOC().
+                Parentheses are worked out first, then ** and ^, * and /, + and
+                -, comparisons, and last .NOT., .AND. and .OR.
+
+ See also    :  CONDITION, OPERATOR
+
+@CONDITION
+%info
+~Conditions
+ What it is  :  A condition is an expression that is either true or false. It
+                follows FOR, WHILE, IF, CASE or DO WHILE, as in
+                  LIST FOR CITY = "Austin" .AND. .NOT. PAID
+                FOR tries every record in the scope. WHILE stops at the first
+                record for which the condition is false.
+
+ See also    :  EXPRESSION, RELATIONAL OP, SCOPE
+
+@FIELD LIST
+%info
+~Field List
+ What it is  :  A field list names fields of the file in use, with commas
+                between them, as in
+                  LIST NAME, CITY, PHONE
+                The word FIELDS goes before the list in COPY, EDIT, BROWSE,
+                JOIN and TOTAL. A field of a file in another work area is
+                written alias->field.
+
+ See also    :  SELECT, FIELD NAME
+
+@KEY FIELD
+%info
+~Key Field
+ What it is  :  The key is the field, or the expression made of fields, by
+                which a file is put in order and searched. INDEX and SORT
+                arrange records by it, FIND and SEEK look it up, and TOTAL and
+                UPDATE match records with it.
+
+ See also    :  INDEX, SEEK, SORT, UPDATE
+
+@OPERATOR
+%menu
+~Operator
+        An operator joins two values, or compares them, and gives a third.
+        They are of four kinds:
+
+>1 MATHEMATICAL OP|1 - Mathematical
+>2 RELATIONAL OP|2 - Relational
+>3 LOGICAL OP|3 - Logical
+>4 STRING OP|4 - String
+
+@MATHEMATICAL OP
+%info
+~Mathematical Operators
+ Signs       :    +   add               -   subtract
+                  *   multiply          /   divide
+                  **  or  ^   raise to a power
+                  ( ) work this part out first
+
+ See also    :  EXPRESSION, NUMERIC FUNCTIONS
+
+@RELATIONAL OP
+%info
+~Relational Operators
+ Signs       :    <   less than         <=  less than or equal
+                  >   greater than      >=  greater than or equal
+                  =   equal             <> or #  not equal
+                  $   the first string is found inside the second
+                Both sides have to be of the same type. The result is .T. or
+                .F.
+
+ See also    :  CONDITION, SET ON/OFF 2
+
+@LOGICAL OP
+%info
+~Logical Operators
+ Signs       :    .AND.   true when both sides are true
+                  .OR.    true when either side is true
+                  .NOT.   true when what follows is false
+                  ( )     work this part out first
+                .NOT. is worked out before .AND., and .AND. before .OR.
+
+ See also    :  CONDITION, EXPRESSION
+
+@STRING OP
+%info
+~String Operators
+ Signs       :    +   joins two strings as they are
+                  -   joins them and moves the blanks at the end of
+                      the first to the end of the result
+
+ See also    :  EXPRESSION, STRING FUNCTIONS
+
+@MEMORY VARIABLE
+%info
+~Memory Variable
+ What it is  :  A memory variable holds one value outside any file. STORE or
+                the equals sign makes it. Its name has up to 10 letters, digits
+                and underscores and starts with a letter. When a field has the
+                same name the field is meant; write M->name for the variable.
+                Memory variables are lost at QUIT unless SAVE has put them in a
+                file.
+
+ See also    :  RELEASE, SAVE, STORE
+
+@RECORD
+%info
+~Record
+ What it is  :  A record is one entry of a database file, such as one client,
+                and has a value for each field. Records are numbered in the
+                order in which they were added. InitechBase always stands at
+                one of them, the present record; GO, SKIP, FIND, SEEK and
+                LOCATE move to another.
+
+ See also    :  APPEND, FIELD LIST, GO/GOTO
+
+@SCOPE
+%info
+~Scope
+ What it is  :  A scope says how many records a command works on:
+                  ALL           every record of the file
+                  NEXT <n>      n records, from the present one
+                  RECORD <n>    the record with that number
+                  REST          from the present one to the end
+                Without a scope each command has its own rule: LIST takes ALL
+                and DISPLAY takes the present record.
+
+ See also    :  CONDITION
+
+@SKELETON
+%info
+~Skeleton
+ What it is  :  A skeleton stands for several names at once.
+                  *   any number of characters, or none
+                  ?   any one character
+                DIR *.NDX lists all the index files, and RELEASE ALL LIKE T*
+                removes the memory variables that begin with T.
+
+ See also    :  DIR, RELEASE, SAVE
+
+@EDITING
+%menu
+~Edit a Record
+>1 BROWSE|1 - BROWSE
+>2 CHANGE|2 - CHANGE
+>3 EDIT|3 - EDIT
+>4 READ|4 - READ
+>5 REPLACE|5 - REPLACE
+
+@EXTRACTING
+%menu
+~Extract Data
+>1 ?/??|1 - ?/??
+>2 @...SAY|2 - @...SAY
+>3 AVERAGE|3 - AVERAGE
+>4 COUNT|4 - COUNT
+>5 DISPLAY CMDS|5 - DISPLAY CMDS
+>6 LIST CMDS|6 - LIST CMDS
+>7 SUM|7 - SUM
+>8 REPORT|8 - REPORT
+
+@INDEX/SORT
+%menu
+~INDEX/SORT
+>1 INDEX|1 - INDEX
+>2 SORT|2 - SORT
+
+@LOCATING
+%menu
+~Locate a Record
+>1 FIND|1 - FIND
+>2 LOCATE|2 - LOCATE
+>3 SEEK|3 - SEEK
+
+@RECORD COPY
+%menu
+~Copy Records
+>1 COPY|1 - COPY
+>2 APPEND|2 - APPEND FROM
+
+@RECORD DELETE
+%menu
+~Delete a Record
+>1 DELETE|1 - DELETE
+>2 RECALL|2 - RECALL
+>3 PACK|3 - PACK
+>4 ZAP|4 - ZAP
+
+@FIELD NAME
+%info
+~Field Name
+ Rules       :  A field name has up to 10 characters: letters, digits and
+                underscores. It begins with a letter and has no blanks. No two
+                fields of a file may have the same name.
+
+ See also    :  CREATE, FIELD TYPE
+
+@DATABASE NAME
+%info
+~Database File Name
+ Rules       :  A file name has up to 8 characters: letters, digits and
+                underscores, without blanks. InitechBase adds the extension
+                .DBF. A drive may stand in front, as in B:CLIENTS.
+
+ See also    :  CREATE, FILES
+
+@FIELD TYPE
+%info
+~Field Type
+ Types       :    C  Character  letters, digits and signs
+                  N  Numeric    numbers to reckon with
+                  D  Date       a day of the calendar
+                  L  Logical    true or false, yes or no
+                  M  Memo       longer text, kept in a .DBT file
+                Give numbers that are never added up, such as telephone
+                numbers, the type Character.
+
+ See also    :  CREATE, FIELD SIZE
+
+@FIELD SIZE
+%info
+~Field Size
+ Widths      :    Character   1 to 254, as you choose
+                  Numeric     1 to 19, sign and point included
+                  Date        8, always
+                  Logical     1, always
+                  Memo        10, always; the text is not counted
+                A numeric field with 2 decimals needs 3 places for the point
+                and the decimals.
+
+ See also    :  CREATE, FIELD TYPE
+
+@NARRATIVE
+%next
+~Creating a Database File
+ First       :  Decide on paper what the file is to be about and write down
+                each thing you want to know of every entry. Each of these will
+                be a field. Keep to one fact in a field: put the city and the
+                street in two fields, not in one.
+                A list of clients might have a name, a city, the date of the
+                last order and the amount owing.
+
+@TYPES
+%next
+~Creating a Database File
+ Then        :  Choose a type for each field. Use Numeric for amounts, Date for
+                days, Logical for yes and no, and Character for everything
+                else. Notes that run to several lines go in a Memo field.
+                Next choose the widths. Think of the longest entry you expect;
+                the width can be changed later with MODIFY STRUCTURE.
+
+@DEFINING
+%next
+~Creating a Database File
+ Next        :  Type CREATE and a name for the file. A form appears with a line
+                for each field. Fill in the name, the type, the width and the
+                number of decimals; press the first letter of a type to choose
+                it.
+                When all the fields are there, press Ctrl-End, and Enter to
+                confirm. InitechBase then asks whether to add records now.
+
+@CREATE EXAMPLE
+%info
+~Creating a Database File
+ Example     :  CREATE CLIENTS, and on the form:
+                     Field Name   Type        Width   Dec
+                  1  NAME         Character      30
+                  2  CITY         Character      20
+                  3  LASTORDER    Date            8
+                  4  OWING        Numeric         9     2
+
+ See also    :  CREATE, APPEND, LIST STRUCTURE
+
+; Other names.
+=? : ?/??
+=?? : ?/??
+=! : RUN
+=@ GET : @...GET
+=@ SAY : @...SAY
+=@ TO : @...TO
+=@ CLEAR : @...CLEAR
+=APPEND FROM : APPEND
+=DIRECTORY : DIR
+=CASE : DO CASE
+=OTHERWISE : DO CASE
+=ENDCASE : DO CASE
+=ENDDO : DO WHILE
+=GO : GO/GOTO
+=GOTO : GO/GOTO
+=ELSE : IF
+=ENDIF : IF
+=& : MACRO
+=MODIFY FILE : MODIFY COMMAND
+=CREATE LABEL : MODIFY LABEL
+=CREATE REPORT : MODIFY REPORT
+=* : NOTE/*
+=&& : NOTE/*
+=COPY STRUCTURE : COPY
+=PARAMETER : PARAMETERS
+=BOF() : DATABASE FUNC
+=DBF() : DATABASE FUNC
+=DELETED() : DATABASE FUNC
+=EOF() : DATABASE FUNC
+=FIELD() : DATABASE FUNC
+=FOUND() : DATABASE FUNC
+=LUPDATE() : DATA FUNC 2
+=NDX() : DATA FUNC 2
+=RECCOUNT() : DATA FUNC 2
+=RECNO() : DATA FUNC 2
+=RECSIZE() : DATA FUNC 2
+=CDOW() : DATE FUNCTIONS
+=CMONTH() : DATE FUNCTIONS
+=CTOD() : DATE FUNCTIONS
+=DATE() : DATE FUNCTIONS
+=DAY() : DATE FUNCTIONS
+=DOW() : DATE FUNCTIONS
+=DTOC() : DATE FUNCTIONS
+=MONTH() : DATE FUNCTIONS
+=YEAR() : DATE FUNCTIONS
+=COL() : ENVIRONMENT FUNC
+=DISKSPACE() : ENVIRONMENT FUNC
+=ERROR() : ENVIRONMENT FUNC
+=FILE() : ENVIRONMENT FUNC
+=FKLABEL() : ENVIRONMENT FUNC
+=GETENV() : ENV FUNC 2
+=INKEY() : ENV FUNC 2
+=ISCOLOR() : ENV FUNC 2
+=MESSAGE() : ENV FUNC 2
+=OS() : ENV FUNC 2
+=PCOL() : ENV FUNC 2
+=PROW() : ENV FUNC 3
+=READKEY() : ENV FUNC 3
+=ROW() : ENV FUNC 3
+=TIME() : ENV FUNC 3
+=TYPE() : ENV FUNC 3
+=VERSION() : ENV FUNC 3
+=ABS() : NUMERIC FUNCTIONS
+=EXP() : NUMERIC FUNCTIONS
+=IIF() : NUMERIC FUNCTIONS
+=INT() : NUMERIC FUNCTIONS
+=LOG() : NUMERIC FUNCTIONS
+=MAX() : NUM FUNC 2
+=MIN() : NUM FUNC 2
+=MOD() : NUM FUNC 2
+=ROUND() : NUM FUNC 2
+=SQRT() : NUM FUNC 2
+=STR() : NUM FUNC 3
+=TRANSFORM() : NUM FUNC 3
+=VAL() : NUM FUNC 3
+=ASC() : STRING FUNCTIONS
+=AT() : STRING FUNCTIONS
+=CHR() : STRING FUNCTIONS
+=ISALPHA() : STRING FUNCTIONS
+=ISLOWER() : STRING FUNCTIONS
+=ISUPPER() : STRING FUNCTIONS
+=LEFT() : STRING FUNCTIONS
+=LEN() : STR FUNC 2
+=LOWER() : STR FUNC 2
+=LTRIM() : STR FUNC 2
+=REPLICATE() : STR FUNC 2
+=RIGHT() : STR FUNC 3
+=RTRIM() : STR FUNC 3
+=SPACE() : STR FUNC 3
+=STUFF() : STR FUNC 3
+=SUBSTR() : STR FUNC 3
+=TRIM() : STR FUNC 3
+=UPPER() : STR FUNC 3
+=SET BELL : SET ON/OFF
+=SET CENTURY : SET ON/OFF
+=SET CONFIRM : SET ON/OFF
+=SET CONSOLE : SET ON/OFF
+=SET DELETED : SET ON/OFF 2
+=SET DOHISTORY : SET ON/OFF 2
+=SET ESCAPE : SET ON/OFF 2
+=SET EXACT : SET ON/OFF 2
+=SET FIXED : SET ON/OFF 2
+=SET HEADINGS : SET ON/OFF 3
+=SET HELP : SET ON/OFF 3
+=SET INTENSITY : SET ON/OFF 3
+=SET SAFETY : SET ON/OFF 3
+=SET SCOREBOARD : SET ON/OFF 3
+=SET STATUS : SET ON/OFF 4
+=SET TALK : SET ON/OFF 4
+=SET UNIQUE : SET ON/OFF 4
+=SET HEADING : SET ON/OFF 3
+=MEMVAR : MEMORY VARIABLE

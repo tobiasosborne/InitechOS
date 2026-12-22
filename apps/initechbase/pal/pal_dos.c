@@ -93,6 +93,8 @@
 #include "heap.h"
 #include "ibase/interp.h"
 #include "ibase/screen.h"
+#include "ibase/help.h"
+#include "ibase/help_format.h"
 #include "ibase/rt.h"
 #include "ibase/ovl.h"
 #include "ibase/ovl_format.h"
@@ -770,6 +772,8 @@ static int32_t dos_terminal_line(ibase_pal_t *p,char *buf,uint32_t cap,int echo)
             c=dos_conin_char(p);
             if(c<0)return -1;
             if(c==0x52 && echo==2) (void)pal_insert(p,!pal_insert(p,-1));
+            /* F1 is HELP, whatever stands on the line (forms-h10-program). */
+            if(c==0x3B && echo==2 && cap>4) { rt_memcpy(buf,"HELP",5);return 4; }
             continue;
         }
         if(c==22 && echo==2) { (void)pal_insert(p,!pal_insert(p,-1));continue; }  /* Ctrl-V */
@@ -1031,17 +1035,18 @@ static const char *dos_program_path(void)
     return 0;
 }
 
-static const char *dos_overlay_path(char *path, uint32_t cap)
+/* The path of a file that stands beside INITBASE.EXE. */
+static const char *dos_beside_program(const char *name, char *path, uint32_t cap)
 {
     const char *program = dos_program_path();
-    if (!program) return IBASE_OVL_FILE_NAME;
+    if (!program) return name;
     uint32_t directory = 0;
     for (uint32_t i = 0; program[i]; i++) {
         if (program[i] == '\\') directory = i + 1u;
     }
-    if (directory + sizeof IBASE_OVL_FILE_NAME > cap) return IBASE_OVL_FILE_NAME;
+    if (directory + rt_strlen(name) + 1u > cap) return name;
     rt_memcpy(path, program, directory);
-    rt_memcpy(path + directory, IBASE_OVL_FILE_NAME, sizeof IBASE_OVL_FILE_NAME);
+    rt_memcpy(path + directory, name, rt_strlen(name) + 1u);
     return path;
 }
 
@@ -1591,6 +1596,7 @@ int ibase_dos_entry(void)
     ibase_pal_t *pal;
     xb_interp   *ip;
     char         overlay_path[256]; /* DOS executable path, including its drive. */
+    char         help_path[256];
 
     pal = pal_dos_make();
     /* pal_dos_make panics on failure; it never returns NULL. */
@@ -1598,7 +1604,9 @@ int ibase_dos_entry(void)
     /* Overlays Phase B: verify INITBASE.OVL before the first dot prompt
      * (os/ibase/core/ovl.c). An abort at the "Insert System Disk" prompt
      * leaves before any database is open: exit code 1. */
-    if (ibase_ovl_open(pal, dos_overlay_path(overlay_path, sizeof overlay_path))) return 1;
+    if (ibase_ovl_open(pal, dos_beside_program(IBASE_OVL_FILE_NAME, overlay_path, sizeof overlay_path))) return 1;
+
+    ibase_help_file(dos_beside_program(IBASE_HELP_FILE_NAME, help_path, sizeof help_path));
 
     ip = xb_interp_make(pal);
     if (!ip) {

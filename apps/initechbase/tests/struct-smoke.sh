@@ -5,9 +5,12 @@
 # prompt the forms journey leaves, every page is compared with the capture,
 # the files are compared with what real III+ wrote, and
 # tests/write-safety/reopen.sh hands the tables to genuine III+
-# (GOLDEN-MASTER item 5: real dBASE III+ opens them).
+# (GOLDEN-MASTER item 5: real dBASE III+ opens them). Last come the keys and
+# pages of forms-h01-menus: HELP's main menu from the installed HELP.DBS. They
+# run on QEMU only: with them the Bochs journey passes its time limit.
 struct_case=$src/tests/xbase_prog_diff/screen-mint/struct-s01-create
 struct_modify=$src/tests/xbase_prog_diff/screen-mint/struct-s09-copyall
+help_case=$src/tests/xbase_prog_diff/screen-mint/forms-h01-menus
 
 struct_prepare() {
  mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" ::APPS/
@@ -18,7 +21,9 @@ struct_prepare() {
 struct_keys() {
  LC_ALL=C awk -v emulator="$emulator" -v dir="$dir" -v prefix="$2" -v full="${3-}" '
   function emit(token) { printf "%s%s", separator, token; separator = "," }
-  BEGIN { key["ENTER"] = "ret"; key["CTRL-END"] = "ctrl-end"; key["DOWN"] = "down"; key["CTRL-Y"] = "ctrl-y" }
+  BEGIN { key["ENTER"] = "ret"; key["CTRL-END"] = "ctrl-end"; key["DOWN"] = "down"; key["CTRL-Y"] = "ctrl-y"
+   key["UP"] = "up"; key["LEFT"] = "left"; key["RIGHT"] = "right"; key["ESC"] = "esc" }
+  /^#/ { next }
   $0 == "TEXT QUIT" { exit }
   # Bochs settles each T dump on its own (empty keyboard ring, stable
   # page); its waits stay short to fit the journey in the session timeout,
@@ -26,7 +31,12 @@ struct_keys() {
   $1 == "WAIT" && NF == 2 { emit("w" (NR == 1 ? 1000 : emulator == "bochs" && full == "" ? 100 : 55 * $2)); next }
   $1 == "DUMP" && NF == 2 {
    if (emulator == "qemu") emit("D" dir "/" prefix "-" $2 ".ppm")
-   else emit("T" prefix "-" $2)
+   else {
+    # Two equal pages 100 ms apart are no proof under load: the machine may
+    # be between the last row of LIST and the prompt.
+    if (full != "") emit("w1000")
+    emit("T" prefix "-" $2)
+   }
    next
   }
   $1 == "KEY" && NF == 2 && $2 in key { emit("k" key[$2]); next }
@@ -34,7 +44,7 @@ struct_keys() {
    for (i = 6; i <= length($0); i++) {
     c = substr($0, i, 1)
     if (c ~ /^[A-Z]$/) emit("kshift-" tolower(c))
-    else if (c ~ /^[0-9]$/) emit("k" c)
+    else if (c ~ /^[0-9a-z]$/) emit("k" c)
     else if (c == " ") emit("kspc")
     else exit 2
    }
@@ -48,7 +58,13 @@ struct_keys() {
 struct_trace() {
  struct_create=$(struct_keys "$struct_case" struct) &&
   struct_alter=$(struct_keys "$struct_modify" modify full) || return 1
- printf '%s,%s\n' "$struct_create" "$struct_alter"
+ printf '%s,%s' "$struct_create" "$struct_alter"
+ if [ "$emulator" = qemu ]; then
+  # The capture has no database open; close CLIENTS first.
+  help_menus=$(struct_keys "$help_case" help) || return 1
+  printf ',ku,ks,ke,kret,%s' "$help_menus"
+ fi
+ printf '\n'
 }
 
 # struct_screens CASE PREFIX WHAT
@@ -87,4 +103,7 @@ struct_readback() {
  struct_table CLIENTS.BAK "$struct_modify" 'MODIFY STRUCTURE'
  struct_screens "$struct_modify" modify 'MODIFY STRUCTURE'
  echo "ok $emulator: CREATE's and MODIFY STRUCTURE's pages and files match real III+"
+ [ "$emulator" = qemu ] || return 0
+ struct_screens "$help_case" help HELP
+ echo "ok $emulator: HELP's menus match real III+"
 }
