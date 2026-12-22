@@ -13,6 +13,7 @@ c-append||samples|{esc}QUIT\n
 c-edit||samples|{esc}QUIT\n
 c-editmemo||samples|{esc}{esc}QUIT\n
 c-browse||samples|{esc}QUIT\n
+c-browse2||samples|{esc}{esc}QUIT\n
 l11-append||samples|{esc}QUIT\n
 l11-list||samples|QUIT\n
 l11-browse||samples|N{ctrl-end}QUIT\n

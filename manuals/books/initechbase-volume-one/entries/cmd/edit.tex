@@ -3,15 +3,19 @@
 \begin{XbaseEntry}{EDIT}{command}
 Shows a record on the screen so that you can change it.
 \Syntax
-\SyntaxLine{\kw{EDIT} \opt{\opt{\kw{RECORD}} \xp{n}} \opt{\kw{FIELDS} \xp{field list}}}
+\SyntaxLine{\kw{EDIT} \opt{\xp{n}} \opt{\xp{scope}} \opt{\kw{FIELDS} \xp{field list}}
+  \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}}
 \Defaults
-Without a number, the current record is shown.  Without \kw{FIELDS}, every field is
-shown.
+Without a number, a scope or a condition, \cmd{EDIT} begins at the current record and
+may go to any record.  With a \kw{FOR} condition and no scope, the scope is \kw{ALL}.
+Without \kw{FIELDS}, every field is shown.
 \Usage
 \cmd{EDIT} shows one record, with the name of each field and its contents:
 \Screen[label=fig:edit]{screens/c-edit.txt}{Record 6 of the staff database}
 Type over the contents of a field to change them.  \key{Enter}, or typing the last
-character of a field, moves to the next field.  After the last field of a record
+character of a field, moves to the next field.  A digit typed in a number replaces the
+digit at the cursor; \key{Enter} then drops the digits after it.  A date that does not
+exist is refused with \texttt{Invalid date. (press SPACE)}.  After the last field of a record
 the next record is shown, and \cmd{EDIT} ends after the last record of the
 database.  A record with more fields than the screen holds is shown in pages.
 
@@ -31,7 +35,7 @@ up to date, when you leave the record with any key but \key{Esc}.
 \key{Del} & Deletes the character at the cursor\\
 \key{Ctrl-Y} & Clears the field from the cursor to its end\\
 \key{Ctrl-U} & Marks the record for deletion, or removes the mark\\
-\key{Ctrl-Home} & Opens the text of a memo field\\
+\key{Ctrl-Home}, \key{Ctrl-PgDn} & Opens the text of a memo field\\
 \key{F1} & Hides or shows the box of keys\\
 \key{Ctrl-End}, \key{Ctrl-W} & Saves the record and ends\\
 \key{Esc}, \key{Ctrl-Q} & Ends without saving the record on the screen\\
@@ -46,6 +50,10 @@ A memo field shows only the word \texttt{memo}.  Move to it and press
 \key{Ctrl-W} or \key{Ctrl-End} saves the text and \key{Esc} leaves it as it was.
 Both return to the record.
 \Options
+A scope and the conditions choose the records that are shown: \type{EDIT NEXT 5} goes
+through five records, and \type{EDIT FOR DEPT = 'ACCT'} through one department.  \xp{n}
+alone shows the record of that number.  If no record is chosen, the dot prompt returns.
+
 \kw{FIELDS} \xp{field list} shows only the fields named, in the order named.
 \SeeAlso{APPEND, BROWSE, CHANGE, REPLACE, MODIFY COMMAND}
 \end{XbaseEntry}

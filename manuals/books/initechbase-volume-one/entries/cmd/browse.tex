@@ -1,9 +1,11 @@
 % BROWSE -- apps/initechbase/cmd/edit.c. Genuine dBASE III PLUS 1.1 captures:
-% tests/xbase_prog_diff/screen-mint/forms-browse-a, -b, -c.
+% tests/xbase_prog_diff/screen-mint/forms-browse-*, -pan-*, -opt-*, -phrase-*.
 \begin{XbaseEntry}{BROWSE}{command}
 Shows the records in rows on the screen so that you can change them.
 \Syntax
-\SyntaxLine{\kw{BROWSE} \opt{\kw{FIELDS} \xp{field list}}}
+\SyntaxLine{\kw{BROWSE} \opt{\kw{FIELDS} \xp{field list}} \opt{\kw{LOCK} \xp{expN}}
+  \opt{\kw{FREEZE} \xp{field}} \opt{\kw{WIDTH} \xp{expN}} \opt{\kw{NOFOLLOW}}
+  \opt{\kw{NOAPPEND}} \opt{\kw{NOMENU}}}
 \Defaults
 Without \kw{FIELDS}, the fields are shown in the order of the structure.
 \Usage
@@ -13,6 +15,9 @@ the fields side by side:
 Type over the contents of a field to change them.  The change is written when you
 move to another record.
 
+The fields that do not fit on the screen are brought into view with \key{Ctrl-Right}
+and \key{Ctrl-Left}.
+
 \ATEHead{Keys of the BROWSE Screen}
 \noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
 \hline
@@ -21,11 +26,13 @@ move to another record.
 \key{Up}, \key{Down} & To the record above or below\\
 \key{Left}, \key{Right} & One character to the left or right\\
 \key{Home}, \key{End} & To the field on the left or right\\
+\key{Ctrl-Left}, \key{Ctrl-Right} & Moves the screen one field to the left or right\\
 \key{PgUp}, \key{PgDn} & A screen of records up or down\\
 \key{Ins} & Inserting characters on or off\\
 \key{Del} & Deletes the character at the cursor\\
 \key{Ctrl-Y} & Clears the field from the cursor to its end\\
 \key{Ctrl-U} & Marks the record for deletion, or removes the mark\\
+\key{Ctrl-Home} & Opens or closes the options menu\\
 \key{F1} & Hides or shows the box of keys\\
 \key{Ctrl-End}, \key{Ctrl-W} & Saves the record and ends\\
 \key{Esc} & Ends without saving the record at the cursor\\
@@ -34,8 +41,33 @@ move to another record.
 
 \par \key{Down} on the last record asks \texttt{Add new records? (Y/N)}.  \key{Y} opens
 a blank row in which a new record can be typed.
+
+\ATEHead{The Options Menu}
+\key{Ctrl-Home} opens a menu at the top of the screen.  Choose with \key{Left} and
+\key{Right} and press \key{Enter}:
+\Screen[label=fig:browse2]{screens/c-browse2.txt}{The options menu of BROWSE}
+\noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
+\hline
+\textsf{\textbf{Option}} & \textsf{\textbf{Action}}\\
+\hline
+\texttt{Bottom}, \texttt{Top} & To the last or the first record\\
+\texttt{Lock} & Keeps the number of fields you type in place on the left while the others move\\
+\texttt{Record No.} & To the record of the number you type\\
+\texttt{Freeze} & Keeps the cursor in the one field you name\\
+\hline
+\end{tabular}
 \Options
 \kw{FIELDS} \xp{field list} shows only the fields named, in the order named.
+
+\kw{LOCK} \xp{expN} and \kw{FREEZE} \xp{field} do at the start what the options menu does.
+
+\kw{WIDTH} \xp{expN} shows no more than that number of characters of a character field; the
+rest comes into view as the cursor moves along the field.
+
+\kw{NOFOLLOW} matters when an index is in use and you change the key: the screen stays
+where it was, instead of going with the record to its new place.
+
+\kw{NOAPPEND} leaves out the question that adds records, and \kw{NOMENU} the options menu.
 \Tips
 Name the fields you need, so that they fit side by side on the screen.
 \SeeAlso{EDIT, APPEND, LIST}
