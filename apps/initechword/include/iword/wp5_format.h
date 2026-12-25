@@ -154,6 +154,8 @@
  * The payloads above are for the default 1"/1" margins; under other margins
  * see "margins and justification" below (slice 3; Capture correction 2026-10-16: slice 2
  * left them as they were after a margin change). */
+#define IW_WP5_EXTENDED        0xC0u   /* C0 index set C0 */
+#define IW_WP5_C1_IMPORTED_TAB 0x00u   /* C1 sub byte: DOS Retrieve [TAB] */
 #define IW_WP5_C1              0xC1u
 #define IW_WP5_C1_LEN          9u
 #define IW_WP5_C1_TAB          0x02u   /* C1 sub byte: [Tab]                 */

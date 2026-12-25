@@ -266,10 +266,53 @@ int iw_iter_next(iw_iter_t *it)
 }
 
 /* ---- units ---------------------------------------------------------------- */
+/* WP 5.1 DOS Retrieve: tests/fixtures/dos-text/{HIGH,CTRL}.WP5.
+ * The low byte is the character number, the high byte is its WP set.
+ * The table covers OEM bytes 7Fh through FEh. FFh is discarded on import. */
+static const uint16_t dos_extended[] = {
+    0x050C, 0x0126, 0x0147, 0x0129, 0x011D, 0x011F, 0x0121, 0x0123,
+    0x0127, 0x012B, 0x012D, 0x012F, 0x0135, 0x0133, 0x0137, 0x011E,
+    0x0122, 0x0128, 0x0125, 0x0124, 0x013D, 0x013F, 0x0141, 0x0145,
+    0x0149, 0x018B, 0x013E, 0x0146, 0x0413, 0x040B, 0x040C, 0x040D,
+    0x040E, 0x011B, 0x0131, 0x013B, 0x0143, 0x0139, 0x0138, 0x040F,
+    0x0410, 0x0408, 0x0510, 0x0614, 0x0411, 0x0412, 0x0407, 0x0409,
+    0x040A, 0x0300, 0x0301, 0x0302, 0x0309, 0x0310, 0x0328, 0x032C,
+    0x0323, 0x031F, 0x031B, 0x0314, 0x0316, 0x0317, 0x0324, 0x0320,
+    0x030B, 0x030D, 0x0311, 0x030F, 0x030E, 0x0308, 0x0312, 0x0326,
+    0x032A, 0x0318, 0x0315, 0x031C, 0x031A, 0x0319, 0x0313, 0x031D,
+    0x032D, 0x0329, 0x032B, 0x0327, 0x0325, 0x0321, 0x031E, 0x0322,
+    0x032E, 0x032F, 0x030C, 0x030A, 0x0303, 0x0307, 0x0304, 0x0306,
+    0x0305, 0x0801, 0x0117, 0x0806, 0x0821, 0x0824, 0x0825, 0x0819,
+    0x0829, 0x082C, 0x0810, 0x0832, 0x0809, 0x0613, 0x082D, 0x080B,
+    0x0610, 0x060E, 0x0601, 0x0603, 0x0602, 0x0700, 0x0701, 0x0608,
+    0x060D, 0x0624, 0x061F, 0x0620, 0x0704, 0x0415, 0x0414, 0x0402,
+};
+
+uint16_t iw_dos_extended(uint8_t c)
+{
+    return dos_extended[c - 0x7Fu];
+}
+
+uint8_t iw_unit_glyph(const iw_doc_t *d, uint32_t pos)
+{
+    int c = iw_doc_byte(d, pos);
+    if (c != IW_WP5_EXTENDED) return c > 0 ? (uint8_t)c : ' ';
+    uint16_t ch = (uint16_t)(iw_doc_byte(d, pos + 1u) | iw_doc_byte(d, pos + 2u) << 8);
+    for (uint32_t i = 0; i < sizeof dos_extended / sizeof dos_extended[0]; i++)
+        if (dos_extended[i] == ch) return (uint8_t)(i + 0x7Fu);
+    return '?';
+}
+
+/* Control bytes preserved literally by the reference converter. */
+static int dos_control(int c)
+{
+    return c > 0 && c < 0x20 && c != 0x09 && c != 0x0B && c != 0x1A;
+}
+
 static int is_single(uint8_t b)
 {
     /* 0x90 [DSRt]: slice 3 (bead initech-jojk; MINT22 @0x28A) */
-    return b == IW_WP5_HRT || b == IW_WP5_SRT || b == IW_WP5_HPG ||
+    return dos_control(b) ||
            b == IW_WP5_HSPACE || b == IW_WP5_END_CENTER || b == IW_WP5_DSRT;
 }
 
@@ -318,9 +361,13 @@ static int kind_of(const iw_doc_t *d, uint32_t pos, int c)
     if (c == IW_WP5_SRT) return IW_U_SRT;
     if (c == IW_WP5_HPG) return IW_U_HPG;
     if (c == IW_WP5_HSPACE) return IW_U_HSPACE;
+    if (c == IW_WP5_EXTENDED || dos_control(c)) return IW_U_TEXT;
     /* slice 2 (bead initech-jojk; include/iword/wp5_format.h "tabs, indents and
      * hard pages"): the codes that take columns or that WP keeps beside one */
-    if (c == IW_WP5_C1 && iw_doc_byte(d, pos + 1u) == (int)IW_WP5_C1_TAB) return IW_U_TAB;
+    if (c == IW_WP5_C1) {
+        int sub = iw_doc_byte(d, pos + 1u);
+        if (sub == IW_WP5_C1_TAB || sub == IW_WP5_C1_IMPORTED_TAB) return IW_U_TAB;
+    }
     if (c == IW_WP5_INDENT) return IW_U_INDENT;
     if (c == IW_WP5_END_INDENT) return IW_U_HIDDEN;
     if (c == IW_WP5_PAGE_GRP && iw_doc_byte(d, pos + 1u) == (int)IW_WP5_PAGE_SUB) return IW_U_HIDDEN;

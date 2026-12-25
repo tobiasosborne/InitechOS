@@ -73,6 +73,16 @@ case "$name" in
     (cd "$fixtures"; sha256sum -c ../SHA256SUMS --quiet)
     (cd tests/conformance; grep '  captures/W06-save/AFTER.WP5$' CAPTURES.sha256 | sha256sum -c --quiet -)
     "$bin" "$dir" "$fixtures/W06.WP5" "$fixtures/W07.WP5" "$fixtures/W11.WP5"
+    mapped=tests/fixtures/dos-text
+    (cd "$mapped"; sha256sum -c SHA256SUMS --quiet)
+    for name in HIGH CTRL CODES; do
+      for input in "$mapped/$name.WP5" "$dir/$name.WP5"; do
+        set -- $(od -An -tu1 -j4 -N4 "$input")
+        offset=$(($1 + 256*$2 + 65536*$3 + 16777216*$4))
+        dd if="$input" bs=1 skip="$offset" of="$dir/$name.$(basename "$(dirname "$input")").body" 2>/dev/null
+      done
+      cmp "$dir/$name.dos-text.body" "$dir/$name.$(basename "$dir").body"
+    done
     python3 -I "$ref" tests/conformance/captures/W06-save/AFTER.WP5 > "$dir/reference"
     python3 -I "$ref" "$dir/RECOVER.WP5" > "$dir/recovered"
     for dump in reference recovered; do

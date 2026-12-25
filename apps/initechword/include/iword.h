@@ -130,6 +130,8 @@ enum {
 uint32_t iw_unit_len(const uint8_t *b, uint32_t n, uint32_t pos);
 /* On a (well-formed) document: */
 int      iw_unit_kind(const iw_doc_t *d, uint32_t pos);
+uint8_t  iw_unit_glyph(const iw_doc_t *d, uint32_t pos); /* CP437 display byte for IW_U_TEXT */
+uint16_t iw_dos_extended(uint8_t c);                    /* WP set and index for 7Fh..FEh */
 uint32_t iw_unit_next(const iw_doc_t *d, uint32_t pos);   /* pos < len  */
 /* Both at once from one read of the unit's bytes: returns iw_unit_kind(d,
  * pos) and stores iw_unit_next(d, pos) in *next. */

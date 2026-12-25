@@ -10,6 +10,6 @@
 +                 * roundtrip-mutant): the stops stay where the 1" margin puts
 +                 * them whatever the margins. NEVER real. */
 +                uint32_t a = IW_WP5_LEFT_WPU + IW_WP5_WPU_PER_COL * next_stop(c), o = 0;
-                 if (k == IW_U_TAB) g[o++] = IW_WP5_C1_TAB;
+                 if (k == IW_U_TAB) g[o++] = (uint8_t)iw_doc_byte(d, p + 1u);
                  else { g[o++] = 0x00; u16put(g + o, IW_WP5_INDENT_STEP); o += 2u; }
                  u16put(g + o, a); o += 2u;

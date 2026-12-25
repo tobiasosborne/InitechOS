@@ -174,7 +174,7 @@ static void dos_text(void)
               dos_cases[i].name,"saves as a WordPerfect document with that body");
     }
     /* A Tab becomes a tab code (capture MIXED, T3.WP5: a, C1 .. C1, b,
-     * [HRt][HRt], last line no end). The code is InitechWord's [Tab]. */
+     * [HRt][HRt], last line no end). Real WP 5.1 marks an imported tab with sub-code 00. */
     {
         static const char in[]="a\tb\r\n\r\nlast line no end";
         uint8_t body[64];
@@ -183,7 +183,7 @@ static void dos_text(void)
         CHECK(tbx_host_put_file("MIXED.TXT",in,sizeof in-1),"text","seed DOS text");
         fkey(F10,SHIFT);tks("MIXED.TXT\r");
         uint32_t n=iw_doc_read(&g_ed.doc,0,body,sizeof body);
-        CHECK(g_mode==M_EDIT&&n==1+9+1+2+16&&body[0]=='a'&&body[1]==0xC1&&body[2]==0x02&&body[9]==0xC1&&
+        CHECK(g_mode==M_EDIT&&n==1+9+1+2+16&&body[0]=='a'&&body[1]==0xC1&&body[2]==0x00&&body[9]==0xC1&&
               !memcmp(body+10,"b\n\nlast line no end",19),"text","a Tab is retrieved as a tab code");
     }
     /* Into a document: the text is inserted at the cursor (Retrieve p. 553). */
@@ -200,6 +200,46 @@ static void dos_text(void)
               "text","retrieved into the document at the cursor, which keeps its own name");
     }
 }
+static void mapped_text(const char *dir, const char *input, const char *output)
+{
+    char path[128];
+    snprintf(path, sizeof path, "tests/fixtures/dos-text/%s", input);
+    input_n = read_input(path);
+    seed_input();
+    retrieve_case();
+    CHECK(g_mode == M_EDIT && g_ed.doc.len != 0, input, "DOS text is editable after Retrieve");
+    source_unchanged();
+    if (g_mode != M_EDIT) return;
+    if (!strcmp(input, "HIGH.TXT")) {
+        CHECK((uint8_t)m_scr[0][3] == 0x80 && m_scr[0][4] == '!',
+              input, "the extended glyph occupies one screen column");
+    }
+    fkey(F10, 0); tks(output); tk('\r');
+    CHECK(g_mode == M_EDIT && !g_ed.dirty, input, "converted document saves");
+    source_unchanged();
+    write_result(dir, output);
+    snprintf(path, sizeof path, "%s/%s", dir, output);
+    input_n = read_input(path);
+    seed_input();
+    retrieve_case();
+    CHECK(g_mode == M_EDIT && g_ed.doc.len != 0, input, "saved document reopens");
+}
+static void expanded_pages(void)
+{
+    /* The real CODES.WP5 contains a 32-byte group and hard-page byte for
+     * each input form feed. A file that cannot fit after conversion must
+     * be refused without replacing the open document. */
+    input_n = BANK / 33u + 1u;
+    memset(input_bytes, '\f', input_n);
+    seed_input();
+    tks("Keep me");
+    retrieve_case();
+    uint8_t body[7];
+    CHECK(g_mode == M_ERROR && g_err && !strcmp(g_err, "ERROR: Document too large") &&
+          g_ed.doc.len == sizeof body && iw_doc_read(&g_ed.doc, 0, body, sizeof body) == sizeof body &&
+          !memcmp(body, "Keep me", sizeof body), "pages", "expanded page groups fit before adoption");
+    source_unchanged();
+}
 int main(int argc,char **argv)
 {
     if(argc!=5)return 2;
@@ -208,6 +248,10 @@ int main(int argc,char **argv)
     input_n=read_input(argv[3]);refused();
     input_n=read_input(argv[4]);large_document(argv[1]);capacity_boundary(argv[1]);
     dos_text();
+    mapped_text(argv[1], "HIGH.TXT", "HIGH.WP5");
+    mapped_text(argv[1], "CTRL.TXT", "CTRL.WP5");
+    mapped_text(argv[1], "CODES.TXT", "CODES.WP5");
+    expanded_pages();
     printf("test_iword_retrieve: %d checks, %d failures\n",counts[0],counts[1]);
     return counts[1]?1:0;
 }

@@ -294,10 +294,8 @@ static uint32_t label(const iw_doc_t *d, uint32_t pos, char *out, uint32_t cap, 
     uint8_t g[16];
     uint32_t got = iw_doc_read(d, pos, g, sizeof g);
     uint8_t c = got ? g[0] : 0;
-    if (c >= IW_WP5_TEXT_LO && c <= IW_WP5_TEXT_HI) {
-        char t[2];
-        t[0] = (char)c;
-        t[1] = 0;
+    if (iw_unit_kind(d, pos) == IW_U_TEXT) {
+        char t[2] = {(char)iw_unit_glyph(d, pos), 0};
         return put(out, cap, n, t);
     }
     switch (c) {
@@ -317,7 +315,8 @@ static uint32_t label(const iw_doc_t *d, uint32_t pos, char *out, uint32_t cap, 
     case 0xC1u:
         if (g[1] == 0xE0u) return put(out, cap, n, IW_RV_CENTER);
         if (g[1] == 0x60u) return put(out, cap, n, IW_RV_FLSH_RGT);
-        if (g[1] == 0x02u) return put(out, cap, n, IW_RV_TAB);
+        if (g[1] == IW_WP5_C1_TAB) return put(out, cap, n, IW_RV_TAB);
+        if (g[1] == IW_WP5_C1_IMPORTED_TAB) return put(out, cap, n, "[TAB]");
         return put(out, cap, n, IW_RV_UNKNOWN);
     case 0xD0u:
         if (g[1] == 0x01u && got >= 16u && u16at(g, 2) == 12u) {

@@ -236,6 +236,17 @@ optional extension (Reference p. 564). Explicit drives in Save, Retrieve
 and List Files destinations select the named disk. Saving again offers
 the retrieved document's path, including a different drive when used.
 
+## Retrieve DOS text
+
+Ordinary DOS text is converted using the real WP 5.1 captures in
+`tests/fixtures/dos-text`. Bytes 80h through FEh map to WordPerfect C0
+extended characters and FFh is ignored. The text editor displays the mapped
+characters in CP437 and moves across each as one character. Retrieve stops
+at Ctrl-Z, ignores NUL and preserves the captured literal control bytes.
+Tabs retain the imported [TAB] code (C1/00); typing Tab still inserts
+[Tab] (C1/02). The Retrieve test compares the saved body directly with
+the genuine WordPerfect files and reopens each result in a fresh tenant.
+
 ## List Files Move/Rename recovery
 
 Move uses rename for an unused name and FILE_REPLACE for same-directory

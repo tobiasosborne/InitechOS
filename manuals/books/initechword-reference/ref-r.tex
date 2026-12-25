@@ -198,6 +198,23 @@ working on: its name is shown on the status line and the cursor is at its
 top.
 
 \Notes
+\Topic{DOS Text Files}
+Retrieve can also read a DOS text file. Type its full name, including the
+extension. Line ends become hard returns and tabs become \Code{[TAB]}
+codes. Extended DOS characters, such as accented letters, are brought
+into the document. Retrieve stops at the DOS end-of-file character
+(Ctrl-Z). When you save the document, choose a new name with the
+\texttt{.WP5} extension to keep the original text file.
+
+\BeginReplay{ref-dostext}
+For example, prepare \texttt{NOTES.TXT} with \Typed{Name}, a tab, and
+\Typed{Office} on one line. With a clear screen, press
+\Press{Retrieve}{Shift-F10}, type \TypeName{NOTES.TXT}, and press
+\PressKey{Enter}. Press \Press{Reveal Codes}{Alt-F3} to see the tab.
+\WordSample{NOTES.TXT}
+\WordScreen[rows=13]{ref-dostext}{A tab retrieved from a DOS text file}
+\EndReplay
+
 \Topic{Into Another Document}
 If the screen already holds text, the retrieved document's text is put into
 it at the cursor, and the document on the screen keeps its own name.  The

@@ -62,6 +62,9 @@ move the cursor (see Appendix F).
 A WordPerfect 5.1 document can hold the hard space, shown in Reveal Codes
 as \Code{[ ]}: a space at which a line never wraps.  InitechWord keeps hard
 spaces in documents it retrieves; it has no key that types one.
+Retrieve also brings in extended characters from DOS text files, using the
+DOS character set. In a saved document these are stored as WordPerfect
+extended-character groups (see Appendix D).
 
 %% ---------------------------------------------------------------------------
 \WPAppendix{B}{Codes}
@@ -119,7 +122,8 @@ margins in inches: \Code{[L/R Mar:1.5",2"]}.}
 \WPCode{[subscpt]}{Subscript off.}
 \WPCode{[SUPRSCPT]}{Superscript on, Ctrl-F8,1,1.}
 \WPCode{[suprscpt]}{Superscript off.}
-\WPCode{[Tab]}{Tab, the Tab key.}
+\WPCode{[Tab]}{Tab, the Tab key. A tab brought in by Retrieve from a DOS text
+file is shown as \Code{[TAB]}.}
 \WPCode{[UND]}{Underline on, F8.}
 \WPCode{[und]}{Underline off.}
 \WPCode{[VRY LARGE]}{Very large on, Ctrl-F8,1,6.}
@@ -290,7 +294,8 @@ the contents, the length, the sub-code and the byte again\\
 \WPSide{Fixed-Length Codes}
 \begin{tabular}{@{}llp{64mm}@{}}
 \textbf{Code} & \textbf{Length} & \textbf{Meaning}\\
-C1h & 9 & center, flush right or tab; the sub-code 02h is \Code{[Tab]}\\
+C1h & 9 & center, flush right or tab; sub-code 00h is imported \Code{[TAB]}
+and 02h is typed \Code{[Tab]}\\
 C2h & 11 & \Code{[\rarr Indent]}\\
 C3h & 3 & an attribute on: C3h, the attribute number, C3h\\
 C4h & 3 & an attribute off: C4h, the attribute number, C4h\\

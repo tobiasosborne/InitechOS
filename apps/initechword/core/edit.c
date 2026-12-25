@@ -1186,7 +1186,7 @@ static int line_payloads(iw_ed_t *e, const walk_t *wp)
             uint8_t g[10];
             if (k == IW_U_TAB || k == IW_U_INDENT) {
                 uint32_t a = w.ln.lm + IW_WP5_WPU_PER_COL * next_stop(c), o = 0;
-                if (k == IW_U_TAB) g[o++] = IW_WP5_C1_TAB;
+                if (k == IW_U_TAB) g[o++] = (uint8_t)iw_doc_byte(d, p + 1u);
                 else { g[o++] = 0x00; u16put(g + o, IW_WP5_INDENT_STEP); o += 2u; }
                 u16put(g + o, a); o += 2u;
                 u16put(g + o, a); o += 2u;

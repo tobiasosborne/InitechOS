@@ -87,8 +87,9 @@ uint32_t iw_wp5_text(const iw_doc_t *d, char *out, uint32_t cap)
 {
     uint32_t p = 0, n = 0;
     while (p < d->len) {
-        if (iw_unit_kind(d, p) == IW_U_TEXT) {
-            if (n < cap) out[n] = (char)iw_doc_byte(d, p);
+        int c = iw_doc_byte(d, p);
+        if (c >= (int)IW_WP5_TEXT_LO && c <= (int)IW_WP5_TEXT_HI) {
+            if (n < cap) out[n] = (char)c;
             n++;
         }
         p = iw_unit_next(d, p);

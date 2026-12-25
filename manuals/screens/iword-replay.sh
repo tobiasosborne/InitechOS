@@ -36,6 +36,13 @@ awk -v b="$block" '$1 == "BEGIN" && $2 == b {on=1; next} on && $1 == "END" {exit
 test -s "$steps" || fail "no block $block in $replay"
 if grep -q '^\(caps\|menu\)' "$steps"; then fail "uses Caps Lock or a menu, which the harness cannot send"; fi
 if [ -z "$boot" ]; then boot=$out/boot.img; cp build/image/boot.img "$boot"; fi
+while IFS= read -r line; do
+    case $line in
+        'sample NOTES.TXT')
+            mcopy -o -i "$boot@@32256" manuals/screens/disk/NOTES.TXT ::NOTES.TXT ;;
+        'sample '*) fail "unknown practice file: ${line#sample }" ;;
+    esac
+done < "$steps"
 ppm_rows=$out/ppm_rows
 cc -O2 -o "$ppm_rows" manuals/tools/ppm_rows.c
 
@@ -84,6 +91,7 @@ trace=$(
                 for k in $(printf '%s\n' "$arg" | tr ',' ' '); do
                     inject "$k,w150"
                 done ;;
+            sample) ;;
             close)
                 pointer_to 10 30; inject 'w300,l1,w150,l0,w800'
                 pointer_to 300 2 ;;

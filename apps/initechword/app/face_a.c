@@ -640,7 +640,7 @@ static void row_text(const iw_line_t *ln, uint32_t *state, row_t *r, uint32_t bs
             uint32_t sc = scol(ln, c);
             if (k == IW_U_TEXT || k == IW_U_HSPACE) {
                 if (sc < SCR_COLS) {
-                    r->t[sc] = k == IW_U_TEXT ? (char)iw_doc_byte(&g_ed.doc, p) : ' ';
+                    r->t[sc] = k == IW_U_TEXT ? (char)iw_unit_glyph(&g_ed.doc, p) : ' ';
                     r->a[sc] = (uint8_t)iw_attr_faces(*state);
                 }
                 c1 = c + 1u;
@@ -1472,43 +1472,50 @@ static void save_named(void)
     write_file();
 }
 
-/* DOS text in. Real WP 5.1 retrieves a file that is not a WordPerfect
- * document (no FF 'WPC' signature) as text: CR LF and a lone LF end a line
- * with [HRt], a lone CR becomes a space, Ctrl-Z ends the file and a Tab
- * becomes a tab code (captures DOSTEXT, NOTES, MIXED, ZEND and LFONLY,
- * saved back as T1..T5.WP5, initech-6a1n4). The n text bytes at buf[0] are
- * moved to the end of the bank and rewritten in place after `plen` bytes of
- * `prefix`; the body length is *out. The tab code's payload is left to
- * iw_ed_fixup, which gives it the [Tab] sub-code WordPerfect writes for the
- * Tab key; the capture's imported tab carries sub-code 00. Bytes outside
- * printable ASCII (WP turns them into extended characters or keeps them
- * as control bytes) are not taken: IW_E_CODE. IW_E_FULL when the body
- * cannot fit the bank. */
+/* Convert DOS text in the spare bank. Normalize first, then expand
+ * from the end so a run of tabs or OEM characters cannot overwrite
+ * text still to be read. Authority: tests/fixtures/dos-text and the
+ * CR/LF Retrieve cases in tests/test_iword_retrieve.c. */
 static int text_in(uint8_t *buf, uint32_t n, const uint8_t *prefix, uint32_t plen, uint32_t *out)
 {
-    static const uint8_t tab[IW_WP5_C1_LEN] = { IW_WP5_C1, IW_WP5_C1_TAB, 0, 0, 0, 0, 0, 0, IW_WP5_C1 };
-    uint32_t i, tabs = 0, src, w = plen;
-    for (i = 0; i < n && buf[i] != 0x1Au; i++) {
+    static const uint8_t tab[IW_WP5_C1_LEN] = {
+        IW_WP5_C1, IW_WP5_C1_IMPORTED_TAB, 0, 0, 0, 0, 0, 0, IW_WP5_C1
+    };
+    static const uint8_t page[IW_WP5_PAGE_GRP_LEN] = IW_WP5_PAGE_GRP_INIT;
+    uint32_t end = 0, total = plen;
+    for (uint32_t i = 0; i < n; i++) {
         uint8_t c = buf[i];
-        if (c == '\t') tabs++;
-        else if (c != '\r' && c != '\n' && (c < 0x20u || c > 0x7Eu)) return IW_E_CODE;
+        if (c == 0x1Au) break;
+        if (c == 0 || c == 0xFFu) continue;
+        if (c == '\r' && i + 1u < n && buf[i + 1u] == '\n') { i++; c = IW_WP5_HRT; }
+        else if (c == '\r' || c == 0x0Bu) c = ' ';
+        buf[end++] = c;
+        switch (c) {
+        case '\t': total += sizeof tab; break;
+        case IW_WP5_HPG: total += sizeof page + 1u; break;
+        default: total += c >= 0x7Fu ? 4u : 1u; break;
+        }
     }
-    n = i;
-    /* the writer never overtakes the reader: each byte read writes at most
-     * IW_WP5_C1_LEN bytes, the extra only for a tab */
-    if (plen + n + tabs * (IW_WP5_C1_LEN - 1u) > BANK) return IW_E_FULL;
-    src = BANK - n;
-    for (i = n; i > 0; i--) buf[src + i - 1u] = buf[i - 1u];
-    for (i = 0; i < plen; i++) buf[i] = prefix[i];
-    for (i = 0; i < n; i++) {
-        uint8_t c = buf[src + i];
-        if (c == '\r' && i + 1u < n && buf[src + i + 1u] == '\n') { buf[w++] = IW_WP5_HRT; i++; }
-        else if (c == '\r') buf[w++] = ' ';
-        else if (c == '\n') buf[w++] = IW_WP5_HRT;
-        else if (c == '\t') { for (uint32_t k = 0; k < IW_WP5_C1_LEN; k++) buf[w++] = tab[k]; }
-        else buf[w++] = c;
+    if (total > BANK) return IW_E_FULL;
+    *out = total - plen;
+    while (end) {
+        uint8_t c = buf[--end];
+        if (c == '\t') {
+            total -= IW_WP5_C1_LEN;
+            for (uint32_t k = 0; k < IW_WP5_C1_LEN; k++) buf[total + k] = tab[k];
+        } else if (c == IW_WP5_HPG) {
+            buf[--total] = IW_WP5_HPG;
+            total -= sizeof page;
+            for (uint32_t k = 0; k < sizeof page; k++) buf[total + k] = page[k];
+        } else if (c >= 0x7Fu) {
+            uint16_t ch = iw_dos_extended(c);
+            buf[--total] = IW_WP5_EXTENDED;
+            buf[--total] = (uint8_t)(ch >> 8);
+            buf[--total] = (uint8_t)ch;
+            buf[--total] = IW_WP5_EXTENDED;
+        } else buf[--total] = c;
     }
-    *out = w - plen;
+    for (uint32_t i = 0; i < plen; i++) buf[i] = prefix[i];
     return IW_OK;
 }
 
@@ -1520,7 +1527,6 @@ static void retrieve_text(uint8_t *buf, uint32_t n, int back)
     int fresh = g_ed.doc.len == 0u;
     const uint8_t *prefix = fresh ? iw_wp5_default_prefix(&plen) : (const uint8_t *)0;
     int rc = text_in(buf, n, prefix, plen, &body);
-    if (rc == IW_E_CODE) { error("ERROR: Incompatible File Format", back); return; }
     if (rc != IW_OK) { error("ERROR: Document too large", back); return; }
     if (fresh) {
         /* onto a clear screen: the text is the document, under its name */
@@ -2957,7 +2963,7 @@ static uint32_t query_label(char *out, uint32_t cap)
     query_view(&q, &pc);
     while (p < q.len && n + 48 < sizeof text) {
         if (p == g_query_cur) cur = n;
-        if (iw_unit_kind(&q, p) == IW_U_TEXT) text[n++] = (char)iw_doc_byte(&q, p);
+        if (iw_unit_kind(&q, p) == IW_U_TEXT) text[n++] = (char)iw_unit_glyph(&q, p);
         else {
             char lab[48];
             (void)iw_code_label(&q, p, lab, sizeof lab);
