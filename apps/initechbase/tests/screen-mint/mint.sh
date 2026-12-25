@@ -31,7 +31,8 @@ cc -std=c11 -O2 -Wall -Wextra -Werror "$repo/goldens/dataloss/drive.c" -o "$work
 mkdir "$work/output" "$work/exports"
 cp "$media" "$work/boot.img"
 printf 'FILES=40\r\nBUFFERS=20\r\n' > "$work/CONFIG.SYS"
-printf '@ECHO OFF\r\nC:\r\nDBASE MINT\r\nSCREEN /S\r\nECHO CAPTURE-DONE\r\n' > "$work/AUTOEXEC.BAT"
+if [ -f "$case_dir/MEMORY" ]; then early='SCREEN\r\n'; run=''; else early=''; run='RUN SCREEN\r\n'; fi
+printf "@ECHO OFF\r\nC:\r\n${early}DBASE MINT\r\nSCREEN /S\r\nECHO CAPTURE-DONE\r\n" > "$work/AUTOEXEC.BAT"
 mcopy -o -i "$work/boot.img" "$work/CONFIG.SYS" "$work/AUTOEXEC.BAT" ::
 truncate -s 33554432 "$work/data.img"
 # One active FAT16 partition, sectors 63 to 65519, label-id 0x19920302: the
@@ -42,7 +43,7 @@ printf '\002\003\222\031\000\000\200\001\001\000\004\023\077\004\077\000\000\000
 printf '\125\252' | dd of="$work/data.img" bs=1 seek=510 conv=notrunc 2>/dev/null
 mformat -i "$work/data.img@@32256" -T 65457 -h 16 -s 63 -c 4 -r 32 -H 63 -N 19920302 ::
 "$tool" compile "$case_dir/KEYS" "$case_dir/DUMPS" "$work/EVENTS.BIN"
-printf 'DO SETUP\r\nRUN SCREEN\r\nRETURN\r\n' > "$work/MINT.PRG"
+printf "DO SETUP\r\n${run}RETURN\r\n" > "$work/MINT.PRG"
 cp "$screen_com" "$work/SCREEN.COM"
 mcopy -i "$work/data.img@@32256" "$corpus"/mint/work/DBASE.EXE "$corpus"/mint/work/DBASE.OVL \
  "$corpus"/mint/work/DBASE.MSG "$corpus"/mint/work/DBASEINL.OVL \
@@ -76,6 +77,12 @@ if [ -f "$case_dir/MONITOR" ]; then
   $1 == "DUMP" { printf "sleep 0.7\nshot %s\nhmp pmemsave 0x450 2 \"%s/%s.cur\"\n", $2, work, $2 }
   END { print "shot result\nend" }' "$case_dir/KEYS" > "$work/steps"
 fi
+if [ -f "$case_dir/MEMORY" ]; then
+ # Genuine CREATE SCREEN writes past its own memory: DOS halts as III+ ends,
+ # and a TSR above III+ loses its pages. SCREEN.COM loads below it and the
+ # pages come out of the guest's memory.
+ printf 'sleep %s\nwait END RUN\nsleep 2\nhmp pmemsave 0 0xa0000 "%s"\nshot result\nend\n' "$sleep_s" "$work/memory.bin" > "$work/steps"
+fi
 rc=0
 timeout -k 2 "${SCREEN_MINT_TIMEOUT:-120}" "$work/drive" "$work" "$work/boot.img" - "$work/data.img" "$work/steps" > "$dest/mint.log" 2>&1 || rc=$?
 printf '%s\n' "$rc" > "$dest/exit-status"
@@ -85,18 +92,20 @@ if [ "$rc" != 0 ]; then
  exit 1
 fi
 img="$work/data.img@@32256"
-if [ ! -f "$case_dir/MONITOR" ]; then
+if [ -f "$case_dir/MEMORY" ]; then
+ "$tool" memory "$screen_com" "$work/memory.bin" "$work"
+elif [ ! -f "$case_dir/MONITOR" ]; then
  mdir -i "$img" "::CAPTURE.OK" > /dev/null 2>&1 || { echo 'RED: no fresh CAPTURE.OK' >&2; exit 1; }
  mcopy -o -i "$img" "::CAPTURE.OK" "$work/CAPTURE.OK"
- "$tool" check-save "$case_dir/DUMPS" "$work/CAPTURE.OK"
 fi
+test -f "$case_dir/MONITOR" || "$tool" check-save "$case_dir/DUMPS" "$work/CAPTURE.OK"
 i=0
 while IFS= read -r name || [ -n "$name" ]; do
  case $name in ''|'#'*) continue ;; esac
  if [ -f "$case_dir/MONITOR" ]; then
   # The page, then the cursor's row and column (the BIOS keeps the column first).
   { cat "$work/$name.vga"; tail -c 1 "$work/$name.cur"; head -c 1 "$work/$name.cur"; } > "$work/DUMP$i.BIN"
- else
+ elif [ ! -f "$case_dir/MEMORY" ]; then
   mcopy -o -i "$img" "::DUMP$i.BIN" "$work/DUMP$i.BIN"
  fi
  "$tool" encode "$work/DUMP$i.BIN" "$work/output/$name.screen"
@@ -127,6 +136,7 @@ cp -f "$work/result.txt" "$work/result.vga" "$dest/" 2>/dev/null || :
  test ! -f MEDIA || sha256sum MEDIA
  test ! -f MASK || sha256sum MASK
  test ! -f MONITOR || sha256sum MONITOR
+ test ! -f MEMORY || sha256sum MEMORY
 ) > "$dest/INPUTS.sha256"
 (
  for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL $media_files; do

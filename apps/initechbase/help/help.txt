@@ -30,8 +30,8 @@
                   .DBF  database          .DBT  its memo fields
                   .NDX  index             .MEM  memory variables
                   .FRM  report layout     .LBL  label layout
-                  .FMT  screen format     .PRG  program
-                  .TXT  text
+                  .FMT  screen format     .SCR  screen design
+                  .PRG  program           .TXT  text
                 The extension is added for you except by the commands that work
                 on files of any kind.
 
@@ -342,6 +342,14 @@ letters or digits; .DBF is added. The next screen asks for the name, type,
 width and decimal places of each field. Ctrl-End saves the structure, and
 records can be entered at once.
 
+@ASSIST CREATE SCREEN
+%info
+~CREATE A SCREEN DESIGN
+
+Makes a screen design (.SCR) and the format file (.FMT) that Append and
+Edit show it with. Set Up picks the database and loads its fields, and
+F10 goes to the blackboard, where the text, fields and boxes are placed.
+
 @ASSIST CREATE QUERY
 %info
 ~CREATE A QUERY
@@ -547,6 +555,14 @@ the drive and type the name of the new file first.
 Changes the fields of the database file in use: their names, types, widths
 and decimal places. The records are kept and fitted to the new structure.
 The old file stays on the disk as a .BAK file.
+
+@ASSIST MODIFY SCREEN
+%info
+~CHANGE A SCREEN DESIGN
+
+Shows a screen design again so that it can be changed. Pick the drive and
+the .SCR file. Save in the Exit menu writes the design and its format file
+again; Abandon leaves both as they were.
 
 @ASSIST MODIFY QUERY
 %info
@@ -767,6 +783,20 @@ decimal places, the number of records and the date of the last change.
                 fields. Save in Exit writes the .QRY and sets the filter.
 
  See also    :  MODIFY QUERY, SET FILTER, SET FIELDS, SET VIEW
+
+@CREATE SCREEN
+%info
+~CREATE SCREEN
+ Syntax      :  CREATE SCREEN <screen file>
+
+ Description :  Designs an entry form on a blackboard. Set Up picks or makes a
+                database and loads its fields. Type text where it is to stand;
+                Enter on a field or a box moves it. Modify sets the field's
+                picture and range, Options draws boxes. F10 goes between menu
+                and blackboard. Save writes the design (.SCR) and the format
+                file (.FMT), and puts the format in use.
+
+ See also    :  MODIFY SCREEN, SET FORMAT, @
 
 @CREATE VIEW
 %info
@@ -1238,6 +1268,18 @@ decimal places, the number of records and the date of the last change.
 
  See also    :  REPORT
 
+@MODIFY SCREEN
+%info
+~MODIFY SCREEN
+ Syntax      :  MODIFY SCREEN <screen file>
+
+ Description :  Opens a saved screen design (.SCR) to be changed. Save writes
+                the .SCR and a new .FMT; changes made by hand to the .FMT are
+                lost. Ctrl-U on a field takes it off the screen. Ctrl-N opens
+                a line and Ctrl-Y takes one out.
+
+ See also    :  CREATE SCREEN, MODIFY COMMAND, SET FORMAT
+
 @MODIFY STRUCTURE
 %info
 ~MODIFY STRUCTURE
@@ -1257,7 +1299,8 @@ decimal places, the number of records and the date of the last change.
 >1 MODIFY COMMAND|1 - MODIFY COMMAND/FILE
 >2 MODIFY LABEL|2 - MODIFY LABEL form
 >3 MODIFY REPORT|3 - MODIFY REPORT form
->4 MODIFY STRUCTURE|4 - MODIFY database STRUCTURE
+>4 MODIFY SCREEN|4 - MODIFY SCREEN design
+>5 MODIFY STRUCTURE|5 - MODIFY database STRUCTURE
 
 @NOTE/*
 %info

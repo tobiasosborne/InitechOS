@@ -51,7 +51,8 @@ enum {
     IBASE_OVL_GENERATE = 6, /* cmd/report.c: the label and report designers     */
     IBASE_OVL_QUERY_BUILDER = 7, /* cmd/query_builder.c */
     IBASE_OVL_ASSIST = 8,   /* cmd/assist.c: the menus of ASSIST                */
-    IBASE_OVL_COUNT  = 9
+    IBASE_OVL_SCREENS = 9,  /* cmd/screens.c: the screen builder */
+    IBASE_OVL_COUNT  = 10
 };
 
 /* An overlay entry: `k` is the resident dispatcher's verb index (each entry

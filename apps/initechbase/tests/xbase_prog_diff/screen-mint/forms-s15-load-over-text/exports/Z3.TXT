@@ -1,0 +1,11 @@
+Field definitions for Screen : Z3.scr
+
+Page  Row  Col  Data Base    Field 	     Type	  Width  Dec
+  1    1   46    FORM       FC             Character          8 
+  1    0   46    FORM       FN             Numeric           10      2 
+
+
+Content of page :  1 
+some words over here and more textFN          XXXXXXXXXX
+                                  FC          XXXXXXXX
+

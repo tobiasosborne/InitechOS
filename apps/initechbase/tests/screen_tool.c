@@ -138,6 +138,30 @@ static void compile(const char *keys, const char *dumps, const char *output)
     event(out,0,0); fclose(in);
     if (fclose(out)) screen_die("event write failed");
 }
+/* The resident SCREEN.COM's pages, read out of the guest's memory (mint.sh,
+ * a case with MEMORY). Its own code finds it: the 64 bytes after its data at
+ * offset 23, in the copy that has finished its script. */
+static void memory(const char *com, const char *mem, const char *dir)
+{
+    static unsigned char c[65536],m[0xA0000];
+    FILE *f=screen_open(com,"rb"); size_t n=fread(c,1,sizeof c,f),pages=0; fclose(f);
+    f=screen_open(mem,"rb"); if (fread(m,1,sizeof m,f)!=sizeof m) screen_die("guest memory length"); fclose(f);
+    for (size_t i=23;i+8<n && !pages;i++)
+        if (!memcmp(c+i,"\xb8\x4d\x07\x0e\x07\xbf",6)) pages=(size_t)(c[i+6]|c[i+7]<<8)-0x100;
+    if (!pages) screen_die("SCREEN.COM has no pages");
+    for (size_t at=0;at+pages+8*4002<=sizeof m;at++) {
+        if (memcmp(m+at+23,c+23,64) || m[at+21]!=1 || m[at+22]) continue;
+        unsigned mask=(unsigned)(m[at+19]|m[at+20]<<8);
+        for (unsigned d=0;d<8;d++) if (mask>>d&1) {
+            char path[1024]; snprintf(path,sizeof path,"%s/DUMP%u.BIN",dir,d);
+            f=screen_open(path,"wb"); fwrite(m+at+pages+d*4002u,1,4002,f); fclose(f);
+        }
+        char path[1024]; snprintf(path,sizeof path,"%s/CAPTURE.OK",dir);
+        f=screen_open(path,"wb"); fputc((int)(mask&255),f); fputc((int)(mask>>8),f); fclose(f);
+        return;
+    }
+    screen_die("no finished SCREEN.COM in the guest's memory");
+}
 int main(int argc,char **argv)
 {
     screen_file g,a;
@@ -159,6 +183,7 @@ int main(int argc,char **argv)
         return 0;
     }
     if (argc==5 && !strcmp(argv[1],"compile")) { compile(argv[2],argv[3],argv[4]); return 0; }
+    if (argc==5 && !strcmp(argv[1],"memory")) { memory(argv[2],argv[3],argv[4]); return 0; }
     if (argc==4 && !strcmp(argv[1],"encode")) { screen_raw(argv[2],&g); screen_write(argv[3],&g); return 0; }
     if (argc==4 && !strcmp(argv[1],"mask")) {
         /* Rows A-B become blanks of attribute 0: words that are not ours to
@@ -187,7 +212,7 @@ int main(int argc,char **argv)
         else screen_die("unknown mutation");
         screen_write(argv[3],&g); return 0;
     }
-    fprintf(stderr,"usage: screen_tool compile KEYS DUMPS EVENTS | encode RAW SCREEN | decode SCREEN RAW\n"
+    fprintf(stderr,"usage: screen_tool compile KEYS DUMPS EVENTS | memory COM MEM DIR | encode RAW SCREEN | decode SCREEN RAW\n"
                    "       screen_tool mask SCREEN ROWS\n"
                    "       screen_tool compare GOLDEN SCREEN | compare-raw GOLDEN RAW\n"
                    "       screen_tool mutate-cell|mutate-attr|mutate-cursor SCREEN OUTPUT\n");

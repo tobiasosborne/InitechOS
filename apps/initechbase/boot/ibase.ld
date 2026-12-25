@@ -128,6 +128,11 @@ SECTIONS
             *(.text.0ovl_assist)
             *(.rodata.0ovl_assist)
         }
+        .ovl_screens {
+            KEEP(*(.rodata.0ovl_screens.0hdr))
+            *(.text.0ovl_screens)
+            *(.rodata.0ovl_screens)
+        }
     }
 
     . = ALIGN(16);
@@ -182,3 +187,4 @@ NOCROSSREFS_TO(.ovl_forms   .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_generate .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_query_builder .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_assist  .text .rodata .data .bss)
+NOCROSSREFS_TO(.ovl_screens .text .rodata .data .bss)

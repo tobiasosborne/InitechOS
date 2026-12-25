@@ -1,0 +1,15 @@
+Field definitions for Screen : Z1.scr
+
+Page  Row  Col  Data Base    Field 	     Type	  Width  Dec
+  1    0   12    FORM       FC             Character          8 
+  1    1   12    FORM       FN             Numeric           10      2 
+  1    2   12    FORM       FD             Date               8 
+
+
+Content of page :  1 
+FC          XXXXXXXX
+FN          XXXXXXXXXX
+FD          XXXXXXXX
+
+late
+

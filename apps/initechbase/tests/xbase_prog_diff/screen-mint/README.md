@@ -19,4 +19,5 @@ SHA256SUMS, INPUTS.sha256 and ORACLE.sha256 are enforced pins; the TSR must fres
 Input mtimes are 1986-07-24 noon, DOS time frozen; 32MiB drive/16MiB free (512/32/2048/1024 geometry), fixed 386/10000 cycles.
 Gates: make test-screen-mint test-screen-mint-repro test-screen-mint-samir test-screen-mint-mutants; see docs/screen-mint.md.
 `MEDIA` (optional): files the case needs from the genuine diskettes, one name per line (HELP.DBS).
+`MEMORY` (optional, empty): read the pages from the guest's memory after QUIT; genuine CREATE SCREEN breaks DOS's memory chain, so SCREEN /S cannot run.
 `MASK` (optional): `dump A-B` per line; rows A to B are blanked with attribute 00 before the capture is written, because they show the genuine product's text (HELP).

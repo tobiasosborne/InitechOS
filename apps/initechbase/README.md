@@ -290,8 +290,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY,
-  REPORT and VIEW FROM ENVIRONMENT), MODIFY (all but COMMAND, FILE, LABEL,
-  QUERY, REPORT and STRUCTURE), SUSPEND, TEXT: #16,
+  REPORT, SCREEN and VIEW FROM ENVIRONMENT), MODIFY (all but COMMAND, FILE,
+  LABEL, QUERY, REPORT, SCREEN and STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - SET PATH, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
@@ -317,7 +317,7 @@ session gets #16. Every screen comes from the twice-minted captures
   Tools' Import and Export (the frozen omissions above). The menus close up
   and a box that stands under one moves with it.
 - Shown as III+ shows an unavailable choice until their commands land:
-  Format and View under Create and Modify
+  View under Create and Modify
   (initech-d21ai).
 - A number typed after a character value in one condition is painted at its
   own width; III+ keeps the width of the character field.
@@ -402,6 +402,27 @@ including fields reached through relations. The query stores qualified
 field names so related databases can contribute fields with the same name.
 The view-picker replay checks both the selected database and related
 database references against the files saved by genuine III+ 1.1.
+
+### Screen builder
+
+`CREATE SCREEN <file>` and `MODIFY SCREEN <file>` (`cmd/screens.c`, an
+overlay) run III+'s screen builder: Set Up selects or makes a database and
+loads fields, Modify defines the field under the cursor, Options draws boxes
+and asks for a text file image, Exit saves or abandons, and F10 goes to the
+blackboard and back. Save writes the .SCR and the .FMT that SET FORMAT TO
+reads, and puts that format in use; the .TXT is written on leaving. A new
+field goes into the database at once and in front; every other change to the
+database waits for Save, and its last form stays in the .BAK.
+
+The replay grades every page and file against the genuine captures
+`forms-s01-*` ... `forms-s29-*`. In `forms-s19-*` and `forms-s28-*` genuine
+III+ opened and saved a .SCR written by InitechBase. III+ leaves RAM in parts
+of the .SCR and trailing blanks after an edited line; InitechBase writes
+zeros and none, and the replay clears both. Known differences: a field dropped
+on another is lost in both, but III+ also leaves the longer field's cells
+behind; III+ does not repaint a character typed with Insert on at column 79;
+a database made here is listed by its name in capitals. F2 to F9 do not type
+their text here.
 
 ### Label designer
 

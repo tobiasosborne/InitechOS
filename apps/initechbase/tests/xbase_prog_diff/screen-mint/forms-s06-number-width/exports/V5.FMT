@@ -1,0 +1,5 @@
+@  0,  0  SAY "FC"
+@  0, 12  GET  FORM->FC
+@  1,  0  SAY "FN"
+@  1, 12  GET  FORM->FN
+

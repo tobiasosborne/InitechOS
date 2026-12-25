@@ -27,6 +27,7 @@
 #include "ibase/forms.h"
 #include "ibase/edit.h"
 #include "ibase/screen.h"
+#include "ibase/screens.h"
 
 #define SX_MAX   128      /* III+ fields per table */
 #define SX_BYTES 4000     /* struct-s01: Bytes remaining starts at 4000 */
@@ -1113,6 +1114,21 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
      * were, on the last record it copied, wherever it stood before (s17). */
     if (n) (void)wa_goto(env, area, n);
     return 0;
+}
+
+int ibase_struct_rewrite(xb_interp *ip, const ibase_field_def *f, int n,
+                         const char *path, int defaulted, int *ec)
+{
+    sx_state *s = &S;
+    int i;
+    rt_memset(s, 0, sizeof *s);
+    s->ip = ip; s->pal = xb_interp_pal(ip); s->modify = !path;
+    for (i = 0; i < n && i < SX_MAX; i++) {
+        rt_memcpy(s->f[i].name, f[i].name, 11);
+        s->f[i].type = f[i].type; s->f[i].width = f[i].width; s->f[i].dec = f[i].dec;
+    }
+    s->n = i;
+    return path ? sx_write_new(s, path, defaulted, ec) : sx_write_modified(s, 0, ec);
 }
 
 /* ---- the commands --------------------------------------------------------- */

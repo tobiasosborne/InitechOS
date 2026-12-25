@@ -1,0 +1,5 @@
+@  0,  0  SAY "FC"
+@  0, 12  GET  FORM->FC  PICTURE "XXXXXXXXXXXX"
+@  1,  0  SAY "FN"
+@  1, 12  GET  FORM->FN  PICTURE "99,999,999.99"
+

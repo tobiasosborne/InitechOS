@@ -1,0 +1,7 @@
+@  0,  0  SAY "FC"
+@  0, 12  GET  FORM->FC
+@  1,  0  SAY "FN"
+@  1, 12  GET  FORM->FN
+@  2,  0  SAY "FD"
+@  2, 12  GET  FORM->FD  RANGE CTOD('01/01/90'), CTOD('12/31/99')
+

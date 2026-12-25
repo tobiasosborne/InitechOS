@@ -426,6 +426,9 @@ static void add_byte(int b) { if (nev >= MAX_EV) screen_die("key stream too long
 static int load_keys(const char *dir, int barriers)
 {
     char path[512], line[512]; int f2 = 0;
+    /* A MEMORY case's first Enter goes to III+'s opening screen. */
+    snprintf(path, sizeof path, BASE "/%s/MEMORY", dir);
+    int opening = access(path, F_OK) == 0;
     snprintf(path, sizeof path, BASE "/%s/KEYS", dir);
     FILE *f = screen_open(path, "rb");
     nev = iev = 0;
@@ -441,6 +444,7 @@ static int load_keys(const char *dir, int barriers)
         }
         if (!strncmp(line, "KEY ", 4)) {
             unsigned w = 0; int found = 0;
+            if (opening) { opening = 0; continue; }
             if (!strcmp(line + 4, "F2")) {   /* barrier release */
                 if (nev >= MAX_EV) screen_die("key stream too long");
                 ev[nev++].kind = EV_RELEASE; f2++; continue;
@@ -547,7 +551,11 @@ static long normalise(const char *name, unsigned char *b, long n)
     const char *ext = l > 4 ? name + l - 4 : "";
     if ((!strcasecmp(ext, ".DBF") || !strcasecmp(ext, ".BAK")) && n >= 32) {
         memset(b + 1, 0, 3); memset(b + 12, 0, 20);
-        for (long o = 32; o + 32 <= n && b[o] != 0x0d; o += 32) { memset(b + o + 12, 0, 4); memset(b + o + 18, 0, 14); }
+        for (long o = 32; o + 32 <= n && b[o] != 0x0d; o += 32) {
+            unsigned char *z = memchr(b + o, 0, 11);        /* and the end of its name (forms-s) */
+            if (z) memset(z, 0, (size_t)(b + o + 11 - z));
+            memset(b + o + 12, 0, 4); memset(b + o + 18, 0, 14);
+        }
         {
             long recs = b[4] | (long)b[5] << 8 | (long)b[6] << 16 | (long)b[7] << 24;
             long end = (b[8] | (long)b[9] << 8) + recs * (b[10] | (long)b[11] << 8) + 1;
@@ -577,6 +585,29 @@ static long normalise(const char *name, unsigned char *b, long n)
         if (nc > 24) nc = 24;
         for (long c = 0; c < nc; c++) b[0x68C + 12*c + 4] = 0;
         memset(b + 0x68C + 12*nc, 0, (size_t)(0x7AC - 0x68C - 12*nc));
+    } else if (!strcasecmp(ext, ".SCR")) {
+        /* A field's record keeps RAM after the NUL of its database's and its
+         * own name, and seven addresses (forms-s01 to s16). An image row may
+         * end in blanks: III+ writes the first row whole until it is edited. */
+        long o = 0, w;
+        while (o + 0x4A < n && b[o] == ',') {
+            unsigned char *z;
+            if ((z = memchr(b + o + 1, 0, 11))) memset(z, 0, (size_t)(b + o + 12 - z));
+            if ((z = memchr(b + o + 12, 0, 11))) memset(z, 0, (size_t)(b + o + 23 - z));
+            memset(b + o + 0x18, 0, 4); memset(b + o + 0x2C, 0, 8); memset(b + o + 0x3A, 0, 16);
+            o += 0x4A;
+            for (int k = 0; k < 4 && o < n; k++) {
+                if (b[o++] != ',') continue;
+                while (o < n && b[o]) o++;
+                o++;
+            }
+        }
+        if (o < n && b[o] == '.') for (o++; o + 19 < n && b[o] == ','; o += 19) memset(b + o + 11, 0, 8);
+        for (w = ++o; o < n; o++) {
+            if (b[o] == '\r') while (w && b[w-1] == ' ') w--;
+            b[w++] = b[o];
+        }
+        n = w;
     } else if (!strcasecmp(ext, ".MEM")) {
         for (long o = 0; o + 32 <= n && b[o] != 0x1a; ) {
             long len = b[o+16] | (long)b[o+17] << 8;
