@@ -599,6 +599,7 @@ int wa_master_order(const wa_env *env, int area);
 
 /* wa_index_count: number of .ndx indexes attached to area `area` (0 if closed). */
 int wa_index_count(const wa_env *env, int area);
+void wa_close_indexes(wa_env *, int area);
 
 /* wa_table: the dbf_table* of area `area`, or NULL if closed. Read-only handle
  * for S5.2..S5.8 (navigation, query, mutation all reach the codec through it). */
@@ -612,14 +613,18 @@ dbt_file *wa_memo(const wa_env *env, int area);
  * out of range / closed. i in [0, wa_index_count). */
 ndx_index *wa_index(const wa_env *env, int area, int i);
 int wa_attach_index(wa_env *, int area, ndx_index *);
-/* Undo only the most recent tentative attachment; caller retains ownership. */
-void wa_detach_index(wa_env *,int area,ndx_index *,int previous_master);
+/* Install one new master and close the previous indexes after positioning.
+ * The caller still owns the new index if positioning fails. */
+int wa_replace_indexes(wa_env *, int area, ndx_index *);
 
 /* Ref: Using dBase III Plus.pdf U5-215, U5-229. Shared scan visibility.
  * wa_visible returns 0/1 or a negative fault; wa_view_error is its catalog code.
  * Explicit RECORD/NEXT scopes include deleted records (U5-215).
  */
 struct xb_interp;
+/* Open and attach an index in the selected area. Returns a message ordinal
+ * on failure, leaving the caller to discard a partially opened list. */
+int wa_open_index(struct xb_interp *, const char *name, const char *display, int defaulted);
 int wa_set_filter(struct xb_interp *, int area, const char *, int *ec);
 /* Install previously validated filter text in an open area without evaluating
  * it again. A failed allocation leaves the old filter active. */

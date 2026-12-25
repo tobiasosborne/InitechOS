@@ -3428,9 +3428,8 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     wa_env *env=xb_interp_env(ip);
     xb_ctx *ctx=xb_interp_ctx(ip);
     const set_state *ss=set_get_state(ip);
-    /* The options as they are set; CATALOG, STEP, ECHO, TITLE,
-     * DEBUG and FIELDS cannot be changed here and show genuine III+'s
-     * defaults (audit-captures/initech-k7ar5). */
+    /* Unsupported options show the III+ defaults (audit-captures/
+     * initech-k7ar5). FIELDS follows SET FIELDS (forms-fix-fields-status). */
     static const char names[]="ALTERNATE\0DELETED\0FIXED\0SAFETY\0"
         "BELL\0DELIMITERS\0HEADING\0SCOREBOARD\0CARRY\0DEVICE\0HELP\0STATUS\0"
         "CATALOG\0DOHISTORY\0HISTORY\0STEP\0CENTURY\0ECHO\0INTENSITY\0TALK\0"
@@ -3441,7 +3440,8 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
     int values[30]={ss?ss->alternate_on:0,wa_get_deleted(env),ctx->set_fixed,set_get_safety(ip),
         ss?ss->bell:1,ss?ss->delimiters:0,ctx->set_heading,!ctx->scoreboard_off,ctx->carry,0,!ctx->help_off,ctx->set_status,
         0,ss?ss->dohistory:0,ss?ss->history_on:1,0,ctx->set_century,0,ss?ss->intensity:1,set_get_talk(ip),
-        ss?ss->confirm:0,set_get_escape(ip),!ctx->menu_off,1,ctx->set_console,ctx->set_exact,ctx->set_print,ss?ss->unique:0,0,0};
+        ss?ss->confirm:0,set_get_escape(ip),!ctx->menu_off,1,ctx->set_console,ctx->set_exact,ctx->set_print,
+        ss?ss->unique:0,0,wa_fields_enabled(env)};
     qi_line(q);
     while(last_area>0 && !wa_is_open(env,last_area)) last_area--;
     for(int a=1;a<=WA_NAREAS;a++)if(wa_is_open(env,a)) {

@@ -7,5 +7,5 @@
          }
 +        if(count)count--; /* last physical record has no index entry */
          rc=ndx_build_begin(pal,name,ctx.type,(uint16_t)width,stored,count,d_key,&ctx,unique,&tx);
-         if(rc) { wa_nav_goto(env,area,keep);return d_fail(ec,ctx.ec?ctx.ec:29); }
+         if(rc) { failure=ctx.ec?ctx.ec:29;goto index_position_failed; }
          rc=ndx_open_rw(pal,name,&ix);

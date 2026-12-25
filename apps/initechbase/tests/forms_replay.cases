@@ -1060,3 +1060,14 @@ differs forms-vd38-bad-view dump:e rows:24 the guidance names InitechBase
 differs forms-vd38-bad-view dump:f rows:24 the guidance names InitechBase
 differs forms-vd38-bad-view dump:g rows:24 the guidance names InitechBase
 differs forms-vd39-esc-answers dump:f rows:24 the guidance names InitechBase
+
+case forms-fix-index-match
+case forms-fix-fields-status
+case forms-fix-index-replace
+differs forms-qd23-status-on dump:left rows:24 the guidance names InitechBase
+differs forms-qd31-status-on dump:ask rows:24 the guidance names InitechBase
+differs forms-qd31-status-on dump:left rows:24 the guidance names InitechBase
+differs forms-qd31-status-on dump:saved rows:24 the guidance names InitechBase
+differs forms-qd31-status-on dump:status rows:24 the guidance names InitechBase
+differs forms-qd23-status-on dump:saved rows:24 the guidance names InitechBase
+case forms-fix-index-expr-eof

@@ -20,6 +20,10 @@ record becomes the current record.
 the master index: it gives the order of the records, and the first record in
 that order becomes the current record.  The other index files are kept up to
 date when records are added or changed.
+An index with an incompatible key is refused with \xmsg{19}{Index file
+does not match database.}  An index already in use is refused with
+\xmsg{3}{File is already open.}  When an index is refused, the database
+remains open without its indexes.
 
 \kw{ALIAS} gives the database another name for \cmd{SELECT} and \fn{DBF()}.
 Without it, the alias is the file name without the extension.

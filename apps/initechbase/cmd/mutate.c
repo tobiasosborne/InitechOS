@@ -1643,7 +1643,7 @@ rebuild_failed:
         return d_fail(ec,ctx.ec?ctx.ec:114);
     } else {
         const char *p=m_skip_ws(args),*to;char asked[255],whole[255]="",expr[255],stored[255],name[128],display[128];xb_val v;ndx_index *ix=0;
-        ibase_file_write tx;int attached=0,previous_master=wa_master_order(env,area),failure=114;
+        ibase_file_write tx;int failure=114;
         unsigned n,raw;int defaulted, unique=0, width, k=m_match_kw(p,"ON");
         /* The expression or the file left out is asked for, the expression
          * tried first (cmd-p01-bare, cmd-p03-index). */
@@ -1661,7 +1661,6 @@ rebuild_failed:
             for(raw=(unsigned)rc;(rc=xb_interp_eval(ip,asked,&v,ec))!=0 && ec && *ec==36 && raw>1u;)
                 asked[--raw]=0;
             if(rc) {
-                extern void wa_close_indexes(wa_env *,int);
                 /* III+ has closed the area's indexes by then (cmd-p03-index: SEEK, TOTAL). */
                 wa_close_indexes(env,area);wa_nav_reset(area);
                 return ec?xb_interp_say(ip,*ec):rc;
@@ -1683,7 +1682,6 @@ rebuild_failed:
         {const set_state *ss=set_get_state(ip);unique=ss && ss->unique;}
         if(m_match_kw(p,"UNIQUE")>0) {unique=1;p=m_skip_ws(p+6);}
         if(*p || !d_index_name(name,display,sizeof name,&defaulted))return d_fail(ec,10);
-        if(wa_index_count(env,area)>=NDX_PER_AREA)return d_fail(ec,28);
         if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
         /* At EOF (e.g. after LIST) a character field evaluates empty, which has no
          * key width; measure on record 1 (set-mint/unique: INDEX after LIST). */
@@ -1699,22 +1697,19 @@ rebuild_failed:
             if(width>100){wa_nav_goto(env,area,keep);return d_fail(ec,23);}
         }
         rc=ndx_build_begin(pal,name,ctx.type,(uint16_t)width,stored,count,d_key,&ctx,unique,&tx);
-        if(rc) { wa_nav_goto(env,area,keep);return d_fail(ec,ctx.ec?ctx.ec:29); }
+        if(rc) { failure=ctx.ec?ctx.ec:29;goto index_position_failed; }
         rc=ndx_open_rw(pal,name,&ix);
         if(rc)goto index_failed;
         ndx_set_name_defaulted(ix,defaulted);
         if(ndx_set_display_name(ix,display)!=NDX_OK)goto index_failed;
-        if(wa_attach_index(env,area,ix)!=WA_OK){failure=28;goto index_failed;}
-        attached=1;
-        wa_nav_reset(area);rc=wa_nav_index_top(env,area);
-        if(rc)goto index_failed;
+        if(wa_replace_indexes(env,area,ix)!=WA_OK)goto index_failed;
         ibase_file_accept(&tx);
         d_talk_progress(ip,count,"indexed","indexed");
         return INTERP_OK;
 index_failed:
-        if(attached)wa_detach_index(env,area,ix,previous_master);
         if(ix)ndx_close(ix);
         (void)ibase_file_restore(&tx);
+index_position_failed:
         wa_nav_reset(area);
         if(keep>count)wa_nav_missing(env,area,keep);else (void)wa_goto(env,area,keep);
         wa_nav_set_eof(env,area,previous_eof);wa_nav_set_bof(env,area,previous_bof);

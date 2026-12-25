@@ -1,13 +1,19 @@
 # test: test_ibase_use
 --- a/ibase_main.c
 +++ b/ibase_main.c
-@@ -339,9 +338,0 @@
+@@ -351,15 +351,6 @@
+     /* An index named without an extension is <name>.NDX: real dBASE III PLUS
+      * 1.1 opens TRIPS.NDX for USE TRAVEL INDEX TRIPS (mint 005 M005U [U1],
+      * dbase3-decomp/re/mint-results-005.md; initech-vfys). */
 -    {
 -        int k;
--        for (k = 0; k < il.count; k++) {
+-        for (k = 0; k < index_count; k++) {
 -            uint32_t before = rt_strlen(idxbuf[k]);
 -            if (repl_default_ext(idxbuf[k], REPL_TOK_CAP, ".NDX") != 0) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
 -            idx_defaulted[k] = rt_strlen(idxbuf[k]) != before;
 -            ndx_io_name(idxbuf[k]);
 -        }
 -    }
+ 
+     /* dBASE USE replaces the table in the current area: close it first. A
+      * file already open elsewhere (#3) or missing (#1) leaves the area empty

@@ -300,7 +300,7 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
     int file_defaulted = 0;
     int late = 0;   /* genuine III+ opens the table, then refuses the clause */
     const char *idx_source[NDX_PER_AREA];
-    wa_index_list il;
+    int index_count = 0;
     const char *have_alias = (const char *)0;
     int area;
     int rc;
@@ -317,7 +317,6 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
         return INTERP_OK;
     }
 
-    il.count = 0;
     for (;;) {
         char kw[REPL_TOK_CAP];
         if (repl_word(&p, kw, sizeof kw) == 0u) break;
@@ -330,16 +329,14 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
             for (;;) {
                 const char *supplied = p;
                 if (repl_word(&p, one, sizeof one) == 0u) break;
-                if (il.count >= NDX_PER_AREA) {
+                if (index_count >= NDX_PER_AREA) {
                     if (ec) *ec = 28;        /* Too many indices */
                     return -INTERP_ERR_SYNTAX;
                 }
-                rt_memcpy(idxbuf[il.count], one, rt_strlen(one) + 1u);
-                idx_source[il.count] = supplied;
-                il.names[il.count] = idxbuf[il.count];
-                il.count++;
+                rt_memcpy(idxbuf[index_count], one, rt_strlen(one) + 1u);
+                idx_source[index_count++] = supplied;
             }
-            if (il.count == 0) { late = 10; break; }
+            if (index_count == 0) { late = 10; break; }
         } else {
             late = 36;                       /* Unrecognized phrase/keyword */
             break;
@@ -355,7 +352,7 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
      * dbase3-decomp/re/mint-results-005.md; initech-vfys). */
     {
         int k;
-        for (k = 0; k < il.count; k++) {
+        for (k = 0; k < index_count; k++) {
             uint32_t before = rt_strlen(idxbuf[k]);
             if (repl_default_ext(idxbuf[k], REPL_TOK_CAP, ".NDX") != 0) { if(ec) *ec=10; return -INTERP_ERR_SYNTAX; }
             idx_defaulted[k] = rt_strlen(idxbuf[k]) != before;
@@ -374,13 +371,7 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
      * REPLACE/APPEND/DELETE persist without the dbf_create + wa_adopt_table seam.
      * wa_set_open (read-only) is kept for tests/tooling that must NOT write to a
      * corpus golden; the dot prompt always opens rw. */
-    if (late) il.count = 0;
-    rc = wa_set_open_rw(env, area, file, have_alias,
-                        il.count > 0 ? &il : (const wa_index_list *)0);
-    /* An index that will not open leaves the table in use without one. */
-    if (rc != WA_OK && il.count > 0 &&
-        wa_set_open_rw(env, area, file, have_alias, (const wa_index_list *)0) == WA_OK)
-        wa_note_default_ext(env, area, file_defaulted);
+    rc = wa_set_open_rw(env, area, file, have_alias, 0);
     if (rc != WA_OK) {
         /* File open / codec faults: missing #1, inaccessible #29, malformed #15.
          * The engine returns negated wa/codec codes;
@@ -395,17 +386,21 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
     wa_note_default_ext(env, area, file_defaulted);
     if (late) { if (ec) *ec = late; return -INTERP_ERR_SYNTAX; }
     /* III+ ndx/GOLD.OUT: USE INDEX displays the operand's supplied spelling. */
-    for (int k = 0; k < il.count; k++) {
+    for (int k = 0; k < index_count; k++) {
         char display[REPL_TOK_CAP];
         const char *supplied = idx_source[k];
         repl_word(&supplied,display,sizeof display);
         if (idx_defaulted[k]) repl_default_ext(display,sizeof display,".NDX");
-        ndx_set_name_defaulted(wa_index(env, area, k), idx_defaulted[k]);
-        if (ndx_set_display_name(wa_index(env,area,k),display)!=NDX_OK) {
-            if (ec) *ec=114;
+        rc = wa_open_index(ip, idxbuf[k], display, idx_defaulted[k]);
+        if (rc) {
+            /* Genuine forms-fix-index-match leaves the database in use
+             * without indexes when any operand is refused. */
+            wa_close_indexes(env, area);
+            if (ec) *ec = rc;
             return -INTERP_ERR_EVAL;
         }
     }
+    if (index_count) wa_set_order(env, area, 1);
     /* USE with indexes leaves the FIRST record in master-index order current,
      * not physical record 1: real dBASE III PLUS 1.1 shows RECNO() 23 after
      * USE TRAVEL INDEX TRIPS, 2 after USE AVAL_FLT INDEX AVAL_FLT, FLT_NO and 6
@@ -420,7 +415,6 @@ int ibase_use_args(xb_interp *ip, const char *args, int *ec)
 
 /* Ref: Using III+ U5-53; real mint ibasedml/close and do-file-mint/close.
  * The proc module owns the selected library and its active references. */
-extern void wa_close_indexes(wa_env *, int);
 static int repl_do_close(xb_interp *ip, const char *args, int *ec)
 {
     char type[REPL_TOK_CAP],extra[REPL_TOK_CAP];const char *p=args;int area,k;

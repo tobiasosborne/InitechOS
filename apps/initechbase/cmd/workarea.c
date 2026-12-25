@@ -1546,14 +1546,73 @@ int wa_attach_index(wa_env *env,int area,ndx_index *ix)
     wa->idx[wa->nidx++]=ix;wa->master=wa->nidx;
     return WA_OK;
 }
-void wa_detach_index(wa_env *env,int area,ndx_index *ix,int previous_master)
+
+/* Genuine III+ forms-fix-index-match: an open file is refused before its
+ * key is checked. An incompatible expression or malformed NDX is #19. */
+int wa_open_index(xb_interp *ip, const char *name, const char *display, int defaulted)
 {
-    work_area *wa;
-    if(!env || area<1 || area>WA_NAREAS)return;
-    wa=&env->area[area-1];
-    if(wa->nidx && wa->idx[wa->nidx-1]==ix){
-        wa->idx[--wa->nidx]=0;wa->master=previous_master;
+    wa_env *env = xb_interp_env(ip);
+    int area = wa_selected(env), ec = 0, rc, bypass;
+    work_area *wa = &env->area[area - 1];
+    uint32_t recno = wa->recno;
+    int eof = wa->eof;
+    ndx_index *ix;
+    xb_val key;
+    if (wa_output_is_open(env, name)) return 3;
+    rc = ndx_open_rw(xb_interp_pal(ip), name, &ix);
+    if (rc != NDX_OK)
+        return rc == -NDX_ERR_NOENT ? 1 : rc == -NDX_ERR_OOM ? 43 : rc == -NDX_ERR_IO ? 29 : 19;
+
+    /* III+ checks the key against a physical record even when SET INDEX
+     * starts at EOF (forms-fix-index-expr-eof). Keep the original cursor
+     * until the whole file list has been opened. */
+    if (eof && wa->nrec) {
+        wa->eof = 0;
+        if (recno > wa->nrec) wa->recno = 1u;
     }
+    bypass = wa_bypass_fields(env, 1);
+    rc = xb_interp_eval(ip, ndx_key_expr(ix), &key, 0);
+    wa_bypass_fields(env, bypass);
+    wa->recno = recno;
+    wa->eof = eof;
+    if (rc || (ndx_key_type(ix) == 0 ? key.t != XB_C : key.t != XB_N && key.t != XB_D)) ec = 19;
+    else {
+        ndx_set_name_defaulted(ix, defaulted);
+        if (ndx_set_display_name(ix, display) != NDX_OK) ec = 114;
+        else if (wa_attach_index(env, area, ix) != WA_OK) ec = 28;
+    }
+    if (ec) ndx_close(ix);
+    return ec;
+}
+
+/* III+ forms-fix-index-replace: INDEX ON leaves only the new master.
+ * Keep the old handles until the replacement has been read and positioned. */
+int wa_replace_indexes(wa_env *env, int area, ndx_index *ix)
+{
+    ndx_index *previous[NDX_PER_AREA];
+    if (!wa_is_open(env, area) || !ix) return -WA_ERR_BAD_ORDER;
+    work_area *wa = &env->area[area - 1];
+    int count = wa->nidx, master = wa->master, rc;
+
+    rt_memcpy(previous, wa->idx, count * sizeof(*previous));
+    wa->idx[0] = ix;
+    wa->nidx = wa->master = 1;
+    wa_nav_reset(area);
+    rc = wa_nav_index_top(env, area);
+    if (rc) {
+        wa->idx[0] = 0;
+        rt_memcpy(wa->idx, previous, count * sizeof(*previous));
+        wa->nidx = count;
+        wa->master = master;
+        wa_nav_reset(area);
+        return rc;
+    }
+    IBASE_RETAIN(ix);
+    for (int i = count - 1; i >= 0; i--) {
+        (void)ndx_close(previous[i]);
+        if (i) wa->idx[i] = 0;
+    }
+    return WA_OK;
 }
 
 int wa_get_deleted(const wa_env *env) { return env?env->deleted_on:0; }

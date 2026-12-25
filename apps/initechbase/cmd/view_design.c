@@ -288,23 +288,6 @@ static T void vd_error(int ec, int wait)
     lg_cursor(23, (80 - n) / 2 + n);
     (void)lg_key();
 }
-/* Whether the index marked last can be the file's: 3 when another file has it
- * open (vd03), 19 when its key is no expression of the file or of another type
- * (vd02, vd34). */
-static T int vd_match(int area)
-{
-    ndx_index *x = V.nmark ? wa_index(xb_interp_env(G.ip), area, V.nmark - 1) : 0;
-    xb_val v;
-    char m[14], b[14];
-    int ec = 0, a, i;
-    if (!x) return 0;
-    (void)vd_name(m, ndx_name(x));
-    for (a = 1; a <= WA_NAREAS; a++)
-        for (i = 0; a != area && i < wa_index_count(xb_interp_env(G.ip), a); i++)
-            if (vd_same(m, vd_name(b, ndx_name(wa_index(xb_interp_env(G.ip), a, i))))) return 3;
-    if (xb_interp_eval(G.ip, ndx_key_expr(x), &v, &ec) || ec) return 19;
-    return (v.t == XB_C) == (ndx_key_type(x) == 0) ? 0 : 19;
-}
 /* USE for the area, with the indexes marked in V.mark. */
 static T int vd_use(int area, const char *file)
 {
@@ -319,7 +302,7 @@ static T int vd_use(int area, const char *file)
     }
     b[n] = 0;
     (void)wa_select(xb_interp_env(G.ip), area);
-    if (!ibase_use_args(G.ip, b, &ec) && !ec && (ec = vd_match(area)) == 0) return 0;
+    if (!ibase_use_args(G.ip, b, &ec) && !ec) return 0;
     if (wa_is_open(xb_interp_env(G.ip), area)) { int e; (void)ibase_use_args(G.ip, "", &e); }
     return ec ? ec : 29;
 }

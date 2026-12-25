@@ -431,11 +431,10 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
     {
         wa_env *env=xb_interp_env(ip);
         int area=wa_selected(env),count=0;
-        extern void wa_close_indexes(wa_env *,int);
         if(!wa_table(env,area)) return SET_NEEDS_TABLE;
         wa_close_indexes(env,area);wa_nav_reset(area);
         while(*s) {
-            char name[128],display[128];uint32_t n=0;int dot=0,rc;ndx_index *ix;
+            char name[128],display[128];uint32_t n=0;int dot=0,rc;
             s=s_skip_ws(s);
             while(*s && *s!=',' && !s_isspace(*s)) {
                 if(n>=sizeof name-5){if(err_code)*err_code=10;return -INTERP_ERR_SYNTAX;}
@@ -448,24 +447,15 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
             if(!dot)rt_memcpy(name+n,".NDX",5);
             rt_memcpy(display,name,rt_strlen(name)+1u);
             ndx_io_name(name);
-            rc = ndx_open_rw(xb_interp_pal(ip),name,&ix);
-            if(rc != NDX_OK) {
-                /* Phase 4 genuine III+: bad or truncated index is #19,
-                 * whereas a missing file is #1. Review captures
-                 * partial-index and while-display: the failure leaves
-                 * no index open, even one already named in the list, and
-                 * the record pointer stays where it was. */
+            rc = wa_open_index(ip,name,display,!dot);
+            if(rc) {
+                /* Genuine partial-index and while-display captures: a
+                 * failed open discards even the indexes already named
+                 * in the list and keeps the record pointer. */
                 wa_close_indexes(env,area);
-                if(err_code)
-                    *err_code = rc == -NDX_ERR_NOENT ? 1 :
-                                rc == -NDX_ERR_OOM ? 43 :
-                                rc == -NDX_ERR_IO ? 29 : 19;
+                if(err_code)*err_code=rc;
                 return -INTERP_ERR_EVAL;
             }
-            /* III+ ndx/GOLD.OUT: SET INDEX displays the new operand's case. */
-            ndx_set_name_defaulted(ix,!dot);
-            if(ndx_set_display_name(ix,display)!=NDX_OK) {ndx_close(ix);if(err_code)*err_code=114;return -INTERP_ERR_EVAL;}
-            if(wa_attach_index(env,area,ix)!=WA_OK) {ndx_close(ix);if(err_code)*err_code=28;return -INTERP_ERR_EVAL;}
             count++;
             s=s_skip_ws(s);if(*s==',')s=s_skip_ws(s+1);
         }

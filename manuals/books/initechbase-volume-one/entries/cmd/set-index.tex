@@ -9,6 +9,8 @@ replacing its previous index list.  The extension \file{.NDX} is assumed.
 Up to seven files may be named.  The first becomes the master index, and
 the record pointer moves to its beginning.  SET INDEX TO without a list
 closes the indexes of the selected work area and restores record order.
+The list is refused if an index is already open in another work area or its
+key does not match the database.  The database remains open without indexes.
 \Examples
 \DotExample{examples/c-setindex}
 \SeeAlso{USE, SET ORDER, SEEK}

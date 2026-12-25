@@ -721,9 +721,9 @@ decimal places, the number of records and the date of the last change.
                 CLOSE INDEX
                 CLOSE PROCEDURE
 
- Description :  Closes files of one kind. DATABASES takes the index files with
-                it, in every work area. INDEX and FORMAT close those of the
-                present work area only.
+ Description :  Closes files of one kind. DATABASES closes databases and
+                their indexes in every work area. INDEX closes indexes in
+                every work area. FORMAT acts in the present work area.
 
  See also    :  CLEAR, QUIT, SET ALTERNATE, SET INDEX, USE
 
@@ -1080,9 +1080,10 @@ decimal places, the number of records and the date of the last change.
 ~INDEX
  Syntax      :  INDEX ON <key expression> TO <index file> [UNIQUE]
 
- Description :  Writes an index file (.NDX) that puts the records in the order
-                of the key, and opens it. The database file itself is not
-                rearranged. UNIQUE keeps only the first record of each key.
+ Description :  Writes an index file (.NDX) and opens it as the master index.
+                Other indexes in this work area are closed. The database file
+                itself is not rearranged. UNIQUE keeps the first record of
+                each key.
 
  See also    :  FIND, REINDEX, SEEK, SET INDEX, SORT, USE
 
@@ -1691,7 +1692,8 @@ decimal places, the number of records and the date of the last change.
 
  Description :  Opens a database file in the present work area, and closes the
                 one that was open there. The first index file sets the order of
-                the records. USE by itself only closes.
+                the records. A refused index leaves the database open without
+                indexes. USE by itself only closes.
 
  See also    :  CLOSE, CREATE, INDEX, SELECT
 
@@ -2048,7 +2050,8 @@ UPPER(<expC>)                 The string in capitals.
 
  Description :  Opens index files for the database file in use. The first one
                 sets the order of the records and all are kept up to date.
-                Without a name the index files are closed.
+                An index already open elsewhere or with an incompatible key
+                is refused. Without a name the index files are closed.
 
  See also    :  INDEX, REINDEX, SET ORDER, USE
 

@@ -307,36 +307,43 @@ static void final_index_tests(void){
             c.ip=xb_interp_make(p);set_register(c.ip);mutate_register(c.ip);
             CHECK(wa_set_open_rw(xb_interp_env(c.ip),1,"CLIENTS.DBF",NULL,NULL)==0,"INDEX input opens");
             CHECK(ibase_do(c.ip,"SET SAFETY OFF")==0,"INDEX replacement permitted");
-            if(command==2){
-                CHECK(ndx_open_rw(p,"FINAL.NDX",&ix)==0,"REINDEX command predecessor opens");
-                CHECK(wa_attach_index(xb_interp_env(c.ip),1,ix)==0,"REINDEX predecessor attached");
-            }
+            if(command==1)
+                copy_local(sibling("goldens/dbase-iii-plus-1.1-pristine/files/Sample_Programs_and_Utilities/CNAMES.NDX"),"ACTIVE.NDX");
+            CHECK(ndx_open_rw(p,command==1?"ACTIVE.NDX":"FINAL.NDX",&ix)==0,"command predecessor opens");
+            CHECK(wa_attach_index(xb_interp_env(c.ip),1,ix)==0,"command predecessor attached");
         }else CHECK(ndx_open_rw(p,"FINAL.NDX",&ix)==0,"real predecessor opens for REINDEX");
         c.armed=1;c.failure_op=kind;c.boundary=b;
         rc=command?ibase_do(c.ip,command==1?"INDEX ON FIRSTNAME TO FINAL.NDX":"REINDEX"):ndx_rebuild(ix,3,index_key,NULL);
         c.armed=0;n=readbytes("FINAL.NDX");
-        if(rc)CHECK(n==olen && !memcmp(original,extracted,n),command==1?"reported INDEX failure preserves predecessor":"reported REINDEX failure preserves predecessor");
+        if(rc){
+            CHECK(n==olen && !memcmp(original,extracted,n),command==1?"reported INDEX failure preserves predecessor":"reported REINDEX failure preserves predecessor");
+            if(command==1)
+                CHECK(wa_index(xb_interp_env(c.ip),1,0)==ix && wa_master_order(xb_interp_env(c.ip),1)==1,
+                      "reported INDEX failure retains the previous master");
+        }
         else {
             ndx_node_t *node=NULL;
             ndx_index *live=command?wa_index(xb_interp_env(c.ip),1,0):ix;
             CHECK(live && ndx_read_node(live,ndx_root_page(live),&node)==0,"successful index operation retains usable live handle");
+            if(command==1)
+                CHECK(live && !strcmp(ndx_name(live),"FINAL.NDX") && wa_index_count(xb_interp_env(c.ip),1)==1,
+                      "successful INDEX replaces the previous master");
             if(node)ndx_node_free(live,node);
         }
         if(command)xb_interp_free(c.ip);else ndx_close(ix);
         pal_host_free(c.inner);if(!c.hit)break;
     }
-    { /* Attachment refusal must precede discarding an existing destination. */
-        ibase_pal_t *p=setup();size_t n;ndx_index *ix;
+    { /* Genuine forms-fix-index-replace: INDEX uses its own single slot. */
+        ibase_pal_t *p=setup();ndx_index *ix;wa_env *env;
         c.ip=xb_interp_make(p);set_register(c.ip);mutate_register(c.ip);
-        CHECK(wa_set_open_rw(xb_interp_env(c.ip),1,"CLIENTS.DBF",NULL,NULL)==0,"attachment test table");
+        env=xb_interp_env(c.ip);
+        CHECK(wa_set_open_rw(env,1,"CLIENTS.DBF",NULL,NULL)==0,"attachment test table");
         for(int i=0;i<NDX_PER_AREA;i++){
             CHECK(ndx_open_rw(p,"FINAL.NDX",&ix)==0,"attachment existing index");
-            CHECK(wa_attach_index(xb_interp_env(c.ip),1,ix)==0,"fill attachment slots");
+            CHECK(wa_attach_index(env,1,ix)==0,"fill attachment slots");
         }
-        copy_local(sibling("goldens/dbase-iii-plus-1.1-pristine/files/Sample_Programs_and_Utilities/CNAMES.NDX"),"ATTACH.NDX");
-        olen=readbytes("ATTACH.NDX");memcpy(original,extracted,olen);
-        CHECK(ibase_do(c.ip,"SET SAFETY OFF\nINDEX ON FIRSTNAME TO ATTACH.NDX")!=0,"full attachment reports refusal");
-        n=readbytes("ATTACH.NDX");CHECK(n==olen && !memcmp(original,extracted,n),"attachment failure preserves predecessor");
+        CHECK(ibase_do(c.ip,"SET SAFETY OFF\nINDEX ON FIRSTNAME TO ATTACH.NDX")==0,"INDEX succeeds with every slot occupied");
+        CHECK(wa_index_count(env,1)==1 && wa_master_order(env,1)==1,"INDEX closes all seven previous indexes");
         xb_interp_free(c.ip);pal_host_free(c.inner);
     }
 }
