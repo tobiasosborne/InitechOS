@@ -1,0 +1,26 @@
+sleep 7
+key ret
+sleep 1
+type SET STATUS ON
+key ret
+type SET SAFETY ON
+key ret
+type USE TRAVEL
+key ret
+sleep 1
+type CREATE QUERY EXIST
+key ret
+sleep 1
+key down
+key ret
+key down
+key ret
+shot changed_operator
+key right
+key right
+key right
+key ret
+shot changed_saved_operator
+type QUIT
+key ret
+end

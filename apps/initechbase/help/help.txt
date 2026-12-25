@@ -417,6 +417,18 @@
 
  See also    :  COPY, CREATING, MODIFY STRUCTURE, USE
 
+@CREATE QUERY
+%info
+~CREATE QUERY
+ Syntax      :  CREATE QUERY <query file>
+
+ Description :  Builds a filter from up to seven conditions. Set Filter
+                chooses each field, comparison, expression and connection.
+                Nest adds or removes parentheses. Display shows matching
+                records. Save in Exit writes the .QRY and sets the filter.
+
+ See also    :  MODIFY QUERY, SET FILTER
+
 @DELETE
 %info
 ~DELETE
@@ -851,6 +863,18 @@
                 it saves (.LBL).
 
  See also    :  LABEL
+
+@MODIFY QUERY
+%info
+~MODIFY QUERY
+ Syntax      :  MODIFY QUERY <query file>
+
+ Description :  Opens a saved .QRY in Query Design. Line Number selects a
+                condition. Ctrl-N inserts a condition and Ctrl-U deletes
+                it. Save writes the query and activates it in the current
+                work area. Esc offers to abandon the changes.
+
+ See also    :  CREATE QUERY, SET FILTER
 
 @MODIFY REPORT
 %info
@@ -1550,7 +1574,7 @@ UPPER(<expC>)                 The string in capitals.
                 it with GO TOP to reach the first record that shows.
                 FILE reads a saved query. The default extension is .QRY.
 
- See also    :  DISPLAY, SET DELETED
+ See also    :  CREATE QUERY, MODIFY QUERY, DISPLAY, SET DELETED
 
 @SET FORMAT
 %info

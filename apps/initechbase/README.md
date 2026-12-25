@@ -252,6 +252,8 @@ replacing the active filter. The forms replay's `forms-query-file-01`
 uses the original NOTPAID.QRY with its database and compares the matching
 record numbers and values, the missing-file error and the malformed-file
 error against genuine III+ 1.1.
+The loader also accepts the DOS block padding added by COPY FILE, checked
+by the `forms-query-blockcopy` replay.
 
 Omissions and current refusals. This list is frozen: the fixture
 `tests/audit-captures/initech-y29t4-omissions` runs every entry and expects
@@ -261,8 +263,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL and
-  REPORT), MODIFY (all but COMMAND, FILE, LABEL, REPORT and
+- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY and
+  REPORT), MODIFY (all but COMMAND, FILE, LABEL, QUERY, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - SET PATH, FIELDS, VIEW, CATALOG, DEBUG, ECHO, STEP,
@@ -327,6 +329,17 @@ rows that carry the product's name. `test-ibase-help` requires a screen for
 every verb, SET option and function in the product's own tables, so a new
 command needs a page in `help/help.txt`; `tools/ibase_help_pack.c` describes
 the file's format and refuses a page that does not fit.
+
+### Query designer
+
+CREATE QUERY and MODIFY QUERY open Query Design. Set Filter works through
+the field, comparison, expression, connection and line number for each
+condition. The table shows up to seven conditions. Nest adds or removes
+parentheses, Display previews the matching records, and Exit saves or
+abandons the query. Save writes the III+ .QRY and activates its filter.
+The `forms-query-write` replay compares the exact files from creating
+a query, adding nesting to an existing query, and reopening an existing
+query with CREATE QUERY under SAFETY ON against genuine III+ 1.1.
 
 ### Label designer
 

@@ -508,3 +508,5 @@ case forms-r15
 case forms-r16
 case struct-s55-statusfail
 case forms-query-file-01
+case forms-query-write
+case forms-query-blockcopy

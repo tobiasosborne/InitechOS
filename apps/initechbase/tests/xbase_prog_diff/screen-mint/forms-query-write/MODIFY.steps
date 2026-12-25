@@ -1,0 +1,30 @@
+sleep 7
+key ret
+sleep 1
+type SET STATUS ON
+key ret
+type USE TRAVEL
+key ret
+sleep 1
+type MODIFY QUERY TWO
+key ret
+sleep 1
+key right
+key ret
+shot n2start
+key 1
+key ret
+shot n2after
+key down
+key ret
+shot n2end
+key 2
+key ret
+shot n2balanced
+key right
+key right
+key ret
+shot n2saved
+type QUIT
+key ret
+end

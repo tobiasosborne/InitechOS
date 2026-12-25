@@ -26,7 +26,10 @@ typedef struct {
 int ibase_query_name(const char *arg, char name[IBASE_QUERY_NAME]);
 int ibase_query_read(ibase_pal_t *, const char *name, ibase_query_file *);
 struct xb_interp;
+int ibase_query_write(struct xb_interp *, const char *name, const ibase_query_file *);
 int ibase_query_filter(struct xb_interp *, const ibase_query_file *,
                        char text[IBASE_QUERY_FILTER]);
+int ibase_query_builder(struct xb_interp *, const char *args, int modify, int *ec);
+int query_builder_register(struct xb_interp *);
 
 #endif

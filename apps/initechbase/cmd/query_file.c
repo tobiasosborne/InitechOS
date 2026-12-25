@@ -3,9 +3,11 @@
 #include "ibase/query_file.h"
 #include "ibase/rt.h"
 #include "ibase/interp.h"
+#include "ibase/file_write.h"
 
 #define QRY_VERSION 3
-#define QRY_MAX_BYTES (2 + IBASE_QUERY_LINES * (6 + IBASE_QUERY_NAME + IBASE_QUERY_EXPRESSION))
+#define QRY_DATA_BYTES (2 + IBASE_QUERY_LINES * (6 + IBASE_QUERY_NAME + IBASE_QUERY_EXPRESSION))
+#define QRY_MAX_BYTES (((QRY_DATA_BYTES + 511) & ~511) + 1)
 
 int ibase_query_name(const char *arg, char name[IBASE_QUERY_NAME])
 {
@@ -46,7 +48,7 @@ int ibase_query_read(ibase_pal_t *pal, const char *name, ibase_query_file *query
 {
     uint8_t bytes[QRY_MAX_BYTES];
     const uint8_t *p, *end;
-    int n, closed;
+    int n, closed, count;
     pal_fd fd = pal->open(pal, name, PAL_RD);
     if (fd < 0) return fd == -PAL_ENOENT ? 1 : 29;
     n = pal->read(pal, fd, bytes, sizeof bytes);
@@ -54,16 +56,17 @@ int ibase_query_read(ibase_pal_t *pal, const char *name, ibase_query_file *query
     if (n < 0 || closed) return 29;
     if (n < 10 || n >= (int)sizeof bytes || bytes[0] != QRY_VERSION) return 134;
     p = bytes + 1;
-    end = bytes + n - 1;
-    if ((*p & 0xf0) != 0x30 || (*p & 15) > IBASE_QUERY_LINES) return 134;
+    end = bytes + n;
+    count = *p & 15;
+    if ((*p & 0xf0) != 0x30 || !count || count > IBASE_QUERY_LINES) return 134;
     rt_memset(query, 0, sizeof *query);
-    while (p < end) {
+    while (query->count < count) {
         ibase_query_line *line;
         const uint8_t *next;
         unsigned length;
-        if (end - p < 9 || query->count == IBASE_QUERY_LINES) return 134;
+        if (end - p < 10) return 134;
         length = p[1] | (unsigned)p[2] << 8;
-        if (length < 9 || length > (unsigned)(end - p)) return 134;
+        if (length < 9 || length >= (unsigned)(end - p)) return 134;
         next = p + length;
         line = &query->line[query->count++];
         p = query_string(p + 3, next, line->field, sizeof line->field);
@@ -77,10 +80,48 @@ int ibase_query_read(ibase_pal_t *pal, const char *name, ibase_query_file *query
         line->opens = *next >> 6;
         line->closes = (*next >> 4) & 3;
         line->connect = *next & 15;
-        if (next == end ? line->connect != 0 :
+        if (query->count == count ? line->connect != 0 :
             (line->connect == 0 || line->connect > 4)) return 134;
     }
-    return query->count == (bytes[1] & 15) ? 0 : 134;
+    /* COPY FILE pads to a DOS block. Ignore the zero fill past the query's
+     * final nesting byte, as genuine III+ does in forms-query-blockcopy. */
+    while (++p < end) if (*p) return 134;
+    return 0;
+}
+
+int ibase_query_write(xb_interp *ip, const char *name, const ibase_query_file *query)
+{
+    uint8_t bytes[QRY_MAX_BYTES], *p = bytes;
+    ibase_file_write file;
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    if (wa_output_is_open(xb_interp_env(ip), name)) return 3;
+    if (query->count < 1 || query->count > IBASE_QUERY_LINES) return 134;
+    *p++ = QRY_VERSION;
+    *p++ = (uint8_t)(0x30 | query->count);
+    for (int i = 0; i < query->count; ++i) {
+        const ibase_query_line *line = &query->line[i];
+        unsigned field = rt_strlen(line->field) + 1;
+        unsigned expression = rt_strlen(line->expression) + 1;
+        unsigned length = 5 + field + expression;
+        if (field < 2 || field > sizeof line->field || expression < 2 ||
+            expression > sizeof line->expression || line->opens > 3 ||
+            line->closes > 3 || line->connect > 4) return 134;
+        *p++ = (uint8_t)length;
+        *p++ = (uint8_t)(length >> 8);
+        rt_memcpy(p, line->field, field);
+        p += field;
+        *p++ = (uint8_t)line->op;
+        *p++ = (uint8_t)(line->op >> 8);
+        rt_memcpy(p, line->expression, expression);
+        p += expression;
+        *p++ = (uint8_t)((line->opens << 6) | (line->closes << 4) | line->connect);
+    }
+    if (ibase_file_begin(&file, pal, name)) return 8;
+    if (pal->write(pal, file.fd, bytes, (uint32_t)(p - bytes)) != p - bytes) {
+        ibase_file_abort(&file);
+        return 8;
+    }
+    return ibase_file_commit(&file, 0) ? 8 : 0;
 }
 
 typedef struct {

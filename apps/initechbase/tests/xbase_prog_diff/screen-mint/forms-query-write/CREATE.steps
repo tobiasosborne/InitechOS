@@ -1,0 +1,42 @@
+sleep 7
+key ret
+sleep 1
+type SET STATUS ON
+key ret
+type USE TRAVEL
+key ret
+sleep 1
+type CREATE QUERY MADE
+key ret
+sleep 2
+shot copen
+key ret
+shot cfield
+key down
+key ret
+shot cpicked
+key ret
+shot cops
+key ret
+shot cchosen
+key ret
+shot cexpr
+type 'Garnett'
+key ret
+shot cedit
+key ret
+shot cconnect
+key ret
+shot cselected
+key right
+shot cnest
+key right
+shot cdisplay
+key right
+shot cexitmenu
+key ret
+shot csave2
+type QUIT
+key ret
+shot cquit2
+end
