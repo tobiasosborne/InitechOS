@@ -526,7 +526,7 @@ static void test_session_errors(ibase_pal_t *pal)
  *   mutant already covers this leg with no Makefile change.
  *
  * /tmp safety: only /tmp paths are ever mutated; no corpus golden is opened rw.
- * Ref: workarea.h wa_set_open_rw (7az.16 / 7az.19); ibase_main.c repl_do_use.
+ * Ref: workarea.h wa_set_open_rw (7az.16 / 7az.19); ibase_main.c ibase_use_args.
  * ===================================================================== */
 static void test_session_plain_use_rw(ibase_pal_t *pal)
 {

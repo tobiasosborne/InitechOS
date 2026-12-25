@@ -15,8 +15,6 @@ EXPORT TO X
         83 is not a dBASE command.
 SET PATH TO X
         10 Syntax error.
-SET VIEW TO V
-        10 Syntax error.
 SET CATALOG TO C
         10 Syntax error.
 SET DEBUG ON

@@ -80,6 +80,7 @@
 #include <stdint.h>
 
 #include "ibase/interp.h"
+#include "ibase/view_file.h"
 #include "ibase/workarea.h"
 #include "ibase/nav.h"
 #include "ibase/value.h"
@@ -250,7 +251,7 @@ static uint32_t repl_word(const char **p, char *tok, uint32_t cap)
 }
 
 /*
- * repl_do_use: parse + execute "USE <file> [ALIAS <a>] [INDEX <i1>,<i2>,...]"
+ * ibase_use_args: parse + execute "USE <file> [ALIAS <a>] [INDEX <i1>,<i2>,...]"
  * into the SELECTED work area. Returns INTERP_OK, or a negative interp_err with
  * *ec set to the dBASE catalog ordinal to render.
  *
@@ -288,7 +289,7 @@ static int repl_default_ext(char *name, uint32_t cap, const char *ext)
     return 0;
 }
 
-static int repl_do_use(xb_interp *ip, const char *args, int *ec)
+int ibase_use_args(xb_interp *ip, const char *args, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     char file[REPL_TOK_CAP];
@@ -452,8 +453,15 @@ static int repl_area_hook(void *user,xb_interp *ip,const char *verb,
                           const char *args,int *ec)
 {
     int rc;(void)user;
-    if (repl_verb_eq(verb,"USE",(const char **)0)) rc=repl_do_use(ip,args,ec);
+    if (repl_verb_eq(verb,"USE",(const char **)0)) rc=ibase_use_args(ip,args,ec);
     else if(repl_verb_eq(verb,"CLOSE",(const char **)0)) rc=repl_do_close(ip,args,ec);
+    else if (repl_verb_eq(verb, "SET", (const char **)0)) {
+        int len;
+        if (rt_kw_word(args, "VIEW\0", &len) != 0) return CMD_UNKNOWN;
+        args += len;
+        while (*args == ' ' || *args == '\t') ++args;
+        return ibase_set_view(ip, args, ec);
+    }
     else return CMD_UNKNOWN;
     return rc==INTERP_OK ? CMD_OK : rc;
 }

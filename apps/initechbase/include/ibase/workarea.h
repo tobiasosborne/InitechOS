@@ -643,6 +643,7 @@ int wa_next_field(const wa_env *, int *area, int *field);
 /* SET RELATION's existing stored intent belongs to its work area. Navigation
  * remains gated in set.c; inspection never evaluates it or moves a cursor. */
 const char *wa_relation_text(const wa_env *, int area);
+int wa_relation_target(const wa_env *, int area, unsigned *length);
 int wa_set_relation(wa_env *, int area, const char *text, uint32_t expr_len,
                     const char *alias, int *ec);
 void wa_set_deleted(wa_env *, int on);

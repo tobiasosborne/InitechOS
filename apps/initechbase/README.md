@@ -221,10 +221,10 @@ DOW RECNO RECCOUNT EOF BOF FOUND DELETED FIELD DBF FILE LEFT RIGHT STUFF REPLICA
 AT ISALPHA ISUPPER ISLOWER TRANSFORM EXP LOG SQRT TIME LUPDATE NDX ROW COL PROW
 PCOL INKEY READKEY LASTKEY ISCOLOR FKLABEL OS VERSION GETENV DISKSPACE.
 
-39 SET spellings (37 options, with aliases HEADING/HEADINGS and MENU/MENUS):
+40 SET spellings (38 options, with aliases HEADING/HEADINGS and MENU/MENUS):
 
 ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DEFAULT DELETED FILTER
-RELATION FIELDS
+RELATION FIELDS VIEW
 TALK SAFETY ESCAPE HEADING HEADINGS HELP MENU MENUS CARRY CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS FORMAT.
@@ -246,6 +246,12 @@ EDIT, BROWSE and COPY. SET FILTER, LOCATE and INDEX can still use fields
 outside the list. The forms replay's `forms-fields-record` and
 `forms-fields-scope` compare the list, forms, errors, and copied tables
 with genuine III+.
+
+SET VIEW TO opens a III+ .VUE and restores its tables, indexes, relations,
+field list, filters and formats. It selects the saved work area. The
+forms-view-read replay starts with a view made by genuine III+ and checks
+listings from both of the restored areas. The forms-view-errors replay
+checks the filename and format errors and the record left in use.
 
 TOTAL groups consecutive records with the same key. Scope, FOR and WHILE
 choose the records. FIELDS names the numeric fields to sum, and other
@@ -282,7 +288,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   REPORT), MODIFY (all but COMMAND, FILE, LABEL, QUERY, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
-- SET PATH, VIEW, CATALOG, DEBUG, ECHO, STEP,
+- SET PATH, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - Unhandled errors in an interactive program show the active program and

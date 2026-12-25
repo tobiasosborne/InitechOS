@@ -1688,6 +1688,18 @@ UPPER(<expC>)                 The string in capitals.
 
  See also    :  JOIN, SELECT
 
+@SET VIEW
+%info
+~SET VIEW
+ Syntax      :  SET VIEW TO <view file>
+
+ Description :  Opens the databases and indexes in a saved .VUE and sets
+                their work areas, relations, field list, filter and format.
+                The saved work area becomes current. CLOSE DATABASES closes
+                the files in the view.
+
+ See also    :  SET FIELDS, CLOSE
+
 @SET ON/OFF
 %next
 ~SET ON/OFF Commands

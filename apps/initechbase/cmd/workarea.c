@@ -872,7 +872,7 @@ int wa_select_alias(wa_env *env, const char *alias)
     return -WA_ERR_NO_ALIAS;
 }
 
-IBASE_OVL_TEXT(set) int wa_set_order(wa_env *env, int area, int order)
+int wa_set_order(wa_env *env, int area, int order)
 {
     work_area *wa;
     if (!env || area < 1 || area > WA_NAREAS)
@@ -1870,6 +1870,13 @@ const char *wa_filter_text(const wa_env *env, int area)
 const char *wa_relation_text(const wa_env *env, int area)
 {
     return wa_is_open(env,area) ? env->area[area-1].relation : "";
+}
+int wa_relation_target(const wa_env *env, int area, unsigned *length)
+{
+    if (!wa_is_open(env, area)) return 0;
+    const work_area *wa = &env->area[area - 1];
+    *length = wa->relation_expr_len;
+    return wa->relation_child;
 }
 /* HELP.DBS SET RELATION and the phase 4 III+ capture: seek the child
  * index on each move, or use a record number when it has no index. */

@@ -138,6 +138,7 @@ ibase_pal_t *xb_interp_pal(xb_interp *ip);
 void ibase_status_refresh(xb_interp *ip);
 void ibase_status_repaint(xb_interp *ip);
 int32_t xb_interp_read_line(xb_interp *ip,char *buf,uint32_t cap);
+int ibase_use_args(xb_interp *, const char *args, int *ec);
 int xb_interp_console_visible(xb_interp *ip);
 void xb_interp_output(xb_interp *ip,const char *s,uint32_t n);
 

@@ -1348,6 +1348,10 @@ static IBASE_OVL_TEXT(set) int set_opt_print(xb_interp *ip, set_state *ss, const
 static IBASE_OVL_TEXT(set) int set_opt_procedure(xb_interp *ip, set_state *ss, const char *s, int *ec)
 { (void)ip; (void)ss; (void)s; (void)ec; return CMD_UNKNOWN; }
 
+/* View activation can open tables and call the resident USE implementation. */
+static IBASE_OVL_TEXT(set) int set_opt_view(xb_interp *ip, set_state *ss, const char *s, int *ec)
+{ (void)ip; (void)ss; (void)s; (void)ec; return CMD_UNKNOWN; }
+
 /* Rows come from set_options.def: SET_OPT(KEYWORD, handler). */
 #define SET_OPT(kw, fn) { kw, fn },
 static const set_opt_row set_opts[] IBASE_OVL_DATA(set) = {
