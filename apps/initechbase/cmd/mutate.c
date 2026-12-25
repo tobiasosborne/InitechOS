@@ -3146,22 +3146,37 @@ static IBASE_OVL_TEXT(file) int d_run(xb_interp *ip,const char *args,int *ec)
  * The pointer ends on the last record; TALK prints "<n> records added". */
 #define D_IN_EOF (-1)
 #define D_IN_MARK (-2)
+enum { D_APP_DIF=3, D_APP_SYLK, D_APP_WKS };
+enum { D_CELL_TEXT, D_CELL_NUMBER, D_CELL_LOGICAL };
+
+typedef struct {
+    char text[256];
+    double number;
+    unsigned row,col,len;
+    int kind;
+} d_import_cell;
+
 typedef struct {
     dbf_table *src;dbt_file *memo;
     int mode,map[128],error,has_for,for_failed,kept;char delim;uint32_t r;
     char forc[M_MAX_EXPR+1];xb_val in[128];
     ibase_pal_t *pal;pal_fd fd;int32_t n,at;int c;uint8_t buf[512];
+    d_import_cell sheet;
+    unsigned sheet_rows,sheet_cols;
+    int sheet_ready;
 } d_append;
+static IBASE_OVL_TEXT(file) int d_in_byte(d_append *a)
+{
+    if(a->at>=a->n) {
+        a->at=0;a->n=a->pal->read(a->pal,a->fd,a->buf,sizeof a->buf);
+        if(a->n<=0) { if(a->n<0)a->error=29;return D_IN_EOF; }
+    }
+    return a->buf[a->at++];
+}
 static IBASE_OVL_TEXT(file) void d_in_next(d_append *a)
 {
     if(a->c<0)return;
-    do {
-        if(a->at>=a->n) {
-            a->at=0;a->n=a->pal->read(a->pal,a->fd,a->buf,sizeof a->buf);
-            if(a->n<=0) { if(a->n<0)a->error=29;a->c=D_IN_EOF;return; }
-        }
-        a->c=a->buf[a->at++];
-    } while(a->c=='\r');
+    do { a->c=d_in_byte(a); } while(a->c=='\r');
     if(a->c==0x1a)a->c=D_IN_MARK;
 }
 static IBASE_OVL_TEXT(file) int d_in_line(const d_append *a) { return a->c>=0 && a->c!='\n'; }
@@ -3217,12 +3232,295 @@ static IBASE_OVL_TEXT(file) int d_append_value(xb_interp *ip,d_append *a,dbf_tab
     rc=dbf_replace(tbl,rec,i,&w);
     return rc?m_write_error(rc):0;
 }
+static IBASE_OVL_TEXT(file) int d_sheet_line(d_append *a,char *out,unsigned cap)
+{
+    unsigned n=0;
+    while(d_in_line(a)) {
+        if(n+1==cap)return -18;
+        out[n++]=(char)a->c;
+        d_in_next(a);
+    }
+    out[n]=0;
+    if(a->c!='\n')return -(a->error?a->error:4);
+    d_in_next(a);
+    return (int)n;
+}
+static IBASE_OVL_TEXT(file) unsigned d_sheet_uint(const char *s)
+{
+    unsigned n=0;
+    while(*s>='0' && *s<='9' && n<=65535u)n=n*10u+(unsigned)(*s++-'0');
+    return n;
+}
+static IBASE_OVL_TEXT(file) int d_dif_open(d_append *a)
+{
+    char label[32],pair[64],text[256];
+    unsigned vectors=0;
+    int table=0,tuples=0;
+    if(a->c<0)return a->error?a->error:4;
+    while(d_sheet_line(a,label,sizeof label)>=0 &&
+          d_sheet_line(a,pair,sizeof pair)>=0 &&
+          d_sheet_line(a,text,sizeof text)>=0) {
+        if(pair[0]!='0' || pair[1]!=',')break;
+        if(!table) {
+            if(!m_ci_eq(label,"TABLE") || d_sheet_uint(pair+2)!=1)break;
+            table=1;
+        } else if(m_ci_eq(label,"TUPLES"))tuples=1;
+        else if(m_ci_eq(label,"VECTORS"))vectors=d_sheet_uint(pair+2);
+        else if(m_ci_eq(label,"DATA")) {
+            if(!tuples || !vectors || vectors>65535u)break;
+            a->sheet_cols=vectors;
+            return 0;
+        }
+    }
+    return a->error?a->error:115;
+}
+static IBASE_OVL_TEXT(file) int d_dif_ready(d_append *a)
+{
+    char pair[24],marker[16];
+    if(d_sheet_line(a,pair,sizeof pair)<0 || d_sheet_line(a,marker,sizeof marker)<0)return -(a->error?a->error:4);
+    if(!m_ci_eq(pair,"-1,0"))return -116;
+    if(m_ci_eq(marker,"EOD"))return 0;
+    return m_ci_eq(marker,"BOT")?1:-116;
+}
+static IBASE_OVL_TEXT(file) int d_dif_cell(d_append *a,d_import_cell *v)
+{
+    char pair[260];
+    int n=d_sheet_line(a,pair,sizeof pair),len;
+    if(n<0)return a->error?a->error:116;
+    len=d_sheet_line(a,v->text,sizeof v->text);
+    if(len<0)return a->error?a->error:116;
+    v->kind=D_CELL_TEXT;
+    if(!m_ci_eq(pair,"1,0")) {
+        if(n<2 || pair[0]!='0' || pair[1]!=',')return pair[0]=='-'?116:117;
+        if(!pair[2])return 116;          /* COPY's blank date in cmd-q08-dif */
+        if(m_ci_eq(v->text,"TRUE") || m_ci_eq(v->text,"FALSE")) {
+            v->kind=D_CELL_LOGICAL;
+            v->number=m_ci_eq(v->text,"TRUE");
+        } else if(!m_ci_eq(v->text,"V"))return 118;
+        len=n-2;
+        if((unsigned)len>=sizeof v->text)return 116;
+        rt_memcpy(v->text,pair+2,(unsigned)len);
+    } else {
+        if(len<2 || v->text[0]!='"' || v->text[len-1]!='"')return 118;
+        len-=2;
+        for(int i=0;i<len;i++)v->text[i]=v->text[i+1];
+    }
+    v->len=(unsigned)len;
+    return 0;
+}
+
+static IBASE_OVL_TEXT(file) int d_sylk_open(d_append *a)
+{
+    char line[256];
+    int len=d_sheet_line(a,line,sizeof line);
+    return len>=3 && a->c>=0 && line[0]=='I' && line[1]=='D' && line[2]==';'?0:a->error?a->error:119;
+}
+static IBASE_OVL_TEXT(file) int d_sylk_value(d_import_cell *v,const char **token)
+{
+    const char *p=*token;
+    unsigned len=0;
+    v->kind=D_CELL_TEXT;
+    if(*p=='"') {
+        p++;
+        for(;;) {
+            char c=*p++;
+            if(!c)return 121;
+            if(c=='"') {
+                if(*p!='"')break;
+                p++;
+            }
+            if(len<sizeof v->text)v->text[len++]=c;
+        }
+    } else {
+        while(*p && *p!=';') {
+            if(len<sizeof v->text)v->text[len++]=*p;
+            p++;
+        }
+        v->kind=D_CELL_NUMBER;
+        v->number=dec_parse(v->text,(int)len);
+    }
+    v->len=len;
+    *token=p;
+    return 0;
+}
+static IBASE_OVL_TEXT(file) int d_sylk_next(d_append *a)
+{
+    d_import_cell *v=&a->sheet;
+    char line[1024];
+    int n;
+    while((n=d_sheet_line(a,line,sizeof line))>=0) {
+        int kind=line[0],value=0;
+        const char *p=line+1;
+        if(kind=='E' && !*p)return 0;
+        if(kind!='C' && kind!='B')continue;
+        if(*p!=';')return -121;
+        while(*p==';') {
+            int k=*++p;
+            if(!k)break;
+            p++;
+            if(k=='Y' || k=='X') {
+                unsigned n=d_sheet_uint(p);
+                if(!n || n>65535u)return kind=='B'?-120:-121;
+                if(kind=='B') {
+                    if(k=='X')a->sheet_cols=n;
+                    else a->sheet_rows=n;
+                } else if(k=='Y')v->row=n;
+                else v->col=n;
+            }
+            if(k=='K' && kind=='C') {
+                int rc=d_sylk_value(v,&p);
+                if(rc)return -rc;
+                if(*p && *p!=';')return -121;
+                value=1;
+            } else while(*p && *p!=';')p++;
+        }
+        if(kind=='B')continue;
+        if(!value || !v->row || !v->col ||
+           (a->sheet_rows && v->row>a->sheet_rows) ||
+           (a->sheet_cols && v->col>a->sheet_cols))return -121;
+        return 1;
+    }
+    return a->error?-a->error:n==-4?-121:n;
+}
+
+static IBASE_OVL_TEXT(file) int d_wks_bytes(d_append *a,uint8_t *out,unsigned n)
+{
+    for(unsigned i=0;i<n;i++) {
+        int c=d_in_byte(a);
+        if(c<0)return a->error?a->error:4;
+        if(out)out[i]=(uint8_t)c;
+    }
+    return 0;
+}
+static IBASE_OVL_TEXT(file) unsigned d_wks_u16(const uint8_t *b)
+{
+    return (unsigned)b[0]|(unsigned)b[1]<<8;
+}
+static IBASE_OVL_TEXT(file) int d_wks_open(d_append *a)
+{
+    uint8_t bof[6];
+    int rc=d_wks_bytes(a,bof,sizeof bof);
+    if(rc)return rc;
+    return d_wks_u16(bof)==0 && d_wks_u16(bof+2)==2?0:4;
+}
+static IBASE_OVL_TEXT(file) int d_wks_next(d_append *a)
+{
+    d_import_cell *v=&a->sheet;
+    uint8_t header[4],cell[13];
+    for(;;) {
+        int rc=d_wks_bytes(a,header,4);
+        unsigned type,len;
+        if(rc)return -rc;
+        type=d_wks_u16(header);len=d_wks_u16(header+2);
+        if(type==1)return len?-4:0;
+        if(type<12 || type>16) {
+            rc=d_wks_bytes(a,0,len);
+            if(rc)return -rc;
+            continue;
+        }
+        if(len<5)return -4;
+        rc=d_wks_bytes(a,cell,5);
+        if(rc)return -rc;
+        v->col=d_wks_u16(cell+1)+1;v->row=d_wks_u16(cell+3)+1;
+        len-=5;
+        v->kind=D_CELL_TEXT;
+        v->len=0;
+        if(type==15) {
+            int c;
+            if(!len)return -4;
+            rc=d_wks_bytes(a,cell,1);       /* label alignment prefix */
+            if(rc)return -rc;
+            for(unsigned i=1;i<len;i++) {
+                c=d_in_byte(a);
+                if(c<0)return -(a->error?a->error:4);
+                if(!c) {
+                    rc=d_wks_bytes(a,0,len-i-1);
+                    return rc?-rc:1;
+                }
+                if(v->len<sizeof v->text)v->text[v->len++]=(char)c;
+            }
+            return -4;
+        }
+        if(type==12) {
+            rc=d_wks_bytes(a,0,len);
+            return rc?-rc:1;
+        }
+        v->kind=D_CELL_NUMBER;
+        unsigned n=type==13?2:8;
+        if(len<n)return -4;
+        rc=d_wks_bytes(a,cell,n);
+        if(rc)return -rc;
+        if(type==13)v->number=(double)(int16_t)d_wks_u16(cell);
+        else rt_memcpy(&v->number,cell,8);
+        rc=d_wks_bytes(a,0,len-n);
+        return rc?-rc:1;
+    }
+}
+
+static IBASE_OVL_TEXT(file) int d_sheet_next(d_append *a)
+{ return a->mode==D_APP_SYLK?d_sylk_next(a):d_wks_next(a); }
+
+static IBASE_OVL_TEXT(file) int d_sheet_write_value(d_append *a,dbf_table *tbl,uint32_t rec,
+                                                     unsigned column,const d_import_cell *cell)
+{
+    const dbf_field_t *field;
+    xb_val value;
+    char text[256];
+    unsigned len=cell->len;
+    int rc;
+    if(column>=dbf_nfields(tbl))return 0;
+    field=dbf_field(tbl,(int)column);
+    if(field->type=='M')return 0;
+    if(field->type=='L' && a->mode!=D_APP_SYLK) {
+        int yes=cell->kind==D_CELL_LOGICAL && cell->number!=0;
+        value=xb_c(yes?"T":"F",1);
+    } else if(field->type=='N' && (a->mode==D_APP_WKS ||
+                                  (a->mode==D_APP_SYLK && cell->kind==D_CELL_NUMBER))) {
+        double n=cell->kind==D_CELL_NUMBER?cell->number:dec_parse(cell->text,(int)len);
+        value=xb_n(n);
+        rc=dbf_replace(tbl,rec,(int)column,&value);
+        return rc?m_write_error(rc):0;
+    } else if(field->type=='N' && a->mode==D_APP_DIF && len<field->field_len) {
+        unsigned pad=field->field_len-len;
+        rt_memset(text,' ',pad);
+        rt_memcpy(text+pad,cell->text,len);
+        value=xb_c(text,field->field_len);
+    } else value=xb_c(cell->text,(uint16_t)len);
+    rc=dbf_replace_bytes(tbl,rec,(int)column,&value);
+    return rc?m_write_error(rc):0;
+}
+static IBASE_OVL_TEXT(file) int d_sheet_fill(d_append *a,dbf_table *tbl,uint32_t rec)
+{
+    int rc;
+    if(a->mode==D_APP_DIF) {
+        for(unsigned i=0;i<a->sheet_cols;i++) {
+            if((rc=d_dif_cell(a,&a->sheet))!=0)return rc;
+            if((rc=d_sheet_write_value(a,tbl,rec,i,&a->sheet))!=0)return rc;
+        }
+    } else {
+        unsigned row=a->sheet.row,previous=0;
+        do {
+            if(!a->sheet.col || a->sheet.col<=previous)return a->mode==D_APP_SYLK?121:4;
+            previous=a->sheet.col;
+            if((rc=d_sheet_write_value(a,tbl,rec,a->sheet.col-1,&a->sheet))!=0)return rc;
+            a->sheet_ready=d_sheet_next(a);
+        } while(a->sheet_ready>0 && a->sheet.row==row);
+        if(a->sheet_ready==-4 && a->mode==D_APP_WKS) {
+            a->sheet_ready=0;
+            if(a->sheet.row==row)return M_DROP;
+        }
+        if(a->sheet_ready<0 && a->sheet.row==row && previous<dbf_nfields(tbl))return -a->sheet_ready;
+        if(a->sheet_ready>0 && a->sheet.row<row)return a->mode==D_APP_SYLK?121:4;
+    }
+    return 0;
+}
 static IBASE_OVL_TEXT(file) int d_append_fill(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec)
 {
     d_append *a=user;wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc,nf=dbf_nfields(tbl);
     char text[256];
     a->kept=0;
-    for(int i=0;i<nf;i++) {
+    if(a->mode>=D_APP_DIF && (rc=d_sheet_fill(a,tbl,rec))!=0)return rc;
+    for(int i=0;a->mode<D_APP_DIF && i<nf;i++) {
         const dbf_field_t *f=dbf_field(tbl,i);
         if(f->type=='M')continue;
         if(!a->mode) {
@@ -3238,7 +3536,7 @@ static IBASE_OVL_TEXT(file) int d_append_fill(xb_interp *ip,void *user,dbf_table
             if(rc)return m_write_error(rc);
         }
     }
-    if(a->mode) {
+    if(a->mode && a->mode<D_APP_DIF) {
         while(d_in_line(a))d_in_next(a);
         if(a->error)return a->error;
         if(a->c==D_IN_EOF)return M_DROP;
@@ -3286,12 +3584,29 @@ static IBASE_OVL_TEXT(file) int d_append_open(d_append *a,dbf_table *out,const c
     rt_memcpy(dbt+(dot?dot:n),".DBT",5);
     return dbt_open(a->pal,dbt,0,&a->memo)?41:0;
 }
+/* On a spreadsheet error III+ writes the completed-row count to the
+ * console, but ALTERNATE gets just its line break (q08, q09). */
+static IBASE_OVL_TEXT(file) void d_sheet_partial_count(xb_interp *ip,uint32_t added)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    const char *suffix=added==1?" record added":" records added";
+    char text[24];
+    unsigned n=rt_strlen(suffix),offset=added?7:2;
+    xb_interp_output(ip,"\r\n",2);
+    if(!xb_interp_console_visible(ip) || !pal->conout)return;
+    if(added)dec_format((double)added,7,0,text);
+    else rt_memcpy(text,"No",2);
+    rt_memcpy(text+offset,suffix,n);
+    rt_cursor_advance(&ctx->screen_row,&ctx->screen_col,text,offset+n,1);
+    pal->conout(pal,text,offset+n);
+}
 static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int *ec)
 {
     static d_append a;
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,del,batch,code=0;
     dbf_table *out=wa_table(env,area);uint32_t keep=wa_recno(env,area),added=0;
-    int eof=wa_eof(env,area),bof=wa_bof(env,area);
+    int eof=wa_eof(env,area),bof=wa_bof(env,area),sheet_body=0;
     char name[128];d_clause cl;const char *p=m_skip_ws(args),*sdf;
     static char head[M_MAX_EXPR+1];
     if(!out)return d_fail(ec,52);
@@ -3319,10 +3634,13 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
     if(cl.at[D_CL_STRUCTURE])return d_fail(ec,36);
     if(cl.at[D_CL_TYPE] && !*cl.at[D_CL_TYPE] && !a.mode)return d_fail(ec,10);
     if(!a.mode && !d_type_word(&cl))return d_fail(ec,36);
-    /* Reading DIF, SYLK and WKS back is on the README omission list. */
-    if(cl.at[D_CL_DIF] || cl.at[D_CL_SYLK] || cl.at[D_CL_WKS])return d_fail(ec,36);
+    for(int k=D_CL_DIF;k<=D_CL_WKS;k++)if(cl.at[k]) {
+        if(a.mode || cl.at[k]!=cl.end[k])return d_fail(ec,36);
+        a.mode=D_APP_DIF+k-D_CL_DIF;
+    }
     if(cl.at[D_CL_DELIMITED]) {
         const char *w=cl.at[D_CL_DELIMITED],*end=cl.end[D_CL_DELIMITED];
+        if(a.mode>=D_APP_DIF)return d_fail(ec,36);
         if(!a.mode)a.mode=2;
         if(w!=end) {
             if(!m_match_kw(w,"WITH"))return d_fail(ec,36);
@@ -3335,19 +3653,33 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
     }
     a.has_for=0;
     if(cl.at[D_CL_FOR] && (a.has_for=d_span(a.forc,cl.at[D_CL_FOR],cl.end[D_CL_FOR]))<=0)return d_fail(ec,a.has_for<0?18:10);
-    if(!d_name(name,sizeof name,a.mode?".TXT":".DBF"))return d_fail(ec,10);
+    {
+        static const char *const extension[]={".DBF",".TXT",".TXT",".DIF","",".WKS"};
+        if(!d_name(name,sizeof name,extension[a.mode]))return d_fail(ec,10);
+    }
     if(wa_output_is_open(env,name))return d_fail(ec,3);
     if(a.mode) {
         a.fd=a.pal->open(a.pal,name,PAL_RD);
         if(a.fd<0)return d_fail(ec,a.fd==-PAL_ENOENT?1:29);
-        d_in_next(&a);
-        rc=a.error;
+        if(a.mode!=D_APP_WKS)d_in_next(&a);
+        a.sheet_ready=0;a.sheet_rows=0;a.sheet_cols=0;
+        a.sheet.row=0;a.sheet.col=0;
+        if(a.mode==D_APP_DIF)rc=d_dif_open(&a);
+        else if(a.mode==D_APP_SYLK)rc=d_sylk_open(&a);
+        else if(a.mode==D_APP_WKS)rc=d_wks_open(&a);
+        else rc=a.error;
+        if(!rc && a.mode>D_APP_DIF)a.sheet_ready=d_sheet_next(&a);
     } else rc=d_append_open(&a,out,name);
     /* Without an index the new records are published together: one table
      * write instead of one for each record. What was completed before a
      * failure is still written, as record by record. */
     batch=wa_index_count(env,area)==0;
-    while(!rc && (a.mode?a.c>=0:a.r<dbf_nrec(a.src))) {
+    while(!rc) {
+        if(a.mode>=D_APP_DIF) {
+            int ready=a.mode==D_APP_DIF?d_dif_ready(&a):a.sheet_ready;
+            if(ready<=0) {rc=-ready;break;}
+            sheet_body=1;
+        } else if(a.mode?a.c<0:a.r>=dbf_nrec(a.src))break;
         if(!a.mode) {
             if(dbf_read_rec(a.src,++a.r,a.in,&del)) { rc=29;break; }
             if(del && wa_get_deleted(env))continue;
@@ -3380,7 +3712,10 @@ static IBASE_OVL_TEXT(file) int d_append_from(xb_interp *ip,const char *args,int
             wa_nav_set_eof(env,area,1);
         wa_nav_set_bof(env,area,0);
     } else (void)wa_nav_goto(env,area,dbf_nrec(out));
-    if(rc)return d_fail(ec,rc);
+    if(rc) {
+        if(sheet_body && set_get_talk(ip))d_sheet_partial_count(ip,added);
+        return d_fail(ec,rc);
+    }
     m_talk_count(ip,added,"added");
     return INTERP_OK;
 }

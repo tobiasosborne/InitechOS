@@ -1,0 +1,7 @@
+
+SYLK HEADER
+ERR        119 Invalid SYLK file header.
+SYLK FORMAT
+
+ERR        121 Invalid SYLK file format.
+DONE

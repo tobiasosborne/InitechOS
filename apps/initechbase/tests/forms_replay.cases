@@ -201,6 +201,15 @@ case cmd-q02-total-fields
 case cmd-q03-total-scope
 case cmd-q04-total-key
 case cmd-q06-help-answer
+case cmd-q07-sheet-values
+case cmd-q08-dif
+case cmd-q09-sheet-errors
+case cmd-q10-wks-errors
+case cmd-q11-sheet-eof
+case cmd-q12-sheet-empty
+differs cmd-q07-sheet-values export:IDIF.DBF dbf-eof preserve the completed DBF after a DIF error
+differs cmd-q08-dif export:PART.DBF dbf-eof preserve the completed DBF after a DIF error
+differs cmd-q09-sheet-errors export:BAD.DBF dbf-eof preserve the completed DBF after a SYLK error
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)

@@ -1,0 +1,9 @@
+
+DIF GOOD
+      4 records added
+DIF BAD
+ERR        115 Invalid DIF File Header.
+DIF MISMATCH
+
+ERR        116 Invalid DIF vector - DBF field mismatch.
+DONE

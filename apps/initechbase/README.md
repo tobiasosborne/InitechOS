@@ -98,6 +98,10 @@ the .DBT, and TALK gives the count (audit-captures/initech-204m7,
 initech-204m7-text). As in genuine III+ a FOR after SDF is not applied, and a
 last text line without its line end is not added. LOCATE, CONTINUE, SEEK and
 FIND print III+'s messages under TALK ON (initech-5z6cd).
+APPEND FROM also reads TYPE DIF, SYLK and WKS by column position, starting
+with the first spreadsheet row. An invalid file reports the III+ format error,
+and any completed records stay in the table (cmd-q07-sheet-values through
+cmd-q12-sheet-empty). The table retains its EOF marker after such an error.
 JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.
@@ -259,9 +263,6 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   REPORT), MODIFY (all but COMMAND, FILE, LABEL, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
-- APPEND FROM <file> TYPE DIF, SYLK or WKS (COPY TO writes all three): #36,
-  `Unrecognized phrase/keyword in command.`, as genuine III+ answers any
-  phrase of a known verb it does not accept.
 - SET PATH, FIELDS, VIEW, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`

@@ -23,8 +23,9 @@
  * for a dump `rows:A-B` (text and attribute cells of those rows) and
  * `cursor`, for an export `bytes:N` or `bytes:A-B` (lengths must agree),
  * `lines:N` (CR/LF lines, same count), `tail:N` (the first N bytes agree,
- * the rest and the length may differ) or `absent` (the product writes no
- * such file); parts join with `+`. Everything outside the spec is still
+ * the rest and the length may differ), `dbf-eof` (the product finishes the
+ * DBF with a 1Ah that III+ omitted), or `absent` (the product writes no such
+ * file). Parts join with `+`. Everything outside the spec is still
  * compared exactly, the exempt part must still differ (a fix that makes it
  * agree fails until the record is removed), and every run proves the
  * comparator rejects corruption outside a spec (initech-nic17 review: a
@@ -183,6 +184,10 @@ static int file_agrees(const unsigned char *got, long gn, const unsigned char *w
 {
     *inside = 0;
     if (gn < 0) { if (spec && spec_covers(spec, "absent", 0)) { *inside = 1; return 1; } return 0; }
+    if (spec && !strcmp(spec, "dbf-eof")) {
+        *inside = gn == wn + 1 && got[wn] == 0x1a;
+        return *inside && !memcmp(got, want, (size_t)wn);
+    }
     if (spec && strstr(spec, "lines:")) {
         long gi = 0, wi = 0; int line = 1, ok = 1;
         while (gi < gn || wi < wn) {
@@ -747,6 +752,10 @@ static void comparator_controls(void)
     CHECK(!file_agrees(a, 64, b, 48, "tail:49", &in), "control: tail needs both files that long");
     b[47] ^= 1;
     CHECK(!file_agrees(a, 64, b, 48, "tail:48", &in), "control: a byte before the tail fails");
+    memcpy(a, b, 63); a[63] = 0x1a;
+    CHECK(file_agrees(a, 64, b, 63, "dbf-eof", &in) && in, "control: only a final DBF marker may differ");
+    a[63] = 0;
+    CHECK(!file_agrees(a, 64, b, 63, "dbf-eof", &in), "control: the extra DBF byte must be 1Ah");
     b[47] ^= 1;
     memcpy(a, "AB\r\nCD\r\nEF", 10); memcpy(b, "AB\r\nCX\r\nEF", 10);
     CHECK(file_agrees(a, 10, b, 10, "lines:2", &in) && in, "control: the recorded line may differ");
@@ -777,7 +786,8 @@ int main(void)
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&
-                strncmp(sp, "lines:", 6) && strncmp(sp, "absent", 6) && strncmp(sp, "tail:", 5)) screen_die("differs line without a spec");
+                strncmp(sp, "lines:", 6) && strncmp(sp, "absent", 6) && strncmp(sp, "tail:", 5) &&
+                strcmp(sp, "dbf-eof")) screen_die("differs line without a spec");
             snprintf(differs[ndiffers].dir, sizeof differs[0].dir, "%s", b);
             snprintf(differs[ndiffers].item, sizeof differs[0].item, "%s", c);
             snprintf(differs[ndiffers].spec, sizeof differs[0].spec, "%s", sp);

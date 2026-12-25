@@ -1,0 +1,42 @@
+ID;PDB3
+F;DG0G10
+B;Y4;X9                                 
+C;Y1;X1;K"NAME"
+C;X2;K"N3"
+C;X3;K"N8"
+C;X4;K"N12"
+C;X5;K"N52"
+C;X6;K"N154"
+C;X7;K"N191"
+C;X8;K"D"
+C;X9;K"L"
+C;Y2;X1;P@
+C;X2;K  7
+C;X3;K   12345
+C;X4;K          99
+C;X5;K 1.25
+C;X6;K         3.1416
+C;X7;K               10.5
+C;X8;K"19920302"
+C;X9;K"T"
+C;Y3;X1;K"TWO     "
+C;X2;K -5
+C;X3;K       1
+C;X4;K     1000000
+C;X5;K99.99
+C;X6;K         2.0000
+C;X7;K                0.3
+C;X8;K"19911231"
+C;X9;K"F"
+C;Y4;X1;K"THREE   "
+C;X2;K999
+C;X3;K       7
+C;X4;K           5
+C;X5;K-3.50
+C;X6;K         0.0001
+C;X7;K                7.0
+C;X8;K"        "
+C;X9;K"T"
+W;N1;A1 1
+E
+

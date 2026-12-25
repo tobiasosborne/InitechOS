@@ -1,0 +1,4 @@
+
+
+ERR        116 Invalid DIF vector - DBF field mismatch.
+DONE

@@ -1,0 +1,6 @@
+
+DIF
+ERR          4 End of file encountered.
+SYLK
+ERR        119 Invalid SYLK file header.
+DONE

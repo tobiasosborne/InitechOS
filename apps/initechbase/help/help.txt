@@ -268,11 +268,12 @@
  Syntax      :  APPEND
                 APPEND BLANK
                 APPEND FROM <file> [FOR <condition>]
+                    [[TYPE] SDF | DELIMITED | DIF | SYLK | WKS]
 
  Description :  Adds records at the end of the file in use. APPEND opens an
                 entry form for each new record. BLANK adds one empty record
-                without a form. FROM brings records over from another database
-                file; fields of the same name are filled.
+                without a form. FROM a database fills fields of the same name.
+                Text and spreadsheet files fill fields in their existing order.
 
  See also    :  BROWSE, COPY, EDIT, INSERT, REPLACE
 

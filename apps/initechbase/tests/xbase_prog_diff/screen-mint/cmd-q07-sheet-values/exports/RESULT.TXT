@@ -1,0 +1,13 @@
+
+DIF
+
+ERR        116 Invalid DIF vector - DBF field mismatch.
+SYLK
+      4 records added
+WKS
+      4 records added
+SYLK DEFAULT EXT
+ERR          1 File does not exist.
+SYLK FOR
+      1 record added
+DONE
