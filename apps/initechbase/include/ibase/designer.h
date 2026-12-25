@@ -1,7 +1,8 @@
 /*
  * ibase/designer.h -- what the full-screen designers share: the menu bar, the
  * boxes, the status line, the line editor and the field list of cmd/report.c.
- * CREATE LABEL and CREATE REPORT are there, CREATE VIEW in cmd/view_design.c;
+ * CREATE LABEL and CREATE REPORT are there, CREATE VIEW in cmd/view_design.c,
+ * CREATE QUERY in cmd/query_builder.c;
  * all of it is in the overlay GENERATE.
  */
 #ifndef INITECH_IBASE_DESIGNER_H
@@ -12,7 +13,7 @@
 #include "ibase/pal.h"
 
 #define LG_W 60                                 /* a label line */
-enum { DS_LABEL, DS_REPORT, DS_VIEW };          /* ibase_ds.kind */
+enum { DS_LABEL, DS_REPORT, DS_VIEW, DS_QUERY }; /* ibase_ds.kind */
 
 typedef struct {
     xb_interp *ip;
@@ -42,8 +43,10 @@ void lg_bar(void);
 void lg_status(int k, int n);
 int  lg_key(void);
 int  lg_ask(int clear);
+void lg_insert(void);        /* the Ins key */
 int  gen_edit(char *b, int max, int row, int col, int win, int *pp, int *op, int mark);
 int  gen_step(int k, int *sel, int *top, int n, int page);
+void gen_field_box(int r, int c, int area, const dbf_field_t *f);
 int  gen_fields(char *nm, int area, uint8_t *off);
 int  gen_move(int k, int m, int n);
 int  gen_open(const char *s, const char *ext);
@@ -53,5 +56,8 @@ int  gen_leave(int ec);
 /* cmd/view_design.c */
 int  vd_run(int modify, const char *args, int *ec);
 void vd_menu(void);
+
+/* cmd/query_builder.c */
+int  qd_run(int modify, const char *args, int *ec);
 
 #endif

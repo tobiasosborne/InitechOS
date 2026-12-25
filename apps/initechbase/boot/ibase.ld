@@ -118,11 +118,6 @@ SECTIONS
             *(.text.0ovl_generate)
             *(.rodata.0ovl_generate)
         }
-        .ovl_query_builder {
-            KEEP(*(.rodata.0ovl_query_builder.0hdr))
-            *(.text.0ovl_query_builder)
-            *(.rodata.0ovl_query_builder)
-        }
         .ovl_assist {
             KEEP(*(.rodata.0ovl_assist.0hdr))
             *(.text.0ovl_assist)
@@ -185,6 +180,5 @@ NOCROSSREFS_TO(.ovl_set     .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_memfile .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_forms   .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_generate .text .rodata .data .bss)
-NOCROSSREFS_TO(.ovl_query_builder .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_assist  .text .rodata .data .bss)
 NOCROSSREFS_TO(.ovl_screens .text .rodata .data .bss)

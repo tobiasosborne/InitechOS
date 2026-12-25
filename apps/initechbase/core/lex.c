@@ -225,8 +225,8 @@ static void parse_exponent(const char *src, uint32_t len, uint32_t *pos, xb_toke
 }
 
 /* Match a keyword k (NUL-terminated, already upper-case) case-insensitively
- * at src[i]. Returns 1 if it matches and the char after the match is not
- * alphanumeric or underscore (so we don't match "ANDX" as ".AND."). */
+ * at src[i]. Its closing dot ends it: genuine III+ takes .NOT.PAID and
+ * .AND.TRIM(A) (forms-qd37). */
 static int match_kw(const char *src, uint32_t slen, uint32_t i,
                     const char *k, uint32_t klen)
 {
@@ -235,14 +235,6 @@ static int match_kw(const char *src, uint32_t slen, uint32_t i,
     for (j = 0; j < klen; j++) {
         if (upper_ascii((unsigned char)src[i + j]) != (unsigned char)k[j])
             return 0;
-    }
-    /* ensure next char (if any) is not alnum/underscore (word-break) */
-    if (i + klen < slen) {
-        char nx = src[i + klen];
-        if ((nx >= 'A' && nx <= 'Z') || (nx >= 'a' && nx <= 'z') ||
-            (nx >= '0' && nx <= '9') || nx == '_') {
-            return 0;
-        }
     }
     return 1;
 }

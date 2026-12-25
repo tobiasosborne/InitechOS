@@ -104,7 +104,6 @@ extern int set_close_alternate(xb_interp *ip);
 extern void set_alternate_put(xb_interp *ip, const char *s);
 extern int proc_register(xb_interp *ip);
 extern int report_register(xb_interp *ip);   /* cmd/report.c (initech-airx) */
-extern int query_builder_register(xb_interp *ip);
 extern int screens_register(xb_interp *ip);
 extern int editor_register(xb_interp *ip);   /* cmd/editor.c: MODIFY COMMAND/FILE */
 extern int assist_register(xb_interp *ip);   /* cmd/assist.c: ASSIST */
@@ -501,9 +500,6 @@ static int repl_register_modules(xb_interp *ip)
     if (rc != INTERP_OK) return rc;
 
     rc = editor_register(ip);
-    if (rc != INTERP_OK) return rc;
-
-    rc = query_builder_register(ip);
     if (rc != INTERP_OK) return rc;
 
     rc = screens_register(ip);

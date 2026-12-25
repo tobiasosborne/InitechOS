@@ -84,7 +84,7 @@ if [ -f "$case_dir/MEMORY" ]; then
  printf 'sleep %s\nwait END RUN\nsleep 2\nhmp pmemsave 0 0xa0000 "%s"\nshot result\nend\n' "$sleep_s" "$work/memory.bin" > "$work/steps"
 fi
 rc=0
-timeout -k 2 "${SCREEN_MINT_TIMEOUT:-120}" "$work/drive" "$work" "$work/boot.img" - "$work/data.img" "$work/steps" > "$dest/mint.log" 2>&1 || rc=$?
+timeout -k 2 "${SCREEN_MINT_TIMEOUT:-$(( sleep_s + 60 ))}" "$work/drive" "$work" "$work/boot.img" - "$work/data.img" "$work/steps" > "$dest/mint.log" 2>&1 || rc=$?
 printf '%s\n' "$rc" > "$dest/exit-status"
 if [ "$rc" != 0 ]; then
  cp "$work/wait.txt" "$dest/last-screen.txt" 2>/dev/null || :

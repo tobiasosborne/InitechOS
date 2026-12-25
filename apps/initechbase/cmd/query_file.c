@@ -80,8 +80,10 @@ int ibase_query_read(ibase_pal_t *pal, const char *name, ibase_query_file *query
         line->opens = *next >> 6;
         line->closes = (*next >> 4) & 3;
         line->connect = *next & 15;
-        if (query->count == count ? line->connect != 0 :
-            (line->connect == 0 || line->connect > 4)) return 134;
+        if (line->connect > 4 || (query->count == count && line->connect)) return 134;
+        /* Fewer conditions than its count: genuine III+ writes such a file,
+         * and then refuses it (forms-qd48, forms-qd50). */
+        if (query->count < count && !line->connect) return 143;
     }
     /* COPY FILE pads to a DOS block. Ignore the zero fill past the query's
      * final nesting byte, as genuine III+ does in forms-query-blockcopy. */
@@ -98,7 +100,9 @@ int ibase_query_write(xb_interp *ip, const char *name, const ibase_query_file *q
     if (query->count < 1 || query->count > IBASE_QUERY_LINES) return 134;
     *p++ = QRY_VERSION;
     *p++ = (uint8_t)(0x30 | query->count);
-    for (int i = 0; i < query->count; ++i) {
+    /* The count is of the lines filled in, though the conditions end at the
+     * first without a connection (forms-qd48). */
+    for (int i = 0; i < query->count && (!i || query->line[i - 1].connect); ++i) {
         const ibase_query_line *line = &query->line[i];
         unsigned field = rt_strlen(line->field) + 1;
         unsigned expression = rt_strlen(line->expression) + 1;
@@ -124,6 +128,13 @@ int ibase_query_write(xb_interp *ip, const char *name, const ibase_query_file *q
     return ibase_file_commit(&file, 0) ? 8 : 0;
 }
 
+/* A date as the entry line takes it: 10/15/85, with any separators. */
+int ibase_query_date(const char *s)
+{
+    for (int i = 0; i < 8; i++) if (i % 3 == 2 ? !s[i] : s[i] < '0' || s[i] > '9') return 0;
+    return !s[8];
+}
+
 typedef struct {
     char *text;
     unsigned left;
@@ -145,10 +156,12 @@ static int query_operand(query_expression *out, const char *prefix,
     return query_put(out, prefix) || query_put(out, operand) || query_put(out, suffix);
 }
 
+/* The text genuine III+ gives a condition, as DISPLAY STATUS shows it
+ * (forms-qd37, forms-qd42). */
 static int query_condition(query_expression *out, const ibase_query_line *line, int type)
 {
-    static const char *const numeric[] = { "=", ">", ">=", "<", "<=", "<>" };
-    static const char *const lexical[] = { "=", "<>", ">", ">=", "<", "<=" };
+    static const char *const numeric[] = { "=  ", ">  ", ">= ", "<  ", "<= ", "<> " };
+    static const char *const lexical[] = { "= ", "<>", ">", ">=", "<", "<=" };
     unsigned op = line->op;
     const char *field = line->field, *expr = line->expression, *cmp;
 
@@ -156,50 +169,43 @@ static int query_condition(query_expression *out, const ibase_query_line *line, 
         if (rt_kw_index(expr, "TRUE\0FALSE\0") < 0 || op > 1) return 143;
         /* The two logical menu choices are True and False. The file's
          * operator ordinal is authoritative, as on genuine NOTPAID.QRY. */
-        return query_operand(out, op == 0 ? "" : ".NOT. ", field, "") ? 143 : 0;
+        return query_operand(out, op == 0 ? "" : ".NOT.", field, "") ? 143 : 0;
     }
     if (type == XB_C) {
         if (op > 13) return 143;
-        if (op >= 2 && op <= 5) {
-            const char *end = op < 4 ? "LEFT(" : "RIGHT(";
-            cmp = (op & 1) ? "<>" : "=";
-            return query_operand(out, end, "RTRIM(", "") ||
-                   query_operand(out, "", field, "),LEN(") ||
-                   query_operand(out, "", expr, "))") ||
-                   query_operand(out, cmp, expr, "") ? 143 : 0;
-        }
-        if (op >= 6 && op <= 9) {
-            const char *left = op < 8 ? expr : field;
-            const char *right = op < 8 ? field : expr;
-            return query_operand(out, (op & 1) ? ".NOT.(" : "(", left, "$") ||
-                   query_operand(out, "", right, ")") ? 143 : 0;
-        }
+        if (op >= 2 && op <= 9 && (op & 1) && query_put(out, ".NOT.")) return 143;
+        if (op >= 2 && op <= 5)
+            return query_operand(out, op < 4 ? "LEFT(TRIM(" : "RIGHT(TRIM(", field, "),LEN(") ||
+                   query_operand(out, "", expr, "))=") || query_put(out, expr) ? 143 : 0;
+        if (op == 6 || op == 7) return query_operand(out, "", expr, "$") || query_put(out, field) ? 143 : 0;
+        if (op == 8 || op == 9) return query_operand(out, "TRIM(", field, ")$") || query_put(out, expr) ? 143 : 0;
         cmp = lexical[op < 2 ? op : op - 8];
     } else {
         if ((type != XB_N && type != XB_D) || op > 5) return 143;
         cmp = numeric[op];
     }
-    return query_operand(out, "", field, cmp) || query_put(out, expr) ? 143 : 0;
+    if (query_operand(out, "", field, cmp)) return 143;
+    /* A date typed as it is shown (forms-qd17). */
+    if (type == XB_D && ibase_query_date(expr)) return query_operand(out, "CTOD('", expr, "')") ? 143 : 0;
+    return query_put(out, expr) ? 143 : 0;
 }
 
 static int query_filter(xb_interp *ip, const ibase_query_file *query,
                         char text[IBASE_QUERY_FILTER])
 {
-    static const char *const links[] = { "", " .AND. ", " .OR. ",
-        " .AND. .NOT. ", " .OR. .NOT. " };
+    static const char *const links[] = { "", " .AND.", " .OR.", " .AND..NOT.", " .OR..NOT." };
     wa_env *env = xb_interp_env(ip);
     query_expression out = {text, IBASE_QUERY_FILTER};
     int depth = 0;
 
     text[0] = 0;
-    if (query->count < 1 || query->count > IBASE_QUERY_LINES) return 134;
-    for (int i = 0; i < query->count; ++i) {
+    for (int i = 0; i < IBASE_QUERY_LINES; ++i) {
         const ibase_query_line *line = &query->line[i];
         xb_val field, expr;
         unsigned len = rt_strlen(line->field);
         if (!len || !line->expression[0] ||
             wa_resolve(env, line->field, (uint16_t)len, &field)) return 143;
-        if (field.t != XB_L &&
+        if (field.t != XB_L && !(field.t == XB_D && ibase_query_date(line->expression)) &&
             (xb_interp_eval_str(ip, line->expression, rt_strlen(line->expression),
                                 &expr, 0) || expr.t != field.t)) return 143;
         depth += line->opens;
@@ -207,12 +213,13 @@ static int query_filter(xb_interp *ip, const ibase_query_file *query,
             if (query_put(&out, "(")) return 143;
         if (query_condition(&out, line, field.t)) return 143;
         depth -= line->closes;
-        if (depth < 0 || line->connect > 4 || !!line->connect != (i < query->count - 1)) return 143;
+        if (depth < 0 || line->connect > 4) return 143;
         for (int j = 0; j < line->closes; ++j)
             if (query_put(&out, ")")) return 143;
+        if (!line->connect) return depth ? 143 : 0;
         if (query_put(&out, links[line->connect])) return 143;
     }
-    return depth ? 143 : 0;
+    return 143;
 }
 
 int ibase_query_filter(xb_interp *ip, const ibase_query_file *query,

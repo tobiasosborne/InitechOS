@@ -379,26 +379,23 @@ the file's format and refuses a page that does not fit.
 
 ### Query designer
 
-CREATE QUERY and MODIFY QUERY open Query Design. Set Filter works through
-the field, comparison, expression, connection and line number for each
-condition. The table shows up to seven conditions. Nest adds or removes
-parentheses, Display previews the matching records, and Exit saves or
-abandons the query. Save writes the III+ .QRY and activates its filter.
-The `forms-query-write` replay compares the exact files from creating
-a query, adding nesting to an existing query, and reopening an existing
-query with CREATE QUERY under SAFETY ON against genuine III+ 1.1.
-The query navigation, validation and field-page replays check genuine
-behavior through text checkpoints in the distinct InitechBase layout.
-The comparison picker skips memo fields and pages through long lists.
-An invalid expression stays available for correction. Display shows the
-first eight fields alongside the conditions. PgDn and PgUp page through
-fields before changing records, F1 expands the record, and Left or Right
-returns to the adjacent menu.
-With SET FIELDS active, the chooser and preview use the view's field list,
-including fields reached through relations. The query stores qualified
-field names so related databases can contribute fields with the same name.
-The view-picker replay checks both the selected database and related
-database references against the files saved by genuine III+ 1.1.
+`CREATE QUERY <file>` and `MODIFY QUERY <file>` run III+'s query designer
+(`cmd/query_builder.c`): the Set Filter, Nest, Display and Exit menus over
+the table of seven conditions. The replays `forms-qd01` to `forms-qd53`
+compare it whole-screen with genuine III+ 1.1, and `forms-query-write`,
+`forms-query-validation`, `forms-query-view-picker` and several of the
+`forms-qd` cases compare the .QRY files byte for byte. It has III+'s habits
+too: the bar goes on to the next choice after each one, a closing
+parenthesis that has no opening one is passed over without a word, and
+leaving a preview makes Exit open on Abandon. A date can be typed as it is
+shown (`10/15/85`) and is kept so in the file.
+
+The conditions that count end at the first one without a connection. If
+lines are filled in after it, Save writes a file that III+ itself then
+refuses with #143, and so does InitechBase (`forms-qd48`, `forms-qd50`).
+
+With SET FIELDS on, the field list and the preview are the view's, related
+files included, and the names in the file have their alias.
 
 ### Screen builder
 

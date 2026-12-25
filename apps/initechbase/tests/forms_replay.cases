@@ -514,16 +514,13 @@ case struct-s56-fkey
 case struct-s57-fkey-error
 case forms-fields-record
 case forms-fields-scope
-case forms-query-navigation
 case forms-query-validation
-case forms-query-fields-page
 case forms-view-read
 case forms-view-errors
 case forms-view-environment
 case forms-view-safety
 case forms-view-vacant
 case forms-query-view-picker
-case forms-query-line-edit
 case forms-a01-frame
 case forms-a02-open
 case forms-a03-list
@@ -573,9 +570,6 @@ differs forms-a19-create-query dump:name rows:0 the clock runs in a monitor capt
 differs forms-a19-create-query dump:back rows:0 the clock runs in a monitor capture and is masked
 differs forms-a20-modify-query dump:file rows:0 the clock runs in a monitor capture and is masked
 differs forms-a20-modify-query dump:back rows:0 the clock runs in a monitor capture and is masked
-differs forms-a19-create-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
-differs forms-a19-create-query dump:esc rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
-differs forms-a20-modify-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 case forms-a21-pages
 case forms-a22-view
 differs forms-a22-view dump:sel rows:7-11+rows:22+cursor Catalog is a frozen omission (README ASSIST)
@@ -673,3 +667,58 @@ case forms-vd39-esc-answers
 case forms-vd40-expression-keys
 case forms-vd41-assist
 case forms-vd42-one-file
+case forms-qd01-open
+case forms-qd02-menus
+case forms-qd03-build
+case forms-qd04-loaded
+case forms-qd05-field-types
+case forms-qd06-wide-fields
+case forms-qd07-operators
+case forms-qd08-errors
+case forms-qd09-nest
+case forms-qd10-lines
+case forms-qd11-display
+case forms-qd12-menu-keys
+case forms-qd13-connect
+case forms-qd14-dates
+case forms-qd16-save
+case forms-qd17-date-file
+case forms-qd18-answers
+case forms-qd19-same
+case forms-qd20-resume
+case forms-qd21-seven
+case forms-qd23-status-on
+case forms-qd24-preview-ends
+case forms-qd25-pad-keys
+case forms-qd26-last-record
+case forms-qd27-cut-lines
+case forms-qd29-no-table
+case forms-qd30-names
+case forms-qd31-status-on
+case forms-qd32-wide-preview
+case forms-qd33-parens
+case forms-qd34-entry-keys
+case forms-qd35-question-keys
+case forms-qd36-view-fields
+case forms-qd37-filter-text
+case forms-qd38-gaps
+case forms-qd39-after-display
+case forms-qd40-no-match
+case forms-qd41-empty
+case forms-qd42-filter-char
+case forms-qd43-logical-const
+case forms-qd44-closings
+case forms-qd45-long
+case forms-qd46-entry-more
+case forms-qd47-closing-first
+case forms-qd48-cut-chain
+case forms-qd49-view-preview
+case forms-qd50-cut-file
+case forms-qd51-number-keys
+case forms-qd52-no-operator
+case forms-qd54-smoke
+case forms-qd53-line-seven
+differs forms-a19-create-query dump:page rows:0 the clock runs in a monitor capture and is masked
+differs forms-a19-create-query dump:esc rows:0 the clock runs in a monitor capture and is masked
+differs forms-a20-modify-query dump:page rows:0 the clock runs in a monitor capture and is masked
+differs forms-qd50-cut-file dump:notnot rows:22 the place a syntax error is marked

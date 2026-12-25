@@ -33,7 +33,7 @@
  *   7. Logical precedence: a .AND. b .OR. c = (a .AND. b) .OR. c;
  *      .NOT. a .AND. b = (.NOT. a) .AND. b.
  *   8. Relational below arithmetic: a+1 > b = (a+1) > b.
- *   9. Unary stacking: --5, .NOT. .NOT. x.
+ *   9. Unary stacking: --5, .NOT. .NOT. x (refused).
  *  10. Realistic mixed expression: A > 0 .AND. .NOT. B = (A>0) .AND. (.NOT. B).
  *  11. Errors (fail loud, Rule 2): unbalanced paren, empty, trailing tokens,
  *      operator-with-no-operand, lone ')'.
@@ -315,7 +315,8 @@ int main(void)
     /* ------------------------------------------------------------------ */
     /* 9. Unary stacking                                                    */
     /*    9a: - - 5 = -(-(5)) (two unary minus nodes)                       */
-    /*    9b: .NOT. .NOT. X = .NOT.(.NOT.(X))                               */
+    /*    9b: .NOT. .NOT. X is a syntax error in genuine III+ 1.1           */
+    /*        (screen-mint/forms-qd50-cut-file); .NOT.(.NOT.X) is not.      */
     /* ------------------------------------------------------------------ */
     {
         int r = parse_ok("- - 5", toks, pool);
@@ -330,15 +331,12 @@ int main(void)
                   "9a: innermost is literal 5");
         }
 
-        r = parse_ok(".NOT. .NOT. X", toks, pool);
-        CHECK(r >= 0,                           "9b: NOT NOT X parses");
-        CHECK(pool[r].type == XBN_UNOP && pool[r].op == XBT_NOT,
-              "9b: root .NOT.");
         {
-            int C = pool[r].kid[0];
-            CHECK(pool[C].type == XBN_UNOP && pool[C].op == XBT_NOT,
-                  "9b: child .NOT.");
+            int err = XBPE_OK;
+            CHECK(parse_expr(".NOT. .NOT. X", toks, pool, &err) < 0 && err != XBPE_OK, "9b: NOT NOT X refused");
         }
+        r = parse_ok(".NOT.(.NOT.X)", toks, pool);
+        CHECK(r >= 0 && pool[r].type == XBN_UNOP && pool[r].op == XBT_NOT, "9b: NOT (NOT X) parses");
     }
 
     /* ------------------------------------------------------------------ */

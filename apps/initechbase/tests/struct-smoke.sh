@@ -11,13 +11,15 @@
 # They run on QEMU only: with them the Bochs journey passes its time limit. So does
 # forms-a03-list, which works ASSIST's menus and lists and runs its LIST; the
 # clock's row is left out, as the capture's clock stands still. Then CREATE VIEW saves
-# the one open file (forms-vd42-one-file).
+# the one open file (forms-vd42-one-file), and CREATE QUERY makes, shows and
+# saves a condition on it (forms-qd54-smoke).
 struct_case=$src/tests/xbase_prog_diff/screen-mint/struct-s01-create
 struct_modify=$src/tests/xbase_prog_diff/screen-mint/struct-s09-copyall
 help_case=$src/tests/xbase_prog_diff/screen-mint/forms-h01-menus
 builder_case=$src/tests/xbase_prog_diff/screen-mint/forms-s13-format-edit
 assist_case=$src/tests/xbase_prog_diff/screen-mint/forms-a03-list
 view_case=$src/tests/xbase_prog_diff/screen-mint/forms-vd42-one-file
+query_case=$src/tests/xbase_prog_diff/screen-mint/forms-qd54-smoke
 
 struct_prepare() {
  mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" "$assist_case/SETUP/FORM.DBF" \
@@ -80,6 +82,8 @@ struct_trace() {
   # GO TOP, after ASSIST's LIST
   view=$(struct_keys "$view_case" view) || return 1
   printf ',kg,ko,kspc,kt,ko,kp,kret,%s' "$view"
+  query=$(struct_keys "$query_case" query) || return 1
+  printf ',%s' "$query"
  fi
  printf '\n'
 }
@@ -149,4 +153,9 @@ struct_readback() {
  cmp "$view_case/exports/V1.VUE" "$dir/V1.VUE" || fail "$emulator CREATE VIEW wrote a different V1.VUE"
  checks=$((checks+1))
  echo "ok $emulator: CREATE VIEW's pages and file match real III+"
+ struct_clocked "$query_case" query 'CREATE QUERY'
+ mcopy -o -i "$media_volume" ::APPS/Q1.QRY "$dir/" || fail "$emulator CREATE QUERY did not write Q1.QRY"
+ cmp "$query_case/exports/Q1.QRY" "$dir/Q1.QRY" || fail "$emulator CREATE QUERY wrote a different Q1.QRY"
+ checks=$((checks+1))
+ echo "ok $emulator: CREATE QUERY's pages and file match real III+"
 }

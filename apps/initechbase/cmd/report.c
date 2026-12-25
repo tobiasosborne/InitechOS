@@ -848,12 +848,13 @@ IBASE_OVL_TEXT(generate) void lg_bar(void)
 {
     /* The label designer's three titles, the report designer's five (p01):
      * Options 0-8, Groups 16-23, Columns 31-39, Locate 47-54, Exit 61-66,
-     * and the view designer's five (vd01). */
-    static IBASE_OVL_DATA(generate) const uint8_t at[13] = { 0, 30, 61, 0, 16, 31, 47, 61, 0, 14, 28, 46, 61 };
-    static IBASE_OVL_DATA(generate) const char nm[13][13] = {
+     * the view designer's five (vd01) and the query designer's four (qd01). */
+    static IBASE_OVL_DATA(generate) const uint8_t at[17] = { 0, 30, 61, 0, 16, 31, 47, 61, 0, 14, 28, 46, 61, 0, 24, 41, 61 };
+    static IBASE_OVL_DATA(generate) const char nm[17][13] = {
         " Options ", " Contents ", " Exit ", " Options ", " Groups ", " Columns ", " Locate ", " Exit ",
-        " Set Up ", " Relate ", " Set Fields ", " Options ", " Exit " };
-    static IBASE_OVL_DATA(generate) const uint8_t from[4] = { 0, 3, 8, 13 };
+        " Set Up ", " Relate ", " Set Fields ", " Options ", " Exit ",
+        " Set Filter ", " Nest ", " Display ", " Exit " };
+    static IBASE_OVL_DATA(generate) const uint8_t from[5] = { 0, 3, 8, 13, 17 };
     char t[12];
     uint8_t h = 0, m = 0, s = 0;
     int i, b = from[G.kind], e = from[G.kind + 1];
@@ -888,7 +889,7 @@ IBASE_OVL_TEXT(generate) void lg_status(int k, int n)
     int p;
     rt_memset(b, ' ', 80);
     rt_memcpy(b, G.modify ? "MODIFY " : "CREATE ", 7);
-    rt_memcpy(b + 7, "LABEL REPORTVIEW  " + 6 * G.kind, 6);
+    rt_memcpy(b + 7, "LABEL REPORTVIEW  QUERY " + 6 * G.kind, 6);
     b[16] = (char)0xBA; b[17] = '<'; b[18] = (char)R.pal->curdrive(R.pal); b[19] = ':'; b[20] = '>'; b[21] = (char)0xBA;
     rt_memcpy(b + 22, G.name, (uint32_t)lg_len(G.name));
     b[45] = (char)0xBA;
@@ -989,8 +990,8 @@ IBASE_OVL_TEXT(generate) int lg_ask(int clear)
     for (;;) {
         k = lg_key();
         if (k < 0 || k == 'Y' || k == 'y') return 1;
-        /* vd: Esc is a yes, and any other key a no. */
-        if (G.kind == DS_VIEW) return k == 27;
+        /* vd, qd18: Esc is a yes, and any other key a no. */
+        if (G.kind >= DS_VIEW) return k == 27;
         /* Home dismisses the question, leaving Enter for the menu
          * selection (forms-q64-fkey-report). */
         if (k == 'N' || k == 'n' || k >= 0x100) return 0;
@@ -1104,6 +1105,12 @@ static IBASE_OVL_TEXT(generate) void gen_trim(char *b, int n)
     while (n && b[n - 1] == ' ') n--;
     b[n] = 0;
 }
+IBASE_OVL_TEXT(generate) void lg_insert(void)
+{
+    (void)pal_insert(R.pal, !pal_insert(R.pal, -1));
+    lg_put(22, 66, 0x70, pal_insert(R.pal, -1) ? "Ins" : "   ", 3);
+    lg_put(0, 40, 0x0F, G.kind == DS_QUERY ? "  D" : "   ", 3);     /* no scoreboard on this page (q11) */
+}
 IBASE_OVL_TEXT(generate) int gen_edit(char *b, int max, int row, int col, int win, int *pp, int *op, int mark)
 {
     int pos = *pp, off = *op, k, j, e, last = max - 1, w;
@@ -1129,9 +1136,7 @@ IBASE_OVL_TEXT(generate) int gen_edit(char *b, int max, int row, int col, int wi
         } else if ((k == 0x14B || k == 19) && pos) pos--;
         else if ((k == 0x14D || k == 4) && pos < last) pos++;
         else if (k == 0x152 || k == 22) {
-            (void)pal_insert(R.pal, !pal_insert(R.pal, -1));
-            lg_put(22, 66, 0x70, pal_insert(R.pal, -1) ? "Ins" : "   ", 3);
-            lg_put(0, 40, 0x0F, "   ", 3);          /* no scoreboard on this page (q11) */
+            lg_insert();
         } else if (k == 0x153 || k == 7 || (k == 8 && pos)) {
             if (k == 8) pos--;
             for (j = pos; j < last; j++) b[j] = b[j + 1];
@@ -1169,6 +1174,31 @@ IBASE_OVL_TEXT(generate) int gen_step(int k, int *sel, int *top, int n, int page
     *sel = i; *top = t;
     return 1;
 }
+/* What a field is, in a box of five rows at r and c (q01). */
+IBASE_OVL_TEXT(generate) void gen_field_box(int r, int c, int area, const dbf_field_t *f)
+{
+    static IBASE_OVL_DATA(generate) const char type[5][10] = { "Character", "Numeric", "Date", "Logical", "Memo" };
+    static IBASE_OVL_DATA(generate) const char head[51] = "\xB3 Field Name           Type       Width  Decimal \xB3";
+    const char *a = wa_alias(xb_interp_env(R.ip), area);
+    char b[50];
+    int i, k;
+    for (i = 0; i < 5; i += 2) {
+        rt_memset(b, 0xC4, 50);
+        b[0] = "\xDA\xC3\xC0"[i / 2]; b[49] = "\xBF\xB4\xD9"[i / 2];
+        lg_put(r + i, c, 7, b, 50);
+    }
+    lg_put(r + 1, c, 7, head, 50);
+    rt_memset(b, ' ', 50);
+    b[0] = b[49] = (char)0xB3;
+    i = lg_len(a);
+    rt_memcpy(b + 2, a, (uint32_t)i); rt_memcpy(b + 2 + i, "->", 2);
+    rt_memcpy(b + 4 + i, f->name, (uint32_t)lg_len(f->name));
+    for (k = 0; k < 4 && type[k][0] != f->type; k++) ;
+    rt_memcpy(b + 23, type[k], (uint32_t)lg_len(type[k]));
+    gen_num(b + 35, f->field_len, 3);
+    if (f->type == 'N') gen_num(b + 43, f->dec_count, 2);
+    lg_put(r + 3, c, 7, b, 50);
+}
 /* F10 in an expression (q01, q02, q03, q26, q27): the area's fields, a page
  * of twelve at a time (seventeen in a view), and what the chosen one is. Its
  * name in nm (1), or 0 when the menu was left without a choice. With off, a
@@ -1176,8 +1206,6 @@ IBASE_OVL_TEXT(generate) int gen_step(int k, int *sel, int *top, int n, int page
  * off), and Esc gives the marks back as they were. */
 IBASE_OVL_TEXT(generate) int gen_fields(char *nm, int area, uint8_t *off)
 {
-    static IBASE_OVL_DATA(generate) const char type[5][10] = { "Character", "Numeric", "Date", "Logical", "Memo" };
-    static IBASE_OVL_DATA(generate) const char head[51] = "\xB3 Field Name           Type       Width  Decimal \xB3";
     wa_env *env = xb_interp_env(R.ip);
     int n, sel = 0, top = 0, k, i, m, r = G.kind == DS_VIEW ? 15 : G.kind ? 9 : 16, page = G.kind == DS_VIEW ? 17 : 12;
     uint8_t was[DBF_MAX_FIELDS / 8];
@@ -1190,8 +1218,7 @@ IBASE_OVL_TEXT(generate) int gen_fields(char *nm, int area, uint8_t *off)
     lg_center(23, 0x0F, lg_text[T_NAV]);
     for (;;) {
         const dbf_field_t *f;
-        const char *a = wa_alias(env, area);
-        char b[50];
+        char b[13];
         for (i = 0; i < m; i++) {
             if (!(f = dbf_field(t, top + i))) return 0;
             rt_memset(b, ' ', 13);
@@ -1200,22 +1227,7 @@ IBASE_OVL_TEXT(generate) int gen_fields(char *nm, int area, uint8_t *off)
             lg_put(3 + i, 2, top + i == sel ? 0x78 : 0x0F, b, 13);
         }
         f = dbf_field(t, sel);
-        for (i = 0; i < 5; i += 2) {
-            rt_memset(b, 0xC4, 50);
-            b[0] = "\xDA\xC3\xC0"[i / 2]; b[49] = "\xBF\xB4\xD9"[i / 2];
-            lg_put(r + i, 30, 7, b, 50);
-        }
-        lg_put(r + 1, 30, 7, head, 50);
-        rt_memset(b, ' ', 50);
-        b[0] = b[49] = (char)0xB3;
-        i = lg_len(a);
-        rt_memcpy(b + 2, a, (uint32_t)i); rt_memcpy(b + 2 + i, "->", 2);
-        rt_memcpy(b + 4 + i, f->name, (uint32_t)lg_len(f->name));
-        for (k = 0; k < 4 && type[k][0] != f->type; k++) ;
-        rt_memcpy(b + 23, type[k], (uint32_t)lg_len(type[k]));
-        gen_num(b + 35, f->field_len, 3);
-        if (f->type == 'N') gen_num(b + 43, f->dec_count, 2);
-        lg_put(r + 3, 30, 7, b, 50);
+        gen_field_box(r, 30, area, f);
         if (G.kind != DS_REPORT || G.menu == RG_GRP) lg_status(sel + 1, n);   /* q02 keeps "Column: 1" */
         lg_cursor(3 + sel - top, 2);
         k = lg_key();
@@ -2050,10 +2062,12 @@ static IBASE_OVL_TEXT(generate) int rg_run(int modify, const char *args, int *ec
 }
 
 /* Overlay GENERATE: k = 2 CREATE LABEL, 3 MODIFY LABEL, 4 CREATE REPORT,
- * 5 MODIFY REPORT, 6 CREATE VIEW, 7 MODIFY VIEW. */
+ * 5 MODIFY REPORT, 6 CREATE VIEW, 7 MODIFY VIEW, 8 CREATE QUERY,
+ * 9 MODIFY QUERY. */
 static IBASE_OVL_TEXT(generate) int generate_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     (void)ip;
+    if (k >= 8) return qd_run(k == 9, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     if (k >= 6) return vd_run(k == 7, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     if (k >= 4) return rg_run(k == 5, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
     return lg_run(k == 3, args, ec) ? -INTERP_ERR_EVAL : CMD_OK;
@@ -2091,11 +2105,11 @@ static void gen_clear(xb_interp *ip)
  * ended it. */
 static int gen_read_name(ibase_pal_t *p, int kind, char *buf, int cap)
 {
-    const char *q = kind == DS_VIEW ? "view" : kind ? "report" : "label";
+    const char *q = kind == DS_QUERY ? "Query" : kind == DS_VIEW ? "view" : kind ? "report" : "label";
     int i, n = 0, k;
     p->conout(p, "\r\nEnter ", 8);
     p->conout(p, q, rt_strlen(q));
-    p->conout(p, " file name: ", 12);
+    p->conout(p, " file name: ", kind == DS_QUERY ? 11 : 12);
     for (;;) {
         k = ibase_get_read_key(p);
         if (k < 0 || k == IBASE_KEY_ESC || k == IBASE_KEY_ENTER) break;
@@ -2117,7 +2131,7 @@ static int gen_ask(xb_interp *ip, int kind, const char *args, char *buf, int cap
 {
     ibase_pal_t *p = xb_interp_pal(ip);
     int rc, k;
-    if (kind != DS_VIEW && (rc = xb_interp_ensure_table(ip, ec)) <= 0) { gen_clear(ip); return rc; }
+    if (kind < DS_VIEW && (rc = xb_interp_ensure_table(ip, ec)) <= 0) { gen_clear(ip); return rc; }
     if (*args == '?') { gen_clear(ip); xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(args); *ec = 122; return -1; }
     if (*args) return 2;
     if (!p->paint || !p->conin_char) { *ec = 16; return -1; }
@@ -2140,6 +2154,8 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
         k = rp_word(verb, "MODIFY") ? 5 : 4;
     else if ((rp_word(verb, "CREATE") || rp_word(verb, "MODIFY")) && rp_word(args, "VIEW"))
         k = rp_word(verb, "MODIFY") ? 7 : 6;                  /* FROM ENVIRONMENT is cmd/view_file.c's */
+    else if ((rp_word(verb, "CREATE") || rp_word(verb, "MODIFY")) && rp_word(args, "QUERY"))
+        k = rp_word(verb, "MODIFY") ? 9 : 8;
     else if (rp_word(verb, "LABEL")) k = 1;
     else if (rp_word(verb, "REPORT")) k = 0;
     else return CMD_UNKNOWN;
@@ -2150,9 +2166,17 @@ static int report_cmd_hook(void *user, xb_interp *ip, const char *verb,
         int rc;
         while (*args && *args != ' ') args++;                 /* LABEL or REPORT, perhaps cut to four letters */
         while (*args == ' ') args++;
+        if (k >= 8) {                                         /* one name and no more (qd30) */
+            const char *t = args;
+            while (*t && *t != ' ') t++;
+            while (*t == ' ') t++;
+            if (*t) { gen_clear(ip); xb_interp_ctx(ip)->error_tail = (uint16_t)rt_strlen(t); *err_code = 10; return -INTERP_ERR_EVAL; }
+        }
         rc = gen_ask(ip, (k - 2) / 2, args, name, sizeof name, err_code);
         if (rc <= 0) return rc == INTERP_RC_CANCEL || rc == INTERP_RC_QUIT ? rc : rc ? -INTERP_ERR_EVAL : CMD_OK;
         if (rc == 1) args = name;
+        /* A query asks for its own name first, then for the database (qd29). */
+        if (k >= 8 && (rc = xb_interp_ensure_table(ip, err_code)) <= 0) { gen_clear(ip); return rc; }
         rc = IBASE_OVL_CALL(IBASE_OVL_GENERATE, generate_ovl_entry, k, ip, args, err_code);
         if (rc < 0 && (k >= 6 || *err_code == 4 || *err_code == 50 || *err_code == 54)) gen_clear(ip);   /* q40 */
         return rc;

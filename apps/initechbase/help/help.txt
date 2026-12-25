@@ -794,9 +794,12 @@ decimal places, the number of records and the date of the last change.
 
  Description :  Builds a filter from up to seven conditions. Set Filter
                 chooses each field, comparison, expression and connection.
-                Nest adds or removes parentheses. Display shows matching
-                records. Use PgUp and PgDn to page, and F1 to show more
-                fields. Save in Exit writes the .QRY and sets the filter.
+                F10 lists the fields while an expression is entered. A
+                date may be typed as 10/15/85. Nest adds or removes
+                parentheses by line number. Display shows the records that
+                meet the query, a page of fields at a time: PgDn and PgUp
+                page, F1 hides the conditions, Enter ends it. Save in Exit
+                writes the .QRY and sets the filter.
 
  See also    :  MODIFY QUERY, SET FILTER, SET FIELDS, SET VIEW
 
@@ -1269,9 +1272,9 @@ decimal places, the number of records and the date of the last change.
  Syntax      :  MODIFY QUERY <query file>
 
  Description :  Opens a saved .QRY in Query Design. Line Number selects a
-                condition. Ctrl-N inserts a condition and Ctrl-U deletes
-                it. Save writes the query and activates it in the current
-                work area. Esc offers to abandon the changes.
+                condition. In Set Filter, Ctrl-N inserts a line and Ctrl-U
+                deletes one. Save writes the query and activates it in the
+                current work area. Esc offers to abandon the changes.
 
  See also    :  CREATE QUERY, SET FILTER
 

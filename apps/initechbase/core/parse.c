@@ -494,7 +494,7 @@ static int32_t parse_rel(xb_parser *p)
 }
 
 /* ======================================================================== */
-/* not_expr := .NOT. not_expr | rel_expr             prefix (Tier 7)          */
+/* not_expr := [.NOT.] rel_expr                      prefix (Tier 7)          */
 /* ======================================================================== */
 
 static int32_t parse_not(xb_parser *p)
@@ -503,7 +503,7 @@ static int32_t parse_not(xb_parser *p)
         uint32_t off = cur(p)->offset;
         int32_t child, id;
         advance(p);
-        child = parse_not(p);       /* right-recurse: .NOT. .NOT. x */
+        child = parse_rel(p);       /* .NOT. .NOT. x is a syntax error (forms-qd50) */
         if (child < 0) return -1;
         id = alloc_node(p, XBN_UNOP);
         if (id < 0) return -1;

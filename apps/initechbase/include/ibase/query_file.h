@@ -29,7 +29,6 @@ struct xb_interp;
 int ibase_query_write(struct xb_interp *, const char *name, const ibase_query_file *);
 int ibase_query_filter(struct xb_interp *, const ibase_query_file *,
                        char text[IBASE_QUERY_FILTER]);
-int ibase_query_builder(struct xb_interp *, const char *args, int modify, int *ec);
-int query_builder_register(struct xb_interp *);
+int ibase_query_date(const char *);             /* 1: a date as the designer takes it */
 
 #endif
