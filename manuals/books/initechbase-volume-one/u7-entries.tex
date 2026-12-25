@@ -222,7 +222,7 @@ Check the spelling of the file name and the diskette that is in use. When no ext
 
 % 3 -- apps/initechbase/ibase_main.c:521 (USE: wa_name_is_open); ibase_main.c:539 (-WA_ERR_ALREADY_OPEN)
 \begin{XbaseMessageEntry}{3}{File is already open.}
-The \cmd{USE} command named a database file that is already open in another work area.
+\cmd{USE} named a database file, or \cmd{USE} or \cmd{SET INDEX} an index file, that is already open.
 
 Select the work area that holds the file with \cmd{SELECT}, or close it with \cmd{CLOSE} before opening it again.
 \end{XbaseMessageEntry}
@@ -271,9 +271,13 @@ Rebuild the index from the database and open the files again.
 An index expression is longer than 220 characters.
 \end{XbaseMessageEntry}
 
-% 19 -- not raised: no source line sets ordinal 19 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{19}{Index file does not match database.}
-An index file was opened with a database other than the one it was built for.
+% 19 -- apps/initechbase/cmd/workarea.c (USE and SET INDEX); cmd/view_design.c. Genuine: forms-fix-index-match, forms-vd29
+\begin{XbaseMessageEntry}{19}{Index file does not match database.}
+\cmd{USE} or \cmd{SET INDEX} named an index file that was built for another database: its key names a field
+this database does not have, or the file is not an index file.  The database stays open without index files.  The menus of \cmd{CREATE VIEW}
+show the message for such an index file too.
+
+Name an index file of this database, or build one with \cmd{INDEX}.
 \end{XbaseMessageEntry}
 
 % 113 -- not raised: no source line sets ordinal 113 for the condition the message names (checked os/samir)
@@ -432,7 +436,7 @@ A keyword that a command requires was not found.
 
 % 54 -- apps/initechbase/cmd/report.c lbl_run (not a 1034-byte form, or sizes out of range); lane samirdml 14a8fc75
 \begin{XbaseMessageEntry}{54}{Label file invalid.}
-The file named in \cmd{LABEL FORM} is not a dBASE III PLUS label form, or its label sizes are out of range.
+The file named in \cmd{LABEL FORM} is not a label form, or its label sizes are out of range.
 \end{XbaseMessageEntry}
 
 % 18 -- the dot prompt (a command of more than 254 characters); apps/initechbase/cmd/report.c (command text of 256 or more characters)
@@ -529,7 +533,7 @@ A character expression was required and the expression given has another type.
 
 % 15 -- apps/initechbase/ibase_main.c:540 (USE: any other open fault)
 \begin{XbaseMessageEntry}{15}{Not a dBASE database.}
-\cmd{USE} opened a file whose header is not that of a database file, or an index file that does not belong with the database.
+\cmd{USE} opened a file whose header is not that of a database file.
 
 Name a file that was created as a database. Do not give \cmd{USE} a report form, a program or a text file.
 \end{XbaseMessageEntry}
@@ -770,7 +774,7 @@ More files were open at one time than the system allows.
 
 % 28 -- apps/initechbase/ibase_main.c:489 (USE: NDX_PER_AREA = 7)
 \begin{XbaseMessageEntry}{28}{Too many indices.}
-The \kw{INDEX} clause of \cmd{USE} named more than seven index files for one database.
+The \kw{INDEX} clause of \cmd{USE}, or \cmd{SET INDEX}, named more than seven index files for one database.
 
 Name no more than seven index files.
 \end{XbaseMessageEntry}
