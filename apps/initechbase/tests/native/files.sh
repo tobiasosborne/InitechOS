@@ -56,6 +56,30 @@ PRG
   done
   program='cap
 quit' ;;
+ wide)
+  # 400 records of 255 bytes use more than the low word of EAX in both
+  # writable USE and DBF flush. The fixture has a known fill in every row.
+  "$root/build/apps/initechbase/host/test_ibase_dbsafe" native-wide-fixture "$out/wide.input"
+  copy "$out/wide.input" WIDE.DBF
+  cat > "$out/PROBE.PRG" <<'PRG'
+SET TALK OFF
+SET STATUS OFF
+STORE .T. TO WIDE_OK
+ON ERROR STORE .F. TO WIDE_OK
+USE WIDE
+IF WIDE_OK
+GO 400
+IF RECCOUNT() = 400 .AND. LEFT(SENTINEL,1) = "J"
+REPLACE SENTINEL WITH "WRITTEN"
+IF WIDE_OK
+? "[NATIVE-WIDE]"
+ENDIF
+ENDIF
+ENDIF
+QUIT
+PRG
+  copy "$out/PROBE.PRG" PROBE.PRG
+  program=probe ;;
  stream|stack)
   (cd tests/xbase_prog_diff/do-file-mint/depth-with && sha256sum --quiet -c sha256.txt) || fail 'DO capture checksums'
   for file in tests/xbase_prog_diff/do-file-mint/depth-with/*.PRG; do copy "$file" "$(basename "$file")";done
@@ -102,6 +126,17 @@ elif [ "$mode" = capacity ]; then
  python3 -I tests/dbf_ref.py --records tests/native/capacity/BYNAME.REF > "$out/byname.want"
  python3 -I tests/dbf_ref.py --records "$out/BYNAME.DBF" > "$out/byname.txt" || red 'unreadable BYNAME.DBF'
  cmp "$out/byname.want" "$out/byname.txt" || red 'BYNAME.DBF rows or their order differ from genuine III+'
+elif [ "$mode" = wide ]; then
+ grep -F '[NATIVE-WIDE]' "$out/run.serial" >/dev/null || red 'large read or write was refused'
+ media_readback qemu "$out/report" || fail 'written C: unavailable'
+ mcopy -o -i "$media_volume" ::APPS/WIDE.DBF "$out/wide.actual" || red 'completed guest lost wide table'
+ cp "$out/wide.input" "$out/wide.expected"
+ printf '%-254s' WRITTEN | dd of="$out/wide.expected" bs=1 seek=$((65 + 399 * 255 + 1)) conv=notrunc status=none
+ python3 -I tests/dbf_ref.py --records "$out/wide.expected" > "$out/expected"
+ python3 -I tests/dbf_ref.py --records "$out/wide.actual" > "$out/actual" || red 'unreadable wide table'
+ cmp "$out/expected" "$out/actual" || red 'wide write changed the wrong record or lost data'
+ echo 'GREEN native wide: large write preserves every row except the edited record'
+ exit 0
 elif [ "$mode" = missing-spec ]; then
  grep -F '[BASE-COMSPEC ]' "$out/run.serial" >/dev/null || fail 'COMSPEC was not empty'
  grep -F '[NATIVE-END]' "$out/run.serial" >/dev/null || fail 'program did not complete'

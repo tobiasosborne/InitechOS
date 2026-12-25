@@ -969,6 +969,10 @@ static void screen_files_tests(void)
 int main(int argc,char **argv){
     const char *mode=argc>1?argv[1]:"append";
     char directory[]="build/dbsafe/host-XXXXXX";
+    if(argc==3 && !strcmp(mode,"native-wide-fixture")){
+        fixture(argv[2],1,400);
+        return TEST_SUMMARY(mode);
+    }
     /* Factory-only isolation: parallel oracles must never share mutable DBFs.
      * Temporary path does not enter DBF bytes or the shipped executable. */
     CHECK(getcwd(project_root,sizeof project_root)!=NULL,"factory project root");

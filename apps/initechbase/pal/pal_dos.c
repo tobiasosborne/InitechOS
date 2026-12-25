@@ -436,8 +436,8 @@ static int32_t dos_read(ibase_pal_t *p, pal_fd fd, void *buf, uint32_t n)
     if (cf) {
         return -(int32_t)dos_err_to_pal(result);
     }
-    /* AX = bytes read. 0 = EOF (clean, not an error). */
-    return (int32_t)(result & 0xFFFFu);
+    /* The flat INT 21h service returns the full count in EAX. */
+    return (int32_t)result;
 }
 
 /*
@@ -479,7 +479,7 @@ static int32_t dos_write(ibase_pal_t *p, pal_fd fd, const void *buf, uint32_t n)
     if (cf) {
         return -(int32_t)dos_err_to_pal(result);
     }
-    return (int32_t)(result & 0xFFFFu);
+    return (int32_t)result;
 }
 
 /*
