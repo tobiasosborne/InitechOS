@@ -9,12 +9,14 @@ Receives the values passed by \cmd{DO} \ldots{} \kw{WITH} in memory variables.
 \cmd{PARAMETERS} is the first command of a procedure that is called with
 \kw{WITH}.  It creates one private memory variable for each name of the list
 and gives it the value in the same position of the \kw{WITH} list: the first
-name receives the first value, and so on.  The memory variables are released
-when the procedure returns.
+name receives the first value, and so on.  A memory variable named alone in the \kw{WITH}
+list is known in the procedure by its new name, and the procedure can change it (see
+\cmd{DO}).  The names are released when the procedure returns.
 
-Give \cmd{PARAMETERS} one name for each value the \cmd{DO} passes.  A procedure
-called with values but without \cmd{PARAMETERS} stops at its \cmd{RETURN} with
-\xmsg{93}{No PARAMETER statement found.}
+Give \cmd{PARAMETERS} one name for each value the \cmd{DO} passes.  With more names or
+fewer, \cmd{DO} is refused with \xmsg{94}{Wrong number of parameters.}, and without a
+\cmd{PARAMETERS} command with \xmsg{93}{No PARAMETER statement found.}  The procedure is
+then not run.
 
 \type{PARAMETER}, like any shortening of \cmd{PARAMETERS} to four or more
 letters, is accepted for it.

@@ -1,0 +1,10 @@
+. USE ARBATCH
+. INDEX
+Enter index expression: CUST
+Enter destination index file: ARCUST
+  100% indexed           3 Records indexed
+. COPY
+Enter destination file name for copy: ARCOPY
+      3 records copied
+. RENAME
+Enter old file name:

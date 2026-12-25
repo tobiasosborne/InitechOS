@@ -1,0 +1,37 @@
+% SET FORMAT -- apps/initechbase/cmd/format.c. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-r01 to forms-r16.
+% Screens replayed: screens/c-format*.keys.
+\begin{XbaseEntry}{FORMAT}{set}
+Puts a screen of your own in the place of the screen of \cmd{EDIT} and \cmd{APPEND}.
+\Syntax
+\SyntaxLine{\kw{SET FORMAT TO} \opt{\xp{format file}}}
+\Defaults
+No format file open.  If no extension is given, \file{.FMT} is assumed.
+\Usage
+A format file is a text file of \cmd{@} \ldots{} \kw{SAY} and \cmd{@} \ldots{} \kw{GET}
+commands, made with \cmd{MODIFY COMMAND}:
+\Screen[label=fig:format1]{screens/c-format1.txt}{A format file for the staff database}
+While it is open, \cmd{EDIT}, \cmd{CHANGE}, \cmd{APPEND}, \cmd{INSERT} and \cmd{READ} show its
+screen instead of their own:
+\Screen[from=1, rows=12, label=fig:format2]{screens/c-format2.txt}{Record 6 of the staff database on the new screen}
+The keys are those of \cmd{EDIT}, except that there is no box of keys to show with \key{F1}.  Only the
+fields named in the file can be changed.  The \kw{FIELDS} clause of \cmd{EDIT} has no effect.
+
+A format file belongs to the selected work area.  It stays open until \cmd{SET FORMAT TO}
+without a name, \cmd{CLOSE FORMAT}, or until the database of the work area is closed.
+\cmd{DISPLAY STATUS} shows its name.
+
+If a line of the format file cannot be carried out, the message is displayed
+with that line, and the command that needed the screen ends.
+\Options
+A format may have several screens.  Write \cmd{READ} after the last line of each screen but
+the last.  \key{PgDn} goes to the next screen and \key{PgUp} to the one before; after
+the last screen comes the next record.  \key{Esc} gives up the changes on every screen of
+the record.
+\Tips
+Only the \cmd{@} and \cmd{READ} lines of a format file are carried out.  Do the
+calculations in the program that opens it.
+
+A \kw{RANGE} in a \kw{GET} keeps out numbers and dates that cannot be right (see \cmd{@}).
+\SeeAlso{@, READ, EDIT, APPEND, CLOSE, MODIFY COMMAND}
+\end{XbaseEntry}

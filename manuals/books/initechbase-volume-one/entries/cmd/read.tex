@@ -41,7 +41,13 @@ A date that is not valid is not taken: InitechBase sounds the bell and displays
 \texttt{Invalid date. (press SPACE)}.  After the blank is pressed, the cursor is still in
 the field.
 
+A number or date outside the \kw{RANGE} of its entry field is refused in the same way (see
+\cmd{@}).
+
 \cmd{READ} with no entry field waiting takes one key and goes on.
+
+While a format file is open, \cmd{READ} shows its screens and lets the user fill them in
+for the current record (\cmd{SET FORMAT}).
 \Examples
 This program, written with \cmd{MODIFY COMMAND}, changes the extension and the
 department of the current employee:
@@ -49,5 +55,5 @@ department of the current employee:
 With \cmd{USE STAFF} and \cmd{GO 6}, \cmd{DO CHGEXT} shows the form for Tom Smykowski.  Here a new
 extension has been typed:
 \Screen[from=4, rows=11, label=fig:read2]{screens/c-read2.txt}{The form, while it is filled in}
-\SeeAlso{@, CLEAR, READKEY(), SET CONFIRM, ACCEPT, EDIT}
+\SeeAlso{@, CLEAR, READKEY(), SET CONFIRM, SET FORMAT, ACCEPT, EDIT}
 \end{XbaseEntry}

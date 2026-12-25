@@ -6,9 +6,11 @@
 Loads memory variables from a memory file.
 \Syntax
 \SyntaxLine{\kw{RESTORE FROM} \xp{file} \opt{\kw{ADDITIVE}}}
+\Defaults
+If no extension is given, \file{.MEM} is assumed.  Without a file name, InitechBase asks for
+one.
 \Usage
-\cmd{RESTORE} reads the memory variables saved with \cmd{SAVE}.  If no
-extension is given, \file{.MEM} is assumed.  Without \kw{ADDITIVE}, all
+\cmd{RESTORE} reads the memory variables saved with \cmd{SAVE}.  Without \kw{ADDITIVE}, all
 present memory variables are released first; with it, they are kept and the
 saved ones are added.
 

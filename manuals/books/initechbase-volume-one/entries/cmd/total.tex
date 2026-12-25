@@ -1,29 +1,41 @@
-% TOTAL -- apps/initechbase/cmd/mutate.c d_total (ON <field> TO <file>; one record
-% per run of equal key values in master-index order, numeric fields summed,
-% the others from the first record of the run; memo fields dropped; unknown
-% field 48; SAFETY 7).  Lane samirdml 14a8fc75.  Gates: test-samir-dml,
-% test-samir-dml-emu.
+% TOTAL -- apps/initechbase/cmd/mutate.c d_total. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/cmd-q01-total to cmd-q04-total-key.
 \begin{XbaseEntry}{TOTAL}{command}
 Summarizes the numeric fields of the database in USE into a new database.
 \Syntax
-\SyntaxLine{\kw{TOTAL ON} \xp{key field} \kw{TO} \xp{file}}
+\SyntaxLine{\kw{TOTAL ON} \xp{key field} \kw{TO} \xp{file} \opt{\xp{scope}}
+  \opt{\kw{FIELDS} \xp{field list}} \opt{\kw{FOR} \xp{condition}}
+  \opt{\kw{WHILE} \xp{condition}}}
+\Defaults
+The scope is \kw{ALL}, and every numeric field is summed.  If no extension is given,
+\file{.DBF} is assumed.  Without the file, InitechBase asks for it.
 \Usage
 \cmd{TOTAL} reads the database in the selected work area in its present
 order and writes one record to the new database for each group of
 consecutive records with the same value in the key field.  The numeric
 fields of the new record hold the sums of the group; the other fields come
-from the first record of the group.  If no extension is given, \file{.DBF}
-is assumed.  Use the database sorted or indexed on the key field, so that
-equal values are together.
+from the first record of the group.  Use the database sorted or indexed on the
+key field, so that equal values are together.
 
-Memo fields are left out of the new database.  A key field the database does
-not have is reported as
-\xmsg{48}{Field not found.}  While SET SAFETY is ON, a database of the new
-name is not replaced (\xmsg{7}{File already exists.}).
+The key is a field of type Character, Numeric or Date.  Memo fields are left out of the
+new database.  While SET SAFETY is ON, a database of the new name is not replaced
+(\xmsg{7}{File already exists.}).
+
+The new database has the field widths of the old one.  A sum that does not fit is
+stored as asterisks, and \cmd{TOTAL} displays
+\xmsg{39}{Numeric overflow (data was lost).}  If this can happen, first make the field
+wider with \cmd{MODIFY STRUCTURE}.
+\Options
+A scope and the conditions choose the records that are read.
+
+\kw{FIELDS} \xp{field list} names the numeric fields to sum.  The others are still in the
+new database, with the value of the first record of the group.  A field that is not
+numeric is refused with \xmsg{9}{Data type mismatch.}
 \Examples
 The batch of new invoices, \file{ARBATCH.DBF}, totaled by customer.  The
 two invoices of HARTWELL become one record:
 \DotExample{examples/c-total}
-\SeeAlso{INDEX, SORT}
+The salaries of the exempt employees by department:
+\DotExample{examples/c-total-2}
+\SeeAlso{INDEX, SORT, SUM, SET SAFETY}
 \end{XbaseEntry}
-

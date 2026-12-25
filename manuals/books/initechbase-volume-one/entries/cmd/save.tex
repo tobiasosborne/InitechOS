@@ -1,17 +1,26 @@
-% SAVE -- apps/initechbase/cmd/flow.c fl_memfile (TO <file>, default .MEM; every
-% memory variable; the dBASE III PLUS .MEM layout).  Lane samirdml
-% 14a8fc75.  Gates: test-samir-dml, test-samir-dml-emu.
+% SAVE -- apps/initechbase/cmd/flow.c fl_memfile. Genuine dBASE III PLUS 1.1
+% capture: tests/audit-captures/initech-cu7ix.
 \begin{XbaseEntry}{SAVE}{command}
-Saves the memory variables in a memory file.
+Saves memory variables in a memory file.
 \Syntax
-\SyntaxLine{\kw{SAVE TO} \xp{file}}
+\SyntaxLine{\kw{SAVE TO} \xp{file} \opt{\kw{ALL LIKE} \kw{/} \kw{EXCEPT} \xp{skeleton}}}
+\Defaults
+Every memory variable is saved.  If no extension is given, \file{.MEM} is assumed.
 \Usage
-\cmd{SAVE} writes every memory variable, with its type and value, to the
-file named.  If no extension is given, \file{.MEM} is assumed.  The file can
-be read back with \cmd{RESTORE}, by InitechBase or by dBASE III PLUS.  While SET
-SAFETY is ON, a file of that name is not replaced (\xmsg{7}{File already exists.}).
+\cmd{SAVE} writes the memory variables, with their types and values, to the
+file named.  The file can be read back with \cmd{RESTORE}, by InitechBase or by dBASE III
+PLUS.  While SET SAFETY is ON, a file of that name is not replaced
+(\xmsg{7}{File already exists.}).
+\Options
+\kw{ALL LIKE} \xp{skeleton} saves the memory variables whose names fit the skeleton, and
+\kw{ALL EXCEPT} \xp{skeleton} those whose names do not.  In a skeleton, \texttt{*} stands for
+any characters to the end of the name and \texttt{?} for any one character.
+\Tips
+Begin the names of memory variables that belong together with the same letters; one
+skeleton then saves, restores and releases them.
 \Examples
 \DotExample{examples/c-save}
+Only the memory variables of the month are saved:
+\DotExample{examples/c-save-2}
 \SeeAlso{RELEASE, RESTORE, SET SAFETY}
 \end{XbaseEntry}
-

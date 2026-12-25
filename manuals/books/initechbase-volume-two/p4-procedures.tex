@@ -1,6 +1,6 @@
 % Programming with InitechBase, Chapter 4: Procedures and Parameters
 % (AN-16; annex Sec 8.2 P4).  Panels replayed (examples/p4-*.dot); sources
-% cmd/proc.c (PROCEDURE, DO ... WITH by value, PARAMETERS, RETURN, PUBLIC),
+% cmd/proc.c (PROCEDURE, DO ... WITH, PARAMETERS, RETURN, PUBLIC),
 % proc_load_program (DO of a program file from a program).
 \chapter{Procedures and Parameters}
 \Gates{test-pubs-examples, test-interp-proc}
@@ -32,8 +32,9 @@ in its own file: there is then one file to copy, and nothing can be missing.
 \ATEHead{Passing Values}
 \kw{WITH} after the name of the procedure gives the values to pass, separated by
 commas.  The first command of the procedure, \cmd{PARAMETERS}, names the memory
-variables that receive them, in the same order.  The procedure receives copies:
-what it does with its parameters does not change the values in the caller.
+variables that receive them, in the same order.  A memory variable named after \kw{WITH}
+is not copied: if the procedure changes the parameter, the memory variable of the caller
+changes too.  The value of an expression or a field is copied.
 
 \file{LATEFEE.PRG} computes the late fee of an invoice: one per cent of the
 amount for each full thirty days the invoice is past due.  The procedure

@@ -85,10 +85,16 @@ memo field takes ten characters of the record.
 \file{.NDX} & Index file: the records of a database in the order of a key, such as
   the last name.  Opened with \cmd{USE} \ldots{} \kw{INDEX}.\\
 \file{.PRG} & Program file: InitechBase commands, run with \cmd{DO}.\\
+\file{.FMT} & Format file: a screen of your own for \cmd{EDIT} and \cmd{APPEND}, opened
+  with \cmd{SET FORMAT}.\\
 \file{.FRM} & Report form file: the layout of a report, used by \cmd{REPORT
   FORM}.\\
+\file{.LBL} & Label form file: the layout of labels, used by \cmd{LABEL FORM}.\\
+\file{.MEM} & Memory file: memory variables, written by \cmd{SAVE} and read by
+  \cmd{RESTORE}.\\
+\file{.QRY} & Query file: a condition, used by \cmd{SET FILTER TO FILE}.\\
 \file{.TXT} & Text file: a report written by \cmd{REPORT FORM} \ldots{} \kw{TO
-  FILE}.\\
+  FILE}, or a copy made by \cmd{COPY TO} \ldots{} \kw{SDF} or \kw{DELIMITED}.\\
 \hline
 \end{tabular}
 
@@ -135,6 +141,7 @@ Reports and labels & \cmd{CREATE REPORT}, \cmd{REPORT FORM}, \cmd{CREATE LABEL},
   \cmd{LABEL FORM}\\
 Memory variables & \cmd{STORE}, \cmd{RELEASE}, \cmd{PUBLIC}, \cmd{PRIVATE}\\
 Questions to the user & \cmd{ACCEPT}, \cmd{INPUT}, \cmd{WAIT}\\
+Screens of your own & \cmd{@}, \cmd{READ}, SET FORMAT\\
 Programs & \cmd{MODIFY COMMAND}, \cmd{DO}, \cmd{PROCEDURE}, \cmd{PARAMETERS}, \cmd{RETURN},
   \cmd{IF}, \cmd{DO CASE}, \cmd{DO WHILE}, \cmd{NOTE}, \cmd{ON ERROR}\\
 The environment & the SET commands: SET CENTURY, SET DATE, SET DECIMALS, SET

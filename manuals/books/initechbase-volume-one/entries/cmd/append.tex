@@ -18,12 +18,13 @@ blank record, or the records of another database.
   \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{WITH BLANK}}}}
 \Defaults
 \kw{APPEND FROM} assumes the extension \file{.DBF}, or \file{.TXT} with \kw{SDF} or
-\kw{DELIMITED}.
+\kw{DELIMITED}, and asks for the file when it is left out.
 \Usage
 \cmd{APPEND} shows a blank record on the screen of \cmd{EDIT}, with the same keys.
 Fill in the fields.  When the last field is complete, the record is added and the
 next blank record is shown:
 \Screen[label=fig:append]{screens/c-append.txt}{A new department is typed in}
+While a format file is open (\cmd{SET FORMAT}), its screens take the place of this one.
 \key{Ctrl-End} saves the record on the screen and returns to the dot prompt.
 \key{Enter} at the first field of a blank record also ends \cmd{APPEND}.
 \key{Esc} leaves without the record on the screen.  A blank record in which
@@ -76,6 +77,6 @@ records are added to \file{INVOICE.DBF}:
 \DotExample{examples/c-append-2}
 A list of the departments is written to a text file and read into an empty database:
 \DotExample{examples/c-append-3}
-\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, COPY TO, RECCOUNT()}
+\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, SET FORMAT, COPY TO, RECCOUNT()}
 \end{XbaseEntry}
 

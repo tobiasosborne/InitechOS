@@ -19,6 +19,8 @@ exist is refused with \texttt{Invalid date. (press SPACE)}.  After the last fiel
 the next record is shown, and \cmd{EDIT} ends after the last record of the
 database.  A record with more fields than the screen holds is shown in pages.
 
+A format file puts a screen of your own in the place of this one (\cmd{SET FORMAT}).
+
 A changed record is written to the disk, and the index files in use are brought
 up to date, when you leave the record with any key but \key{Esc}.
 
@@ -56,5 +58,5 @@ through five records, and \type{EDIT FOR DEPT = 'ACCT'} through one department. 
 alone shows the record of that number.  If no record is chosen, the dot prompt returns.
 
 \kw{FIELDS} \xp{field list} shows only the fields named, in the order named.
-\SeeAlso{APPEND, BROWSE, CHANGE, REPLACE, MODIFY COMMAND}
+\SeeAlso{APPEND, BROWSE, CHANGE, REPLACE, SET FORMAT, MODIFY COMMAND}
 \end{XbaseEntry}

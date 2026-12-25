@@ -5,14 +5,23 @@ Releases memory variables.
 \Syntax
 \SyntaxLine{\kw{RELEASE} \xp{memvar list}}
 \par or\par
-\SyntaxLine{\kw{RELEASE ALL}}
+\SyntaxLine{\kw{RELEASE ALL} \opt{\kw{LIKE} \kw{/} \kw{EXCEPT} \xp{skeleton}}}
 \Usage
 \cmd{RELEASE} removes the memory variables named.  \cmd{RELEASE ALL} removes all
 of them.  A memory variable released no longer exists; a reference to it
 gives \xmsg{12}{Variable not found.}
+
+In a program, \cmd{RELEASE ALL} removes the memory variables of the program or procedure
+that is running and leaves those of its callers.
+\Options
+\kw{LIKE} \xp{skeleton} removes only the memory variables whose names fit the skeleton, and
+\kw{EXCEPT} \xp{skeleton} only those whose names do not.  \texttt{*} stands for any characters
+to the end of the name and \texttt{?} for any one character.
 \Examples
 \DotExample{examples/c-release}
 \DotExample{examples/c-release-2}
-\SeeAlso{STORE, PUBLIC, PRIVATE}
+The two dates are released and the count is kept:
+\DotExample{examples/c-release-3}
+\SeeAlso{STORE, SAVE, PUBLIC, PRIVATE}
 \end{XbaseEntry}
 

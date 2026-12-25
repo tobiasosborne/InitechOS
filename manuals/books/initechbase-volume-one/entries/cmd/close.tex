@@ -29,7 +29,8 @@ an active library procedure, they let it finish and leave the library
 selected for later calls; see \cmd{SET PROCEDURE}.
 
 \cmd{CLOSE ALTERNATE} closes the text file opened with \cmd{SET ALTERNATE TO}.
-\cmd{CLOSE FORMAT} is accepted and has nothing to close.  \cmd{CLOSE} without a word, or with any other word,
+\cmd{CLOSE FORMAT} closes the format file of the selected work area, as
+\cmd{SET FORMAT TO} does.  \cmd{CLOSE} without a word, or with any other word,
 is reported as \xmsg{10}{Syntax error.}
 \Tips
 To close only the database of the selected work area, type \cmd{USE} with no
@@ -39,6 +40,6 @@ file name.
 With its index file closed, the database is read in the order of its
 records again:
 \DotExample{examples/c-close-2}
-\SeeAlso{QUIT, SELECT, USE, SET INDEX}
+\SeeAlso{QUIT, SELECT, USE, SET FORMAT, SET INDEX}
 \end{XbaseEntry}
 

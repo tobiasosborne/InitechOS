@@ -7,7 +7,7 @@ draws a box or line, or erases part of the screen.
 \Syntax
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \opt{\kw{SAY} \xp{expression}
   \opt{\kw{PICTURE} \xp{expC}}} \opt{\kw{GET} \xp{variable}
-  \opt{\kw{PICTURE} \xp{expC}}}}
+  \opt{\kw{PICTURE} \xp{expC}} \opt{\kw{RANGE} \opt{\xp{low}}\kw{,}\opt{\xp{high}}}}}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \kw{TO} \xp{row2}\kw{,}\xp{column2} [\kw{DOUBLE}]}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column} \kw{CLEAR} [\kw{TO} \xp{row2}\kw{,}\xp{column2}]}
 \SyntaxLine{\kw{@} \xp{row}\kw{,}\xp{column}}
@@ -29,6 +29,9 @@ it can be changed on the screen.  Nothing can be typed until \cmd{READ}, which
 goes through all the entry fields declared since the last one.  The variable
 must exist; its present value sets the width of the entry field.  When a SAY and a GET are given
 together, the entry field stands one column after the value.
+
+A memo field shows only the word \texttt{memo}.  On the screen of a format file
+(\cmd{SET FORMAT}), \key{Ctrl-Home} opens its text.
 
 TO draws a single-line box, or a double-line box with DOUBLE, leaving its
 interior as it was.  When the two rows or the two columns are equal it draws a
@@ -62,6 +65,12 @@ one position; a character that is not in the table is displayed as it is.
 
 \par A picture that begins with \texttt{@} applies to the whole value:
 \texttt{"@!"} makes every letter a capital.  \fn{TRANSFORM()} describes these functions.
+
+\kw{RANGE} gives the lowest and the highest value that may be typed in an entry field for a
+number or a date.  Leave out one of them, but not the comma, when only the other matters.
+A value outside the range is answered with \texttt{RANGE is}, the two limits and
+\texttt{(press SPACE)}; press the blank and type the value again.  Only a value that is typed is
+checked: a value already in the field may lie outside the range.
 \Tips
 \fn{ROW()} and \fn{COL()} report the position \cmd{@} leaves only until other
 output moves the cursor.  Store them before displaying anything with \cmd{?}.
@@ -73,5 +82,5 @@ after the 23 that the first \cmd{STORE} displayed.  Type \cmd{SET TALK OFF} firs
 At the dot prompt, the next dot prompt is displayed on the bottom line of the
 screen and the line of the \cmd{@} command is blanked, so the command does not
 stay on the screen.
-\SeeAlso{READ, CLEAR, SET DEVICE, TRANSFORM(), ROW(), COL(), PROW(), PCOL(), ?}
+\SeeAlso{READ, CLEAR, SET FORMAT, SET DEVICE, TRANSFORM(), ROW(), COL(), PROW(), PCOL(), ?}
 \end{XbaseEntry}

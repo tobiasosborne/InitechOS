@@ -7,7 +7,8 @@ Copies the database in USE to a new database, in the order of a field.
   \opt{\kw{,} \xp{field} \rep} \opt{\xp{scope}}
   \opt{\kw{FOR} \xp{condition}} \opt{\kw{WHILE} \xp{condition}}}
 \Defaults
-The scope is \kw{ALL} and the order is ascending.
+The scope is \kw{ALL} and the order is ascending.  InitechBase asks for the fields or the
+file when they are left out.
 \Usage
 \cmd{SORT} writes the records of the database in the selected work area that are in the
 scope and meet the conditions to a new database, in the order of the field named.

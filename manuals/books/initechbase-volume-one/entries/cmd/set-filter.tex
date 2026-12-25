@@ -5,6 +5,10 @@
 Makes InitechBase pass over the records that do not meet a condition.
 \Syntax
 \SyntaxLine{\kw{SET FILTER TO} \opt{\xp{condition}}}
+\par or\par
+\SyntaxLine{\kw{SET FILTER TO FILE} \xp{query file}}
+\Defaults
+If the query file is named without an extension, \file{.QRY} is assumed.
 \Usage
 After SET FILTER TO \xp{condition}, the database of the selected work area
 appears to hold only the records that meet the condition.  \cmd{LIST},
@@ -13,8 +17,10 @@ appears to hold only the records that meet the condition.  \cmd{LIST},
 
 The filter applies to the database in USE in the selected work area, until it
 is removed with SET FILTER TO and no condition, or the database is closed.
-SET FILTER needs a database in USE; without one it displays
-\xmsg{17}{Cannot select requested database.}
+
+SET FILTER TO FILE takes the condition from a query file, one made by InitechBase or by
+dBASE III PLUS.  A file that does not hold a query is refused with
+\xmsg{134}{Not a valid QUERY file.}, and the filter remains as it was.
 \Tips
 Move the record pointer with \cmd{GO TOP} after you set a filter, so that the
 current record is one that meets it.

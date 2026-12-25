@@ -45,6 +45,16 @@ A command it knows but cannot carry
 out is refused with a message that names the problem (Chapter~7).  In both
 cases nothing has been changed, and the dot prompt is displayed again.
 
+\section{Leaving Out a File Name}
+Most commands that need the name of a file ask for it when you leave it out, and so
+do \cmd{INDEX} and \cmd{SORT} for the key expression and the fields:
+\DotExample{examples/u2-asks}
+Type the answer and press \key{Enter}.  \key{Enter} alone, or \key{Esc}, gives up the
+command.  \cmd{APPEND FROM}, \cmd{COPY}, \cmd{COPY FILE}, \cmd{COPY STRUCTURE},
+\cmd{ERASE}, \cmd{INDEX}, \cmd{LABEL FORM}, \cmd{RENAME}, \cmd{REPORT FORM}, \cmd{RESTORE},
+\cmd{SORT}, \cmd{TOTAL} and \cmd{TYPE} ask in this way.  \cmd{DO}, \cmd{JOIN}, \cmd{SAVE} and
+\cmd{UPDATE} do not: they are refused with \xmsg{10}{Syntax error.}
+
 \section{The Parts of a Command}
 The full form of a command that processes records is:
 

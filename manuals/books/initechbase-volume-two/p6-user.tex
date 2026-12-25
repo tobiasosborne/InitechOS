@@ -59,6 +59,11 @@ entry \cmd{READ} in Chapter~5 of \doctitle{Using InitechBase} shows a program
 with a form and the screen it makes.  The programs of the system ask one
 question at a time, so that they also work without a full screen.
 
+A form used by several programs is best kept in a file of its own, a format file.
+\cmd{SET FORMAT TO} \xp{file} opens it, and \cmd{READ}, \cmd{EDIT} and \cmd{APPEND} show it.
+Give the amounts and the dates a \kw{RANGE}, and the form refuses a wrong figure before your
+program sees it.
+
 \ATEHead{Finding an Invoice}
 \file{FINDINV.PRG} asks for an invoice number and displays the invoice:
 \ProgramListing{FINDINV.PRG}

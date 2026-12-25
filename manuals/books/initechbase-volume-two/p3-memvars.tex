@@ -60,10 +60,12 @@ store a value in it.
 declares them.  A memory variable of the same name created by the caller is
 hidden while the procedure runs and is unchanged afterwards.  A procedure that
 uses a name its caller may also use, such as \texttt{MCOUNT}, declares it
-\cmd{PRIVATE}.
+\cmd{PRIVATE}, or begins with \cmd{PRIVATE ALL}, which hides every memory variable of its
+callers.
 
 \ATEHead{Releasing Memory Variables}
 \cmd{RELEASE} removes memory variables, and \cmd{RELEASE ALL} removes all of them.
+\cmd{RELEASE ALL LIKE} \texttt{X*} removes those whose names begin with X.
 InitechBase holds up to 256 memory variables; a program that creates many in a
 loop releases those it no longer needs.
 

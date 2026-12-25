@@ -10,9 +10,11 @@ A public memory variable is not released when the procedure or program that
 created it returns.  It can be used by every procedure, by the programs run
 afterwards and at the dot prompt, until it is released with \cmd{RELEASE}.
 
-Declare a memory variable \cmd{PUBLIC} before you store a value in it.  If a
-memory variable of the name is already visible, \cmd{PUBLIC} leaves it as it
-is.  A public memory variable has no value until one is stored in it.
+Declare a memory variable \cmd{PUBLIC} before you store a value in it.  Until then
+it is a logical memory variable with the value \texttt{.F.}  A name that is already
+public keeps its value.  A name that the program has already given to a memory
+variable of its own cannot be made public: \cmd{PUBLIC} is refused with
+\xmsg{10}{Syntax error.}
 \Examples
 The procedure \texttt{NEWSAL} of \file{RAISE.PRG} (listed under \cmd{DO})
 declares its result \cmd{PUBLIC}, so it is still there at the dot prompt:

@@ -90,8 +90,8 @@ memory variable declared \cmd{PUBLIC}, as \file{RAISE.PRG} does:
 \section{Memory Variables in Programs}
 A memory variable created by a program or procedure is \term{private} to it: the
 procedures it calls can use and change it, but it is released when the
-program or procedure that created it returns.  \cmd{PRIVATE} creates private
-memory variables explicitly, hiding any of the same names that the callers
+program or procedure that created it returns.  \cmd{PRIVATE} keeps names for
+the program or procedure, hiding any memory variables of the same names that the callers
 have; \cmd{PUBLIC} creates memory variables that every program can use and
 that remain after the program ends.  \cmd{RELEASE} removes memory variables at
 once.

@@ -418,7 +418,7 @@ function initech_xbase.example(stem)
       if u and u \string~= "" and string.sub(line, -string.len(u)) == u then
         a = string.len(line) - string.len(u) + 1; k = k + 1
       end
-    elseif t == "" and line == "" then k = k + 1 end
+    elseif t == "" and (line == "" or string.match(line, ":$")) then k = k + 1 end
     local pos = 1
     repeat
       local seg = string.sub(line, pos, pos + 79)

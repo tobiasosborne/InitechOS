@@ -98,8 +98,11 @@ A chain of relations between databases leads back to the database it began with.
 \end{XbaseMessageEntry}
 
 % 122 -- not raised: no source line sets ordinal 122 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{122}{Data Catalog has not been established.}
-No data catalog has been set up.
+\begin{XbaseMessageEntry}{122}{Data Catalog has not been established.}
+A question mark was given in place of a file name.  It asks for a choice from a data catalog, and
+this version has none.
+
+Type the name of the file.  \cmd{DIR} lists the files on the disk.
 \end{XbaseMessageEntry}
 
 % 9 -- apps/initechbase/core/eval.c:345,428,475,503,511,526,534,562,595,602 (operators); apps/initechbase/core/fn_builtins.c:191 and following (function arguments); apps/initechbase/cmd/mutate.c:605,617 (REPLACE); apps/initechbase/cmd/proc.c:308 (ACCEPT/INPUT prompt); apps/initechbase/cmd/report.c:251,278,474
@@ -192,7 +195,7 @@ A command that takes ON or OFF was given another word.
 
 % 48 -- apps/initechbase/cmd/mutate.c d_sort, d_total (field not in the table); lane samirdml 14a8fc75
 \begin{XbaseMessageEntry}{48}{Field not found.}
-\cmd{SORT} or \cmd{TOTAL} named a field that is not a field of the database in use.  Check the spelling of the field name.
+\cmd{SORT} named a field that is not a field of the database in use.  Check the spelling of the field name.
 \end{XbaseMessageEntry}
 
 % 141 -- not raised: no source line sets ordinal 141 for the condition the message names (checked os/samir)
@@ -534,8 +537,10 @@ A file is not a valid PFS file.
 \end{XbaseMessageEntry}
 
 % 134 -- not raised: no source line sets ordinal 134 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{134}{Not a valid QUERY file.}
-A file is not a valid query file.
+\begin{XbaseMessageEntry}{134}{Not a valid QUERY file.}
+The file named in \cmd{SET FILTER TO FILE} does not hold a query.  The filter is as it was.
+
+Check the name of the file.
 \end{XbaseMessageEntry}
 
 % 127 -- not raised: no source line sets ordinal 127 for the condition the message names (checked os/samir)
@@ -555,9 +560,10 @@ A program was resumed that had not been suspended.
 
 % 39 -- apps/initechbase/core/eval.c:521 (division by zero)
 \begin{XbaseMessageEntry}{39}{Numeric overflow (data was lost).}
-An expression divided by zero. InitechBase reports the quotient as a numeric overflow.
+\cmd{REPLACE} or \cmd{TOTAL} had a number too wide for its field.  The field holds
+asterisks.
 
-Test the divisor before dividing, for example with \fn{IIF()}.
+Make the field wider with \cmd{MODIFY STRUCTURE} and repeat the command.
 \end{XbaseMessageEntry}
 
 % 90 -- not raised: no source line sets ordinal 90 for the condition the message names (checked os/samir)
@@ -854,7 +860,8 @@ The system asks the user to confirm an operation that may destroy data.
 
 % 94 -- apps/initechbase/cmd/proc.c:740,835
 \begin{XbaseMessageEntry}{94}{Wrong number of parameters.}
-The \kw{WITH} list of \cmd{DO} held more than sixteen expressions.
+The \kw{WITH} list of \cmd{DO} did not hold one value for each name of the \cmd{PARAMETERS}
+line.  The procedure was not run.
 
-Pass no more than sixteen values.
+Pass as many values as the procedure has parameters.
 \end{XbaseMessageEntry}

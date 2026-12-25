@@ -1,0 +1,10 @@
+. USE STAFF INDEX STAFFDPT
+. TOTAL ON DEPT TO PAYDEPT FIELDS SALARY FOR EXEMPT
+      8 Record(s) totalled
+      3 Records generated
+. USE PAYDEPT
+. LIST DEPT, SALARY
+Record#  DEPT    SALARY
+      1  ACCT  47300.00
+      2  ADMN 112000.00
+      3  SOFT 298200.00

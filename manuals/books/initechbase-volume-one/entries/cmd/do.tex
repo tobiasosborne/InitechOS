@@ -32,8 +32,9 @@ refused with \xmsg{103}{DOs nested too deep.}
 
 \kw{WITH} passes the values of the expressions to the procedure, which
 receives them in the memory variables of its \cmd{PARAMETERS} line, in order.
-The procedure receives a copy of each value: a change it makes to a parameter
-does not change the expression that was passed.
+When a value is given as the name of a memory variable, the parameter stands for that
+memory variable: a change the procedure makes to it remains after the return.  To protect the
+memory variable, pass an expression, such as \texttt{(MCOUNT)} or \texttt{MCOUNT + 0}.
 % Real III+ do-file-mint/parameters/{MINT.PRG,GOLD.OUT}: 'alpha' is passed
 % literally, received intact, and remains intact after a nested disk DO.
 A character constant may be written directly in the \kw{WITH} list.

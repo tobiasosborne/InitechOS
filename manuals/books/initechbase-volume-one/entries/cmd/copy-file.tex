@@ -8,11 +8,14 @@
 Makes a copy of a file.
 \Syntax
 \SyntaxLine{\kw{COPY FILE} \xp{file} \kw{TO} \xp{new file}}
+\Defaults
+InitechBase asks for a name that is left out.
 \Usage
 \cmd{COPY FILE} copies the first file to the second.  Give both names with
 their extensions; none is assumed.  Any file may be copied: a database, an
 index file, a program, a report form.  The copy is written in blocks of 512
-bytes, and the last block is filled out with zero bytes.
+bytes, and the last block is filled out with zero bytes.  While SET TALK is ON, the number of
+bytes written is displayed.
 
 A database that is open cannot be copied, and cannot be replaced by the copy:
 \cmd{COPY FILE} reports \xmsg{3}{File is already open.}  If the first file is

@@ -2,10 +2,12 @@
 % (hides the caller's variable until the routine returns).  Gate:
 % test-interp-proc.
 \begin{XbaseEntry}{PRIVATE}{command}
-Creates memory variables that belong to the procedure running, hiding any of
+Keeps names of memory variables for the procedure running, hiding any of
 the same names.
 \Syntax
 \SyntaxLine{\kw{PRIVATE} \xp{memvar list}}
+\par or\par
+\SyntaxLine{\kw{PRIVATE ALL} \opt{\kw{LIKE} \kw{/} \kw{EXCEPT} \xp{skeleton}}}
 \Usage
 \cmd{PRIVATE} gives the procedure in which it is used its own memory variables
 of the names in the list.  A memory variable of the same name created by the
@@ -13,10 +15,16 @@ program that called the procedure, or declared PUBLIC, is hidden while the
 procedure runs and keeps its value: when the procedure returns, the private
 variables are released and the hidden ones are visible again.
 
-A private memory variable has no value until a value is stored in it.
+\cmd{PRIVATE} does not create the memory variables: a private memory variable has no value until a value is stored in it.
 
 A memory variable that a procedure creates without \cmd{PRIVATE}, by storing a
 value in a name that does not yet exist, is private to that procedure as well.
+\Options
+\kw{ALL} hides every memory variable of the callers, so that the procedure can use any name
+without changing theirs.  \kw{LIKE} \xp{skeleton} hides only the names that fit the skeleton,
+such as \texttt{M*}, and \kw{EXCEPT} \xp{skeleton} only the names that do not.
+\Tips
+Begin a procedure that is called from many programs with \cmd{PRIVATE ALL}.
 \Examples
 \file{TALLY.PRG} keeps its count apart from the count of its procedure:
 \ProgramListing{TALLY.PRG}
