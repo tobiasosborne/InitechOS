@@ -641,5 +641,9 @@ int wa_view_error(wa_env *);
 void wa_clear_view_error(wa_env *);
 int wa_visible(wa_env *, int area);
 int wa_record_deleted(wa_env *, int area);
+/* While painting an APPEND format, its fields can come from the carried
+ * record even though RECNO() still denotes the new record. Zero clears it. */
+void wa_set_format_source(wa_env *, int area, uint32_t recno);
+uint32_t wa_format_source(const wa_env *, int area);
 
 #endif /* INITECH_IBASE_WORKAREA_H */

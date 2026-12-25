@@ -936,6 +936,7 @@ static int m_fill_carried(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec)
 {
     const m_carried_form *form=user;
     const xb_ctx *ctx=xb_interp_ctx(ip);
+    int area=wa_selected(xb_interp_env(ip));
     xb_val source[DBF_MAX_FIELDS];
     int rc;
     if(dbf_read_rec(tbl,form->previous,source,0))return 29;
@@ -960,7 +961,8 @@ static int m_fill_carried(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec)
     for(unsigned i=0;i<ctx->ngets;i++) {
         const xb_get *g=&ctx->gets[i];
         xb_val value;
-        if(!g->changed || g->kind==4 || !ibase_get_value(ip,g,&value))continue;
+        if(!g->changed || g->area!=area || (g->kind!=1 && g->kind!=5) ||
+           !ibase_get_value(ip,g,&value))continue;
         if(g->type==XB_L) {
             value=xb_c(g->buf,1);
             rc=dbf_replace_bytes(tbl,rec,g->field,&value);

@@ -212,11 +212,10 @@ static void ed_restore_position(wa_env *env, int area, uint32_t current, int eof
 static int ed_format_page(xb_interp *ip, edit_form *f, int page, int blank, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
-    uint32_t source = blank ? f->carry : 0, current = wa_recno(env, f->area);
-    int eof = wa_eof(env, f->area), rc = INTERP_OK;
-    if (source && wa_goto(env, f->area, source) != WA_OK) { if (ec) *ec = 29; rc = -INTERP_ERR_EVAL; }
-    if (!rc) rc = ibase_format_page(ip, &f->fmt, page, blank && !source, f->bar, ec);
-    if (source) ed_restore_position(env, f->area, current, eof);
+    uint32_t source = blank ? f->carry : 0;
+    if (source) wa_set_format_source(env, f->area, source);
+    int rc = ibase_format_page(ip, &f->fmt, page, blank && !source, f->bar, ec);
+    if (source) wa_set_format_source(env, f->area, 0);
     return rc;
 }
 
@@ -290,13 +289,28 @@ static int ed_point(xb_interp *ip, const edit_form *f, int *ec)
     return rc == DBF_OK ? INTERP_OK : ed_fail(rc, ec);
 }
 
+/* A format can also edit memory variables and fields in another area.
+ * The carried append has already stored the selected area's fields. */
+static int ed_finish_carried(xb_interp *ip, int area, int *ec)
+{
+    xb_ctx *ctx = xb_interp_ctx(ip);
+    for (unsigned i = 0; i < ctx->ngets; i++) {
+        xb_get *g = &ctx->gets[i];
+        if (g->area == area && (g->kind == 1 || g->kind == 5)) g->changed = 0;
+    }
+    return ibase_gets_write(ip, ec);
+}
+
 /* Add the record typed on a blank form, as APPEND BLANK adds one, then
  * store its cells (forms-append-a d3, forms-append-b p3 and p5). An
  * untouched form adds nothing (forms-append-a d4). */
 static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *ec)
 {
     int rc;
-    if (f->carry) return ibase_append_carried(ip, f->carry, f->memo, 0, ec);
+    if (f->carry) {
+        rc = ibase_append_carried(ip, f->carry, f->memo, 0, ec);
+        return rc ? rc : ed_finish_carried(ip, f->area, ec);
+    }
     if (!rf->any_change) return INTERP_OK;
     rc = ibase_do(ip, "APPEND BLANK");
     if (rc) { if (ec) *ec = ibase_last_error(ip); return rc; }
@@ -801,6 +815,7 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     ibase_format_end(ip, &f.fmt);
     if (rc == INTERP_OK && rf.code != 12) {
         rc = ed_place(ip, &f, ec);
+        if (rc == INTERP_OK && f.carry) rc = ed_finish_carried(ip, f.area, ec);
         if (rc == INTERP_OK && !f.carry) rc = ed_point(ip, &f, ec);
         if (rc == INTERP_OK && !f.carry) rc = ed_save(ip, &f, ec);
     } else if (rc == INTERP_OK && f.at <= wa_nrec(env, f.area))

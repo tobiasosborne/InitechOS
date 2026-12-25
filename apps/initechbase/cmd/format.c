@@ -113,12 +113,14 @@ static void fm_cell(xb_interp *ip, xb_get *g, int blank)
     dbf_table *t = wa_table(env, g->area);
     const uint8_t *raw;
     uint16_t len, k = 0;
+    uint32_t source = wa_format_source(env, g->area);
 
     if (g->kind != 1) return;
     if (blank && g->area == wa_selected(env)) { g->kind = 5; ibase_get_empty(ip, g); return; }
-    if (wa_eof(env, g->area)) { g->kind = 5; ibase_get_empty(ip, g); return; }
+    if (!source && wa_eof(env, g->area)) { g->kind = 5; ibase_get_empty(ip, g); return; }
     if ((g->type != XB_N && g->type != XB_L) ||
-        dbf_field_bytes(t, wa_recno(env, g->area), dbf_field(t, g->field), &raw, &len) != DBF_OK) return;
+        dbf_field_bytes(t, source ? source : wa_recno(env, g->area),
+                        dbf_field(t, g->field), &raw, &len) != DBF_OK) return;
     while (k < len && raw[k] == ' ') k++;
     if (k == len) { g->kind = 5; ibase_get_empty(ip, g); }
 }

@@ -101,6 +101,7 @@ struct work_area {
     char        *rec_bytes;            /* [record_length] private raw copy */
     uint32_t     rec_bytes_len;        /* record_length */
     uint32_t     cache_recno;          /* recno currently in the cache, 0 = none */
+    uint32_t     format_source;       /* carried values during format painting */
     int          cache_deleted;        /* delete flag of the cached record */
     uint32_t     eof_recno;            /* C04: missing physical row inside nrec */
     int          physical_empty;       /* C06 GO BOTTOM exposes existing row 1 */
@@ -297,17 +298,18 @@ static int wa_touch_record(work_area *wa)
 {
     int rc, fi;
     int deleted = 0;
+    uint32_t recno = wa->format_source ? wa->format_source : wa->recno;
 
     if (!wa->open)
         return -WA_ERR_EMPTY;
-    if ((wa->nrec == 0u || wa->eof) && !wa->physical_empty)
+    if (!wa->format_source && (wa->nrec == 0u || wa->eof) && !wa->physical_empty)
         return WA_OK;                  /* nothing to cache; blank-at-EOF */
-    if (wa->cache_recno == wa->recno)
+    if (wa->cache_recno == recno)
         return WA_OK;                  /* already cached */
     wa_memo_release(wa);               /* the old record's memo text goes */
 
     rc = wa->physical_empty?dbf_read_first_physical(wa->tbl,wa->rec_cache,&deleted):
-        dbf_read_rec(wa->tbl, wa->recno, wa->rec_cache, &deleted);
+        dbf_read_rec(wa->tbl, recno, wa->rec_cache, &deleted);
     if (rc != DBF_OK)
         return rc;                     /* propagate the negative codec error */
     wa->cache_deleted = deleted;
@@ -332,7 +334,7 @@ static int wa_touch_record(work_area *wa)
             }
         }
     }
-    wa->cache_recno = wa->recno;
+    wa->cache_recno = recno;
     return WA_OK;
 }
 
@@ -956,7 +958,7 @@ int wa_resolve(void *user, const char *name, uint16_t len, xb_val *out)
         return 1;                      /* unbound: not a field of this table */
 
     /* blank-at-EOF: an empty table (or EOF) yields the field's blank value. */
-    if ((wa->nrec == 0u || wa->eof) && !wa->physical_empty) {
+    if (!wa->format_source && (wa->nrec == 0u || wa->eof) && !wa->physical_empty) {
         const dbf_field_t *f = dbf_field(wa->tbl, found);
         char t = f ? f->type : 'C';
         switch (t) {
@@ -1740,6 +1742,16 @@ int wa_record_deleted(wa_env *env, int area)
     work_area *wa=&env->area[area-1];
     int rc=wa_touch_record(wa);
     return rc ? rc : wa->cache_deleted;
+}
+
+void wa_set_format_source(wa_env *env, int area, uint32_t recno)
+{
+    if(wa_is_open(env,area))env->area[area-1].format_source=recno;
+}
+
+uint32_t wa_format_source(const wa_env *env, int area)
+{
+    return wa_is_open(env,area)?env->area[area-1].format_source:0;
 }
 
 void wa_set_format(wa_env *env, int area, const char *name, int defaulted)
