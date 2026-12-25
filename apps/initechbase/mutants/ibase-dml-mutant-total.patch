@@ -1,5 +1,10 @@
 # test: test_ibase_dml
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
-@@ -1210 +1209,0 @@
--            group[i].u.n+=row[i].u.n;
+@@ -2005,6 +2005,5 @@
+         t->key=t->group[t->key_field];
+     } else {
+-        for(int i=0;i<ns;i++)if(t->sum[i])t->group[i].u.n+=t->row[i].u.n;
+     }
+     t->totalled++;
+     return INTERP_OK;
