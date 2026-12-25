@@ -21,6 +21,6 @@ int ibase_view_name(const char *arg, char name[IBASE_VIEW_PATH]);
 int ibase_view_read(ibase_pal_t *, const char *path, ibase_view *,
                     char buffer[IBASE_VIEW_BYTES]);
 int ibase_view_apply(xb_interp *, const ibase_view *);
-int ibase_set_view(xb_interp *, const char *args, int *ec);
+int ibase_view_cmd(xb_interp *, const char *verb, const char *args, int *ec);
 
 #endif

@@ -253,6 +253,11 @@ forms-view-read replay starts with a view made by genuine III+ and checks
 listings from both of the restored areas. The forms-view-errors replay
 checks the filename and format errors and the record left in use.
 
+CREATE VIEW FROM ENVIRONMENT saves the open work areas to a .VUE. The
+selected area can be empty, as in forms-view-vacant. The environment
+replay compares four exports with genuine III+, and forms-view-safety
+checks the refusal to replace an existing file under SAFETY ON.
+
 TOTAL groups consecutive records with the same key. Scope, FOR and WHILE
 choose the records. FIELDS names the numeric fields to sum, and other
 fields take their values from the first record in the group. The output
@@ -284,9 +289,9 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY and
-  REPORT), MODIFY (all but COMMAND, FILE, LABEL, QUERY, REPORT and
-  STRUCTURE), SUSPEND, TEXT: #16,
+- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY,
+  REPORT and VIEW FROM ENVIRONMENT), MODIFY (all but COMMAND, FILE, LABEL,
+  QUERY, REPORT and STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - SET PATH, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,

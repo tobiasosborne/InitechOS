@@ -519,3 +519,6 @@ case forms-query-validation
 case forms-query-fields-page
 case forms-view-read
 case forms-view-errors
+case forms-view-environment
+case forms-view-safety
+case forms-view-vacant

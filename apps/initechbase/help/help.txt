@@ -430,6 +430,17 @@
 
  See also    :  MODIFY QUERY, SET FILTER
 
+@CREATE VIEW
+%info
+~CREATE VIEW
+ Syntax      :  CREATE VIEW <view file> FROM ENVIRONMENT
+
+ Description :  Saves the open databases, indexes, relations, field list,
+                filters and formats in a .VUE file. The file also records
+                the work area selected when you save it.
+
+ See also    :  SET VIEW, SET FIELDS
+
 @DELETE
 %info
 ~DELETE
@@ -1698,7 +1709,7 @@ UPPER(<expC>)                 The string in capitals.
                 The saved work area becomes current. CLOSE DATABASES closes
                 the files in the view.
 
- See also    :  SET FIELDS, CLOSE
+ See also    :  CREATE VIEW, SET FIELDS, CLOSE
 
 @SET ON/OFF
 %next

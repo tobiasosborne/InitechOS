@@ -455,14 +455,7 @@ static int repl_area_hook(void *user,xb_interp *ip,const char *verb,
     int rc;(void)user;
     if (repl_verb_eq(verb,"USE",(const char **)0)) rc=ibase_use_args(ip,args,ec);
     else if(repl_verb_eq(verb,"CLOSE",(const char **)0)) rc=repl_do_close(ip,args,ec);
-    else if (repl_verb_eq(verb, "SET", (const char **)0)) {
-        int len;
-        if (rt_kw_word(args, "VIEW\0", &len) != 0) return CMD_UNKNOWN;
-        args += len;
-        while (*args == ' ' || *args == '\t') ++args;
-        return ibase_set_view(ip, args, ec);
-    }
-    else return CMD_UNKNOWN;
+    else return ibase_view_cmd(ip, verb, args, ec);
     return rc==INTERP_OK ? CMD_OK : rc;
 }
 

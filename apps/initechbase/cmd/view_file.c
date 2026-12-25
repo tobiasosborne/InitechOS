@@ -2,6 +2,8 @@
  * fields and filters. Each area number in the body is zero-based.
  * Venv2 and vareas show both optional records and sparse work areas. */
 #include "ibase/view_file.h"
+#include "ibase/file_write.h"
+#include "ibase/forms.h"
 #include "ibase/nav.h"
 #include "ibase/rt.h"
 #include "ibase/set.h"
@@ -151,6 +153,75 @@ static int put_bytes(view_buffer *b, const void *s, unsigned n)
 static int put_text(view_buffer *b, const char *s)
 {
     return put_bytes(b, s, rt_strlen(s) + 1);
+}
+
+typedef struct {
+    ibase_file_write file;
+    unsigned left;
+    int error;
+} view_output;
+
+static void write_bytes(view_output *out, const void *bytes, unsigned n)
+{
+    if (out->error) return;
+    if (n > out->left) out->error = 43;
+    else if (out->file.pal->write(out->file.pal, out->file.fd, bytes, n) != (int32_t)n)
+        out->error = 8;
+    else out->left -= n;
+}
+
+static void write_text(view_output *out, const char *s)
+{
+    write_bytes(out, s, rt_strlen(s) + 1);
+}
+
+static void write_area(view_output *out, int area, const char *s)
+{
+    const uint8_t a[] = {(uint8_t)area, 0};
+    write_bytes(out, a, sizeof a);
+    write_text(out, s);
+}
+
+static int view_write(xb_interp *ip, const char *path, const ibase_view *view)
+{
+    uint8_t head[VIEW_HEADER] = {0};
+    view_output out;
+    ibase_pal_t *pal = xb_interp_pal(ip);
+
+    if (wa_output_is_open(xb_interp_env(ip), path)) return 3;
+    if (ibase_file_begin(&out.file, pal, path)) return 8;
+    out.left = IBASE_VIEW_BYTES;
+    out.error = 0;
+    head[0] = VIEW_VERSION;
+    head[10] = (uint8_t)view->field_count;
+    head[11] = (uint8_t)(view->field_count >> 8);
+    head[14] = (uint8_t)view->selected;
+    for (int i = 0; i < WA_NAREAS; ++i) {
+        head[4] += view->area[i].use != 0;
+        head[6] += view->area[i].format != 0;
+        head[8] += view->area[i].relation != 0;
+        head[12] += view->area[i].filter != 0;
+    }
+    write_bytes(&out, head, sizeof head);
+    for (int i = 0; i < WA_NAREAS; ++i)
+        if (view->area[i].use) write_area(&out, i, view->area[i].use);
+    for (int i = 0; i < WA_NAREAS; ++i)
+        if (view->area[i].format) write_area(&out, i, view->area[i].format);
+    for (int i = 0; i < WA_NAREAS; ++i) {
+        if (!view->area[i].relation) continue;
+        const uint8_t parent[] = {(uint8_t)i, 0};
+        write_bytes(&out, parent, sizeof parent);
+        write_area(&out, view->area[i].child - 1, view->area[i].relation);
+    }
+    if (view->fields) write_text(&out, view->fields);
+    for (int i = 0; i < WA_NAREAS; ++i)
+        if (view->area[i].filter) write_area(&out, i, view->area[i].filter);
+    write_bytes(&out, "\032", 1);
+    if (out.error) {
+        ibase_file_abort(&out.file);
+        return out.error;
+    }
+    return ibase_file_commit(&out.file, 0) ? 8 : 0;
 }
 
 static int put_part(view_buffer *b, const char *s, unsigned n, int uppercase)
@@ -371,7 +442,7 @@ int ibase_view_apply(xb_interp *ip, const ibase_view *view)
     return rc;
 }
 
-int ibase_set_view(xb_interp *ip, const char *arg, int *ec)
+static int set_view(xb_interp *ip, const char *arg, int *ec)
 {
     char name[IBASE_VIEW_PATH], data[IBASE_VIEW_BYTES];
     ibase_view view;
@@ -384,3 +455,83 @@ int ibase_set_view(xb_interp *ip, const char *arg, int *ec)
     return *ec ? -INTERP_ERR_EVAL : CMD_OK;
 }
 
+static int view_confirm_create(xb_interp *ip, const char *path, const char *operand, int *ec)
+{
+    static const char ask[] = " already exists, overwrite it? (Y/N) ";
+    ibase_pal_t *pal = xb_interp_pal(ip);
+    if (!set_get_safety(ip)) return 1;
+    pal_fd fd = pal->open(pal, path, PAL_RD);
+    if (fd == -PAL_ENOENT) return 1;
+    if (fd < 0 || pal->close(pal, fd)) {
+        *ec = 29;
+        return -INTERP_ERR_EVAL;
+    }
+
+    /* forms-view-safety: preserve the predecessor if the operator declines. */
+    unsigned n = 0;
+    while (operand[n] && operand[n] != ' ' && operand[n] != '\t') ++n;
+    xb_interp_output(ip, "\r\n", 2);
+    xb_interp_output(ip, path, n);
+    if (path[n]) xb_interp_output(ip, ".vue", 4);
+    xb_interp_output(ip, ask, sizeof ask - 1);
+    int key;
+    if (pal_console_attached(pal) && pal->conin_char)
+        key = ibase_get_read_key(pal);
+    else {
+        char reply[16];
+        key = xb_interp_read_line(ip, reply, sizeof reply) == 1 ? reply[0] : 0;
+    }
+    if (key == 'Y' || key == 'y') {
+        xb_interp_output(ip, "Yes", 3);
+        return 1;
+    }
+    xb_interp_output(ip, "No", 2);
+    return 0;
+}
+
+static int view_from_environment(xb_interp *ip, const char *arg, unsigned len, int *ec)
+{
+    char name[IBASE_VIEW_PATH], bare[IBASE_VIEW_PATH], data[IBASE_VIEW_BYTES];
+    ibase_view view;
+    if (len >= sizeof bare) { *ec = 10; return -INTERP_ERR_SYNTAX; }
+    rt_memcpy(bare, arg, len);
+    bare[len] = 0;
+    *ec = ibase_view_name(bare, name);
+    if (*ec) return -INTERP_ERR_EVAL;
+    /* A view can select an empty area while saving tables in other areas. */
+    wa_env *env = xb_interp_env(ip);
+    int any_open = 0;
+    for (int a = 1; a <= WA_NAREAS; ++a) any_open |= wa_is_open(env, a);
+    if (!any_open) {
+        int ready = xb_interp_ensure_table(ip, ec);
+        if (ready <= 0) return ready;
+    }
+    int ready = view_confirm_create(ip, name, bare, ec);
+    if (ready <= 0) return ready;
+    *ec = view_capture(ip, &view, data, 0);
+    if (!*ec) *ec = view_write(ip, name, &view);
+    return *ec ? -INTERP_ERR_EVAL : CMD_OK;
+}
+
+int ibase_view_cmd(xb_interp *ip, const char *verb, const char *arg, int *ec)
+{
+    int k = rt_kw_index(verb, "SET\0CREATE\0"), n;
+    if (k < 0 || rt_kw_word(arg, "VIEW\0", &n) != 0) return CMD_UNKNOWN;
+    arg += n;
+    while (*arg == ' ' || *arg == '\t') ++arg;
+    if (k == 0) return set_view(ip, arg, ec);
+    const char *tail = arg;
+    while (*tail && *tail != ' ' && *tail != '\t') ++tail;
+    unsigned len = (unsigned)(tail - arg);
+    while (*tail == ' ' || *tail == '\t') ++tail;
+    if (k == 1 && rt_kw_word(tail, "FROM\0", 0) == 0) {
+        tail += 4;
+        while (*tail == ' ' || *tail == '\t') ++tail;
+        if (rt_kw_index(tail, "ENVIRONMENT\0") != 0) {
+            *ec = 36;
+            return -INTERP_ERR_SYNTAX;
+        }
+        return view_from_environment(ip, arg, len, ec);
+    }
+    return CMD_UNKNOWN;
+}
