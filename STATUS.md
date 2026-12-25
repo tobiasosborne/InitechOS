@@ -1,7 +1,7 @@
 # Status
 
-Rewritten 2026-12-25 at about 13:50 CET, in phase 7, the last work on
-the master: every feature is in. On Spiral (WSL2, 64 cores, home
+Rewritten 2026-12-25 at about 15:15 CET, at the end of phase 7, the last
+work on the master: every feature, the books and the frame scene are in. On Spiral (WSL2, 64 cores, home
 /home/tobiasosborne; `-j16` is the normal figure). Setup: `docs/SETUP.md`.
 Reports and handoffs live in the private repository cloned at
 `/home/tobiasosborne/Projects/InitechOS-reports/`; this phase's are in
@@ -9,9 +9,10 @@ Reports and handoffs live in the private repository cloned at
 
 ## Head
 
-Every feature GOLDEN-MASTER names is on `origin/main` since f658b548. What
-remains: the last InitechBase fixes, the books, the frame, the closing
-certificate.
+Every feature GOLDEN-MASTER names is on `origin/main` since f658b548, the
+books since 81b93c7c, the frame scene smoke since 6d5f7a71. What remains:
+the closing certificate with the manuals smoke, and the operator's yes to
+the frame, which nobody else can give.
 
 Certificate on b4acfada, 2026-12-25 (evidence
 `~/w/cert-evidence/2026-12-25T085746Z-b4acfada7/`): clean test, image and
@@ -30,28 +31,20 @@ The closing certificate on the final head is still to come.
 |---|---|---|---|
 | 1 It boots | `make cert` boot legs on both emulators; image hash equal across two clean builds | both green on 9ada0415; top test and smoke green on every landing since that needed them | the closing certificate |
 | 2 InitechDOS | FAT differential vs mtools; kernel host suite; scripted DOS session on the booted image | this shift: shipped files dated 2-17-92 12:00p (3cebbb41); FDISK worded as DOS 3.30; MD on a refusing drive asks once; ECHO with a separator and drive changes, redirected (4958a896); F3 after Ctrl-C, ECHO's blank, ^C in a redirected file (1031cf1d); MKDIR aborts only after its undo (d9e8494b) | writing calls are undone before Abort takes effect (db723404, f3c359f8); every InitechDOS leg of `make -C dos smoke` (FAT16, transfer, ATA, XCOPY) green on f658b548, both emulators |
-| 3 The frame, alive | frame scene smoke; the operator looks at the live scene and the clip and says yes | unchanged this shift | the operator's eye; 14itf |
+| 3 The frame, alive | frame scene smoke; the operator looks at the live scene and the clip and says yes | `factory/smoke-frame.sh` drives the scene on both emulators (6d5f7a71); Geneva 9's `m` redrawn (O12, 386aa374); the other rulings seen in fresh pictures. Script, clip and pictures: reports `phase7/frame/LOOK.md` | the operator's eye; not accepted; 14itf |
 | 4 Desktop and small apps | each app's host suite and smoke; dead-command sweep | FLAIR keeps no events while a DOS program runs (ut5oi, 3c07103f) | nothing (duihg closed, not reproduced) |
-| 5 InitechBase | differential corpus vs real dBASE III+; round trips; Y2K program | h1887 (the overwritten year) fixed. New, each against genuine III+ 1.1: HELP with its menus and our own HELP.DBS; BROWSE panning, Set Options and phrases; memos of new records; command recall, F2 to F10; the designers' field menu, editing keys and zoom; every REPORT FORM and LABEL FORM option; the structure editor's menu and checks; COPY to DIF, SYLK, WKS; STRUCTURE EXTENDED and CREATE FROM; SORT's clauses; DIR paging; SET ALTERNATE's typed lines; file-name prompts. EDIT and CHANGE take scopes, FOR and WHILE (aa52c408); PRIVATE ALL and the scope of variables are as genuine (92979a7c). Since 25 December: TOTAL's clauses, SET FORMAT, FILTER TO FILE, FIELDS and VIEW, SET CARRY, SET MENU, INSERT BEFORE BLANK, APPEND FROM DIF, SYLK and WKS, function keys in the designers, status bar colours; the screen (daa024c4), view (61aa1757) and query (f658b548) designers and ASSIST (83ef3a11), each screen against genuine III+ | mvek9, o0uqn and what s7-fix holds, being landed |
+| 5 InitechBase | differential corpus vs real dBASE III+; round trips; Y2K program | h1887 (the overwritten year) fixed. New, each against genuine III+ 1.1: HELP with its menus and our own HELP.DBS; BROWSE panning, Set Options and phrases; memos of new records; command recall, F2 to F10; the designers' field menu, editing keys and zoom; every REPORT FORM and LABEL FORM option; the structure editor's menu and checks; COPY to DIF, SYLK, WKS; STRUCTURE EXTENDED and CREATE FROM; SORT's clauses; DIR paging; SET ALTERNATE's typed lines; file-name prompts. EDIT and CHANGE take scopes, FOR and WHILE (aa52c408); PRIVATE ALL and the scope of variables are as genuine (92979a7c). Since 25 December: TOTAL's clauses, SET FORMAT, FILTER TO FILE, FIELDS and VIEW, SET CARRY, SET MENU, INSERT BEFORE BLANK, APPEND FROM DIF, SYLK and WKS, function keys in the designers, status bar colours; the screen (daa024c4), view (61aa1757) and query (f658b548) designers and ASSIST (83ef3a11), each screen against genuine III+. The review's data-loss fixes are in (0b53412a to 10bc9efc); smoke green on 10bc9efc, both emulators | nothing at A or B |
 | 6 Initech 123, InitechWord | .WK1 and .WP5 differentials; suites and smokes; dead-command sweep | inline editing and F4 in 123 (c2a2dca8); Retrieve of DOS text (3653c941) | nothing at A or B |
 | 7 Turbo Initech | corpus vs Free Pascal; `make selfhost` and `make ddc`; finale run | finale green on QEMU and Bochs, 36 checks; self-host and Free Pascal bootstrap give the same 261199 bytes (721c4c5f). ry6ge, utyg7, j3gr6 closed | nothing at A or B |
-| 8 Delivery | clean install-and-boot run; manuals' screen and transcript check against the release candidate | the InitechBase books cover the commands of 6 and 22 December and HELP; the C: screens' free space is compared masked, printed as captured | ipu5: the books for this phase |
+| 8 Delivery | clean install-and-boot run; manuals' screen and transcript check against the release candidate | the InitechBase books cover all of phase 7 (81b93c7c): ASSIST, the screen, view and query builders, the new commands; every screen and transcript equal on 10bc9efc | ipu5: the replay on the final head |
 
 Open counts are not remaining work: most open rows are deferred,
 release 2, or check faults.
 
 ## Owners
 
-Phase 7, one worker a line; several share `apps/initechbase/` by file.
-
-| Line | Work |
-|---|---|
-| s7-fix | index checks, the product's own name, small InitechBase faults |
-| s7-rv2 | the one review of the builders and ASSIST |
-| s7-man | `manuals/` |
-
-The orchestrator holds `mk/`, `sdk/`, `factory/` and the top Makefile.
-After these: the books on the release candidate, then the frame.
+No line is open. The orchestrator holds `mk/`, `sdk/`, `factory/` and the
+top Makefile until the closing certificate is in.
 
 ## Landing
 
