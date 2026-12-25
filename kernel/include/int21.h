@@ -956,6 +956,8 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
  * the outermost release, after undo and shared-handle bookkeeping. */
 void int21_abort_hold(void);
 void int21_abort_release(void);
+/* Nonzero while a drive is only put back, not opened for a file call. */
+int int21_restoring_drive(void);
 /* A graphical environment that owns the screen and keyboard binds this while
  * it runs (NULL unbinds). The prompt calls it with 1 before its message and
  * with 0 once the answer is read, before an Abort ends the program: lend the

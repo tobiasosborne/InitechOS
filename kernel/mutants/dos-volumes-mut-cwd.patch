@@ -2,7 +2,7 @@
 # test: test-dos-volumes-host
 --- a/int21.c
 +++ b/int21.c
-@@ -142,7 +142,7 @@
+@@ -160,7 +160,7 @@
  {
      if (drive >= 4u || (g_select_drive ? !g_select_drive(drive) : drive != 0u))
          return 0;
@@ -10,4 +10,4 @@
 +    g_io_drive = 0;
      return 1;
  }
- void int21_set_drive_selector(int (*select)(unsigned))
+ /* Putting a drive back is no file access (fileio_fat.c fat_select_drive). */

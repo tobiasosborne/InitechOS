@@ -9,4 +9,4 @@
 +    if (letter == 1u || letter == 3u) letter = 0u;
      if (letter == 1u || letter > 3u) return 0;
      unsigned slot = letter ? letter - 1u : 0u;
-     if (!mount_ready(&g_mounts[slot])) return 0;
+     /* The default drive put back before a call: that call may use no file,

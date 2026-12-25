@@ -2,10 +2,10 @@
 # test: test-dos-volumes-host
 --- a/int21.c
 +++ b/int21.c
-@@ -4839,6 +4839,7 @@
+@@ -5019,6 +5019,7 @@
          }
      }
-     (void)select_volume(g_current_drive);
+     restore_volume(g_current_drive);
 +    count = 1u;
      set_al(f, (uint8_t)count);
      cf_clear(f);

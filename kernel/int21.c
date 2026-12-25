@@ -163,6 +163,15 @@ static int select_volume(unsigned drive)
     g_io_drive = drive;
     return 1;
 }
+/* Putting a drive back is no file access (fileio_fat.c fat_select_drive). */
+static int g_restoring_drive;
+int int21_restoring_drive(void) { return g_restoring_drive; }
+static void restore_volume(unsigned drive)
+{
+    g_restoring_drive = 1;
+    (void)select_volume(drive);
+    g_restoring_drive = 0;
+}
 void int21_set_drive_selector(int (*select)(unsigned))
 {
     g_select_drive = select;
@@ -472,7 +481,7 @@ void int21_cwd_restore(const int21_cwd_snapshot_t *s)
         g_cwd_starts[d]=s->starts[d];
         for(unsigned i=0;i<INT21_CWD_MAX;i++) g_cwd_paths[d][i]=s->paths[d][i];
     }
-    (void)select_volume(s->io_drive);
+    restore_volume(s->io_drive);
     g_cwd_start_cluster = s->start_cluster;
     for (uint32_t i = 0u; i < INT21_CWD_MAX; i++) {
         g_cwd_path[i] = s->path[i];
@@ -3030,7 +3039,7 @@ uint16_t int21_file_replace(const char *staged, const char *dest,
         if (!g_file || !g_file_replace) err = INT21_ERR_ACCESS_DENIED;
         else err = g_file_replace(source_leaf, dest_leaf, dest_dir, cleanup_error);
     }
-    (void)select_volume(saved_drive);
+    restore_volume(saved_drive);
     return err;
 }
 
@@ -4124,7 +4133,7 @@ static void do_getdpb(int_frame_t *f, uint8_t dl)
                 g_dpb[d].free_cnt = fr;
         }
     }
-    (void)select_volume(io);
+    restore_volume(io);
     if (!found) { set_al(f, 0xFFu); return; }
     f->ebx = (uint32_t)(uintptr_t)&g_dpb[want];
     set_al(f, 0u);
@@ -5009,7 +5018,7 @@ static void do_seldisk(int_frame_t *f)
             break;
         }
     }
-    (void)select_volume(g_current_drive);
+    restore_volume(g_current_drive);
     set_al(f, (uint8_t)count);
     cf_clear(f);
 }
@@ -5551,7 +5560,7 @@ static void int21_dispatch_body(int_frame_t *frame)
     uint8_t ah = (uint8_t)((frame->eax >> 8) & 0xFFu);
     /* Restart must not be cancelled into stale DOS state by Ctrl-C. */
     if(ah==DOS_OEM_RESTART && frame_al(frame)==0){do_oem_restart(frame);return;}
-    (void)select_volume(g_current_drive);
+    restore_volume(g_current_drive);
 
     /* DEC-16 Sec 3.3 Fork A / C-6; MS-DOS 3.3 Reference p.38 (PDF123):
      * BREAK ON extends Ctrl-C checking to disk reads/writes and other DOS

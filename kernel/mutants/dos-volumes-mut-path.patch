@@ -7,6 +7,6 @@
      if (letter == 1u || letter > 3u) return 0;
      unsigned slot = letter ? letter - 1u : 0u;
 +    slot = 0;
-     if (!mount_ready(&g_mounts[slot])) return 0;
-     g_mount = &g_mounts[slot];
-     return 1;
+     /* The default drive put back before a call: that call may use no file,
+      * so it does not wait for a drive with an undo left to finish. */
+     if (int21_restoring_drive && int21_restoring_drive()) {

@@ -58,6 +58,7 @@ extern void int21_set_verify_sink(void (*sink)(int on)) __attribute__((weak));
 /* Without the dispatcher there is no program to end either. */
 extern void int21_abort_hold(void) __attribute__((weak));
 extern void int21_abort_release(void) __attribute__((weak));
+extern int int21_restoring_drive(void) __attribute__((weak));
 
 /* DOS error codes returned to int21.c (the same set int21.h uses). */
 #define FILEIO_ERR_FILE_NOT_FOUND  0x0002u
@@ -82,6 +83,7 @@ typedef struct {
     const blockdev_t *fat_reload;
     fat12_fat_window_t window;
     uint8_t metadata_uncertain;
+    fat12_undo_entry_t undo_entry;
     uint8_t window_buf[2u * BLOCKDEV_SECTOR_SIZE];
 } fileio_mount_t;
 static fileio_mount_t g_mounts[3]; /* A, C, D; B is unassigned. */
@@ -94,10 +96,8 @@ static int g_system_drive = -1;
 static int mount_ready(fileio_mount_t *m)
 {
     if (!m->vol || (m->metadata_uncertain & FAT12_UNDO_BLOCKED)) return 0;
-    if (m->metadata_uncertain == FAT12_UNDO_FAT) {
-        if (fat12_restore_fats(m->vol, m->fat, m->fat_len)) return 0;
-        m->metadata_uncertain = 0;
-    }
+    if (m->metadata_uncertain &&
+        fat12_finish_undo(m->vol, m->fat, m->fat_len)) return 0;
     if (m->fat_reload) {
         fat12_volume_t raw = *m->vol;
         raw.dev = m->fat_reload;
@@ -111,7 +111,11 @@ static int fat_select_drive(unsigned letter)
 {
     if (letter == 1u || letter > 3u) return 0;
     unsigned slot = letter ? letter - 1u : 0u;
-    if (!mount_ready(&g_mounts[slot])) return 0;
+    /* The default drive put back before a call: that call may use no file,
+     * so it does not wait for a drive with an undo left to finish. */
+    if (int21_restoring_drive && int21_restoring_drive()) {
+        if (!g_mounts[slot].vol) return 0;
+    } else if (!mount_ready(&g_mounts[slot])) return 0;
     g_mount = &g_mounts[slot];
     return 1;
 }
@@ -1156,7 +1160,8 @@ int fileio_fat_add_drive(unsigned letter, fat12_volume_t *vol)
     uint32_t bytes = (uint32_t)vol->bpb.sectors_per_fat * 512u;
     m->vol = 0;
     m->fat_reload = 0;
-    if (m->metadata_uncertain) m->metadata_uncertain = FAT12_UNDO_BLOCKED;
+    /* A new boot record: the volume is read afresh, as after a restart. */
+    m->metadata_uncertain = 0;
     if (vol->fat_type == FAT_TYPE_FAT12 && bytes <= sizeof m->fat) {
         int rc = fat12_read_fat(vol, m->fat, sizeof m->fat);
         if (rc) return rc;
@@ -1168,6 +1173,7 @@ int fileio_fat_add_drive(unsigned letter, fat12_volume_t *vol)
         m->fat_len = 0;
     }
     vol->metadata_uncertain = &m->metadata_uncertain;
+    vol->undo_entry = &m->undo_entry;
     m->vol = vol;
     return 0;
 }
@@ -1249,7 +1255,11 @@ static void mount_raw_written(fileio_mount_t *m, uint32_t lba, uint32_t count,
 {
     const fat12_volume_t *vol = m->vol;
     if (!vol || !buf || !count) return;
-    if (m->metadata_uncertain) m->metadata_uncertain = FAT12_UNDO_BLOCKED;
+    if (m->metadata_uncertain) {
+        m->metadata_uncertain = lba ? FAT12_UNDO_BLOCKED : 0u;
+        /* FORMAT A: writes the boot record; go by the disk from here on. */
+        if (!lba && m->fat_len) m->fat_reload = vol->dev;
+    }
     uint32_t first = vol->first_fat_sector;
     uint32_t end = first + vol->bpb.sectors_per_fat;
     uint32_t lo = lba > first ? lba : first;

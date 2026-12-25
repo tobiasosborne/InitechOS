@@ -27,6 +27,10 @@ static uint32_t undo_bad_lba = BAD;
 static unsigned undo_refusals;
 static int landed_error, undo_once;
 static int stuck, armed;
+/* From the refused write on, the drive answers nothing, as with BSY stuck
+ * (ata.c then waits 31 seconds for each transfer). */
+static int dies, dead;
+static unsigned unanswered;
 static uint8_t exit_code;
 static jmp_buf parent;
 static char answer;
@@ -36,6 +40,7 @@ static int disk_read(void *ctx, uint32_t lba, uint32_t n, void *buf)
 {
     (void)ctx;
     if (lba + n > SECTORS) return -1;
+    if (dead) { unanswered++; return -3; }
     memcpy(buf, disk + lba * 512u, n * 512u);
     return 0;
 }
@@ -44,9 +49,11 @@ static int disk_write(void *ctx, uint32_t lba, uint32_t n, const void *buf)
 {
     (void)ctx;
     if (lba + n > SECTORS) return -1;
+    if (dead) { unanswered++; return -3; }
     for (uint32_t i = 0; i < n; i++) {
         if (armed) {
             if (++writes == refuse_at) {
+                dead = dies;
                 bad_lba = lba + i;
                 refusals++;
                 if (landed_error)
@@ -317,9 +324,51 @@ int main(int argc, char **argv)
           exits == 1 && exit_code == 0x23 && questions == 1,
           "Abort cannot restore the published directory entry on failed media");
     start_program();
+    armed = 1;   /* the directory sector still refuses its preimage */
     int next_handle = dos(0x3c00, 0, 0, "AFTER.TXT");
     CHECK(next_handle < 0 || dos(0x4000, (uint32_t)next_handle, 3000, data) < 0,
           "the next writer cannot reuse allocation after an unconfirmed undo");
+    armed = 0;
+    /* FORMAT writes the whole disk anew through raw I/O, boot record too. */
+    memcpy(disk, base, sizeof disk);
+    fileio_fat_absdisk_written(vol.first_fat_sector, 1, base + vol.first_fat_sector * 512u);
+    fileio_fat_absdisk_written(0, 1, base);
+    start_program();
+    CHECK(dos(0x3c00, 0, 0, "AFTER.TXT") >= 0, "a disk formatted since then is usable");
+
+    /* The drive falls silent in a call and answers again later. */
+    static void (*const silent[])(void) = {op_unlink, op_creat_grow, op_first, op_mkdir};
+    landed_error = 0; undo_bad_lba = BAD;
+    for (volatile unsigned o = 0; o < sizeof silent / sizeof silent[0]; o++)
+    for (volatile unsigned k = 0; k < 9; k++) {
+        memcpy(disk, base, sizeof disk);
+        armed = dead = 0; dies = 1;
+        writes = refusals = questions = exits = unanswered = 0;
+        if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+        refuse_at = k;
+        sft_init();
+        start_program();
+        if (!setjmp(parent)) silent[o]();
+        armed = 0;
+        if (k && !dead) continue;   /* the call makes fewer writes */
+        unsigned undo = unanswered;
+        unanswered = 0;
+        start_program();
+        for (int i = 0; i < 10; i++) { dos(0x0200, 0, 0, "x"); dos(0x3000, 0, 0, 0); }
+        printf("silent call %u write %u: undo waits %u, 20 other calls wait %u\n",
+               o, k, undo, unanswered);
+        CHECK(undo <= 4, "the undo does not wait again and again for a silent drive");
+        CHECK(!unanswered, "calls that use no file do not wait for the silent drive");
+        dead = dies = 0;
+        if (!setjmp(parent)) {
+            int h = dos(0x3c00, 0, 0, "AFTER.TXT");
+            CHECK(h >= 0 && dos(0x4000, (uint32_t)h, 3000, data) == 3000,
+                  "the drive can be written again once it answers");
+            dos(0x3e00, (uint32_t)h, 0, 0);
+        }
+        fprintf(out, "silent%u %u once Abort\n", o, k);
+        fwrite(disk, 1, sizeof disk, out);
+    }
     if (fclose(out)) return 2;
     return TEST_SUMMARY("write-abort");
 }

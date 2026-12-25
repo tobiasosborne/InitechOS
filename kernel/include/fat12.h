@@ -135,6 +135,13 @@ typedef struct fat12_fat_window {
 /* A mounted volume: a parsed BPB plus precomputed derived geometry. No heap;
  * the caller embeds/owns this. All sector counts are in the volume's sectors
  * (bytes_per_sector each). */
+/* A directory entry that an undo could not put back yet. */
+typedef struct {
+	uint16_t parent;        /* first cluster of its directory; 0 = root */
+	uint32_t slot;
+	dir_entry_t entry;
+} fat12_undo_entry_t;
+
 typedef struct fat12_volume {
 	const blockdev_t *dev;        /* backing block device (caller-owned)        */
 	/* DEC-07a: device origin; all geometry below remains VOLUME-relative.
@@ -163,6 +170,7 @@ typedef struct fat12_volume {
 	/* Mounted file service owns this latch. An unrecoverable metadata undo
 	 * leaves the raw disk available for repair and closes the file view. */
 	uint8_t *metadata_uncertain;
+	fat12_undo_entry_t *undo_entry;    /* set and cleared with the latch */
 } fat12_volume_t;
 
 /* A directory cursor (beads initech-ti8): the FIXED root directory OR a
@@ -714,10 +722,13 @@ int fat12_set_entry(void *fat, uint32_t fat_len, uint16_t cluster,
  */
 int fat12_flush_fats(const fat12_volume_t *vol, const void *fat,
                      uint32_t fat_len);
-/* FAT-only undo can be retried from the resident preimage. A directory
- * whose preimage could not be restored requires repair through raw I/O. */
+/* What an undo still has to put back. Both are tried again before the next
+ * file access, so a drive that answers again is usable again. BLOCKED: a raw
+ * write came in between and the preimages no longer apply. */
 #define FAT12_UNDO_FAT 1u
 #define FAT12_UNDO_BLOCKED 2u
+#define FAT12_UNDO_ENTRY 4u
+int fat12_finish_undo(const fat12_volume_t *vol, const void *fat, uint32_t fat_len);
 int fat12_restore_fats(const fat12_volume_t *vol, const void *fat, uint32_t fat_len);
 
 /*

@@ -240,6 +240,7 @@ static int mount_primary(fat12_volume_t *vol, const blockdev_t *dev, void *secto
 	 * leaves this NULL. */
 	vol->fat_window = 0;
 	vol->metadata_uncertain = 0;
+	vol->undo_entry = 0;
 	vol->dev = dev;
 	vol->base_lba = 0u;
 	vol->total_sectors = 0u;
@@ -1464,6 +1465,15 @@ int fat12_set_entry(void *fat, uint32_t fat_len, uint16_t cluster,
 /* A rejected multi-sector write may have written a prefix. During undo,
  * try each sector of a rejected copy and continue to the remaining copies.
  * The disk's original bytes are the oracle (test_write_abort.c). */
+static int fat12_silent(const fat12_volume_t *vol)
+{
+	/* A drive that does not even read its boot sector is not answering.
+	 * Each further transfer may wait 31 seconds (ata.c): leave the rest of
+	 * the undo to fat12_finish_undo. */
+	uint8_t boot[BLOCKDEV_SECTOR_SIZE];
+	return fat12_read_sectors(vol, 0u, 1u, boot) != 0;
+}
+
 static int fat12_write_fats(const fat12_volume_t *vol, const void *fat,
                             uint32_t fat_len, int restoring)
 {
@@ -1488,7 +1498,7 @@ static int fat12_write_fats(const fat12_volume_t *vol, const void *fat,
 		               (uint32_t)i * (uint32_t)vol->bpb.sectors_per_fat;
 		if (!fat12_write_sectors(vol, lba, vol->bpb.sectors_per_fat, fat))
 			continue;
-		if (!restoring) return FAT12_ERR_WRITE;
+		if (!restoring || fat12_silent(vol)) return FAT12_ERR_WRITE;
 		for (uint32_t j = 0; j < vol->bpb.sectors_per_fat; j++) {
 			uint8_t actual[BLOCKDEV_SECTOR_SIZE];
 			const uint8_t *want = (const uint8_t *)fat + j * sizeof actual;
@@ -1529,7 +1539,7 @@ static int fat12_undo_result(const fat12_volume_t *vol, int rc,
 	if (vol->metadata_uncertain) {
 		*vol->metadata_uncertain &= (uint8_t)~FAT12_UNDO_FAT;
 		if (restore_fat != FAT12_OK) *vol->metadata_uncertain |= FAT12_UNDO_FAT;
-		if (restore_dir != FAT12_OK) *vol->metadata_uncertain |= FAT12_UNDO_BLOCKED;
+		if (restore_dir != FAT12_OK) *vol->metadata_uncertain |= FAT12_UNDO_ENTRY;
 	}
 	return restore_fat != FAT12_OK || restore_dir != FAT12_OK ? FAT12_ERR_WRITE : rc;
 }
@@ -1984,13 +1994,34 @@ static int fat12_restore_dirent(const fat12_volume_t *vol, const void *fat,
                                 const dir_entry_t *old, void *sector_buf)
 {
 	g_undo++;
-	int rc = fat12_publish_dirent(vol, fat, fat_len, parent == 0u,
-	                             parent, slot, old, sector_buf, 0);
-	if (rc != FAT12_OK)
+	int silent = fat12_silent(vol);
+	int rc = silent ? FAT12_ERR_WRITE :
+	         fat12_publish_dirent(vol, fat, fat_len, parent == 0u,
+	                              parent, slot, old, sector_buf, 0);
+	if (rc != FAT12_OK && !silent)
 		rc = fat12_publish_dirent(vol, fat, fat_len, parent == 0u,
 		                          parent, slot, old, sector_buf, 0);
 	g_undo--;
+	if (rc != FAT12_OK && vol->undo_entry) {
+		vol->undo_entry->parent = parent;
+		vol->undo_entry->slot = slot;
+		vol->undo_entry->entry = *old;
+	}
 	return rc;
+}
+
+int fat12_finish_undo(const fat12_volume_t *vol, const void *fat, uint32_t fat_len)
+{
+	static uint8_t sector[BLOCKDEV_SECTOR_SIZE];
+	if (fat12_restore_fats(vol, fat, fat_len) != FAT12_OK) return FAT12_ERR_WRITE;
+	if (*vol->metadata_uncertain & FAT12_UNDO_ENTRY) {
+		const fat12_undo_entry_t e = *vol->undo_entry;
+		if (fat12_restore_dirent(vol, fat, fat_len, e.parent, e.slot,
+		                         &e.entry, sector) != FAT12_OK)
+			return FAT12_ERR_WRITE;
+	}
+	*vol->metadata_uncertain = 0;
+	return FAT12_OK;
 }
 
 /* Write a single dir entry (32 bytes) to its root-dir slot on disk (the root-
