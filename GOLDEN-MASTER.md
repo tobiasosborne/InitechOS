@@ -84,8 +84,12 @@ legacy tree to find more is not.
   `JOIN`, `UPDATE`; the program editor `MODIFY COMMAND` and the report
   and label generators (`CREATE`/`MODIFY REPORT` and `LABEL`); then
   `HELP`. Each is captured from real dBASE III+ before it is written.
-  `ASSIST` and the query, view and screen builders are decided once
-  the editors are in.
+- `ASSIST` and the query, view and screen builders (operator,
+  2026-12-25): `ASSIST`; `CREATE` and `MODIFY QUERY`, `VIEW` and
+  `SCREEN`; and what those need to be usable, such as `SET FORMAT`,
+  `SET VIEW`, `SET FILTER TO FILE` and `SET FIELDS`. `SET CATALOG` only
+  if a builder cannot work without it. Each is captured from real
+  dBASE III+ before it is written.
 - A frozen omission list: what real dBASE III+ has that InitechBase
   still refuses, each refused with the period error message.
 - *Accept:* the differential corpus against real dBASE III+; round-trip
@@ -123,8 +127,8 @@ legacy tree to find more is not.
 
 ## Release 2 (not being built now)
 
-- InitechBase full-screen suite: BROWSE, EDIT, the designers, ASSIST,
-  and the rest of dBASE III+ parity.
+- The rest of dBASE III+ parity in InitechBase: what its frozen omission
+  list still names.
 - Full Lotus 1-2-3 R2.2 and WordPerfect 5.1 parity; the second "face" of
   each.
 - A real paint program.
