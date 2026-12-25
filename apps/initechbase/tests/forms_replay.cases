@@ -540,8 +540,8 @@ case forms-a12-files
 case forms-a14-places
 case forms-a15-rename
 differs forms-a01-frame dump:setup rows:7-11+rows:22 Catalog is a frozen omission (README ASSIST)
-differs forms-a01-frame dump:create rows:3-4+rows:22 greyed until the screen and view builders land (README ASSIST)
-differs forms-a01-frame dump:modify rows:3-4+rows:22+rows:24+cursor greyed until the screen and view builders land (README ASSIST)
+differs forms-a01-frame dump:create rows:4+rows:22 View is greyed until its builder lands (README ASSIST)
+differs forms-a01-frame dump:modify rows:4+rows:22 View is greyed until its builder lands (README ASSIST)
 differs forms-a01-frame dump:tools rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
 differs forms-a01-frame dump:help rows:3-13+rows:22 the help text is masked in the capture; Import and Export are frozen omissions (README ASSIST)
 differs forms-a02-open dump:drive rows:7-11 Catalog is a frozen omission (README ASSIST)
@@ -559,7 +559,7 @@ differs forms-a09-program dump:again rows:7-11 Catalog is a frozen omission (REA
 differs forms-a12-files dump:cpname rows:8-18+cursor the box stands under a menu without Import and Export (README ASSIST)
 differs forms-a13-create dump:drives rows:8-11 Import and Export are frozen omissions (README ASSIST)
 differs forms-a13-create dump:set rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
-differs forms-a13-create dump:new rows:4 greyed until the view builder lands (README ASSIST)
+differs forms-a13-create dump:new rows:4 View is greyed until its builder lands (README ASSIST)
 differs forms-a15-rename dump:renname rows:8-18+rows:22+cursor the box stands under a menu without Import and Export; the capture disk holds the mint's files
 differs forms-a15-rename dump:renamed rows:22 the capture disk holds the mint's files
 case forms-a16-format
@@ -623,3 +623,11 @@ differs forms-s29-assist dump:again rows:0+rows:4 the clock runs in a monitor ca
 differs forms-s29-assist dump:start rows:0 the clock runs in a monitor capture and is masked
 differs forms-s29-assist dump:page rows:0 the clock runs in a monitor capture and is masked
 differs forms-s29-assist dump:board rows:0 the clock runs in a monitor capture and is masked
+case forms-a23-screen
+differs forms-a23-screen dump:name rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
+differs forms-a23-screen dump:back rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
+differs forms-a23-screen dump:file rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
+differs forms-a23-screen dump:mback rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
+differs forms-a23-screen dump:page rows:0 the clock runs in a monitor capture and is masked
+differs forms-a23-screen dump:esc rows:0 the clock runs in a monitor capture and is masked
+differs forms-a23-screen dump:mod rows:0 the clock runs in a monitor capture and is masked

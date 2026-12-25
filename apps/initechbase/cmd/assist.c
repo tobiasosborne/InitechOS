@@ -313,7 +313,7 @@ static AF int as_usable(int id)
     switch (id) {
     /* These wait for the view builder. */
     case C_VUE: case M_VUE: return 0;
-    case I_USE: case I_FORMAT: case I_QUERY: case I_VIEW: case I_QUIT: case C_DBF: case T_DRIVE: case T_COPY: case T_DIR:
+    case I_USE: case I_FORMAT: case I_QUERY: case I_VIEW: case M_SCR: case I_QUIT: case C_DBF: case T_DRIVE: case T_COPY: case T_DIR:
     case T_RENAME: case T_ERASE: return 1;
     case C_SCR: case C_QRY: case C_FRM: case C_LBL: return 1;
     case P_SEEK: return A.tbl && wa_master_order(env, wa_selected(env)) > 0;
