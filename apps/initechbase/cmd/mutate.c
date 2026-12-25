@@ -3332,6 +3332,7 @@ static IBASE_OVL_TEXT(file) int d_sylk_value(d_import_cell *v,const char **token
             if(len<sizeof v->text)v->text[len++]=c;
         }
     } else {
+        while(*p==' ')p++;
         while(*p && *p!=';') {
             if(len<sizeof v->text)v->text[len++]=*p;
             p++;
@@ -3474,6 +3475,14 @@ static IBASE_OVL_TEXT(file) int d_sheet_write_value(d_append *a,dbf_table *tbl,u
     if(field->type=='L' && a->mode!=D_APP_SYLK) {
         int yes=cell->kind==D_CELL_LOGICAL && cell->number!=0;
         value=xb_c(yes?"T":"F",1);
+    } else if(field->type=='C' && a->mode==D_APP_WKS && cell->kind==D_CELL_NUMBER) {
+        unsigned first=0;
+        /* III+ moves the rounded number to the start of its ten-cell
+         * conversion buffer and leaves the old trailing bytes (q13, q14). */
+        dec_format_even(cell->number,10,0,text);
+        while(first<10 && text[first]==' ')first++;
+        for(unsigned i=0;i+first<10;i++)text[i]=text[i+first];
+        value=xb_c(text,10);
     } else if(field->type=='N' && (a->mode==D_APP_WKS ||
                                   (a->mode==D_APP_SYLK && cell->kind==D_CELL_NUMBER))) {
         double n=cell->kind==D_CELL_NUMBER?cell->number:dec_parse(cell->text,(int)len);

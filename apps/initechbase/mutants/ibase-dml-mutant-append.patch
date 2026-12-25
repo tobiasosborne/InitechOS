@@ -2,8 +2,8 @@
 --- a/cmd/mutate.c
 +++ b/cmd/mutate.c
 @@ -2692,6 +2692,7 @@
-     batch=wa_index_count(env,area)==0;
-     while(!rc && (a.mode?a.c>=0:a.r<dbf_nrec(a.src))) {
+             sheet_body=1;
+         } else if(a.mode?a.c<0:a.r>=dbf_nrec(a.src))break;
          if(!a.mode) {
 +            if(a.r+1==dbf_nrec(a.src))break; /* drop the last incoming record */
              if(dbf_read_rec(a.src,++a.r,a.in,&del)) { rc=29;break; }

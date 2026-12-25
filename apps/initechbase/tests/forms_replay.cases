@@ -207,6 +207,8 @@ case cmd-q09-sheet-errors
 case cmd-q10-wks-errors
 case cmd-q11-sheet-eof
 case cmd-q12-sheet-empty
+case cmd-q13-sheet-columns
+case cmd-q14-wks-numbers
 differs cmd-q07-sheet-values export:IDIF.DBF dbf-eof preserve the completed DBF after a DIF error
 differs cmd-q08-dif export:PART.DBF dbf-eof preserve the completed DBF after a DIF error
 differs cmd-q09-sheet-errors export:BAD.DBF dbf-eof preserve the completed DBF after a SYLK error

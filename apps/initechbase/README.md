@@ -102,6 +102,8 @@ APPEND FROM also reads TYPE DIF, SYLK and WKS by column position, starting
 with the first spreadsheet row. An invalid file reports the III+ format error,
 and any completed records stay in the table (cmd-q07-sheet-values through
 cmd-q12-sheet-empty). The table retains its EOF marker after such an error.
+WKS numbers imported into character fields use the III+ ten-cell integer
+conversion, including the leftover digits on its right (cmd-q13, cmd-q14).
 JOIN WITH, TO, FOR and FIELDS (either table's names and alias->name) and
 UPDATE ON, FROM, REPLACE and RANDOM follow audit-captures/initech-gm5-join;
 UPDATE finds each source record's key by scanning the target in its order.
