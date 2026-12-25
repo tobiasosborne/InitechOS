@@ -66,6 +66,17 @@ assert 'DOS-saved proved source fits input capacity' test "$(wc -c < "$out/dos/I
 assert 'DOS-saved compiler source compiles' compile_cli "$out/dos" INPUT.PAS
 assert 'DOS CRLF and EOF marker are accepted' grep -Fx INPUT.PAS "$out/dos/transcript"
 assert_not 'DOS-saved source has no compile errors' grep -E 'TURBO-.*(ERROR|SKIP)' "$out/dos/transcript"
+# As in Turbo Pascal and Free Pascal, 1Ah ends the source wherever it stands:
+# what follows it is not read, so the file fails exactly as one cut off there.
+setup mkdir -p "$out/eof-cut" "$out/eof-mark"
+setup printf 'program P;\r\nbegin\r\n  writeln(1);\r\n' > "$out/eof-cut/INPUT.PAS"
+setup printf 'program P;\r\nbegin\r\n  writeln(1);\r\n\032end.\r\n' > "$out/eof-mark/INPUT.PAS"
+for name in eof-cut eof-mark; do
+ eof_rc=0; compile_cli "$out/$name" INPUT.PAS || eof_rc=$?
+ case $eof_rc in 0|1) :;; *) echo 'ERROR end-of-file compiler run' >&2; exit 2;; esac
+ assert "$name:program without its end is refused" test "$eof_rc" -eq 1
+done
+assert 'text after the EOF marker is not read' cmp "$out/eof-cut/transcript" "$out/eof-mark/transcript"
 setup cp "$source" "$out/lf/INPUT.PAS"
 if [ -n "${TURBO_SELF_RUNS:-}" ] && [ -f "$TURBO_SELF_RUNS/a/complete" ]; then
  # The default suite already translated this exact LF source and compared
