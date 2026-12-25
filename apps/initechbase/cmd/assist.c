@@ -55,7 +55,7 @@ static struct {
     int info;                   /* the field box's row */
     int mask;                   /* the field types a field list may take */
     char *files;                /* the file list, 13 bytes a name */
-    int nfiles;
+    int nfiles, error;
     uint8_t *picked;            /* fields used, or an index file's order */
     int npicked;
 } A;
@@ -695,7 +695,9 @@ static AF int as_find(int drive, const char *ext)
     pat[0] = (char)drive;
     as_name(pat + 4, ext);
     for (rc = A.pal->find(A.pal, pat, &f); !rc && n < 2000; rc = A.pal->find(A.pal, 0, &f)) n++;
-    if (n && (p = A.files = (char *)A.pal->acquire(A.pal, (uint32_t)n * 13u)) != 0) {
+    if (n) {
+        p = A.files = (char *)A.pal->acquire(A.pal, (uint32_t)n * 13u);
+        if (!p) { A.error = 43; return 0; }
         for (rc = A.pal->find(A.pal, pat, &f); !rc && A.nfiles < n; rc = A.pal->find(A.pal, 0, &f), p += 13) {
             for (i = 0; i < 12 && f.name[i]; i++) p[i] = f.name[i] >= 'a' && f.name[i] <= 'z' ? (char)(f.name[i] - 32) : f.name[i];
             p[i] = 0;
@@ -732,7 +734,7 @@ static AF int as_indexes(int drive)
     if (!as_adds(" INDEX")) return 0;
     if (!as_find(drive, "NDX")) return 0;
     A.picked = (uint8_t *)A.pal->acquire(A.pal, (uint32_t)A.nfiles);
-    if (!A.picked) return 0;
+    if (!A.picked) { A.error = 43; return 0; }
     rt_memset(A.picked, 0, (uint32_t)A.nfiles);
     as_line(23, as_nav[N_LEAVE]);
     as_line(24, as_nav[N_INDEX]);
@@ -758,7 +760,7 @@ static AF int as_fields_start(int mask)
     as_free();
     A.mask = mask;
     A.picked = (uint8_t *)A.pal->acquire(A.pal, (uint32_t)n);
-    if (!A.picked) return 0;
+    if (!A.picked) { A.error = 43; return 0; }
     rt_memset(A.picked, 0, (uint32_t)n);
     for (i = 0; i < n; i++) any |= as_open(K_FIELD, i);
     return any;
@@ -1083,7 +1085,7 @@ static AF int assist_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
 {
     int key, i, was;
     wa_env *env = xb_interp_env(ip);
-    (void)k; (void)args; (void)ec;
+    (void)args;
     A.ip = ip; A.pal = xb_interp_pal(ip);
     if (k) {                                        /* a new ASSIST */
         A.menu = 0; A.located = 0;
@@ -1110,8 +1112,10 @@ static AF int assist_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
         case IBASE_KEY_F1: if (as_usable(as_id())) as_help(); break;
         case IBASE_KEY_ENTER:
             if (!as_usable(as_id())) goto again;
+            A.error = 0;
             i = as_build();
             as_free();
+            if (A.error) { *ec = A.error; return -INTERP_ERR_NOMEM; }
             if (i) {
                 for (i = 1; i < 25; i++) if (i != 22) as_fill(i, 0, 7, ' ', 80);
                 as_cursor(21, 0);
@@ -1202,7 +1206,7 @@ static int assist_hook(void *user, xb_interp *ip, const char *verb, const char *
     x->screen_row = 0; x->screen_col = 0; x->screen_cleared = 1;
     p->paint(p, 0, 0, "", 0);
     ibase_status_repaint(ip);
-    *ec = 0;
+    if (rc >= 0) *ec = 0;
     return rc;
 }
 int assist_register(xb_interp *ip)

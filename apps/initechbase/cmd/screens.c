@@ -1376,6 +1376,35 @@ static T int sc_pages(int n)
     for (i = 0; i < Z.nb; i++) if (Z.b[i].r1 + 1 > n) n = Z.b[i].r1 + 1;
     return n ? (n + SC_PAGE - 1) / SC_PAGE : 0;
 }
+/* Quoted blackboard text must still be a literal when EDIT runs the format.
+ * The safe-format probe displays a double quote inside III+'s single quotes.
+ * If neither delimiter spans the run, use consecutive positioned SAYs. */
+static T void sc_text_says(int row, int first, int last)
+{
+    const char *text = Z.img[row];
+    while (first <= last) {
+        int i, has_double = 0, has_single = 0, has_bracket = 0;
+        int open, close;
+        for (i = first; i <= last; i++) {
+            has_double |= text[i] == '"';
+            has_single |= text[i] == '\'';
+            has_bracket |= text[i] == ']';
+        }
+        if (!has_double) open = close = '"';
+        else if (!has_single) open = close = '\'';
+        else if (!has_bracket) { open = '['; close = ']'; }
+        else open = close = text[first] == '"' ? '\'' : '"';
+        sc_atpos(row % SC_PAGE, first);
+        sc_bytes(sc_w(W_TEXT), sc_len(sc_w(W_TEXT)) - 1);
+        sc_byte(open);
+        do {
+            sc_byte(text[first] == 5 ? ' ' : text[first]);
+            first++;
+        } while (first <= last && text[first] != close);
+        sc_byte(close);
+        sc_nl();
+    }
+}
 /* The .FMT: each row's texts and fields from the left, the page's boxes
  * after them, READ between pages. */
 static T int sc_write_fmt(ibase_file_write *out)
@@ -1402,11 +1431,7 @@ static T int sc_write_fmt(ibase_file_write *out)
                 }
                 if (sc_blank(r, c)) { c++; continue; }
                 for (a = e = c; c < 80 && sc_under(r, c) < 0; c++) if (!sc_blank(r, c)) e = c;
-                sc_atpos(r - p * SC_PAGE, a);
-                sc_str(sc_w(W_TEXT));
-                for (; a <= e; a++) sc_byte(Z.img[r][a] == 5 ? ' ' : Z.img[r][a]);
-                sc_byte('"');
-                sc_nl();
+                sc_text_says(r, a, e);
             }
         }
         for (i = 0; i < Z.nb; i++) {

@@ -54,6 +54,15 @@ static inline void ibase_file_abort(ibase_file_write *t)
     if(t->fd>=0){t->pal->close(t->pal,t->fd);t->fd=-1;}
     t->pal->remove(t->pal,t->stage);
 }
+/* Reserve a stage name for a codec that opens and closes its own handle. */
+static inline int ibase_file_stage_closed(ibase_file_write *t,ibase_pal_t *p,const char *name)
+{
+    int rc=ibase_file_begin(t,p,name);
+    if(rc){t->pal=0;return rc;}
+    rc=p->close(p,t->fd);t->fd=-1;
+    if(rc){ibase_file_abort(t);t->pal=0;}
+    return rc;
+}
 /* Preserve complete foreign-file bytes while doing random-access edits on a
  * stage. Every source read and stage write is checked before publication. */
 static inline int ibase_file_clone(ibase_file_write *t,ibase_pal_t *p,const char *name,pal_fd source)

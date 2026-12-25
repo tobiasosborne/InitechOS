@@ -30,6 +30,7 @@ extern int mutate_register(xb_interp *);
 extern int report_register(xb_interp *);
 extern int query_register(xb_interp *);
 extern int screens_register(xb_interp *);
+extern int assist_register(xb_interp *);
 static struct {
     ibase_pal_t p; ibase_pal_t *inner; xb_interp *ip;
     const char *script[32]; int line;
@@ -38,7 +39,7 @@ static struct {
     void *live_mark; int reset_bad, closes, opens, objects;
     uintptr_t heap_base;
     uint32_t heap_high;
-    int removes;
+    int removes, fail_file_list;
     char backup[260],stage[260];
 } c;
 /* Sibling ground-truth root (Makefile DBASE3_DECOMP). Relative paths are
@@ -113,7 +114,10 @@ static void rs(ibase_pal_t *p,void *m){
     c.inner->reset(c.inner,m);
 }
 static void *ac(ibase_pal_t *p,uint32_t n){
-    void *b;uint32_t end;(void)p;if(n && fault(6))return NULL;b=c.inner->acquire(c.inner,n);
+    void *b;uint32_t end;(void)p;
+    if(n && c.fail_file_list){c.fail_file_list=0;return NULL;}
+    if(n && fault(6))return NULL;
+    b=c.inner->acquire(c.inner,n);
     if(b){
         c.objects++;
         if(!c.heap_base)c.heap_base=(uintptr_t)b;
@@ -834,6 +838,18 @@ static void screen_attr(ibase_pal_t *p,uint8_t colour)
 static int screen_drive(ibase_pal_t *p)
 { (void)p;return 'C'; }
 
+static int screen_console(ibase_pal_t *p,int mode)
+{ (void)p;return mode==PAL_KEY_QUERY ? PAL_KEY_CONSOLE : PAL_KEY_NONE; }
+
+static int assist_find_one(ibase_pal_t *p,const char *pattern,pal_find *result)
+{
+    (void)p;
+    if(!pattern) return -PAL_ENOENT;
+    memcpy(result->name,"FORM.DBF",sizeof "FORM.DBF");
+    c.fail_file_list=1;
+    return 0;
+}
+
 static void screen_file(const char *name,const char *bytes,size_t n)
 {
     FILE *f=fopen(name,"wb");
@@ -849,7 +865,7 @@ static void screen_files_tests(void)
     p->paint=screen_paint;p->set_attr=screen_attr;p->conin_char=screen_input;
     p->curdrive=screen_drive;
     c.ip=xb_interp_make(p);
-    screens_register(c.ip);set_register(c.ip);
+    screens_register(c.ip);set_register(c.ip);mutate_register(c.ip);
     screen_file("BOX.FMT",fmt,sizeof fmt-1);
     CHECK(ibase_do(c.ip,"SET SAFETY ON")==0,"screen safety on");
     screen_keys="e\rN";
@@ -885,7 +901,7 @@ static void screen_files_tests(void)
     static const char backup[]="Prior backup";
     snprintf(source,sizeof source,"%s/tests/xbase_prog_diff/screen-mint/forms-s17-delete-keep/SETUP/FORM.DBF",project_root);
     copy_local(source,"FORM.DBF");
-    memcpy(source+strlen(source)-1,"T",2);
+    source[strlen(source)-1]='T';
     copy_local(source,"FORM.DBT");
     olen=readbytes("FORM.DBF");memcpy(original,extracted,olen);
     size_t mlen=readbytes("FORM.DBT");
@@ -907,6 +923,12 @@ static void screen_files_tests(void)
             fields[i].width=field->field_len;
             fields[i].dec=field->dec_count;
         }
+        static const char quoted_fmt[]="@  0,  0  SAY 'ITEM \"A\" costs'\r\n"
+                                      "@  1,  0  SAY [ITEM \"B\"'s price]\r\n\032";
+        screen_keys="\xc4" "ITEM \"A\" costs\rITEM \"B\"'s price" "\xc4" "e\r";
+        CHECK(ibase_do(c.ip,"CREATE SCREEN QUOTED")==0,"screen with quoted text saves");
+        CHECK(readbytes("QUOTED.FMT")==sizeof quoted_fmt-1 && !memcmp(extracted,quoted_fmt,sizeof quoted_fmt-1),
+              "format quotes screen text using the syntax genuine III+ can edit");
         c.calls=0;c.hit=0;c.armed=1;c.boundary=1;
         CHECK(ibase_struct_rewrite(c.ip,fields,n,0,1,&ec)!=0 && c.hit,"full disk refuses the database rewrite");
         c.armed=0;
@@ -917,7 +939,30 @@ static void screen_files_tests(void)
         CHECK(readbytes("FORM.TBK")==sizeof backup-1 && !memcmp(extracted,backup,sizeof backup-1),
               "failed rewrite preserves the prior memo backup");
         CHECK(!stage_left(),"database rewrite cleans rejected stages");
+
+        c.calls=0;c.hit=0;c.armed=1;c.boundary=n+4;
+        CHECK(ibase_struct_rewrite(c.ip,fields,n,"NEW.DBF",1,&ec)!=0 && c.hit,
+              "full disk refuses the memo write after the new table has been staged");
+        c.armed=0;
+        CHECK(access("NEW.DBF",F_OK)!=0 && access("NEW.DBT",F_OK)!=0,
+              "a failed new memo table leaves neither output visible");
+        CHECK(!stage_left(),"new memo table cleans rejected stages");
+
+        if(!wa_is_open(env,1))
+            CHECK(wa_set_open_rw(env,1,"FORM.DBF",0,0)==0,"reopen source for COPY");
+        screen_file("OUT.DBF",(const char *)original,olen);
+        screen_file("OUT.DBT",memo,mlen);
+        CHECK(ibase_do(c.ip,"SET FIELDS TO ALL")==0,"select complete field list");
+        CHECK(ibase_do(c.ip,"COPY TO OUT FOR NOSUCHFIELD")!=0,"invalid COPY predicate is refused");
+        CHECK(readbytes("OUT.DBF")==olen && !memcmp(extracted,original,olen),"failed COPY preserves the destination table");
+        CHECK(readbytes("OUT.DBT")==mlen && !memcmp(extracted,memo,mlen),"failed COPY preserves its destination memo");
+        CHECK(!stage_left(),"COPY cleans rejected stages");
     }
+    p->program_key=screen_console;p->find=assist_find_one;
+    assist_register(c.ip);
+    screen_keys="\r\r\033\033";
+    CHECK(ibase_do(c.ip,"ASSIST")!=0 && ibase_last_error(c.ip)==43,"ASSIST reports a refused file-list allocation");
+    CHECK(!c.fail_file_list,"ASSIST exercised the allocation failure");
     xb_interp_free(c.ip);pal_host_free(c.inner);
 }
 

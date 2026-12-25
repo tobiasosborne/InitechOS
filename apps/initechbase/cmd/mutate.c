@@ -2693,6 +2693,7 @@ static IBASE_OVL_TEXT(file) int d_copy_visit(xb_interp *ip,void *user,int match,
 static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const char *args,int *ec)
 {
     static d_copy c;
+    ibase_file_write memo_tx={0};
     wa_env *env=xb_interp_env(ip);int area=wa_selected(env),rc=0,memo=0,extended=0;
     ibase_pal_t *pal=xb_interp_pal(ip);
     dbf_field_spec schema[128];char name[128],dbt[132];
@@ -2809,11 +2810,17 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             schema[i].name=f->name;schema[i].type=f->type;schema[i].field_len=f->field_len;schema[i].dec=f->dec_count;
             if(f->type=='M')memo=1;
         }
-        if(dbf_create(pal,name,schema,c.nf,&c.out))return d_fail(ec,29);
         if(memo) {
             d_memo_name(dbt,name);
-            if(dbt_create(pal,dbt,&c.dbt)) { dbf_close(c.out);return d_fail(ec,29); }
+            if(d_destination(ip,dbt,ec))return -INTERP_ERR_EVAL;
+            if(ibase_file_stage_closed(&c.tx,pal,name))return d_fail(ec,29);
+            if(ibase_file_stage_closed(&memo_tx,pal,dbt)) {
+                ibase_file_abort(&c.tx);
+                return d_fail(ec,29);
+            }
         }
+        if(dbf_create(pal,memo?c.tx.stage:name,schema,c.nf,&c.out) ||
+           (memo && dbt_create(pal,memo_tx.stage,&c.dbt)))rc=d_fail(ec,29);
     }
     if(!structure && rc==INTERP_OK)rc=d_walk(ip,&cl,d_copy_visit,&c,ec);
     if(c.mode) {
@@ -2821,8 +2828,23 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
         else if(rc!=INTERP_OK)ibase_file_abort(&c.tx);
     } else {
         if(rc==INTERP_OK && dbf_flush(c.out))rc=d_fail(ec,56);
-        dbf_close(c.out);
+        if(c.out)dbf_close(c.out);
         if(c.dbt) { if(rc==INTERP_OK && dbt_flush(c.dbt))rc=d_fail(ec,56);dbt_close(c.dbt); }
+        if(memo) {
+            if(rc!=INTERP_OK) {
+                ibase_file_abort(&memo_tx);
+                ibase_file_abort(&c.tx);
+            } else if(ibase_file_install(&c.tx,0)) {
+                ibase_file_abort(&memo_tx);
+                rc=d_fail(ec,56);
+            } else if(ibase_file_install(&memo_tx,0)) {
+                (void)ibase_file_restore(&c.tx);
+                rc=d_fail(ec,56);
+            } else {
+                ibase_file_accept(&memo_tx);
+                ibase_file_accept(&c.tx);
+            }
+        }
     }
     if(rc==INTERP_OK && !structure)m_talk_count(ip,c.count,"copied");
     return rc;

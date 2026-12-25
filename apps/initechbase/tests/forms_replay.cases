@@ -588,6 +588,7 @@ case forms-s07-date-range
 case forms-s08-text-keys
 case forms-s09-pages
 case forms-s10-boxes
+differs forms-s10-boxes export:P2.FMT bytes:14+bytes:32+bytes:109+bytes:125 quote delimiters changed so EDIT can read the original text
 case forms-s11-modify
 case forms-s12-new-database
 case forms-s13-format-edit
@@ -597,6 +598,7 @@ case forms-s16-delete-abandon
 case forms-s17-delete-keep
 case forms-s18-template-cells
 case forms-s19-reopened
+differs forms-s19-reopened export:P2.FMT bytes:34+bytes:52+bytes:129+bytes:145 quote delimiters changed so EDIT can read the original text
 case forms-s20-status-on
 case forms-s21-escape
 case forms-s22-widen

@@ -981,18 +981,38 @@ static int sx_write_new(sx_state *s, const char *path, int defaulted, int *ec)
     ibase_pal_t *pal = s->pal;
     wa_env *env = xb_interp_env(s->ip);
     int area = wa_selected(env), nf = sx_schema(s, sx_spec, 0);
+    int has_memo = sx_has_memo(sx_spec, nf), rc;
+    ibase_file_write table = {0}, memos = {0};
     dbf_table *out = 0;
-    wa_close(env, area);
-    if (dbf_create(pal, path, sx_spec, nf, &out) || dbf_flush(out)) { if (out) dbf_close(out); *ec = 29; return -1; }
-    dbf_close(out);
-    if (sx_has_memo(sx_spec, nf)) {
-        char memo[SX_PATH]; dbt_file *m = 0;
+    char memo[SX_PATH];
+    rc = ibase_file_stage_closed(&table, pal, path);
+    if (!rc && has_memo) {
         sx_with_ext(memo, path, ".DBT");
-        if (dbt_create(pal, memo, &m) || dbt_flush(m)) { if (m) dbt_close(m); *ec = 29; return -1; }
-        dbt_close(m);
-        sx_memo_eof(pal, memo);
+        rc = (wa_output_is_open(env, memo) && !wa_name_is_open(env, path, 0)) ||
+             ibase_file_stage_closed(&memos, pal, memo);
     }
-    if (wa_set_open_rw(env, area, path, 0, 0)) { *ec = 29; return -1; }
+    if (!rc) rc = dbf_create(pal, table.stage, sx_spec, nf, &out) || dbf_flush(out);
+    if (out) dbf_close(out);
+    if (!rc && has_memo) {
+        dbt_file *m = 0;
+        rc = dbt_create(pal, memos.stage, &m) || dbt_flush(m);
+        if (m) dbt_close(m);
+        if (!rc) rc = sx_memo_eof(pal, memos.stage);
+    }
+    if (!rc) {
+        wa_close(env, area);
+        if (ibase_file_install(&table, 0)) { table.pal = 0; rc = -1; }
+        if (!rc && has_memo && ibase_file_install(&memos, 0)) { memos.pal = 0; rc = -1; }
+        if (!rc) rc = wa_set_open_rw(env, area, path, 0, 0);
+    }
+    if (rc) {
+        if (memos.pal) (void)ibase_file_restore(&memos);
+        if (table.pal) (void)ibase_file_restore(&table);
+        *ec = 29;
+        return -1;
+    }
+    if (has_memo) ibase_file_accept(&memos);
+    ibase_file_accept(&table);
     wa_note_default_ext(env, area, defaulted);
     return 0;
 }
@@ -1036,17 +1056,6 @@ static int sx_convert(xb_interp *ip, dbf_table *src, uint32_t r, const dbf_field
 typedef struct {
     ibase_file_write data, backup;
 } sx_rewrite_file;
-
-/* The codecs open and close the stage by name. Reserving it first keeps its
- * DOS name distinct from all other data and backup stages in the save. */
-static int sx_begin_stage(ibase_file_write *file, ibase_pal_t *pal, const char *name)
-{
-    if (ibase_file_begin(file, pal, name)) { file->pal = 0; return -1; }
-    int rc = pal->close(pal, file->fd);
-    file->fd = -1;
-    if (rc) { ibase_file_abort(file); file->pal = 0; }
-    return rc;
-}
 
 /* Keep the original table under its period backup name without copying it.
  * The old contents of that backup stay in the transaction until reopen. */
@@ -1123,9 +1132,9 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
     for (i = 0; a && a[i] && i < 15; i++) alias[i] = a[i];
     defaulted = len >= 4 && !rt_strncmp(path + len - 4, ".DBF", 4);
     sx_with_ext(bak, path, ".BAK"); sx_with_ext(memo, path, ".DBT"); sx_with_ext(tbk, path, ".TBK");
-    if (sx_begin_stage(&table.data, pal, path) || sx_begin_stage(&table.backup, pal, bak) ||
-        ((had_memo || has_memo) && sx_begin_stage(&memos.data, pal, memo)) ||
-        ((had_memo || has_memo) && sx_begin_stage(&memos.backup, pal, tbk))) rc = 29;
+    if (ibase_file_stage_closed(&table.data, pal, path) || ibase_file_stage_closed(&table.backup, pal, bak) ||
+        ((had_memo || has_memo) && ibase_file_stage_closed(&memos.data, pal, memo)) ||
+        ((had_memo || has_memo) && ibase_file_stage_closed(&memos.backup, pal, tbk))) rc = 29;
     if (!rc && ((had_memo && !om) || dbf_create(pal, table.data.stage, sx_spec, nf, &out))) rc = 29;
     if (!rc && has_memo && dbt_create(pal, memos.data.stage, &nm)) rc = 29;
     n = dbf_nrec(src);
