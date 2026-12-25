@@ -203,11 +203,15 @@ static int m_encode_key(xb_interp *ip, const char *key_expr,
                         uint8_t *key_out, int *ec)
 {
     xb_val v;
-    int rc;
+    int rc, bypass;
     uint32_t i;
     double d;
 
+    /* A key field that SET FIELDS hides still keys its record
+     * (forms-hidden-key). */
+    bypass = wa_bypass_fields(xb_interp_env(ip), 1);
     rc = xb_interp_eval(ip, key_expr, &v, ec);
+    (void)wa_bypass_fields(xb_interp_env(ip), bypass);
     if (rc != INTERP_OK)
         return rc;
 

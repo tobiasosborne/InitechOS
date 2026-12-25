@@ -514,6 +514,7 @@ case struct-s56-fkey
 case struct-s57-fkey-error
 case forms-fields-record
 case forms-fields-scope
+case forms-hidden-key
 case forms-query-validation
 case forms-view-read
 case forms-view-errors
