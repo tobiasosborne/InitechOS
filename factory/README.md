@@ -292,6 +292,12 @@ closure may read another component's build/ output; tests/test-inputs.sh
 checks that from make's database (initech-qw018). A refused or failed capture ends the run
 incomplete (exit 3). On the DOS VER page it matched a fixed QEMU capture
 in every cell, attribute and the cursor except the clock's seconds.
+A trace step S<name> takes Bochs's own lossless snapshot (the header-bar
+button; the RFB view is only 8-bit BGR233) into <out>/<name>.ppm mid-run;
+Bochs then runs in the output directory, where it writes snapshot.bmp.
+It needs no still screen, so it can be taken while FILE COPY runs; the frame
+scene smoke (smoke-frame.sh, GOLDEN-MASTER item 3) does that. The desktop
+journeys' capture() stays QEMU-only: each snapshot costs seconds.
 Journeys hold a press with hold_capture NAME [MARKER]: button down, the
 app's marker (or a 500 ms settle), a QEMU capture while held, button up
 (initech-8l4kp; tests/trace-hold.sh grades the emitted trace).
