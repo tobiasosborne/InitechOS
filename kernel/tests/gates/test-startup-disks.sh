@@ -43,6 +43,9 @@ for scenario in c-alone c-with-data; do
     [ "$case_status" -eq 0 ] || exit "$case_status"
 done
 
+echo "startup scenario: partial INT26 on C and A"
+build/test_startup_disks "$w/c-with-data-c.img" "$w/c-with-data-a.img" 2 partial-write
+
 # stage2 boots C: with up to 16 sectors per FAT. mtools pads this FAT12 C:
 # to 13; the system cache, CONFIG/EXEC binding and FAT writes must hold it.
 cp "$w/c-base.img" "$w/c-padded.img"

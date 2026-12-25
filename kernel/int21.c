@@ -1164,10 +1164,14 @@ static uint16_t sft_write(sft_entry_t *e, const char *buf, uint32_t count,
         }
         uint32_t wrote = 0u;
         dir_entry_t updated = e->dir_entry;
-        (void)select_volume(e->drive);
+        if (!select_volume(e->drive)) {
+            e->write_fault = 1u;
+            return INT21_ERR_ACCESS_DENIED;
+        }
         uint16_t (*write)(uint16_t, uint32_t, uint32_t, const uint8_t *, uint32_t,
                           uint32_t *, dir_entry_t *) =
             e->creator && g_file->write_created ? g_file->write_created : g_file->write_at;
+        int21_abort_hold();
         uint16_t err = write(e->dir_start, e->root_slot, e->file_offset,
                              (const uint8_t *)buf, count, &wrote, &updated);
         /* A short write is the TR pp.6-139/6-140 disk-full answer (CF clear,
@@ -1176,6 +1180,9 @@ static uint16_t sft_write(sft_entry_t *e, const char *buf, uint32_t count,
         if (err != 0 || wrote < count) {
             e->write_fault = 1u;
         }
+        /* An EXEC child may share this slot with the shell's redirect or
+         * pipe. Publish the fault before the child's handles are closed. */
+        int21_abort_release();
         if (err != 0) {
             return err;
         }
@@ -1412,8 +1419,8 @@ static int stdin_file_byte(int_frame_t *brk)
     for (;;) {
         uint8_t c = 0u;
         uint32_t take = 0u;
-        if ((e->open_mode & 3u) != SFT_MODE_WRITE && g_file != 0 && g_file->read_at != 0) {
-            (void)select_volume(e->drive);
+        if ((e->open_mode & 3u) != SFT_MODE_WRITE && g_file != 0 &&
+            g_file->read_at != 0 && select_volume(e->drive)) {
             if (g_file->read_at(&e->dir_entry, e->file_offset, &c, 1u, &take) == 0u &&
                 take == 1u) {
                 e->file_offset++;
@@ -3498,7 +3505,11 @@ static void do_read(int_frame_t *f)
      * backend serves min(count, file_size - file_offset) bytes from the chain. */
     uint32_t take = 0u;
     if (g_file != 0 && g_file->read_at != 0) {
-        (void)select_volume(e->drive);
+        if (!select_volume(e->drive)) {
+            set_ax(f, INT21_ERR_ACCESS_DENIED);
+            cf_set(f);
+            return;
+        }
         uint16_t err = g_file->read_at(&e->dir_entry, e->file_offset,
                                        buf, count, &take);
         if (err != 0) {
@@ -3679,7 +3690,11 @@ static void do_filetime(int_frame_t *f)
         cf_set(f);
         return;
     }
-    (void)select_volume(e->drive);
+    if (!select_volume(e->drive)) {
+        set_ax(f, INT21_ERR_ACCESS_DENIED);
+        cf_set(f);
+        return;
+    }
     uint16_t err = g_file->set_time(e->dir_start, e->root_slot,
                                     new_mtime, new_mdate);
     if (err != 0) {
@@ -5925,9 +5940,14 @@ void int21_set_critical_drive(int (*failing_drive)(void))
  * unlike, and left the resident FAT with a live file's clusters free, which
  * the next program's file then took (initech-q5vli; test_write_abort.c). */
 static enum { ABORT_NOW, ABORT_HELD, ABORT_ANSWERED, ABORT_ENDS } g_abort;
-void int21_abort_hold(void) { g_abort = ABORT_HELD; }
+static unsigned g_abort_depth;
+void int21_abort_hold(void)
+{
+    if (g_abort_depth++ == 0) g_abort = ABORT_HELD;
+}
 void int21_abort_release(void)
 {
+    if (--g_abort_depth) return;
     const int ends = g_abort == ABORT_ENDS;
     g_abort = ABORT_NOW;
     if (ends) {

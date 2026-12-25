@@ -2,7 +2,7 @@
 # test: test-mkdir-rollback
 --- a/fat12.c
 +++ b/fat12.c
-@@ -4303,13 +4303,11 @@
+@@ -4355,13 +4355,11 @@
  		 * in-memory FAT is left consistent and no cluster is leaked logically).
  		 * Reached + pinned by the fault-injection oracle scenario [C], beads
  		 * initech-lpf3 (arm the post-grow EOC flush to fault). */
@@ -21,12 +21,12 @@
  		return rc;
  	}
  
-@@ -4426,7 +4424,7 @@
+@@ -4478,7 +4476,7 @@
  	}
  	for (i = 0u; i < bytes; i++) before[i] = ((uint8_t *)fat)[i];
  	rc = fat12_mkdir_inner(vol, fat, fat_len, name83, parent, sector_buf, cluster_buf, mtime, mdate);
 -	if (rc == FAT12_OK) return rc;
 +	if (rc == FAT12_OK || rc == FAT12_ERR_WRITE) return rc;
  	for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
- 	if (rc == FAT12_ERR_WRITE) g_undo++;
- 	restore_fat = fat12_flush_fats(vol, fat, fat_len);
+ 	restore_fat = fat12_restore_fats(vol, fat, fat_len);
+ 	if (have_free)

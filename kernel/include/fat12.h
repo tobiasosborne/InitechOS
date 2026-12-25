@@ -160,6 +160,9 @@ typedef struct fat12_volume {
 	 * the decode (the cache update); the volume's other fields are not modified,
 	 * so a `const fat12_volume_t *` caller stays valid. */
 	fat12_fat_window_t *fat_window;
+	/* Mounted file service owns this latch. An unrecoverable metadata undo
+	 * leaves the raw disk available for repair and closes the file view. */
+	uint8_t *metadata_uncertain;
 } fat12_volume_t;
 
 /* A directory cursor (beads initech-ti8): the FIXED root directory OR a
@@ -711,6 +714,11 @@ int fat12_set_entry(void *fat, uint32_t fat_len, uint16_t cluster,
  */
 int fat12_flush_fats(const fat12_volume_t *vol, const void *fat,
                      uint32_t fat_len);
+/* FAT-only undo can be retried from the resident preimage. A directory
+ * whose preimage could not be restored requires repair through raw I/O. */
+#define FAT12_UNDO_FAT 1u
+#define FAT12_UNDO_BLOCKED 2u
+int fat12_restore_fats(const fat12_volume_t *vol, const void *fat, uint32_t fat_len);
 
 /*
  * fat12_create: create (or TRUNCATE an existing) regular 8.3 file in the root

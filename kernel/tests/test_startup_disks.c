@@ -26,6 +26,20 @@ static unsigned critical_calls, critical_drive;
 static uint32_t fault_lba;
 static int faulted;
 static int (*master_read)(void *, uint32_t, uint32_t, void *);
+static int (*disk_write)(void *, uint32_t, uint32_t, const void *);
+static uint32_t write_fault_lba;
+
+/* The preceding sectors reach the disk, as on a partial ATA transfer. */
+static int write_with_fault(void *ctx, uint32_t lba, uint32_t count, const void *buf)
+{
+    if (write_fault_lba && write_fault_lba >= lba && write_fault_lba - lba < count) {
+        uint32_t prefix = write_fault_lba - lba;
+        write_fault_lba = 0;
+        if (prefix && disk_write(ctx, lba, prefix, buf)) return ATA_ERR_ARG;
+        return ATA_ERR_DEVICE;
+    }
+    return disk_write(ctx, lba, count, buf);
+}
 
 static int read_with_fault(void *ctx, uint32_t lba, uint32_t count, void *buf)
 {
@@ -241,6 +255,39 @@ static int image_fat_matches(const char *image, unsigned base, const void *cache
     return same;
 }
 
+static void check_partial_abs_write(unsigned drive, const char *image)
+{
+    static uint8_t fat[1024];
+    void *cache;
+    uint32_t size;
+    const fat12_volume_t *vol = fileio_fat_drive_volume(drive, &cache, &size);
+    if (!vol || !cache || size < sizeof fat) exit(2);
+    int_frame_t f = {0};
+    f.eax = drive; f.ebx = (uintptr_t)fat; f.ecx = 2; f.edx = vol->first_fat_sector;
+    int25_dispatch(&f);
+    if (f.eflags & 1) exit(2);
+    /* Mark free cluster 256 as bad in the first primary FAT sector. */
+    CHECK(!fat[384] && !(fat[385] & 15u), "cluster 256 starts free");
+    fat[384] = 0xf7; fat[385] |= 0x0f;
+    write_fault_lba = vol->base_lba + vol->first_fat_sector + 1u;
+    int26_dispatch(&f);
+    CHECK((f.eflags & 1) && !write_fault_lba, "INT26 reports failure after one sector");
+    CHECK(image_fat_matches(image, vol->base_lba, cache, size),
+          "the resident FAT includes the prefix that reached disk");
+    strcpy(path, drive ? "C:AFTER.TXT" : "A:AFTER.TXT");
+    f = call(0x3c00, 0, 0, (uintptr_t)path);
+    if (f.eflags & 1) exit(2);
+    unsigned h = f.eax & 65535u;
+    f = call(0x4000, h, 5, (uintptr_t)fat);
+    CHECK(!(f.eflags & 1) && f.eax == 5, "a later normal write succeeds");
+    (void)call(0x3e00, h, 0, 0);
+    f = (int_frame_t){0};
+    f.eax = drive; f.ebx = (uintptr_t)fat; f.ecx = 1; f.edx = vol->first_fat_sector;
+    int25_dispatch(&f);
+    CHECK(!(f.eflags & 1) && fat[384] == 0xf7 && (fat[385] & 15u) == 15u,
+          "the normal write did not erase the raw write's bad cluster marker");
+}
+
 static int allocation_media(unsigned dl)
 {
     int_frame_t f = call(0x1c00, 0, 0, dl);
@@ -378,11 +425,16 @@ int main(int argc, char **argv)
     int overlap = argc == 5 && !strcmp(argv[4], "overlap");
     int fat16_d = argc == 5 && !strncmp(argv[4], "fat16-d=", 8);
     int write_new = argc == 5 && !strcmp(argv[4], "write-new");
+    int partial_write = argc == 5 && !strcmp(argv[4], "partial-write");
     int c_fault = argc == 5 && !strncmp(argv[4], "c-fault=", 8);
     if (c_fault) {
         fault_lba = (uint32_t)strtoul(argv[4] + 8, NULL, 10);
         if (!have_a) return 2;
         faulted = !fault_lba; /* c-fault=0: a clean C without system files */
+    } else if (partial_write) {
+        if (!have_a) return 2;
+        disk_write = drives[0].dev.write_sectors;
+        drives[0].dev.write_sectors = drives[1].dev.write_sectors = write_with_fault;
     } else if (write_new) {
         if (have_a) return 2;
     } else if (fat16_d) {
@@ -460,7 +512,11 @@ int main(int argc, char **argv)
     }
     if (fault_lba) check_failed_data_probe(3, fault_lba);
     if (fail_a) check_failed_data_probe(0, 0);
-    CHECK(write_new || (!drives[0].write_calls && (!have_a || !drives[1].write_calls)),
+    if (partial_write && system) {
+        check_partial_abs_write(2, c_image);
+        check_partial_abs_write(0, a_image);
+    }
+    CHECK(write_new || partial_write || (!drives[0].write_calls && (!have_a || !drives[1].write_calls)),
           "startup, reads and refused requests never write either disk");
     blockdev_file_close(&drives[0]);
     if (have_a) blockdev_file_close(&drives[1]);

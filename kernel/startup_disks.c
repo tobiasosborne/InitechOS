@@ -32,6 +32,7 @@ int int21_absdisk_write(uint32_t lba, uint32_t count, const void *buf)
 {
     int rc = fat12_write_sectors(&g_absdisk_vol, lba, count, buf);
     if (!rc) fileio_fat_absdisk_written(lba, count, buf);
+    else fileio_fat_raw_write_failed(0, lba, count, g_absdisk_vol.dev);
     return rc;
 }
 
@@ -106,8 +107,10 @@ static int fixed_write(unsigned letter, uint32_t lba, uint32_t count, const void
 {
     fat12_volume_t raw = fixed_volumes[letter - 2];
     raw.dev = &fixed_dev;
+    raw.metadata_uncertain = 0;
     int rc = fat12_write_sectors(&raw, lba, count, buf);
-    if (!rc) fixed_volume_written(letter, lba, count, buf);
+    if (!rc || !lba) fixed_volume_written(letter, lba, count, buf);
+    else fileio_fat_raw_write_failed(letter, lba, count, &fixed_dev);
     return rc;
 }
 

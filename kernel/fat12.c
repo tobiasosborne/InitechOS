@@ -182,9 +182,8 @@ static int directory_read_sectors(const fat12_volume_t *v, uint32_t s,
 	return rc;
 }
 
-/* Nonzero while MKDIR (or a directory that had to grow) is undone after a
- * refused write. The user
- * has answered for that write, so the undo writes ask nothing more: genuine
+/* Nonzero while metadata is restored after a refused write. The user
+ * has answered for that write, so the undo asks nothing more: genuine
  * DOS 3.30 asks once (initech-8h8py; dos/command/tests/dos33/reference/
  * md-write-refused). The kernel's critical-error hook reads it. No question
  * means no Abort, so the count is always taken back. */
@@ -198,6 +197,8 @@ int fat12_write_sectors(const fat12_volume_t *v, uint32_t s, uint32_t n,
                         const void *p)
 {
 	if (!v || v->fat_type != FAT_TYPE_FAT12 || !v->dev || !v->dev->write_sectors || !p)
+		return FAT12_ERR_WRITE;
+	if (v->metadata_uncertain && *v->metadata_uncertain && !g_undo)
 		return FAT12_ERR_WRITE;
 	if (!sector_range(v, s, n)) return FAT12_ERR_PARTITION;
 	int rc = v->dev->write_sectors(v->dev->ctx, v->base_lba + s, n, p);
@@ -238,6 +239,7 @@ static int mount_primary(fat12_volume_t *vol, const blockdev_t *dev, void *secto
 	 * window for a FAT16 volume; a unit caller that walks via a whole-FAT buffer
 	 * leaves this NULL. */
 	vol->fat_window = 0;
+	vol->metadata_uncertain = 0;
 	vol->dev = dev;
 	vol->base_lba = 0u;
 	vol->total_sectors = 0u;
@@ -1459,11 +1461,14 @@ int fat12_set_entry(void *fat, uint32_t fat_len, uint16_t cluster,
 	return FAT12_OK;
 }
 
-int fat12_flush_fats(const fat12_volume_t *vol, const void *fat,
-                     uint32_t fat_len)
+/* A rejected multi-sector write may have written a prefix. During undo,
+ * try each sector of a rejected copy and continue to the remaining copies.
+ * The disk's original bytes are the oracle (test_write_abort.c). */
+static int fat12_write_fats(const fat12_volume_t *vol, const void *fat,
+                            uint32_t fat_len, int restoring)
 {
 	uint32_t fat_bytes;
-	uint8_t  i;
+	int rc = FAT12_OK;
 
 	if (vol == NULL || fat == NULL || vol->dev == NULL ||
 	    vol->dev->write_sectors == NULL) {
@@ -1478,15 +1483,55 @@ int fat12_flush_fats(const fat12_volume_t *vol, const void *fat,
 
 	/* Write the SAME bytes to each on-disk FAT copy (ADR-0003 DEC-07). The
 	 * copies are contiguous: FAT #k starts at first_fat_sector + k*spf. */
-	for (i = 0u; i < vol->bpb.num_fats; i++) {
+	for (uint8_t i = 0u; i < vol->bpb.num_fats; i++) {
 		uint32_t lba = vol->first_fat_sector +
 		               (uint32_t)i * (uint32_t)vol->bpb.sectors_per_fat;
-		if (fat12_write_sectors(vol, lba,
-		                            vol->bpb.sectors_per_fat, fat) != 0) {
-			return FAT12_ERR_WRITE;
+		if (!fat12_write_sectors(vol, lba, vol->bpb.sectors_per_fat, fat))
+			continue;
+		if (!restoring) return FAT12_ERR_WRITE;
+		for (uint32_t j = 0; j < vol->bpb.sectors_per_fat; j++) {
+			uint8_t actual[BLOCKDEV_SECTOR_SIZE];
+			const uint8_t *want = (const uint8_t *)fat + j * sizeof actual;
+			if (!fat12_write_sectors(vol, lba + j, 1u, want)) continue;
+			if (fat12_read_sectors(vol, lba + j, 1u, actual)) {
+				rc = FAT12_ERR_WRITE;
+				continue;
+			}
+			for (uint32_t k = 0; k < sizeof actual; k++) {
+				if (actual[k] != want[k]) {
+					rc = FAT12_ERR_WRITE;
+					break;
+				}
+			}
 		}
 	}
-	return FAT12_OK;
+	return rc;
+}
+
+int fat12_flush_fats(const fat12_volume_t *vol, const void *fat, uint32_t fat_len)
+{
+	return fat12_write_fats(vol, fat, fat_len, 0);
+}
+
+int fat12_restore_fats(const fat12_volume_t *vol, const void *fat, uint32_t fat_len)
+{
+	g_undo++;
+	int rc = fat12_write_fats(vol, fat, fat_len, 1);
+	g_undo--;
+	return rc;
+}
+
+static int fat12_undo_result(const fat12_volume_t *vol, int rc,
+                             int restore_fat, int restore_dir)
+{
+	/* A surviving directory entry may still own clusters the preimage
+	 * marks free. Do not let another writer take them (test_write_abort.c). */
+	if (vol->metadata_uncertain) {
+		*vol->metadata_uncertain &= (uint8_t)~FAT12_UNDO_FAT;
+		if (restore_fat != FAT12_OK) *vol->metadata_uncertain |= FAT12_UNDO_FAT;
+		if (restore_dir != FAT12_OK) *vol->metadata_uncertain |= FAT12_UNDO_BLOCKED;
+	}
+	return restore_fat != FAT12_OK || restore_dir != FAT12_OK ? FAT12_ERR_WRITE : rc;
 }
 
 /* Parse "NAME.EXT" / "NAME" into the 11-byte space-padded upper-case 8.3 fields
@@ -1631,7 +1676,7 @@ static int fat12_grow_dir(const fat12_volume_t *vol, void *fat, uint32_t fat_len
 	uint16_t cur   = start_cluster;
 	uint32_t steps = 0u;
 	uint32_t max   = vol->total_clusters + 2u;
-	uint16_t newc;
+	uint16_t newc, next;
 	uint32_t lba;
 	int      rc;
 
@@ -1645,7 +1690,6 @@ static int fat12_grow_dir(const fat12_volume_t *vol, void *fat, uint32_t fat_len
 
 	/* Walk to the EOC tail of the existing chain. */
 	for (;;) {
-		uint16_t next;
 		if (chain_link_unusable(vol, cur)) {
 			return FAT12_ERR_CHAIN;
 		}
@@ -1682,9 +1726,6 @@ static int fat12_grow_dir(const fat12_volume_t *vol, void *fat, uint32_t fat_len
 	lba = cluster_lba(vol, newc);
 	if (cluster_fill(vol, lba, NULL, 0u, cluster_buf) != FAT12_OK) {
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
-		g_undo++;
-		(void)fat12_flush_fats(vol, fat, fat_len);
-		g_undo--;
 		return FAT12_ERR_WRITE;
 	}
 
@@ -1692,12 +1733,13 @@ static int fat12_grow_dir(const fat12_volume_t *vol, void *fat, uint32_t fat_len
 	rc = fat12_set_entry(fat, fat_len, cur, newc);
 	if (rc != FAT12_OK) {
 		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
-		(void)fat12_flush_fats(vol, fat, fat_len);
 		return rc;
 	}
 	rc = fat12_flush_fats(vol, fat, fat_len);
 	if (rc != FAT12_OK) {
-		return rc;
+		(void)fat12_set_entry(fat, fat_len, cur, next);
+		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+		return fat12_undo_result(vol, rc, fat12_restore_fats(vol, fat, fat_len), FAT12_OK);
 	}
 	*out_new_cluster = newc;
 	return FAT12_OK;
@@ -1747,7 +1789,7 @@ static void fat12_shrink_dir_tail(const fat12_volume_t *vol, void *fat,
 		}
 	}
 	(void)fat12_set_entry(fat, fat_len, appended, FAT12_FREE);
-	(void)fat12_flush_fats(vol, fat, fat_len);
+	(void)fat12_undo_result(vol, FAT12_OK, fat12_restore_fats(vol, fat, fat_len), FAT12_OK);
 }
 
 /* ------------------------------------------------------------------------ *
@@ -1935,6 +1977,20 @@ static int fat12_publish_dirent(const fat12_volume_t *vol, const void *fat,
         return rc;
     }
     return rc;
+}
+
+static int fat12_restore_dirent(const fat12_volume_t *vol, const void *fat,
+                                uint32_t fat_len, uint16_t parent, uint32_t slot,
+                                const dir_entry_t *old, void *sector_buf)
+{
+	g_undo++;
+	int rc = fat12_publish_dirent(vol, fat, fat_len, parent == 0u,
+	                             parent, slot, old, sector_buf, 0);
+	if (rc != FAT12_OK)
+		rc = fat12_publish_dirent(vol, fat, fat_len, parent == 0u,
+		                          parent, slot, old, sector_buf, 0);
+	g_undo--;
+	return rc;
 }
 
 /* Write a single dir entry (32 bytes) to its root-dir slot on disk (the root-
@@ -2653,14 +2709,12 @@ static int fat12_remove_allocation(const fat12_volume_t *vol, void *fat,
 
 	if (have_chain) {
 		for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
-		restore_fat = fat12_flush_fats(vol, fat, fat_len);
+		restore_fat = fat12_restore_fats(vol, fat, fat_len);
 	}
 	/* Also restore after an error that reached the medium. A negative write
 	 * result does not promise that the directory sector was untouched. */
-	restore_dir = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
-	                                        parent, slot, old, sector_buf);
-	if (restore_fat != FAT12_OK || restore_dir != FAT12_OK) return FAT12_ERR_WRITE;
-	return rc;
+	restore_dir = fat12_restore_dirent(vol, fat, fat_len, parent, slot, old, sector_buf);
+	return fat12_undo_result(vol, rc, restore_fat, restore_dir);
 }
 
 int fat12_create_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
@@ -2676,6 +2730,7 @@ int fat12_create_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	int         found = 0;
 	int         rc;
 	uint32_t    slot;
+	uint16_t    newc = 0u;
 	dir_entry_t de;
 	uint32_t    k;
 	int         is_root = (parent_dir_start == 0u);
@@ -2732,7 +2787,6 @@ int fat12_create_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 				return FAT12_ERR_DIR_FULL;
 			}
 			{
-				uint16_t newc = 0u;
 				if (cluster_buf == NULL || fat == NULL) {
 					return FAT12_ERR_NULL;
 				}
@@ -2768,6 +2822,8 @@ int fat12_create_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 		rc = fat12_write_dirent_in_dir(vol, fat, fat_len, is_root, parent_dir_start,
 		                               slot, &de, sector_buf);
 	if (rc != FAT12_OK) {
+		if (newc)
+			fat12_shrink_dir_tail(vol, fat, fat_len, parent_dir_start, newc);
 		return rc;
 	}
 
@@ -3039,11 +3095,9 @@ int fat12_set_size(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	if (rc != FAT12_OK) {
 		int restore_fat, restore_dir;
 		for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
-		restore_fat = fat12_flush_fats(vol, fat, fat_len);
-		restore_dir = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
-		                                        parent, slot, &old, sector_buf);
-		if (restore_fat != FAT12_OK || restore_dir != FAT12_OK)
-			return FAT12_ERR_WRITE;
+		restore_fat = fat12_restore_fats(vol, fat, fat_len);
+		restore_dir = fat12_restore_dirent(vol, fat, fat_len, parent, slot, &old, sector_buf);
+		return fat12_undo_result(vol, rc, restore_fat, restore_dir);
 	}
 	return rc;
 }
@@ -3396,11 +3450,9 @@ int fat12_write_partial(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	if (rc == FAT12_OK) return rc;
 	*out_written = 0u;
 	for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
-	restore_fat = fat12_flush_fats(vol, fat, fat_len);
-	restore_dir = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
-	                                        parent, slot, &old, sector_buf);
-	if (restore_fat != FAT12_OK || restore_dir != FAT12_OK) return FAT12_ERR_WRITE;
-	return rc;
+	restore_fat = fat12_restore_fats(vol, fat, fat_len);
+	restore_dir = fat12_restore_dirent(vol, fat, fat_len, parent, slot, &old, sector_buf);
+	return fat12_undo_result(vol, rc, restore_fat, restore_dir);
 }
 
 int fat12_unlink(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
@@ -4428,14 +4480,10 @@ int fat12_mkdir_timed(const fat12_volume_t *vol, void *fat, uint32_t fat_len,
 	rc = fat12_mkdir_inner(vol, fat, fat_len, name83, parent, sector_buf, cluster_buf, mtime, mdate);
 	if (rc == FAT12_OK) return rc;
 	for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
-	if (rc == FAT12_ERR_WRITE) g_undo++;
-	restore_fat = fat12_flush_fats(vol, fat, fat_len);
+	restore_fat = fat12_restore_fats(vol, fat, fat_len);
 	if (have_free)
-		restore_dir = fat12_write_dirent_in_dir(vol, fat, fat_len, parent == 0u,
-		                                        parent, free_slot, &old, sector_buf);
-	if (rc == FAT12_ERR_WRITE) g_undo--;
-	if (restore_fat != FAT12_OK || restore_dir != FAT12_OK) return FAT12_ERR_WRITE;
-	return rc;
+		restore_dir = fat12_restore_dirent(vol, fat, fat_len, parent, free_slot, &old, sector_buf);
+	return fat12_undo_result(vol, rc, restore_fat, restore_dir);
 }
 
 int fat12_mkdir(const fat12_volume_t *vol, void *fat, uint32_t fat_len,

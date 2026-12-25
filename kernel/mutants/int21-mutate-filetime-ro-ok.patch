@@ -2,7 +2,7 @@
 # test: test-fileio
 --- a/int21.c
 +++ b/int21.c
-@@ -3516,8 +3516,12 @@
+@@ -3686,8 +3686,12 @@
          return;
      }
      if (g_file == 0 || g_file->set_time == 0) {
@@ -16,4 +16,4 @@
 +        cf_clear(f);
          return;
      }
-     (void)select_volume(e->drive);
+     if (!select_volume(e->drive)) {

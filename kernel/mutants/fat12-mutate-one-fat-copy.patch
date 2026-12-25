@@ -2,7 +2,7 @@
 # test: test-fat-write
 --- a/fat12.c
 +++ b/fat12.c
-@@ -1390,6 +1390,16 @@
+@@ -1483,6 +1483,16 @@
  
  	/* Write the SAME bytes to each on-disk FAT copy (ADR-0003 DEC-07). The
  	 * copies are contiguous: FAT #k starts at first_fat_sector + k*spf. */
@@ -16,6 +16,6 @@
 +		}
 +		return FAT12_OK;
 +	}
- 	for (i = 0u; i < vol->bpb.num_fats; i++) {
+ 	for (uint8_t i = 0u; i < vol->bpb.num_fats; i++) {
  		uint32_t lba = vol->first_fat_sector +
  		               (uint32_t)i * (uint32_t)vol->bpb.sectors_per_fat;

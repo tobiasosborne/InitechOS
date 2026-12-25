@@ -2,14 +2,13 @@
 # test: test-zs24
 --- a/fat12.c
 +++ b/fat12.c
-@@ -1642,65 +1642,15 @@
+@@ -1687,62 +1687,15 @@
  		return FAT12_ERR_WRITE;
  	}
  
 -
 -	/* Walk to the EOC tail of the existing chain. */
 -	for (;;) {
--		uint16_t next;
 -		if (chain_link_unusable(vol, cur)) {
 -			return FAT12_ERR_CHAIN;
 -		}
@@ -46,9 +45,6 @@
 -	lba = cluster_lba(vol, newc);
 -	if (cluster_fill(vol, lba, NULL, 0u, cluster_buf) != FAT12_OK) {
 -		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
--		g_undo++;
--		(void)fat12_flush_fats(vol, fat, fat_len);
--		g_undo--;
 -		return FAT12_ERR_WRITE;
 -	}
 -
@@ -56,12 +52,13 @@
 -	rc = fat12_set_entry(fat, fat_len, cur, newc);
 -	if (rc != FAT12_OK) {
 -		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
--		(void)fat12_flush_fats(vol, fat, fat_len);
 -		return rc;
 -	}
 -	rc = fat12_flush_fats(vol, fat, fat_len);
 -	if (rc != FAT12_OK) {
--		return rc;
+-		(void)fat12_set_entry(fat, fat_len, cur, next);
+-		(void)fat12_set_entry(fat, fat_len, newc, FAT12_FREE);
+-		return fat12_undo_result(vol, rc, fat12_restore_fats(vol, fat, fat_len), FAT12_OK);
 -	}
 -	*out_new_cluster = newc;
 -	return FAT12_OK;
@@ -71,7 +68,7 @@
 +	 * differential (mtools/python list the boundary file) goes RED. This proves
 +	 * the grow path is actually REACHED + relied upon. NEVER in a real build. */
 +	(void)fat_len; (void)start_cluster;
-+	(void)cur; (void)steps; (void)max; (void)newc;
++	(void)cur; (void)steps; (void)max; (void)newc; (void)next;
 +	(void)lba; (void)rc;
 +	return FAT12_ERR_DIR_FULL;
  }

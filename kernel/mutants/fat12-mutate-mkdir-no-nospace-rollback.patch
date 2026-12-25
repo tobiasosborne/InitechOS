@@ -2,7 +2,7 @@
 # test: test-mkdir-rollback
 --- a/fat12.c
 +++ b/fat12.c
-@@ -4273,10 +4273,13 @@
+@@ -4325,10 +4325,13 @@
  		/* No free cluster for the new dir's OWN cluster. newc==0 means NOTHING
  		 * was claimed for it, so roll back ONLY the parent grow (the one
  		 * cluster the grow consumed -- here, the volume's last free cluster). */
@@ -20,12 +20,12 @@
  		return FAT12_ERR_NO_SPACE;   /* full volume */
  	}
  	rc = fat12_set_entry(fat, fat_len, newc, FAT12_EOC_VALUE);
-@@ -4426,7 +4429,7 @@
+@@ -4478,7 +4481,7 @@
  	}
  	for (i = 0u; i < bytes; i++) before[i] = ((uint8_t *)fat)[i];
  	rc = fat12_mkdir_inner(vol, fat, fat_len, name83, parent, sector_buf, cluster_buf, mtime, mdate);
 -	if (rc == FAT12_OK) return rc;
 +	if (rc == FAT12_OK || rc == FAT12_ERR_NO_SPACE) return rc;
  	for (i = 0u; i < bytes; i++) ((uint8_t *)fat)[i] = before[i];
- 	if (rc == FAT12_ERR_WRITE) g_undo++;
- 	restore_fat = fat12_flush_fats(vol, fat, fat_len);
+ 	restore_fat = fat12_restore_fats(vol, fat, fat_len);
+ 	if (have_free)

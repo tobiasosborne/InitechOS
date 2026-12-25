@@ -67,6 +67,10 @@ void fileio_fat_absdisk_written(uint32_t lba, uint32_t count, const void *buf);
  * volume that no longer mounts. */
 void fileio_fat_raw_written(unsigned letter, uint32_t lba, uint32_t count,
                             const void *buf);
+/* Reconcile any primary FAT reached by a failed INT 26h on A, C or D.
+ * The raw transport must outlive the mount so a later lookup can retry. */
+void fileio_fat_raw_write_failed(unsigned letter, uint32_t lba, uint32_t count,
+                                 const blockdev_t *raw);
 void fileio_fat_drop_drive(unsigned letter);
 
 /* DIR volume identity, root label preferred over the extended BPB fallback.

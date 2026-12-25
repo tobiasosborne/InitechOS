@@ -23,6 +23,9 @@ TEST_HARNESS();
 static uint8_t disk[SECTORS * 512u], base[SECTORS * 512u];
 static unsigned writes, refuse_at, refusals, questions, exits;
 static uint32_t bad_lba;
+static uint32_t undo_bad_lba = BAD;
+static unsigned undo_refusals;
+static int landed_error, undo_once;
 static int stuck, armed;
 static uint8_t exit_code;
 static jmp_buf parent;
@@ -46,9 +49,15 @@ static int disk_write(void *ctx, uint32_t lba, uint32_t n, const void *buf)
             if (++writes == refuse_at) {
                 bad_lba = lba + i;
                 refusals++;
+                if (landed_error)
+                    memcpy(disk + bad_lba * 512u, (const uint8_t *)buf + i * 512u, 512u);
                 return -4;
             }
             if (stuck && bad_lba == lba + i) { refusals++; return -4; }
+            if (refusals && undo_bad_lba == lba + i && (!undo_once || !undo_refusals)) {
+                undo_refusals++;
+                return -4;
+            }
         }
         memcpy(disk + (lba + i) * 512u, (const uint8_t *)buf + i * 512u, 512u);
     }
@@ -216,6 +225,101 @@ int main(int argc, char **argv)
             fwrite(disk, 1, sizeof disk, out);
         }
     }
+    /* DEL frees VICTIM's clusters in sector 1 of both FATs. Refuse its
+     * directory write, then the unchanged sector 2 of FAT 1 during undo. */
+    memcpy(disk, base, sizeof disk);
+    armed = stuck = 0; writes = refusals = questions = exits = undo_refusals = 0;
+    answer = 'a';
+    if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+    refuse_at = vol.bpb.num_fats * vol.bpb.sectors_per_fat + 1u;
+    undo_bad_lba = vol.first_fat_sector + 1u;
+    sft_init();
+    start_program();
+    if (!setjmp(parent)) op_unlink();
+    armed = 0;
+    CHECK(bad_lba == vol.root_dir_sector && undo_refusals &&
+          exits == 1 && exit_code == 0x23 && questions == 1,
+          "Abort reaches the second fault during undo without asking again");
+    CHECK(!memcmp(disk, base, sizeof disk),
+          "Abort restores FAT 2 even when an unchanged sector of FAT 1 refuses undo");
+
+    /* A directory write can reach disk before the device reports an error.
+     * The first attempt to restore the entry also gets a transient error. */
+    memcpy(disk, base, sizeof disk);
+    writes = refusals = questions = exits = undo_refusals = 0;
+    if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+    undo_bad_lba = vol.root_dir_sector;
+    landed_error = undo_once = 1;
+    start_program();
+    if (!setjmp(parent)) op_unlink();
+    armed = 0;
+    CHECK(bad_lba == vol.root_dir_sector && undo_refusals == 1 &&
+          exits == 1 && exit_code == 0x23 && questions == 1,
+          "the reported DEL landed and the first directory undo was refused");
+    CHECK(!memcmp(disk, base, sizeof disk),
+          "Abort restores the original directory entry after a transient undo error");
+
+    memcpy(disk, base, sizeof disk);
+    writes = refusals = questions = exits = 0;
+    if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+    uint32_t fat_size = vol.bpb.sectors_per_fat * 512u * vol.bpb.num_fats;
+    uint32_t fat_start = vol.first_fat_sector * 512u;
+    refuse_at = vol.bpb.sectors_per_fat + 2u;  /* FAT 2, after clearing the new cluster */
+    undo_bad_lba = BAD;
+    landed_error = 0;
+    start_program();
+    if (!setjmp(parent)) op_creat_grow();
+    armed = 0;
+    CHECK(bad_lba == vol.first_fat_sector + vol.bpb.sectors_per_fat &&
+          exits == 1 && exit_code == 0x23 && questions == 1,
+          "create in a full directory was aborted on the second FAT copy");
+    CHECK(!memcmp(disk + fat_start, base + fat_start, fat_size),
+          "an aborted directory grow restores both FAT copies before the next write");
+
+    /* COMMAND.COM's pipe checks for failure on the handle that it shares
+     * with the producer. The producer's Abort must mark that handle first. */
+    memcpy(disk, base, sizeof disk);
+    writes = refusals = questions = exits = 0;
+    if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+    sft_init();
+    start_program();
+    int handle = opened("EMPTY.TXT");
+    dos(0x4600, (uint32_t)handle, 1, 0);
+    psp_t shell = program;
+    sft_inherit(&program);
+    static const char message[] = "redirected$";
+    refuse_at = 1;
+    if (!setjmp(parent)) {
+        armed = 1;
+        dos(0x0900, 0, 0, message);
+    }
+    armed = 0;
+    int21_set_psp(&shell);
+    CHECK(exits == 1 && exit_code == 0x23 && questions == 1 &&
+          program.jft[1] == JFT_CLOSED && sft_from_handle(&shell, 1)->ref_count == 2,
+          "the producer terminates and only its references to the pipe close");
+    CHECK(int21_write_fault((uint16_t)handle),
+          "COMMAND.COM sees that the child aborted its redirected write");
+
+    /* If the directory sector accepts the new entry but will not accept
+     * its preimage, a later writer must leave its clusters alone. */
+    memcpy(disk, base, sizeof disk);
+    writes = refusals = questions = exits = undo_refusals = 0;
+    if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+    refuse_at = vol.bpb.num_fats * vol.bpb.sectors_per_fat + 4u;
+    undo_bad_lba = vol.root_dir_sector;
+    landed_error = 1; undo_once = 0;
+    sft_init();
+    start_program();
+    if (!setjmp(parent)) op_first();
+    armed = 0;
+    CHECK(bad_lba == vol.root_dir_sector && undo_refusals &&
+          exits == 1 && exit_code == 0x23 && questions == 1,
+          "Abort cannot restore the published directory entry on failed media");
+    start_program();
+    int next_handle = dos(0x3c00, 0, 0, "AFTER.TXT");
+    CHECK(next_handle < 0 || dos(0x4000, (uint32_t)next_handle, 3000, data) < 0,
+          "the next writer cannot reuse allocation after an unconfirmed undo");
     if (fclose(out)) return 2;
     return TEST_SUMMARY("write-abort");
 }

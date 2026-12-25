@@ -2,7 +2,7 @@
 # test: test-dos-volumes-host
 --- a/fileio_fat.c
 +++ b/fileio_fat.c
-@@ -82,7 +82,7 @@
+@@ -88,7 +88,7 @@
  static fileio_mount_t *g_mount = &g_mounts[0];
  static int g_system_drive = -1;
  #define g_vol (g_mount->vol)
@@ -10,4 +10,4 @@
 +#define g_fat (g_mounts[0].fat)
  #define g_fat_len (g_mount->fat_len)
  
- static int fat_select_drive(unsigned letter)
+ static int mount_ready(fileio_mount_t *m)

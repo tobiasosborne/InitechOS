@@ -79,7 +79,9 @@ typedef struct {
     fat12_volume_t *vol;
     uint8_t fat[FAT12_WHOLE_FAT_MAX]; /* initech-e1gio: stage2's 16-sector limit */
     uint32_t fat_len;
+    const blockdev_t *fat_reload;
     fat12_fat_window_t window;
+    uint8_t metadata_uncertain;
     uint8_t window_buf[2u * BLOCKDEV_SECTOR_SIZE];
 } fileio_mount_t;
 static fileio_mount_t g_mounts[3]; /* A, C, D; B is unassigned. */
@@ -89,11 +91,27 @@ static int g_system_drive = -1;
 #define g_fat (g_mount->fat)
 #define g_fat_len (g_mount->fat_len)
 
+static int mount_ready(fileio_mount_t *m)
+{
+    if (!m->vol || (m->metadata_uncertain & FAT12_UNDO_BLOCKED)) return 0;
+    if (m->metadata_uncertain == FAT12_UNDO_FAT) {
+        if (fat12_restore_fats(m->vol, m->fat, m->fat_len)) return 0;
+        m->metadata_uncertain = 0;
+    }
+    if (m->fat_reload) {
+        fat12_volume_t raw = *m->vol;
+        raw.dev = m->fat_reload;
+        if (fat12_read_fat(&raw, m->fat, m->fat_len)) return 0;
+        m->fat_reload = 0;
+    }
+    return 1;
+}
+
 static int fat_select_drive(unsigned letter)
 {
     if (letter == 1u || letter > 3u) return 0;
     unsigned slot = letter ? letter - 1u : 0u;
-    if (!g_mounts[slot].vol) return 0;
+    if (!mount_ready(&g_mounts[slot])) return 0;
     g_mount = &g_mounts[slot];
     return 1;
 }
@@ -1137,6 +1155,8 @@ int fileio_fat_add_drive(unsigned letter, fat12_volume_t *vol)
     fileio_mount_t *m = &g_mounts[letter ? letter - 1u : 0u];
     uint32_t bytes = (uint32_t)vol->bpb.sectors_per_fat * 512u;
     m->vol = 0;
+    m->fat_reload = 0;
+    if (m->metadata_uncertain) m->metadata_uncertain = FAT12_UNDO_BLOCKED;
     if (vol->fat_type == FAT_TYPE_FAT12 && bytes <= sizeof m->fat) {
         int rc = fat12_read_fat(vol, m->fat, sizeof m->fat);
         if (rc) return rc;
@@ -1147,6 +1167,7 @@ int fileio_fat_add_drive(unsigned letter, fat12_volume_t *vol)
         vol->fat_window = &m->window;
         m->fat_len = 0;
     }
+    vol->metadata_uncertain = &m->metadata_uncertain;
     m->vol = vol;
     return 0;
 }
@@ -1155,7 +1176,10 @@ int fileio_fat_bind_drive(unsigned letter, fat12_volume_t *vol)
 {
     if (!vol || letter == 1u || letter > 3u) return FAT12_ERR_NULL;
     g_system_drive = -1;
-    for (unsigned i=0;i<3;i++) g_mounts[i].vol = 0;
+    for (unsigned i=0;i<3;i++) {
+        g_mounts[i].vol = 0;
+        g_mounts[i].metadata_uncertain = 0;
+    }
     int rc = fileio_fat_add_drive(letter, vol);
     if (rc) return rc;
     g_mount = &g_mounts[letter ? letter - 1u : 0u];
@@ -1174,7 +1198,10 @@ int fileio_fat_bind(fat12_volume_t *vol)
     return fileio_fat_bind_drive(0u, vol);
 }
 
-const fat12_volume_t *fileio_fat_current_volume(void) { return g_vol; }
+const fat12_volume_t *fileio_fat_current_volume(void)
+{
+    return mount_ready(g_mount) ? g_vol : 0;
+}
 int fileio_fat_system_drive(void)
 {
     return g_system_drive >= 0 && fileio_fat_drive_volume((unsigned)g_system_drive, 0, 0)
@@ -1188,7 +1215,7 @@ const fat12_volume_t *fileio_fat_drive_volume(unsigned letter, void **fat,
     if (fat_len) *fat_len = 0;
     if (letter == 1u || letter > 3u) return 0;
     fileio_mount_t *m = &g_mounts[letter ? letter - 1u : 0u];
-    if (!m->vol) return 0;
+    if (!mount_ready(m)) return 0;
     if (m->fat_len) {
         if (fat) *fat = m->fat;
         if (fat_len) *fat_len = m->fat_len;
@@ -1204,7 +1231,7 @@ const fat12_volume_t *fileio_fat_drive_volume(unsigned letter, void **fat,
  * on-disk FAT into it is idempotent in the single-threaded SYSINIT context. */
 void *fileio_fat_fat_buffer(uint32_t *out_len)
 {
-    if (g_fat_len == 0u) {
+    if (!mount_ready(g_mount) || g_fat_len == 0u) {
         if (out_len != 0) {
             *out_len = 0u;
         }
@@ -1222,6 +1249,7 @@ static void mount_raw_written(fileio_mount_t *m, uint32_t lba, uint32_t count,
 {
     const fat12_volume_t *vol = m->vol;
     if (!vol || !buf || !count) return;
+    if (m->metadata_uncertain) m->metadata_uncertain = FAT12_UNDO_BLOCKED;
     uint32_t first = vol->first_fat_sector;
     uint32_t end = first + vol->bpb.sectors_per_fat;
     uint32_t lo = lba > first ? lba : first;
@@ -1249,6 +1277,29 @@ void fileio_fat_raw_written(unsigned letter, uint32_t lba, uint32_t count,
 {
     if (letter == 2u || letter == 3u)
         mount_raw_written(&g_mounts[letter - 1u], lba, count, buf);
+}
+
+/* A failed ATA WRITE SECTORS may have committed a prefix (ata_pio_write).
+ * INT 26h reports the error, and handle I/O follows the primary FAT on disk.
+ * If rereading also fails, keep raw access for repair and retry the reload
+ * before serving the mounted filesystem again (test_startup_disks.c). */
+void fileio_fat_raw_write_failed(unsigned letter, uint32_t lba, uint32_t count,
+                                 const blockdev_t *raw)
+{
+    if (letter == 1u || letter > 3u) return;
+    fileio_mount_t *m = &g_mounts[letter ? letter - 1u : 0u];
+    if (!m->vol) return;
+    if (m->metadata_uncertain) {
+        m->metadata_uncertain = FAT12_UNDO_BLOCKED;
+        return;
+    }
+    uint32_t first = m->vol->first_fat_sector;
+    if (lba >= first + m->vol->bpb.sectors_per_fat || lba + count <= first) return;
+    if (m->vol->fat_window) m->vol->fat_window->valid = 0;
+    if (m->fat_len) {
+        m->fat_reload = raw;
+        (void)mount_ready(m);
+    }
 }
 
 /* the repository contract: a volume whose rewritten boot record no longer mounts is no

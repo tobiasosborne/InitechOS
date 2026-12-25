@@ -953,7 +953,7 @@ int crit_error_action(int ch);
 int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed);
 /* The FAT backend's writers stand between these two. An Abort answered in
  * between makes the write fail, asks nothing more, and ends the program at
- * the release, when the disk and the resident FAT agree again. */
+ * the outermost release, after undo and shared-handle bookkeeping. */
 void int21_abort_hold(void);
 void int21_abort_release(void);
 /* A graphical environment that owns the screen and keyboard binds this while
