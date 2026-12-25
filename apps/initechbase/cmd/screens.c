@@ -783,7 +783,7 @@ static T int sc_mtype(void) { return Z.cur >= 0 ? Z.f[Z.cur].type : Z.newtype; }
 static T int sc_items(uint8_t *it)          /* Modify's items; the count */
 {
     int m = Z.cur >= 0 ? sc_mask[sc_kind(sc_mtype())] : 3, i, n = 0;
-    if (!Z.seen) return 0;                  /* nothing to define before the blackboard */
+    if (!Z.seen || !Z.dbopen) return 0;      /* III+ Options can draw without making fields available */
     for (i = 0; i < 8; i++) if (m >> i & 1) it[n++] = (uint8_t)i;
     return n;
 }

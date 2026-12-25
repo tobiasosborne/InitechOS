@@ -805,8 +805,8 @@ static void new_output_tests(void){
     printf("NEW OUTPUT recovered failures=%u\n",failures);
 }
 static const char *screen_keys;
-static char screen_row23[81];
-static int screen_drew_box;
+static char screen_row22[81], screen_row23[81];
+static int screen_drew_box, screen_no_fields;
 
 static int32_t screen_input(ibase_pal_t *p)
 {
@@ -814,6 +814,7 @@ static int32_t screen_input(ibase_pal_t *p)
     unsigned char key;
     (void)p;
     screen_drew_box |= strstr(screen_row23,"Position cursor to box corner") != NULL;
+    screen_no_fields |= screen_drew_box && strstr(screen_row22,"Opt: None") != NULL;
     if (!*screen_keys) return -1;
     if (extended) {
         extended=0;
@@ -828,6 +829,7 @@ static int32_t screen_input(ibase_pal_t *p)
 static int screen_paint(ibase_pal_t *p,uint8_t row_num,uint8_t col,const char *s,uint32_t n)
 {
     (void)p;
+    if (row_num==22 && col+n<=80) memcpy(screen_row22+col,s,n);
     if (row_num==23 && col+n<=80) memcpy(screen_row23+col,s,n);
     return 0;
 }
@@ -893,9 +895,10 @@ static void screen_files_tests(void)
           "refusing a truncated screen leaves the file alone");
 
     /* Genuine III+ opens the corner picker from Options with no table. */
-    screen_keys="o\xd0\r\033\033e\r";
+    screen_keys="o\xd0\r\033\xc4" "e\r";
     CHECK(ibase_do(c.ip,"CREATE SCREEN LINE")==0,"leaving Draw returns to command input");
     CHECK(screen_drew_box,"Draw single bar opens the corner picker without a table");
+    CHECK(screen_no_fields,"Modify offers no fields after drawing without a database");
 
     char source[1300], memo[4096];
     static const char backup[]="Prior backup";
