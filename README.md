@@ -28,6 +28,6 @@ pre-release drafts and are reproduced as found; their pages are marked
 | [turbo-initech-self-compilation-guide.pdf](turbo-initech-self-compilation-guide.pdf) | Turbo Initech Self-Compilation Guide | 1077-0000-13 |
 | [turbo-initech-quick-reference.pdf](turbo-initech-quick-reference.pdf) | Turbo Initech Quick Reference | 1077-0000-20 |
 
-Typeset from `manuals/books/` on the `main` branch at commit da58e07f. This
-branch holds only the typeset files and is replaced whole when the books
+Typeset from `manuals/books/` on the `main` branch at commit 6daa9a67. This
+branch holds only the typeset files and is renewed when the books
 change.
