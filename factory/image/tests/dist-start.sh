@@ -49,6 +49,12 @@ boot_once() {
  sleep 2
  /bin/kill -TERM -- "-$pid" 2>/dev/null || true
  wait "$pid" 2>/dev/null || true
+ # The emulator may outlive start.sh by a moment and holds the session lock.
+ gone=0
+ while /bin/kill -0 -- "-$pid" 2>/dev/null; do
+  [ "$gone" -lt 150 ] || fail "$name: the emulator did not stop"
+  sleep 0.2; gone=$((gone+1))
+ done
  echo "ok dist start: $name reached C:\\> in ${waited}s"
 }
 
