@@ -202,7 +202,7 @@ static void dos_text(void)
 }
 static void mapped_text(const char *dir, const char *input, const char *output)
 {
-    char path[128];
+    char path[4096];
     snprintf(path, sizeof path, "tests/fixtures/dos-text/%s", input);
     input_n = read_input(path);
     seed_input();
