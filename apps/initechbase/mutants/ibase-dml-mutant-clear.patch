@@ -1,5 +1,11 @@
 # test: test_ibase_dml
 --- a/cmd/flow.c
 +++ b/cmd/flow.c
-@@ -1152 +1151,0 @@
+@@ -1336,7 +1336,6 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
+     const char *clear_args = line + clear_len;
+     while (fl_isspace(*clear_args)) clear_args++;
+     if (clear_len && rt_kw_index(clear_args, "MEMORY\0") == 0) {
 -        xb_interp_release_all(ip);
+         return INTERP_OK;
+     }
+ 
