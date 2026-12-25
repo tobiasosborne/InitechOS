@@ -1,0 +1,25 @@
+ Set Up  Create  Update  Position  Retrieve  Organize Modify Tools  09:30:07 am
+╔═════════════════════╗
+║ Database file       ║
+║─────────────────────║
+║ Format for Screen   ║
+║ Query               ║
+║─────────────────────║
+║ View                ║
+║─────────────────────║
+║ Quit dBASE III PLUS ║
+╚═════════════════════╝
+
+
+
+
+
+
+
+
+
+
+
+ASSIST          ║<A:>║                       ║Opt: 1/5           ║      ║
+Move selection bar - ␘␙. Select - ␑─┘.  Leave menu - ␛␚. Help - F1. Exit - Esc.
+                            Select a database file.

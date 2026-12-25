@@ -1,0 +1,25 @@
+ Set Up  Create  Update  Position  Retrieve  Organize Modify Tools  09:30:17 am
+
+
+
+
+
+
+
+
+
+
+
+
+
+Record#  LASTNAME       EXT
+      3  BOLTON         1418
+      9  DELGADO        1420
+      2  GIBBONS        1417
+      1  LUMBERGH       1401
+      4  NAGHEENANAJAR  1419
+     11  OKAFOR         1421
+
+ASSIST          ║<A:>║STAFF                  ║Rec: 8/13          ║      ║
+                   Press any key to continue work in ASSIST.
+

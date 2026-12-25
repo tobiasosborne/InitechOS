@@ -1,0 +1,25 @@
+ Set Up  Create  Update  Position  Retrieve  Organize Modify Tools  09:30:17 am
+                                  ╔═════════╗
+                                  ║ List    ║╔══════════════════════════╗
+                                  ║ Display ║║ Execute the command      ║
+                                  ║ Report  ║║ Specify scope            ║
+                                  ║ Label   ║║ Construct a field list   ║
+                                  ║─────────║║ Build a search condition ║
+                                  ║ Sum     ║║ Build a scope condition  ║
+                                  ║ Average ║╚══════════════════════════╝
+                                  ║ Count   ║      ╔════════════════════╗
+                                  ╚═════════╝      ║ No more conditions ║
+                                                   ║ Combine with .AND. ║
+                                                   ║ Combine with .OR.  ║
+                                                   ╚════════════════════╝
+
+
+
+
+
+
+
+Command: LIST LASTNAME, EXT FOR DEPT = 'SOFT'
+ASSIST          ║<A:>║STAFF                  ║Rec: 8/13          ║      ║
+                  Position selection bar - ␘␙.  Select - ␑─┘.
+                 Select a logical operator for the FOR clause.

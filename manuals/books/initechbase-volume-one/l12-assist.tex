@@ -1,0 +1,122 @@
+% Learning InitechBase, Chapter 12: Working from the Menus. Screens replayed
+% (screens/l12-*.keys); source cmd/assist.c. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-a01 to forms-a20.
+\chapter{Working from the Menus}
+\Gates{test-ibase-forms-replay}
+So far you have typed every command.  \cmd{ASSIST} writes commands for you: you choose from
+menus, and InitechBase puts the command together and carries it out.  In this lesson you open
+the staff database, list some of its records and find one employee without typing a command.
+
+\begin{ChapterCovers}
+\item Starting and leaving \cmd{ASSIST}
+\item Moving through the menus
+\item Opening a database and an index file
+\item Choosing fields and records
+\item Finding a record
+\item Learning commands from the menus
+\end{ChapterCovers}
+
+\ATEHead{Preparing for This Chapter}
+Start InitechBase with a fresh copy of the sample files, as in the chapters before this
+one.  You need no paper in the printer.  The lesson changes nothing in the files, so you may go through it
+as often as you like.
+
+\ATEHead{The Menu Screen}
+\begin{Steps}
+\item Type \type{ASSIST} and press \key{Enter}, or press \key{F2}.
+\ATEResponse{InitechBase clears the screen and shows eight menus across the top.  The first,
+\texttt{Set Up}, is open.}
+\end{Steps}
+\Screen[label=fig:l12menu]{screens/l12-menu.txt}{The menus of ASSIST}
+\key{Left} and \key{Right} open the menu beside this one, and the first letter of a menu's
+name opens it from anywhere.  \key{Up} and \key{Down} move the bar to a choice, and
+\key{Enter} takes it.  The bar passes over a choice that is of no use yet: until a database is open,
+there are no records to list.  The bottom line of the screen says what the choice at the bar
+does, and \key{F1} tells you more.
+
+\ATEHead{Opening a Database}
+\begin{Steps}[resume]
+\item The bar is at \texttt{Database file}.  Press \key{Enter}.
+\ATEResponse{InitechBase asks which drive to search.}
+\item Move the bar to the drive of the sample files and press \key{Enter}.
+\ATEResponse{InitechBase lists the databases on that drive.}
+\item Move the bar to \file{STAFF.DBF} and press \key{Enter}.
+\item Press \key{Y}, because the file is indexed.
+\ATEResponse{InitechBase lists the index files.}
+\item Move the bar to \file{STAFFNAM.NDX} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l12open]{screens/l12-open.txt}{The staff database is opened with its index of names}
+Look at the line above the status bar.  Each choice has added a word to the command, and it now
+reads as you would have typed it.  You could choose more index files here.
+\begin{Steps}[resume]
+\item Press \key{Left} to finish with the index files.
+\ATEResponse{The command is carried out, and the status bar shows \texttt{STAFF}.}
+\end{Steps}
+
+\ATEHead{Listing Some Records}
+You want the names and the extensions of the Software department.
+\begin{Steps}[resume]
+\item Press \key{R} for the \texttt{Retrieve} menu.  The bar is at \texttt{List}.  Press
+\key{Enter}.
+\ATEResponse{A second menu opens.  Its choices add a scope, a list of fields or a condition to
+the command.}
+\item Move the bar to \texttt{Construct a field list} and press \key{Enter}.
+\item Move the bar to \texttt{LASTNAME} and press \key{Enter}, then to \texttt{EXT} and press
+\key{Enter}.  Press \key{Left} when you have them both.
+\item The bar has gone on to \texttt{Build a search condition}.  Press \key{Enter}.
+\item Move the bar to \texttt{DEPT} and press \key{Enter}.
+\ATEResponse{InitechBase shows the comparisons.}
+\item The bar is at \texttt{Equal To}.  Press \key{Enter}.
+\item Type \type{SOFT}, without quotation marks.  It fills the field, so you need not press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l12cond]{screens/l12-cond.txt}{The condition is complete}
+\begin{Steps}[resume]
+\item Press \key{Enter} at \texttt{No more conditions}.
+\item Move the bar up to \texttt{Execute the command} and press \key{Enter}.
+\item Press \key{N}, because you do not want the list on the printer.
+\end{Steps}
+\Screen[label=fig:l12list]{screens/l12-list.txt}{The Software department}
+\begin{Steps}[resume]
+\item Press any key to return to the menus.
+\end{Steps}
+
+\ATEHead{Finding a Record}
+The staff database is open with its index of names, so \texttt{Seek} finds an employee at once.
+\begin{Steps}[resume]
+\item Press \key{P} for the \texttt{Position} menu, and \key{Enter} for \texttt{Seek}.
+\item Type \type{'SMYKOWSKI'}, this time with the quotation marks, and press \key{Enter}.
+\item Press any key.
+\ATEResponse{The menus return, and the status bar shows record 6.}
+\item Press \key{U} for the \texttt{Update} menu, move the bar to
+\texttt{Edit} and press \key{Enter}.
+\ATEResponse{InitechBase shows the record of Tom Smykowski on the screen of \cmd{EDIT}.}
+\item Press \key{Esc} to leave it as it is.
+\end{Steps}
+
+\ATEHead{Leaving the Menus}
+\begin{Steps}[resume]
+\item Press \key{Esc}.
+\ATEResponse{The dot prompt returns.  The database is still open.}
+\end{Steps}
+\key{F2} brings the menus back whenever you want them.
+
+\begin{Tip}
+Read the command line each time before you carry a command out.  After a few days you will type
+the commands you use most at the dot prompt, which is quicker.
+\end{Tip}
+
+\ATEHead{Where Do You Go From Here?}
+You have finished \doctitle{Learning InitechBase}.  \doctitle{Using
+InitechBase}, the next section of this volume, describes every command and
+function in full, and \doctitle{Programming with InitechBase}, in Volume Two,
+teaches you to write programs.
+
+\ATEHead{Summary}
+\begin{enumerate}
+\item \cmd{ASSIST}, or \key{F2}, shows the menus; \key{Esc} returns to the dot prompt.
+\item \key{Left} and \key{Right} open a menu, \key{Up} and \key{Down} move the bar, and
+  \key{Enter} takes the choice.
+\item The line above the status bar shows the command as it is put together.
+\item \texttt{Execute the command} carries it out.
+\item \key{F1} tells about the choice at the bar.
+\end{enumerate}

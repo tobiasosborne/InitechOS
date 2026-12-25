@@ -1,0 +1,59 @@
+% ASSIST -- apps/initechbase/cmd/assist.c. Genuine dBASE III PLUS 1.1 captures:
+% tests/xbase_prog_diff/screen-mint/forms-a01 to forms-a20. Screens: l12-*.
+\begin{XbaseEntry}{ASSIST}{command}
+Works InitechBase from menus.
+\Syntax
+\SyntaxLine{\kw{ASSIST}}
+\Usage
+\cmd{ASSIST} shows eight menus across the top of the screen.  Each choice adds to a
+command, which stands above the status bar as it would be typed; when it is complete, it is carried
+out.  \key{F2} at the dot prompt does the same as \cmd{ASSIST}.  Chapter~12 of \doctitle{Learning
+InitechBase} is a lesson with these menus.
+
+\noindent\begin{tabular}{@{}p{22mm}p{\dimexpr\linewidth-22mm-2\tabcolsep\relax}@{}}
+\hline
+\textsf{\textbf{Menu}} & \textsf{\textbf{Choices}}\\
+\hline
+\texttt{Set Up} & Opens a database, a format file, a query or a view, and leaves InitechBase\\
+\texttt{Create} & Makes a database, a query, a report form or a label form\\
+\texttt{Update} & Adds, shows, changes, replaces, deletes and recalls records, and packs the file\\
+\texttt{Position} & Moves the record pointer: \texttt{Seek}, \texttt{Locate},
+  \texttt{Continue}, \texttt{Skip} and \texttt{Goto Record}\\
+\texttt{Retrieve} & Lists records, prints reports and labels, and calculates sums, averages and
+  counts\\
+\texttt{Organize} & Indexes, sorts and copies the database\\
+\texttt{Modify} & Changes what \texttt{Create} has made\\
+\texttt{Tools} & Sets the drive, and copies, lists, renames and erases files\\
+\hline
+\end{tabular}
+
+\par The bar passes over a choice that is of no use at the moment, such as the records of a
+database when none is open.
+
+\ATEHead{Keys of the Menus}
+\noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+\key{Left}, \key{Right} & Opens the menu before or after; in a list, finishes with it\\
+The first letter & Opens the menu whose name begins with it\\
+\key{Up}, \key{Down} & Moves the bar\\
+\key{Enter} & Takes the choice at the bar\\
+\key{F1} & Tells about the choice at the bar\\
+\key{F10} & Shows the fields, while an expression is typed\\
+\key{Esc} & Goes back one step; from a menu, to the dot prompt\\
+\hline
+\end{tabular}
+
+\ATEHead{Building a Command}
+Most choices of \texttt{Update} and \texttt{Retrieve} open a second menu.
+\texttt{Specify scope} adds a scope and \texttt{Construct a field list} the fields.
+\texttt{Build a search condition} makes a \kw{FOR} clause and \texttt{Build a scope condition} a
+\kw{WHILE} clause: choose a field and a comparison, and type the value.  \texttt{Combine with .AND.}
+and \texttt{Combine with .OR.} go on with another condition.  \texttt{Execute the command}
+carries the command out.
+\Tips
+A program may contain \cmd{ASSIST}.  It goes on with its next command when the user presses
+\key{Esc}.
+\SeeAlso{HELP, USE, LIST, CREATE QUERY}
+\end{XbaseEntry}

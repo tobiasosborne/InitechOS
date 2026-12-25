@@ -38,3 +38,7 @@ c-format2||samples|{esc}QUIT\n
 c-help1||samples|{esc}QUIT\n
 c-help2||samples|{esc}QUIT\n
 c-label3||samples|{esc}{esc}{esc}YQUIT\n
+l12-menu||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
+l12-open||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
+l12-cond||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
+l12-list||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n

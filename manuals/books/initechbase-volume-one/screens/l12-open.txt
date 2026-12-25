@@ -1,0 +1,25 @@
+ Set Up  Create  Update  Position  Retrieve  Organize Modify Tools  09:30:07 am
+╔═════════════════════╗
+║ Database file       ║╔═════════════════════╗
+║─────────────────────║║ DEPTS.NDX           ║
+║ Format for Screen   ║║ INVCUST.NDX         ║
+║ Query               ║║ INVNO.NDX           ║
+║─────────────────────║║ STAFFDPT.NDX        ║
+║ View                ║║ STAFFNAM.NDX Master ║
+║─────────────────────║║ STAFFNO.NDX         ║
+║ Quit dBASE III PLUS ║║ STAFFSAL.NDX        ║
+╚═════════════════════╝╚═════════════════════╝
+
+
+
+
+
+
+
+
+
+
+Command: USE A:STAFF INDEX STAFFNAM
+ASSIST          ║<A:>║                       ║Opt: 6/7           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+ Select up to seven index files.  The first file selected is the master index.
