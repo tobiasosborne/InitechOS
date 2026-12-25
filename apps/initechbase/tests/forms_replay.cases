@@ -579,3 +579,6 @@ differs forms-a20-modify-query dump:back rows:0+rows:3-4 the clock runs in a mon
 differs forms-a19-create-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 differs forms-a19-create-query dump:esc rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 differs forms-a20-modify-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
+case forms-a21-pages
+case forms-f36-display-wide
+case forms-f37-display-esc

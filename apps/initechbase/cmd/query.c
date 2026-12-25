@@ -190,8 +190,15 @@ static const char *q_skip_ws(const char *s)
 }
 
 /* write n bytes to the console. */
+/* The 80-column rows written so far, for DISPLAY's pages. */
+static struct { uint32_t rows, col; } q_out;
 static void q_putn(xb_interp *ip, const char *s, uint32_t n)
 {
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        if (s[i] == '\r') q_out.col = 0;
+        else if (s[i] == '\n' || ++q_out.col == 80u) { q_out.rows++; if (s[i] != '\n') q_out.col = 0; }
+    }
     xb_interp_output(ip,s,n);
 }
 
@@ -936,26 +943,37 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
 
 /* DISPLAY of several records pauses at a full screen (real III+
  * forms-f35-display-all: DISPLAY ALL LASTNAME shows records 1-19, "Press any
- * key to continue...", the heading again and 20-39, then 40-49). A key goes
- * on; Esc or the end of input ends the listing. LIST never pauses, nor does
- * a listing with no keyboard. Returns 0 to render, 1 to stop, <0 an error. */
+ * key to continue...", the heading again and 20-39, then 40-49). The page is
+ * 21 rows, 19 under ASSIST, and its first one counts the heading twice: records
+ * three rows deep come 5 and then 6 to a page (forms-f36-display-wide; ASSIST
+ * forms-a21-pages). A key goes on; Esc or the end of input ends the listing.
+ * LIST never pauses, nor does a listing with no keyboard. *used counts the
+ * page's rows, *mark is where the last record began. Returns 0 to render, 1 to
+ * stop, <0 an error. */
 static __attribute__((noinline)) int q_display_page(xb_interp *ip, int area, const query_clauses *qc,
-                                                    int display, uint32_t *page, uint32_t *cap, int *ec)
+                                                    int display, uint32_t *used, uint32_t *mark, int *ec)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
+    uint32_t deep = q_out.rows - *mark, page = xb_interp_ctx(ip)->assist ? 19u : 21u;
     int32_t key;
     int rc;
     if (!display || !pal->conin_char || !pal_console_attached(pal)) return 0;
-    if ((*page)++ < *cap) return 0;
+    *used += deep; *mark = q_out.rows;
+    if (!deep || *used + deep <= page) return 0;
     /* Each record line ends with its CR LF: the prompt takes the next row. */
     q_putn(ip, "Press any key to continue...", 28);
     key = pal->conin_char(pal);
     if (key == 0) (void)pal->conin_char(pal);
-    if (key < 0 || key == 27) { if (ec) *ec = 0; return 1; }
     q_putn(ip, "\r\n", 2);
+    if (key < 0 || key == 27) {
+        if (key == 27 && !xb_interp_ctx(ip)->assist) q_putn(ip, "\r\n*** INTERRUPTED ***", 21); /* forms-f37-display-esc */
+        if (ec) *ec = 0;
+        return 1;
+    }
+    *mark = q_out.rows;
     rc = q_render_heading(ip, area, qc, ec);
     if (rc) return rc;
-    *page = 1u; *cap = 20u;
+    *used = q_out.rows - *mark; *mark = q_out.rows;
     return 0;
 }
 
@@ -979,6 +997,7 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
                   int is_display_default, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
+    uint32_t page_mark;
     uint32_t nrec = wa_nrec(env, area);
     int kind = qc->scope_kind;
     int rc;
@@ -1043,6 +1062,7 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
         if (rc != NAV_OK) { if (ec) *ec = wa_view_error(env); return -INTERP_ERR_EVAL; }
     }
     /* Headings for expressions observe the same starting record as the rows. */
+    page_mark=q_out.rows;
     rc=q_render_heading(ip,area,qc,ec);if(rc) return rc;
     /* QS_REST / QS_NEXT start at the current record (no GO TOP). */
 
@@ -1050,7 +1070,8 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
         uint32_t produced = 0u;
         uint32_t limit = (kind == QS_NEXT) ? qc->scope_n : 0u; /* 0 = unbounded */
         uint32_t visited = 0u;
-        uint32_t page = 0u, page_cap = 19u;
+        uint32_t page = 2u * (q_out.rows - page_mark);
+        page_mark = q_out.rows;
 
         while (!wa_eof(env, area)) {
             rc=wa_visible(env,area);
@@ -1076,7 +1097,7 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
                 rc = xb_interp_cond(ip, qc->forcond, &t, ec);
                 if (rc != INTERP_OK) return rc;
                 if (t) {
-                    rc = q_display_page(ip, area, qc, is_display_default, &page, &page_cap, ec);
+                    rc = q_display_page(ip, area, qc, is_display_default, &page, &page_mark, ec);
                     if (rc) return rc > 0 ? INTERP_OK : rc;
                     rc = q_render_record(ip, area, qc, ec);
                     if (rc != INTERP_OK) return rc;
@@ -1084,7 +1105,7 @@ static int q_walk_impl(xb_interp *ip, int area, const query_clauses *qc,
                 }
                 /* FOR false: skip this record but KEEP walking. */
             } else {
-                rc = q_display_page(ip, area, qc, is_display_default, &page, &page_cap, ec);
+                rc = q_display_page(ip, area, qc, is_display_default, &page, &page_mark, ec);
                 if (rc) return rc > 0 ? INTERP_OK : rc;
                 rc = q_render_record(ip, area, qc, ec);
                 if (rc != INTERP_OK) return rc;

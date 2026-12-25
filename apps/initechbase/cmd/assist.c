@@ -501,7 +501,8 @@ static AF int as_list(int kind, int row, int left, int n, int *sel)
     int w = as_width[kind], rows = n < AS_ROWS ? n : AS_ROWS;
     int top = 0, i, key, k, on, drawn = -1, was = -1;
     char text[32];
-    int leave = kind == K_DRIVE || kind == K_FIELD || kind == K_INDEX || kind == K_ACTION;
+    int leave = kind == K_DRIVE || kind == K_FIELD || kind == K_INDEX || kind == K_ACTION ||
+                kind == K_OP || kind == K_CONN;
     as_box(row, left, row + rows + 1, w, 0);
     for (i = *sel; i < n && !as_open(kind, i); i++) {}
     if (i >= n) for (i = 0; i < n - 1 && !as_open(kind, i); i++) {}
