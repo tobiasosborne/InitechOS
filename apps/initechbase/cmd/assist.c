@@ -1159,6 +1159,8 @@ static int assist_command(xb_interp *ip, const char *line, int pause)
         x->report_fault = 0;
         if (!x->message || !x->message((unsigned)ibase_last_error(ip), text, sizeof text)) text[0] = 0;
         xb_interp_output(ip, text, rt_strlen(text));
+        if (ibase_last_error(ip) == 56) xb_interp_output(ip, x->full_name, rt_strlen(x->full_name));
+        x->full_name[0] = 0;
         xb_interp_output(ip, "\r\n", 2);
         pause = 1;
     }

@@ -159,15 +159,18 @@ typedef struct {
     ibase_file_write file;
     unsigned left;
     int error;
+    xb_interp *ip;
 } view_output;
 
 static void write_bytes(view_output *out, const void *bytes, unsigned n)
 {
     if (out->error) return;
     if (n > out->left) out->error = 43;
-    else if (out->file.pal->write(out->file.pal, out->file.fd, bytes, n) != (int32_t)n)
-        out->error = 8;
-    else out->left -= n;
+    else {
+        int32_t got = out->file.pal->write(out->file.pal, out->file.fd, bytes, n);
+        if (got != (int32_t)n) out->error = ibase_write_fault(out->ip, out->file.name, got);
+        else out->left -= n;
+    }
 }
 
 static void write_text(view_output *out, const char *s)
@@ -189,7 +192,8 @@ static int view_write(xb_interp *ip, const char *path, const ibase_view *view)
     ibase_pal_t *pal = xb_interp_pal(ip);
 
     if (wa_output_is_open(xb_interp_env(ip), path)) return 3;
-    if (ibase_file_begin(&out.file, pal, path)) return 8;
+    if (ibase_file_begin(&out.file, pal, path)) return 29;      /* forms-view-nodir */
+    out.ip = ip;
     out.left = IBASE_VIEW_BYTES;
     out.error = 0;
     head[0] = VIEW_VERSION;
@@ -221,7 +225,7 @@ static int view_write(xb_interp *ip, const char *path, const ibase_view *view)
         ibase_file_abort(&out.file);
         return out.error;
     }
-    return ibase_file_commit(&out.file, 0) ? 8 : 0;
+    return ibase_file_commit(&out.file, 0) ? 29 : 0;
 }
 
 static int put_part(view_buffer *b, const char *s, unsigned n, int uppercase)

@@ -264,6 +264,15 @@ static uint32_t repl_word(const char **p, char *tok, uint32_t cap)
  * authored, no local reference. Never label a device fault read-only. */
 static void repl_mutation_error(ibase_pal_t *pal, xb_interp *ip, int code)
 {
+    char *full = xb_interp_ctx(ip)->full_name;
+    if (code == 56 && *full) {               /* forms-view-full, forms-query-full */
+        repl_puts(pal, pal_console_attached(pal) ? "\r\n" : "56  ");
+        repl_puts(pal, "Disk full when writing file: ");
+        repl_puts(pal, full);
+        repl_puts(pal, "\r\n");
+        *full = 0;
+        return;
+    }
     if (code == 1001) pal->conout(pal,"Database write failed: ",23u);
     else if (code == 56) repl_puts(pal,"56  Disk full when writing file: ");
     else repl_render_error(pal,code);
@@ -841,6 +850,7 @@ static int repl_loop(ibase_pal_t *pal, xb_interp *ip, int nested)
         /* (2) RESUME continues a suspended program; with none suspended it
          * is #101 "Not suspended." (Using III+ U5-273; DBASE.MSG). */
         xb_interp_ctx(ip)->error_tail=0;
+        xb_interp_ctx(ip)->full_name[0]=0;
         if (repl_verb_eq(s, "RESUME", (const char **)0)) {
             if (nested) return INTERP_OK;
             repl_command_error(pal,ip,line,101);

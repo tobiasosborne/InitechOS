@@ -91,6 +91,23 @@ int ibase_query_read(ibase_pal_t *pal, const char *name, ibase_query_file *query
     return 0;
 }
 
+/* III+ names the file as drive, name as typed, extension: C:NEW.vue. */
+int ibase_write_fault(xb_interp *ip, const char *path, int32_t got)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    char *to = xb_interp_ctx(ip)->full_name;
+    unsigned n = 0, dot = 0;
+    if (got < 0 && got != -PAL_ENOSPC) return 29;
+    if (path[1] != ':') { to[n++] = (char)p->curdrive(p); to[n++] = ':'; }
+    for (; *path && n < sizeof xb_interp_ctx(ip)->full_name - 1; ++path) {
+        if (*path == '.') dot = 1;
+        else if (*path == '\\' || *path == '/') dot = 0;
+        to[n++] = dot && *path >= 'A' && *path <= 'Z' ? (char)(*path + 32) : *path;
+    }
+    to[n] = 0;
+    return 56;
+}
+
 int ibase_query_write(xb_interp *ip, const char *name, const ibase_query_file *query)
 {
     uint8_t bytes[QRY_MAX_BYTES], *p = bytes;
@@ -120,12 +137,13 @@ int ibase_query_write(xb_interp *ip, const char *name, const ibase_query_file *q
         p += expression;
         *p++ = (uint8_t)((line->opens << 6) | (line->closes << 4) | line->connect);
     }
-    if (ibase_file_begin(&file, pal, name)) return 8;
-    if (pal->write(pal, file.fd, bytes, (uint32_t)(p - bytes)) != p - bytes) {
+    if (ibase_file_begin(&file, pal, name)) return 29;
+    int32_t got = pal->write(pal, file.fd, bytes, (uint32_t)(p - bytes));
+    if (got != p - bytes) {
         ibase_file_abort(&file);
-        return 8;
+        return ibase_write_fault(ip, name, got);
     }
-    return ibase_file_commit(&file, 0) ? 8 : 0;
+    return ibase_file_commit(&file, 0) ? 29 : 0;
 }
 
 /* A date as the entry line takes it: 10/15/85, with any separators. */

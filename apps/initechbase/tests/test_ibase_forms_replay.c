@@ -375,12 +375,21 @@ static void h_time(ibase_pal_t *p, uint8_t *h, uint8_t *m, uint8_t *s)
 {
     (void)p; if (h) *h = 12; if (m) *m = 0; if (s) *s = 0;
 }
+/* RUN FILL is the mint's FILL.BAT, which copies files until the disk is full:
+ * from then on no write to a file moves a byte, as DOS reports it. */
+static int disk_full;
+static int32_t (*host_write)(ibase_pal_t *, pal_fd, const void *, uint32_t);
+static int32_t h_write(ibase_pal_t *p, pal_fd fd, const void *b, uint32_t n)
+{
+    return disk_full ? 0 : host_write(p, fd, b, n);
+}
 static int32_t h_exec(ibase_pal_t *p, const char *cmd)
 {
     int m, d, y; char tail;
     if (sscanf(cmd, " DATE %d-%d-%d%c", &m, &d, &y, &tail) == 3 && y >= 1980 && y <= 2099) {
         clock_y = y; clock_m = m; clock_d = d; return 0;
     }
+    if (!strcmp(cmd + strspn(cmd, " "), "FILL")) { disk_full = 1; return 0; }
     return host_exec ? host_exec(p, cmd) : -1;
 }
 /* pal_dos.c dos_terminal_line: ACCEPT, INPUT and a prompt without a console. */
@@ -788,6 +797,7 @@ static void replay(const char *dir)
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;
     pal->conin_command = h_dot_command; pal->conin_line = h_dot_command;
+    disk_full = 0; host_write = pal->write; pal->write = h_write;
     host_exec = pal->exec; pal->exec = h_exec; pal->today = h_today; pal->time = h_time;
     pal->alloc = h_alloc; pal->reset = h_reset;
     memset(arena, 0xA5, sizeof arena); arena_used = 0;

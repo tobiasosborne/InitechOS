@@ -448,6 +448,10 @@ enum { IBASE_MSG_REFUSED_VERB = 83 };
  * print alone, without the ? mark and the command, and ON ERROR does not
  * see them (genuine III+, screen-mint/forms-q45-print-errors). */
 const char *ibase_report_fault(int n);
+/* The code for a write that moved `got` bytes instead of all: 56 on a full
+ * disk, with the file named for the message, else 29 (forms-view-full,
+ * forms-query-full). */
+int ibase_write_fault(xb_interp *ip, const char *path, int32_t got);
 const char *ibase_refused_verb(xb_interp *ip);
 
 /* =======================================================================

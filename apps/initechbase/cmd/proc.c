@@ -1453,6 +1453,8 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
         p_out(ip, " ");
     }
     p_out(ip, fault ? fault : message);
+    if (code == 56) p_out(ip, ctx->full_name);
+    ctx->full_name[0] = 0;
     p_out(ip, "\r\n");
     if (ctx->fault_line[0]) line = ctx->fault_line;   /* forms-r06 */
     if (line && !fault) xb_interp_show_command(ip, line, 1u);

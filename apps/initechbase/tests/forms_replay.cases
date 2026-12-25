@@ -670,6 +670,8 @@ case forms-vd39-esc-answers
 case forms-vd40-expression-keys
 case forms-vd41-assist
 case forms-vd42-one-file
+case forms-save-nodir
+case forms-view-full
 case forms-qd01-open
 case forms-qd02-menus
 case forms-qd03-build
@@ -720,6 +722,7 @@ case forms-qd50-cut-file
 case forms-qd51-number-keys
 case forms-qd52-no-operator
 case forms-qd54-smoke
+case forms-query-full
 case forms-qd53-line-seven
 differs forms-a19-create-query dump:page rows:0 the clock runs in a monitor capture and is masked
 differs forms-a19-create-query dump:esc rows:0 the clock runs in a monitor capture and is masked

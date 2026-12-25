@@ -559,10 +559,8 @@ static T int qd_preview(void)
  * the message shown (qd20), -1 with *ec. */
 static T int qd_save(int *ec)
 {
-    char filter[IBASE_QUERY_FILTER], former[IBASE_QUERY_FILTER];
-    const char *active = wa_filter_text(Q.env, Q.area);
+    char filter[IBASE_QUERY_FILTER];
     int bad;
-    rt_memcpy(former, active, rt_strlen(active) + 1);
     qd_count();
     bad = ibase_query_filter(G.ip, &Q.file, filter);
     if (!bad && wa_set_filter(G.ip, Q.area, filter, ec)) {
@@ -576,8 +574,7 @@ static T int qd_save(int *ec)
         return lg_key() < 0 ? 1 : 0;
     }
     *ec = ibase_query_write(G.ip, G.path, &Q.file);
-    if (*ec) { (void)wa_restore_filter(Q.env, Q.area, former); return -1; }
-    return 1;
+    return *ec ? -1 : 1;                /* the filter stays in force (forms-save-nodir) */
 }
 /* To the menu beside, or a menu by its letter (qd12). */
 static T void qd_go(int to)

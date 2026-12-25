@@ -432,6 +432,13 @@ stays marked, the filter and format belong to the first file of the chain, a
 filter that file cannot take is dropped without a word at Save, and a relation
 gains a blank each time the view is saved.
 
+A view or a query that cannot be written leaves its designer with the message
+of `forms-save-nodir` or, on a full disk, `forms-view-full` and
+`forms-query-full`, and a query's condition stays in force. Two differences are
+declared. III+ then asks `Abort, Ignore, or Delete old files?`; InitechBase
+returns to the dot prompt. III+ leaves an empty file; InitechBase leaves none,
+and an earlier file of that name stays whole.
+
 ### Label designer
 
 `CREATE LABEL <file>` and `MODIFY LABEL <file>` run III+'s label designer

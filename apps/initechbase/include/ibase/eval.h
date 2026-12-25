@@ -693,6 +693,7 @@ typedef struct xb_ctx {
     uint8_t  ident_failed;
     /* Real III+ at-dot-c e1/e7: default SCOREBOARD ON; CLEAR defers cleanup. */
     uint8_t scoreboard_off, screen_cleared;
+    char full_name[68];       /* the view or query a full disk refused, for message 56 */
     uint8_t report_fault;     /* REPORT FORM's unnumbered message, 0 none (cmd/report.c) */
     uint32_t gen_clock;       /* the label designer's last painted clock, 0 none (cmd/report.c) */
     /* say-get-read.md sections 1-2; fns-mint row/col/prow/pcol.
