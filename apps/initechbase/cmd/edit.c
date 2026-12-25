@@ -693,9 +693,13 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
     if (clause[EC_FIELDS]) {
         rc = ed_fields(t, clause[EC_FIELDS], f.field, &f.nf, ec);
         if (rc) return rc;
+        for (i = 0; i < f.nf; ++i)
+            if (!wa_field_visible(env,f.area,f.field[i])) { if (ec) *ec=12; return -INTERP_ERR_EVAL; }
     } else {
-        for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
+        for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++)
+            if (wa_field_visible(env,f.area,i)) f.field[f.nf++] = (uint8_t)i;
     }
+    if (!f.nf) { if (ec) *ec=47; return -INTERP_ERR_EVAL; }
     number = clause[EC_NEXT] ? clause[EC_NEXT] : clause[EC_RECORD] ? clause[EC_RECORD] : *head ? head : 0;
     if (number) {
         xb_val v;
@@ -1568,9 +1572,13 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     if (clause[BC_FIELDS]) {
         rc = ed_fields(t, clause[BC_FIELDS], f.field, &f.nf, ec);
         if (rc) return rc;
+        for (i = 0; i < f.nf; ++i)
+            if (!wa_field_visible(env,f.area,f.field[i])) { if (ec) *ec=12; return -INTERP_ERR_EVAL; }
     } else {
-        for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
+        for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++)
+            if (wa_field_visible(env,f.area,i)) f.field[f.nf++] = (uint8_t)i;
     }
+    if (!f.nf) { if (ec) *ec=47; return -INTERP_ERR_EVAL; }
     if (clause[BC_LOCK]) {
         rc = br_number(ip, clause[BC_LOCK], 0, &f.lock, ec);
         if (rc) return rc;

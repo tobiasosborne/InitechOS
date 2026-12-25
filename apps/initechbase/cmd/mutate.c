@@ -357,7 +357,7 @@ static int m_field_index(wa_env *env, int area, const char *name, uint32_t nlen)
             if (m_up1(f->name[i]) != m_up1(name[i])) break;
         }
         if (i == nlen && f->name[i] == '\0')
-            return fi;
+            return wa_field_visible(env,area,fi) ? fi : -1;
     }
     return -1;
 }
@@ -2780,14 +2780,16 @@ static IBASE_OVL_TEXT(file) int d_copy_run(xb_interp *ip,int structure,const cha
             if(!len)return d_fail(ec,c.nf?10:12);
             /* alias->field names the selected table's field too. */
             fi=d_field(c.src,field);
-            if(fi<0)return d_fail(ec,12);
+            if(fi<0 || !wa_field_visible(env,area,fi))return d_fail(ec,12);
             if(c.nf>=128)return d_fail(ec,43);
             c.from[c.nf++]=fi;
             if(q>=cl.end[D_CL_FIELDS])break;
             if(*q!=',')return d_fail(ec,36);
             q++;
         }
-    } else for(int i=0;i<dbf_nfields(c.src) && i<128;i++)c.from[c.nf++]=i;
+    } else for(int i=0;i<dbf_nfields(c.src) && i<128;i++)
+        if(extended || wa_field_visible(env,area,i))c.from[c.nf++]=i;
+    if(!c.nf)return d_fail(ec,138);
     if(c.mode) {
         int kept=0;
         for(int i=0;i<c.nf;i++)if(dbf_field(c.src,c.from[i])->type!='M')c.from[kept++]=c.from[i];
@@ -3752,8 +3754,11 @@ static IBASE_OVL_TEXT(file) int mutate_ovl_entry(int k, xb_interp *ip, const cha
         return d_run(ip,args,ec);
     case MUT_OP_SORT:  return d_sort(ip,args,ec);
     case MUT_OP_TOTAL: return d_total(ip,args,ec);
-    case MUT_OP_INDEX: case MUT_OP_REINDEX:     /* INDEX REINDEX */
-        return d_index(ip,args,k==MUT_OP_REINDEX,ec);
+    case MUT_OP_INDEX: case MUT_OP_REINDEX: {   /* INDEX REINDEX */
+        wa_env *env=xb_interp_env(ip);int old=wa_bypass_fields(env,1);
+        rc=d_index(ip,args,k==MUT_OP_REINDEX,ec);wa_bypass_fields(env,old);
+        return rc;
+    }
     case MUT_OP_APPEND_FROM: rc = d_append_from(ip,args,ec); break;   /* APPEND FROM */
     case MUT_OP_PACK: rc = m_pack(ip, ec); break;
     case MUT_OP_ZAP: rc = m_zap(ip, ec); break;

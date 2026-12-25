@@ -221,10 +221,10 @@ DOW RECNO RECCOUNT EOF BOF FOUND DELETED FIELD DBF FILE LEFT RIGHT STUFF REPLICA
 AT ISALPHA ISUPPER ISLOWER TRANSFORM EXP LOG SQRT TIME LUPDATE NDX ROW COL PROW
 PCOL INKEY READKEY LASTKEY ISCOLOR FKLABEL OS VERSION GETENV DISKSPACE.
 
-38 SET spellings (36 options, with aliases HEADING/HEADINGS and MENU/MENUS):
+39 SET spellings (37 options, with aliases HEADING/HEADINGS and MENU/MENUS):
 
 ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DEFAULT DELETED FILTER
-RELATION
+RELATION FIELDS
 TALK SAFETY ESCAPE HEADING HEADINGS HELP MENU MENUS CARRY CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
 INTENSITY DELIMITERS FORMAT.
@@ -237,6 +237,16 @@ SORT leaves tied keys in genuine III+'s order, not source order
 ASCENDING and DESCENDING, and copies memo fields with the whole .DBT
 (`cmd-p08-sort`).
 RELATION follows one child per work area by index key or record number.
+
+SET FIELDS TO adds fields in their database order. An empty TO drops the
+current database's fields, ALL adds them all, and CLEAR FIELDS releases
+the list and turns it off. OFF suspends the list and ON restores it.
+The list controls field access and the default fields in LIST, DISPLAY,
+EDIT, BROWSE and COPY. SET FILTER, LOCATE and INDEX can still use fields
+outside the list. The forms replay's `forms-fields-record` and
+`forms-fields-scope` compare the list, forms, errors, and copied tables
+with genuine III+.
+
 TOTAL groups consecutive records with the same key. Scope, FOR and WHILE
 choose the records. FIELDS names the numeric fields to sum, and other
 fields take their values from the first record in the group. The output
@@ -272,7 +282,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   REPORT), MODIFY (all but COMMAND, FILE, LABEL, QUERY, REPORT and
   STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
-- SET PATH, FIELDS, VIEW, CATALOG, DEBUG, ECHO, STEP,
+- SET PATH, VIEW, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - Unhandled errors in an interactive program show the active program and

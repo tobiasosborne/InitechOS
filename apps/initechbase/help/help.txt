@@ -1564,6 +1564,19 @@ UPPER(<expC>)                 The string in capitals.
 
  See also    :  @...SAY, EJECT
 
+@SET FIELDS
+%info
+~SET FIELDS
+ Syntax      :  SET FIELDS ON/OFF
+                SET FIELDS TO [<field list> | ALL]
+
+ Description :  Adds the named fields to the list and turns it on. ALL adds
+                every field in the current database. An empty TO removes
+                the current database's fields. OFF suspends the list; ON
+                uses it again. CLEAR FIELDS releases the whole list.
+
+ See also    :  CLEAR, DISPLAY, LIST, EDIT, BROWSE, COPY
+
 @SET FILTER
 %info
 ~SET FILTER

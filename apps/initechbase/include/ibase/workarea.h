@@ -629,6 +629,17 @@ const char *wa_filter_text(const wa_env *, int area);
  * area without a table can have one (forms-r01). */
 void wa_set_format(wa_env *, int area, const char *name, int defaulted);
 const char *wa_format(const wa_env *, int area, int *defaulted);
+/* SET FIELDS stores a selection per table and enables it for the session.
+ * The scan iterator starts at an area and field -1 and follows its relation. */
+int wa_find_field(const wa_env *, const char *, uint16_t, int *area, int *field);
+int wa_set_fields(wa_env *, const char *list);
+void wa_fields_on(wa_env *, int on);
+void wa_clear_fields(wa_env *);
+int wa_fields_enabled(const wa_env *);
+int wa_bypass_fields(wa_env *, int bypass);
+int wa_field_in_list(const wa_env *, int area, int field);
+int wa_field_visible(const wa_env *, int area, int field);
+int wa_next_field(const wa_env *, int *area, int *field);
 /* SET RELATION's existing stored intent belongs to its work area. Navigation
  * remains gated in set.c; inspection never evaluates it or moves a cursor. */
 const char *wa_relation_text(const wa_env *, int area);

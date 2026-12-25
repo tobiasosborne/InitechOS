@@ -512,3 +512,5 @@ case forms-q63-fkey-label
 case forms-q64-fkey-report
 case struct-s56-fkey
 case struct-s57-fkey-error
+case forms-fields-record
+case forms-fields-scope

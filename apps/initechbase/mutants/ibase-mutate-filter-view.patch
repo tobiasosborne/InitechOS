@@ -1,15 +1,17 @@
 # test: test_ibase_view
 --- a/cmd/workarea.c
 +++ b/cmd/workarea.c
-@@ -1719,17 +1719,7 @@
+@@ -1801,19 +1801,7 @@
          if(rc) { env->view_error=29; return rc; }
          if(wa->cache_deleted) return 0;
      }
 -    const char *filter = wa_filter_text(env, area);
 -    if (*filter) {
+-        int bypass = wa_bypass_fields(env, 1);
 -        env->cur=area-1;
 -        rc=xb_interp_eval_str(env->interp, filter, rt_strlen(filter), &v, &ec);
 -        env->cur=saved;
+-        wa_bypass_fields(env, bypass);
 -        if(rc || v.t!=XB_L) {
 -            env->view_error=ec ? ec : 37;
 -            return -INTERP_ERR_EVAL;

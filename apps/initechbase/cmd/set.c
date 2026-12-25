@@ -962,6 +962,26 @@ static IBASE_OVL_TEXT(set) int set_opt_filter(xb_interp *ip, set_state *ss, cons
     return (rc == INTERP_OK) ? CMD_OK : rc;
 }
 
+static IBASE_OVL_TEXT(set) int set_opt_fields(xb_interp *ip, set_state *ss, const char *s, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    int on, rc;
+    (void)ss;
+    if (rt_kw_word(s, "TO\0", 0) == 0) {
+        if (!wa_is_open(env, wa_selected(env))) return SET_NEEDS_TABLE;
+        rc = wa_set_fields(env, s_skip_to(s));
+        if (!rc) return CMD_OK;
+    } else {
+        if (!parse_on_off(s, &on)) {
+            wa_fields_on(env, on);
+            return CMD_OK;
+        }
+        rc = 10;
+    }
+    if (ec) *ec = rc;
+    return -INTERP_ERR_EVAL;
+}
+
 static IBASE_OVL_TEXT(set) int set_opt_relation(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     int rc = do_set_relation(ip, ss, s, err_code);

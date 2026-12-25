@@ -67,7 +67,10 @@ static QB const char *const *items(const query_builder *qb, int *n)
 static QB xb_type field_type(query_builder *qb, const char *name)
 {
     xb_val value;
-    return name[0] && !wa_resolve(qb->env, name, (uint16_t)rt_strlen(name), &value)
+    int bypass = wa_bypass_fields(qb->env, 1);
+    int ok = name[0] && !wa_resolve(qb->env, name, (uint16_t)rt_strlen(name), &value);
+    wa_bypass_fields(qb->env, bypass);
+    return ok
         ? value.t : XB_U;
 }
 
@@ -445,17 +448,16 @@ static QB int save_query(query_builder *qb, int *ec)
 {
     char filter[IBASE_QUERY_FILTER], former[IBASE_QUERY_FILTER];
     const char *active = wa_filter_text(qb->env, qb->area);
-    xb_val result;
-    if (ibase_query_filter(qb->ip, &qb->file, filter) ||
-        xb_interp_eval_str(qb->ip, filter, rt_strlen(filter), &result, 0) ||
-        result.t != XB_L) {
+    if (ibase_query_filter(qb->ip, &qb->file, filter)) {
         qb->notice = "Cannot save an invalid filter.";
         return 0;
     }
     rt_memcpy(former, active, rt_strlen(active) + 1);
-    if (wa_restore_filter(qb->env, qb->area, filter)) {
-        *ec = 43;
-        return -1;
+    if (wa_set_filter(qb->ip, qb->area, filter, ec)) {
+        if (*ec == 43) return -1;
+        *ec = 0;
+        qb->notice = "Cannot save an invalid filter.";
+        return 0;
     }
     *ec = ibase_query_write(qb->ip, qb->path, &qb->file);
     if (*ec) {

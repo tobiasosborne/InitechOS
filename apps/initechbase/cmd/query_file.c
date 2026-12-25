@@ -182,8 +182,8 @@ static int query_condition(query_expression *out, const ibase_query_line *line, 
     return query_operand(out, "", field, cmp) || query_put(out, expr) ? 143 : 0;
 }
 
-int ibase_query_filter(xb_interp *ip, const ibase_query_file *query,
-                       char text[IBASE_QUERY_FILTER])
+static int query_filter(xb_interp *ip, const ibase_query_file *query,
+                        char text[IBASE_QUERY_FILTER])
 {
     static const char *const links[] = { "", " .AND. ", " .OR. ",
         " .AND. .NOT. ", " .OR. .NOT. " };
@@ -213,4 +213,14 @@ int ibase_query_filter(xb_interp *ip, const ibase_query_file *query,
         if (query_put(&out, links[line->connect])) return 143;
     }
     return depth ? 143 : 0;
+}
+
+int ibase_query_filter(xb_interp *ip, const ibase_query_file *query,
+                       char text[IBASE_QUERY_FILTER])
+{
+    wa_env *env = xb_interp_env(ip);
+    int bypass = wa_bypass_fields(env, 1);
+    int rc = query_filter(ip, query, text);
+    wa_bypass_fields(env, bypass);
+    return rc;
 }

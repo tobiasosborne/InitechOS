@@ -36,6 +36,7 @@
 #include "ibase/interp.h"
 #include "ibase/forms.h"
 #include "ibase/dbf.h"
+#include "ibase/dbf_format.h"
 #include "ibase/dbt.h"
 #include "ibase/ndx.h"
 #include "ibase/nav.h"
@@ -93,6 +94,7 @@ struct work_area {
                                         * S3.6b FOUND() reads it via the vtable. */
 
     int          nfields;              /* cached dbf_nfields */
+    uint8_t      fields[DBF_MAX_FIELDS / 8];
     char         alias[WA_ALIAS_CAP];  /* NUL-terminated alias */
     int          ext_default;          /* USE appended .DBF itself (DBF() shows .dbf) */
 
@@ -123,6 +125,7 @@ struct wa_env {
     int          deleted_on;          /* Programming III+ P10-18: global */
     int          view_error;
     int          include_deleted;     /* Using III+ U5-215: RECORD/NEXT */
+    uint8_t      fields_on, fields_bypass;
     int          cur;                  /* 0-based index of the selected area */
 };
 
@@ -802,6 +805,7 @@ int wa_close(wa_env *env, int area)
     wa->bof = 0;
     wa->found = 0;
     wa->nfields = 0;
+    rt_memset(wa->fields, 0, sizeof wa->fields);
     wa->alias[0] = '\0';
     wa->filter[0] = '\0';
     pal_owned_free(env->pal, &wa->filter_owned);
@@ -909,53 +913,129 @@ int wa_goto(wa_env *env, int area, uint32_t recno)
 /* The RESOLVE GLUE                                                        */
 /* ===================================================================== */
 
+int wa_find_field(const wa_env *env, const char *name, uint16_t len, int *area, int *field)
+{
+    int a = env->cur;
+
+    /* A qualified field can be resolved without selecting its work area. */
+    for (uint16_t j = 0; j + 1 < len; ++j) {
+        if (name[j] != '-' || name[j + 1] != '>') continue;
+        char alias[WA_ALIAS_CAP];
+        uint16_t n = j;
+        while (n && (name[n - 1] == ' ' || name[n - 1] == '\t')) --n;
+        if (!n || n >= sizeof alias) return 1;
+        for (uint16_t k = 0; k < n; ++k) alias[k] = up1(name[k]);
+        alias[n] = 0;
+        for (a = 0; a < WA_NAREAS; ++a)
+            if (env->area[a].open && ci_eq(env->area[a].alias, alias)) break;
+        if (a == WA_NAREAS) {
+            a = alias_letter_area(alias) - 1;
+            if (a < 0 || a >= WA_NAREAS) return 1;
+        }
+        j += 2;
+        while (j < len && (name[j] == ' ' || name[j] == '\t')) ++j;
+        name += j;
+        len = (uint16_t)(len - j);
+        break;
+    }
+    const work_area *wa = &env->area[a];
+    if (!wa->open) return 1;
+    for (int i = 0; i < wa->nfields; ++i) {
+        if (ci_eq_n(dbf_field(wa->tbl, i)->name, name, len)) {
+            *field = i;
+            *area = a + 1;
+            return 0;
+        }
+    }
+    return 1;
+}
+
+int wa_field_in_list(const wa_env *env, int area, int field)
+{
+    return wa_is_open(env, area) && field >= 0 && field < env->area[area - 1].nfields &&
+           (env->area[area - 1].fields[field / 8] & (1u << (field % 8)));
+}
+
+int wa_fields_enabled(const wa_env *env)
+{
+    return env->fields_on && !env->fields_bypass;
+}
+
+int wa_field_visible(const wa_env *env, int area, int field)
+{
+    return !wa_fields_enabled(env) || wa_field_in_list(env, area, field);
+}
+
+int wa_bypass_fields(wa_env *env, int bypass)
+{
+    int old = env->fields_bypass;
+    env->fields_bypass = (uint8_t)bypass;
+    return old;
+}
+
+void wa_fields_on(wa_env *env, int on)
+{
+    env->fields_on = (uint8_t)on;
+}
+
+void wa_clear_fields(wa_env *env)
+{
+    for (int a = 0; a < WA_NAREAS; ++a)
+        rt_memset(env->area[a].fields, 0, sizeof env->area[a].fields);
+    wa_fields_on(env, 0);
+}
+
+int wa_set_fields(wa_env *env, const char *list)
+{
+    uint8_t fields[WA_NAREAS][DBF_MAX_FIELDS / 8] = {{0}};
+    int a = env->cur;
+    if (!env->area[a].open) return 17;
+    if (!*list || rt_kw_word(list, "ALL\0", 0) == 0) {
+        if (*list && rt_kw_index(list, "ALL\0") != 0) return 10;
+        rt_memset(env->area[a].fields, *list ? 255 : 0, sizeof env->area[a].fields);
+    } else {
+        do {
+            char name[WA_ALIAS_CAP + 16];
+            int area, field;
+            while (*list == ' ' || *list == '\t') ++list;
+            int n = rt_copy_expr(&list, name, sizeof name - 1);
+            if (n <= 0) return 10;
+            if (wa_find_field(env, name, (uint16_t)n, &area, &field)) return 12;
+            fields[area - 1][field / 8] |= (uint8_t)(1u << (field % 8));
+            if (!*list) break;
+            ++list;
+        } while (1);
+        for (int i = 0; i < WA_NAREAS; ++i)
+            for (unsigned j = 0; j < sizeof fields[i]; ++j)
+                env->area[i].fields[j] |= fields[i][j];
+    }
+    wa_fields_on(env, 1);
+    return 0;
+}
+
+int wa_next_field(const wa_env *env, int *area, int *field)
+{
+    while (wa_is_open(env, *area)) {
+        const work_area *wa = &env->area[*area - 1];
+        while (++*field < wa->nfields) {
+            if (wa_field_visible(env, *area, *field)) return 1;
+        }
+        if (!wa_fields_enabled(env)) break;
+        *area = wa->relation_child;
+        *field = -1;
+    }
+    return 0;
+}
+
 int wa_resolve(void *user, const char *name, uint16_t len, xb_val *out)
 {
     wa_env *env = (wa_env *)user;
+    int area, found, rc;
     work_area *wa;
-    int fi, found = -1;
-    int rc;
 
-    if (!env || !out)
-        return 1;                      /* unbound (no env / no out) */
-
-    wa = &env->area[env->cur];
-
-    /* Using III+ U5-190: foreign fields do not move the selected work area
-     * or either record pointer. SF-alias is minted against real III+ 1.1. */
-    {
-        uint16_t j;
-        for(j=0;j+1<len;j++)if(name[j]=='-' && name[j+1]=='>') {
-            char alias[WA_ALIAS_CAP];uint16_t n=j,k=0;int a;
-            while(n && (name[n-1]==' '||name[n-1]=='\t'))n--;
-            if(!n || n>=sizeof alias)return 1;
-            for(k=0;k<n;k++)alias[k]=up1(name[k]);
-            alias[n]=0;
-            for(a=0;a<WA_NAREAS;a++)
-                if(env->area[a].open && ci_eq(env->area[a].alias,alias))break;
-            if(a==WA_NAREAS) {
-                a=alias_letter_area(alias)-1;
-                if(a<0 || a>=WA_NAREAS)return 1;
-            }
-            wa=&env->area[a];j+=2;
-            while(j<len && (name[j]==' '||name[j]=='\t'))j++;
-            name+=j;len=(uint16_t)(len-j);break;
-        }
-    }
-
-    if (!wa->open)
-        return 1;                      /* unbound: no table in selected area */
-
-    /* match the field name (case-insensitive) against the descriptors. */
-    for (fi = 0; fi < wa->nfields; fi++) {
-        const dbf_field_t *f = dbf_field(wa->tbl, fi);
-        if (f && ci_eq_n(f->name, name, len)) {
-            found = fi;
-            break;
-        }
-    }
-    if (found < 0)
-        return 1;                      /* unbound: not a field of this table */
+    if (!env || !out || wa_find_field(env, name, len, &area, &found) ||
+        !wa_field_visible(env, area, found)) return 1;
+    wa = &env->area[area - 1];
 
     /* blank-at-EOF: an empty table (or EOF) yields the field's blank value. */
     if (!wa->format_source && (wa->nrec == 0u || wa->eof) && !wa->physical_empty) {
@@ -1695,7 +1775,9 @@ int wa_set_filter(xb_interp *ip, int area, const char *text, int *ec)
     if (!wa_is_open(env, area)) { if (ec) *ec=17; return -INTERP_ERR_EVAL; }
     if (len >= IBASE_QUERY_FILTER) { if (ec) *ec=10; return -INTERP_ERR_PARSE; }
     if (len) {
+        int bypass = wa_bypass_fields(env, 1);
         rc = xb_interp_eval_str(ip, text, len, &v, ec);
+        wa_bypass_fields(env, bypass);
         if (rc) return rc;
         if (v.t != XB_L) { if(ec) *ec=37; return -INTERP_ERR_EVAL; }
     }
@@ -1726,9 +1808,11 @@ int wa_visible(wa_env *env, int area)
     }
     const char *filter = wa_filter_text(env, area);
     if (*filter) {
+        int bypass = wa_bypass_fields(env, 1);
         env->cur=area-1;
         rc=xb_interp_eval_str(env->interp, filter, rt_strlen(filter), &v, &ec);
         env->cur=saved;
+        wa_bypass_fields(env, bypass);
         if(rc || v.t!=XB_L) {
             env->view_error=ec ? ec : 37;
             return -INTERP_ERR_EVAL;
@@ -1799,7 +1883,9 @@ static int wa_relation_position(wa_env *env, int parent, int child,
     ndx_index *ix = master ? wa_index(env, child, master - 1) : 0;
 
     env->cur = parent - 1;
+    int bypass = wa_bypass_fields(env, 1);
     rc = xb_interp_eval_str(env->interp, expr, len, &key, ec);
+    wa_bypass_fields(env, bypass);
     env->cur = saved;
     if (rc) return rc;
     if (!ix && key.t != XB_N) {

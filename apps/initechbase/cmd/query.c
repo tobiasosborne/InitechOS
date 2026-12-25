@@ -564,7 +564,7 @@ static const dbf_field_t *q_field_descriptor(xb_interp *ip, const char *expr)
     int i;
     for(i=0;t && i<(int)dbf_nfields(t);i++) {
         const dbf_field_t *f=dbf_field(t,i);
-        if(f && q_ci_eq(f->name,expr)) return f;
+        if(f && q_ci_eq(f->name,expr) && wa_field_visible(env, wa_selected(env), i)) return f;
     }
     return (const dbf_field_t *)0;
 }
@@ -586,16 +586,16 @@ static void q_memo_pad(char *buf,uint32_t *pos,uint32_t cap,q_memocells *mc)
 /* Genuine III+: LIST and DISPLAY without a field list print a blank numeric
  * field as stored, in blanks; named in a list it is the expression 0
  * (audit-captures/initech-zifav and initech-jjpvg). */
-static int q_blank_numeric(xb_interp *ip,const dbf_field_t *f)
+static int q_blank_numeric(xb_interp *ip,int area,const dbf_field_t *f)
 {
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env);
+    wa_env *env=xb_interp_env(ip);
     const uint8_t *bytes;uint16_t available,k=0;
     if(f->type!='N' || dbf_field_bytes(wa_table(env,area),wa_recno(env,area),f,&bytes,&available) ||
        available!=f->field_len) return 0;
     while(k<available && bytes[k]==' ') k++;
     return k==available;
 }
-static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
+static void q_render_field(xb_interp *ip,int area,char *buf,uint32_t *pos,uint32_t cap,
                            const xb_val *v,const dbf_field_t *f,
                            const xb_ctx *ctx, uint32_t width, q_memocells *mc)
 {
@@ -605,7 +605,7 @@ static void q_render_field(xb_interp *ip,char *buf,uint32_t *pos,uint32_t cap,
     if(width+*pos>=cap) { q_putn(ip,buf,*pos);*pos=0; }
     start=*pos;
     if(f){
-        wa_env *env=xb_interp_env(ip);int area=wa_selected(env);const uint8_t *bytes;uint16_t available;
+        wa_env *env=xb_interp_env(ip);const uint8_t *bytes;uint16_t available;
         if(!dbf_field_bytes(wa_table(env,area),wa_recno(env,area),f,&bytes,&available) && available<f->field_len){
             q_append(buf,pos,cap,(const char *)bytes,available);return;
         }
@@ -722,17 +722,17 @@ static uint32_t q_column_width(xb_interp *ip,const dbf_field_t *f,const char *ex
 static int q_render_heading(xb_interp *ip,int area,const query_clauses *qc,int *ec)
 {
     char line[Q_LINEBUF],expr[Q_MAX_EXPR+1]; uint32_t pos=0,prefix;
-    const char *p=qc->exprlist; int first=1,ok=1,fi=0;
-    dbf_table *tbl=wa_table(xb_interp_env(ip),area);
+    const char *p=qc->exprlist; int first=1,ok=1,fi=-1;
+    wa_env *env=xb_interp_env(ip);
     /* Memo headings longer than the wrap width continue under their column. */
     char htext[Q_MEMO_CELLS][Q_MAX_EXPR+1]; uint32_t hcol[Q_MEMO_CELLS],hlen[Q_MEMO_CELLS],hoff[Q_MEMO_CELLS],hn=0;
     if(!xb_interp_ctx(ip)->set_heading) return INTERP_OK;
     if(!qc->off) q_append_cstr(line,&pos,sizeof(line),"Record#  ");
     else q_append_cstr(line,&pos,sizeof(line)," "); /* real PROG-query OFF */
     (void)(prefix=pos); /* the "Record#  " lead is never trimmed (real set-mint/memowidth, width 0) */
-    while(qc->has_exprlist ? q_next_expr(&p,expr,sizeof(expr),&ok) : fi<(int)dbf_nfields(tbl)) {
+    while(qc->has_exprlist ? q_next_expr(&p,expr,sizeof(expr),&ok) : wa_next_field(env,&area,&fi)) {
         const dbf_field_t *f; xb_val v; uint32_t width,n; int rc;
-        if(!qc->has_exprlist) { f=dbf_field(tbl,fi++); rt_memcpy(expr,f->name,rt_strlen(f->name)+1); }
+        if(!qc->has_exprlist) { f=dbf_field(wa_table(env,area),fi); rt_memcpy(expr,f->name,rt_strlen(f->name)+1); }
         else f=q_field_descriptor(ip,expr);
         v=xb_u();
         if(!f) { rc=xb_interp_eval(ip,expr,&v,ec); if(rc) return rc; }
@@ -852,45 +852,56 @@ static int q_render_record(xb_interp *ip, int area, const query_clauses *qc,
                 (!*q_skip_ws(p) && f && f->type=='L')?3u:
                 q_column_width(ip,f,expr,&v);
             mc.scol = spos;
-            q_render_field(ip,line, &pos, sizeof(line), &v,f,xb_interp_ctx(ip),width,&mc);
+            q_render_field(ip,area,line,&pos,sizeof(line),&v,f,xb_interp_ctx(ip),width,&mc);
             spos += width;
         }
         if (!ok) { if (ec) *ec = 0; return -INTERP_ERR_SYNTAX; }
     } else {
         /* default: all fields, separated by a single space. */
-        dbf_table *tbl = wa_table(env, area);
-        int nf = tbl ? (int)dbf_nfields(tbl) : 0;
-        int fi;
-        for (fi = 0; fi < nf && fi < Q_MAX_FIELDS; fi++) {
-            const dbf_field_t *f = dbf_field(tbl, fi);
+        int source_area = area, fi = -1, first = 1;
+        int more = wa_next_field(env, &source_area, &fi);
+        while (more) {
+            int current_area = source_area;
+            const dbf_field_t *f = dbf_field(wa_table(env, current_area), fi);
             xb_val v;
-            if (!f) continue;
-            if (fi > 0) {
+            more = wa_next_field(env, &source_area, &fi);
+            if (!first) {
                 q_memo_pad(line, &pos, sizeof(line), &mc);
                 q_append_cstr(line, &pos, sizeof(line), " ");
                 spos++;
             }
+            first = 0;
             /* Real III+ 1.1 (audit-captures/initech-wgfht-memo): a memo in
              * the full record is the word Memo, as wide as its heading. */
             if (f->type == 'M') {
                 uint32_t n = rt_strlen(f->name), w = 4u;
-                if (fi < nf - 1 && xb_interp_ctx(ip)->set_heading && n > w) w = n;
+                if (more && xb_interp_ctx(ip)->set_heading && n > w) w = n;
                 q_append_cstr(line, &pos, sizeof(line), "Memo");
                 for (n = 4u; n < w; n++) q_append_cstr(line, &pos, sizeof(line), " ");
                 spos += w;
                 continue;
             }
-            rc = xb_interp_eval(ip, f->name, &v, ec);
+            char qualified[WA_ALIAS_CAP + 16];
+            const char *name = f->name;
+            if (current_area != area) {
+                const char *alias = wa_alias(env, current_area);
+                uint32_t len = rt_strlen(alias);
+                rt_memcpy(qualified, alias, len);
+                rt_memcpy(qualified + len, "->", 2);
+                rt_memcpy(qualified + len + 2, f->name, rt_strlen(f->name) + 1);
+                name = qualified;
+            }
+            rc = xb_interp_eval(ip, name, &v, ec);
             if (rc != INTERP_OK)
                 return rc;
-            if (v.t == XB_N && q_blank_numeric(ip, f)) v = xb_c("", 0);
+            if (v.t == XB_N && q_blank_numeric(ip, current_area, f)) v = xb_c("", 0);
             /* Genuine III+ C23: the last character cell retains its field
              * bytes but has no extra padding for a wider column heading. */
-            uint32_t width=(fi==nf-1 && f->type=='C')?f->field_len:
-                (fi==nf-1 && f->type=='L')?3u:
+            uint32_t width=(!more && f->type=='C')?f->field_len:
+                (!more && f->type=='L')?3u:
                 q_column_width(ip,f,f->name,&v);
             mc.scol = spos;
-            q_render_field(ip,line, &pos, sizeof(line), &v, f, xb_interp_ctx(ip),width,&mc);
+            q_render_field(ip,current_area,line,&pos,sizeof(line),&v,f,xb_interp_ctx(ip),width,&mc);
             spos += width;
         }
     }
@@ -3517,7 +3528,9 @@ static IBASE_OVL_TEXT(status) void qi_structure(q_inspection *q)
         while(*type && *type!=f->type)type+=rt_strlen(type)+1;
         if(i && i%16u==0u && q->display)qi_pause(q,0);
         if(q->stopped)break;
-        qi_uint(q,i+1u,5);qi_text(q,"  ");qi_text(q,f->name);qi_pad(q,19);
+        qi_uint(q,i+1u,5);
+        qi_text(q,wa_fields_enabled(env) && wa_field_in_list(env,area,(int)i) ? " >" : "  ");
+        qi_text(q,f->name);qi_pad(q,19);
         qi_text(q,*type?type+1:"");qi_uint(q,f->field_len,(int)(35u-q->n));
         if(f->type=='N' && f->dec_count)qi_uint(q,f->dec_count,7);
         qi_line(q);total+=f->field_len;
@@ -3853,8 +3866,8 @@ static IBASE_OVL_TEXT(forms) int qf_at(xb_interp *ip,const char *args,int *ec)
 }
 /* CLEAR: CD/CG; other operands 36 (CH 10, at-clear-d DA 10). CLEAR MEMORY is flow.c.
  * Recognised words ignore what follows them (at-clear-d DA 7-9, DC). ALL closes
- * the databases and releases memvars, leaving screen and cursor (DC, DD). GETS and
- * FIELDS have nothing to drop until @...GET and SET FIELDS exist. TYPEAHEAD
+ * the databases and releases memvars, leaving screen and cursor (DC, DD). FIELDS
+ * clears the field list and switches SET FIELDS off (Using III+ U5-49). TYPEAHEAD
  * discards waiting keys. A status bar stays on top; real repaint is at-status. */
 static IBASE_OVL_TEXT(forms) int qf_clear(xb_interp *ip,const char *args,int *ec)
 {
@@ -3862,6 +3875,7 @@ static IBASE_OVL_TEXT(forms) int qf_clear(xb_interp *ip,const char *args,int *ec
     if(*q_skip_ws(args)) {
         r=rt_kw_word(q_skip_ws(args),"ALL\0FIELDS\0GETS\0TYPEAHEAD\0",(int *)0);
         if(r==0) { wa_close_all(xb_interp_env(ip));xb_interp_release_all(ip); }
+        if(r==0 || r==1) wa_clear_fields(xb_interp_env(ip));
         if(r==3 && pal->conin_poll) while(pal->conin_poll(pal)>0) { }
         if(r>=0) { if(ec)*ec=0;return INTERP_OK; }
         return qf_fail(ec,36);
@@ -3985,9 +3999,15 @@ static inline __attribute__((always_inline)) int qv_question(xb_interp *ip, quer
 static inline __attribute__((always_inline)) int qv_question2(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 { (void)qs; (void)verb; return q_question(ip, args, /*leading_nl=*/0, ec); }
 static inline __attribute__((always_inline)) int qv_locate(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
-{ (void)verb; return q_locate(ip, qs, args, ec); }
+{
+    wa_env *env=xb_interp_env(ip);int old=wa_bypass_fields(env,1);
+    (void)verb;int rc=q_locate(ip,qs,args,ec);wa_bypass_fields(env,old);return rc;
+}
 static inline __attribute__((always_inline)) int qv_continue(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
-{ (void)verb; (void)args; return q_continue(ip, qs, ec); }
+{
+    wa_env *env=xb_interp_env(ip);int old=wa_bypass_fields(env,1);
+    (void)verb;(void)args;int rc=q_continue(ip,qs,ec);wa_bypass_fields(env,old);return rc;
+}
 static inline __attribute__((always_inline)) int qv_seek(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 { (void)qs; (void)verb; return q_seek(ip, args, ec); }
 static inline __attribute__((always_inline)) int qv_find(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
