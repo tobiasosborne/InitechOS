@@ -984,10 +984,9 @@ static const char *token_to_qcode(const char *tok)
     if (strcmp(tok, "pgup") == 0 || strcmp(tok, "pgdn") == 0) {
         return tok;
     }
-    /* Tab (bead initech-jojk, IWORD P2 slice 2: WordPerfect's [Tab]). QEMU
-     * sends it as the plain set-1 make 0x0F (event.c cooks it to '\t').
-     * Ref: qapi/ui.json QKeyCode tab. */
-    if (strcmp(tok, "tab") == 0) {
+    /* QMP input-send-event QKeyCode tab and caps_lock, used by the
+     * InitechWord manual replay (set-1 makes 0x0F and 0x3A). */
+    if (strcmp(tok, "tab") == 0 || strcmp(tok, "caps_lock") == 0) {
         return tok;
     }
     /* MODIFIERS (beads initech-tdnl.10, R3.3 emu wiring). These exist ONLY as

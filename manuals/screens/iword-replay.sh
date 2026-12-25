@@ -20,8 +20,8 @@
 # OUT/<screen>.txt receives each printed screen's 24 text rows. With
 # BOOT.IMG the session runs on that image in place (a workbook continues
 # from the files its earlier lessons saved); otherwise on a fresh copy.
-# Caps Lock cannot be sent by the harness; a block with "caps" or "menu"
-# is refused.
+# "caps" sets the keyboard latch and "menu File,Save" drags through the
+# native File menu. "sample" copies a named practice file to the disk.
 set -eu
 export INITECH_TEST_RAM_MB=8 INITECH_QMP_STDIO=1 TZ=UTC LC_ALL=C
 replay=$1 block=$2 out=$3 boot=${4:-}
@@ -34,7 +34,6 @@ emulator=qemu name=$block markers=$out/$block.markers
 steps=$out/$block.steps
 awk -v b="$block" '$1 == "BEGIN" && $2 == b {on=1; next} on && $1 == "END" {exit} on' "$replay" > "$steps"
 test -s "$steps" || fail "no block $block in $replay"
-if grep -q '^\(caps\|menu\)' "$steps"; then fail "uses Caps Lock or a menu, which the harness cannot send"; fi
 if [ -z "$boot" ]; then boot=$out/boot.img; cp build/image/boot.img "$boot"; fi
 while IFS= read -r line; do
     case $line in
@@ -43,8 +42,8 @@ while IFS= read -r line; do
         'sample '*) fail "unknown practice file: ${line#sample }" ;;
     esac
 done < "$steps"
-ppm_rows=$out/ppm_rows
-cc -O2 -o "$ppm_rows" manuals/tools/ppm_rows.c
+ppm_rows=${IWORD_PPM_ROWS:-$out/ppm_rows}
+if [ ! -x "$ppm_rows" ]; then cc -O2 -o "$ppm_rows" manuals/tools/ppm_rows.c; fi
 
 char_key() {
     case $1 in
@@ -60,7 +59,8 @@ named_key() {
 }
 # The pointer rests at (90,82) once WORD.EXE has opened (FLAIR-CURSOR
 # coordinates). It is parked on the menu bar at (300,2), clear of the window,
-# and each separator steps it one pixel right and back.
+# and each separator has its own x coordinate. The menu and close box
+# return to (300,2) without imitating a screen separator.
 px=90 py=82 seps=$out/$block.seps
 : > "$seps"
 pointer_to() {
@@ -74,11 +74,12 @@ trace=$(
     launch_app WORD.EXE
     inject w2000
     pointer_to 300 2; inject w300
-    n=0
+    n=0 caps=off
     while IFS= read -r line; do
         verb=${line%% *} arg=${line#* }
         case $verb in
             type)
+                if [ "$caps" = on ]; then arg=$(printf '%s' "$arg" | tr 'a-zA-Z' 'A-Za-z'); fi
                 printf '%s\n' "$arg" | fold -w1 | while IFS= read -r c; do
                     [ -n "$c" ] || c=' '
                     inject "$(char_key "$c"),w150"
@@ -91,13 +92,23 @@ trace=$(
                 for k in $(printf '%s\n' "$arg" | tr ',' ' '); do
                     inject "$k,w150"
                 done ;;
+            caps)
+                case $arg in on|off) ;; *) fail "invalid Caps Lock setting: $arg" ;; esac
+                if [ "$caps" != "$arg" ]; then inject 'kcaps_lock,w200'; caps=$arg; fi ;;
+            menu)
+                [ "$arg" = File,Save ] || fail "unknown menu choice: $arg"
+                pointer_to 50 10; inject l1
+                await_marker 'FLAIR-MENU-DROP menu=129'
+                pointer_to 50 44; inject 'w150,l0'
+                await_marker 'FLAIR-MENU menu=129 item=2'
+                pointer_to 300 2 ;;
             sample) ;;
             close)
                 pointer_to 10 30; inject 'w300,l1,w150,l0,w800'
                 pointer_to 300 2 ;;
             screen)
                 inject "w1500,D$out/$arg.ppm"
-                if [ $((n % 2)) -eq 0 ]; then pointer_to 301 2; else pointer_to 300 2; fi
+                pointer_to "$((310+n))" 2
                 n=$((n+1))
                 printf '%s|FLAIR-CURSOR x=%s y=%s\n' "$arg" "$px" "$py" >> "$seps"
                 await_marker "FLAIR-CURSOR x=$px y=$py" ;;

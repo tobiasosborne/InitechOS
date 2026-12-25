@@ -78,7 +78,15 @@ alone and with an attached A: data volume. Startup text and the current
 InitechBase directory figure follow the default selection. The original
 practice-volume and CHKDSK captures are retained for comparison.
 
-The FLAIR books' figures are captured from the shipped desktop by
+The FLAIR and Initech 123 figures are captured from the shipped desktop by
 `screens/flair-replay.sh`, one boot per figure, from each book's
 `screens/REPLAY` list and `.trace` files; `make smoke` replays the books in
 FLAIR_REPLAYED and compares every grey listing byte for byte.
+
+
+The InitechWord Reference and Workbook are replayed by `make smoke-word`,
+also the fifth part of `make smoke`. The two books and their independent
+sessions can run in parallel. Each chain in `tests/iword-chains.txt` has its
+own work disk, ordered so that a later lesson can retrieve the files saved
+in earlier lessons. `IWORD_REPLAY_JOBS` sets the number of concurrent chains.
+The check compares the 24 text rows of each printed screen.
