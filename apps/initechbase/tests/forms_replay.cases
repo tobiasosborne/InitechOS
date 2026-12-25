@@ -610,6 +610,7 @@ case forms-s26-refused-name
 case forms-s27-insert-mode
 case forms-s28-edit-picture
 case forms-s29-assist
+case forms-screen-untouched
 differs forms-s29-assist dump:name rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
 differs forms-s29-assist dump:file rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
 differs forms-s29-assist dump:back rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)

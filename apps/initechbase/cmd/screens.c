@@ -1483,7 +1483,10 @@ static T int sc_save(int design, int *ec)
 {
     ibase_file_write out[3];
     int ext[3], n = 0, staged = 0, installed = 0, i, rc;
-    if (design) { ext[n++] = W_SCR; ext[n++] = W_FMT; }
+    /* A new screen with nothing on it writes neither file and leaves an
+     * earlier .FMT as it was (forms-screen-untouched). */
+    int blank = design && !Z.loaded && !Z.nf && !sc_pages(sc_lastrow());
+    if (design && !blank) { ext[n++] = W_SCR; ext[n++] = W_FMT; }
     if (Z.txt) ext[n++] = W_TXT;
     for (i = 0; i < n; i++) {
         rc = sc_confirm_output(ext[i]);
@@ -1514,7 +1517,7 @@ static T int sc_save(int design, int *ec)
         return 0;
     }
     for (i = 0; i < n; i++) ibase_file_accept(&out[i]);
-    return design;
+    return design && !blank;
 }
 static T int sc_get(void)
 {
