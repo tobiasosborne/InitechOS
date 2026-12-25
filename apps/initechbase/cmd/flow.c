@@ -1416,7 +1416,7 @@ static int exec_command(flow_prog *fp, const char *line, int *ec)
 /* Ref: Using III+ U6-7/8; real mint ibasedml/macro. Expansion occurs
  * when a statement executes, so loop assignments can change the macro.
  * Bounded to the documented 254-character command line (U7, error #18). */
-static int flow_expand(xb_interp *ip, char *line, int *ec)
+int ibase_expand_macros(xb_interp *ip, char *line, int *ec)
 {
     char next[FLOW_MAX_LINELEN+1];
     unsigned pass;
@@ -1586,7 +1586,7 @@ static __attribute__((noinline)) int fl_guard_eval(xb_interp *ip, const char *ex
     /* An & is expanded inside a quoted literal too ("R&D" reads "RZZ" when
      * D is "ZZ"; capture initech-lnjlg). A guard whose & names no character
      * variable is evaluated as written. */
-    rc = flow_expand(ip, text, &ignored);
+    rc = ibase_expand_macros(ip, text, &ignored);
     return eval_guard(ip, rc == INTERP_OK ? text : expr, truth, ec);
 }
 
@@ -1748,7 +1748,7 @@ static __attribute__((noinline)) char *fl_expand_once(xb_interp *ip, const char 
     int ignored = 0;
     while (rest[n] && n < FLOW_MAX_LINELEN) { text[n] = rest[n]; n++; }
     text[n] = 0;
-    if (flow_expand(ip, text, &ignored) != INTERP_OK || !pal || !pal->acquire) return (char *)0;
+    if (ibase_expand_macros(ip, text, &ignored) != INTERP_OK || !pal || !pal->acquire) return (char *)0;
     n = rt_strlen(text);
     out = (char *)pal->acquire(pal, n + 1u);
     if (out) rt_memcpy(out, text, n + 1u);
@@ -1844,6 +1844,7 @@ static int fl_trap(xb_interp *ip, int rc, int *ec)
         t = c->on_error(ip, fl_catalog(ip, rc, ec ? *ec : 0));
         if (fs) fs->str_range_reported = reported;
         if (t) {
+            c->fault_line[0] = 0;
             if (ec) *ec = 0;
             return t;
         }
@@ -1967,7 +1968,7 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
         default:
             if (copy_line(&fp->lines[i], buf, sizeof(buf)) != 0)
                 return -INTERP_ERR_DEPTH;
-            rc = flow_expand(fp->ip, buf, ec);
+            rc = ibase_expand_macros(fp->ip, buf, ec);
             if (rc == INTERP_OK)
                 rc = exec_command(fp, buf, ec);
             rc = fl_handle_statement(fp, rc, ec, &retry, buf);

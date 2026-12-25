@@ -647,7 +647,8 @@ typedef struct {
     uint8_t  row, col;        /* field start on the 25x80 page */
     uint16_t width;           /* visible edit cells */
     uint8_t  type;            /* XB_C / XB_N / XB_D / XB_L */
-    uint8_t  kind;            /* 0 = memvar, 1 = field */
+    uint8_t  kind;            /* 0 = memvar, 1 = field, 4 = memo field,
+                                 5 = field of a record not yet added */
     int16_t  area;            /* field: work area index at declaration */
     int16_t  field;           /* field: descriptor index, else -1 */
     int16_t  dec;             /* numeric decimals */
@@ -659,6 +660,9 @@ typedef struct {
     char     pic[80];         /* effective PICTURE ("" = unformatted) */
     uint16_t srcwidth;        /* unformatted value width (confirm size) */
     uint8_t  implicit;        /* pic is the numeric value's own 99.99 shape */
+    uint8_t  range;           /* RANGE: 1 a lower bound, 2 an upper one */
+    double   low, high;       /* the bounds, numbers or dates */
+    int16_t  rdec;            /* the decimals its message shows */
     uint16_t view, shift;     /* BROWSE WIDTH: cells shown (0: all) and the
                                  first of them */
 } xb_get;
@@ -680,6 +684,7 @@ typedef struct xb_ctx {
     uint8_t menu_off;         /* the record editors' help box is hidden (F1) */
     uint8_t suspended;        /* nested dot prompts of SUSPENDed programs */
     uint16_t error_tail;      /* bytes after the diagnostic position in a dot command */
+    char fault_line[256];     /* the format-file line an error is in, or "" (cmd/format.c) */
     /* End offset, in the evaluated source, of the last identifier that
      * failed to resolve; valid while ident_failed is set (core/eval.c). */
     uint16_t ident_fail_end;

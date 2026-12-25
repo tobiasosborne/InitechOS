@@ -32,7 +32,7 @@
 #include "ibase/screen.h"
 #include "ibase/forms.h"
 #include "ibase/edit.h"
-#include "ibase/textedit.h"
+#include "ibase/format.h"
 
 int edit_register(xb_interp *ip);
 
@@ -50,6 +50,7 @@ typedef struct {
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
     uint32_t memo[ED_MAXF];   /* by descriptor: a new record's memo block,
                                  written, the record not yet pointing to it */
+    ibase_format fmt;         /* SET FORMAT TO's pages in place of the form */
 } edit_form;
 
 /* The record number the form shows: INSERT's new record (forms-insert-a e1, e5;
@@ -201,9 +202,14 @@ static int ed_cells(xb_interp *ip, const edit_form *f, int blank, int *ec)
     }
     return INTERP_OK;
 }
-static int ed_show(xb_interp *ip, const edit_form *f, int blank, int *ec)
+static int ed_show(xb_interp *ip, edit_form *f, int blank, int *ec)
 {
     int rc;
+    if (f->fmt.text) {
+        ibase_format_restart(&f->fmt);
+        ed_status(ip, f);
+        return ibase_format_page(ip, &f->fmt, 0, blank, f->bar, ec);
+    }
     ibase_gets_quiet(1);
     rc = ed_cells(ip, f, blank, ec);
     ibase_gets_quiet(0);
@@ -296,38 +302,26 @@ static int ed_memo(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
     wa_env *env = xb_interp_env(ip);
     xb_ctx *ctx = xb_interp_ctx(ip);
     const xb_get *g = rf->cur < ctx->ngets ? &ctx->gets[rf->cur] : (const xb_get *)0;
-    const char *name;
     char *buf;
-    uint32_t len = 0;
-    int rc, changed = 0;
+    uint32_t len;
+    int rc;
     xb_val v;
 
     if (!g || g->kind != 4 || !pal->acquire) return INTERP_OK;
     if (blank && f->memo[g->field]) return INTERP_OK;
-    name = dbf_field(wa_table(env, f->area), g->field)->name;
-    v.t = XB_C;
-    if (!blank) {
-        rc = xb_interp_eval(ip, name, &v, ec);
-        if (rc) return rc;
-    }
-    buf = (char *)pal->acquire(pal, 5001u);
-    if (!buf) { if (ec) *ec = 43; return -INTERP_ERR_EVAL; }
-    if (!blank && (v.t == XB_M || v.t == XB_C)) {
-        len = v.u.c.len > 5000u ? 5000u : v.u.c.len;
-        rt_memcpy(buf, v.u.c.p, len);
-    }
-    rc = ibase_text_edit(ip, name, buf, &len, 5000u, &changed);
-    if (rc == INTERP_OK && changed && blank) {
+    rc = ibase_memo_text(ip, g->area, g->field, blank, &buf, &len, ec);
+    if (rc == INTERP_OK && buf && blank) {
         uint32_t block = 0;
         int drc = dbf_memo_append(wa_table(env, f->area), (const uint8_t *)buf, len, &block);
         if (drc == DBF_OK) { f->memo[g->field] = block; rf->any_change = 1; }
         else rc = ed_fail(drc, ec);
-    } else if (rc == INTERP_OK && changed) {
+    } else if (rc == INTERP_OK && buf) {
         v.t = XB_C; v.u.c.p = buf; v.u.c.len = (uint16_t)len;
-        rc = ibase_write_field(ip, f->area, wa_recno(env, f->area), g->field, &v, ec);
+        rc = ibase_write_field(ip, g->area, wa_recno(env, g->area), g->field, &v, ec);
     }
-    pal->release(pal, buf);
+    if (buf) pal->release(pal, buf);
     if (rc) return rc;
+    if (f->fmt.text) return ibase_format_page(ip, &f->fmt, f->fmt.page, blank, f->bar, ec);
     ed_page(ip, f);
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -338,14 +332,16 @@ static int ed_memo(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
 static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, int *ec)
 {
     for (;;) {
-        int rc, step, rows = ed_rows(f);
-        rf->lo = (uint32_t)f->top;
-        rf->hi = (uint32_t)(f->top + ed_fit(f));
+        int rc, step, rows = ed_rows(f), page = f->fmt.page;
+        rf->page = f->fmt.text != 0;
+        rf->lo = rf->page ? f->fmt.get[page] : (uint32_t)f->top;
+        rf->hi = rf->page ? f->fmt.get[page + 1] : (uint32_t)(f->top + ed_fit(f));
         if (rf->cur < rf->lo || rf->cur >= rf->hi) { rf->cur = rf->lo; rf->pos = 0; }
         rc = ibase_read_form_run(ip, rf, ec);
         if (rc) return rc;
         if (!rf->code) {
-            if (rf->key == IBASE_KEY_F1) {
+            if (rf->key == IBASE_KEY_F1 && f->fmt.text) { }   /* forms-r04 f1 */
+            else if (rf->key == IBASE_KEY_F1) {
                 /* F1 hides the help box, or brings it back: the page keeps
                  * its first field, the cells move with what has been typed
                  * in them and the cursor goes to the first (forms-edit-nav
@@ -370,6 +366,14 @@ static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
          * the previous one (x4, x7). The cursor goes to the page's second
          * field either way. Past the record's ends, the record is left. */
         step = ed_step(rf->code);
+        if (rf->page) {
+            page += step;
+            if (!step || page < 0 || page >= f->fmt.pages) return INTERP_OK;
+            rc = ibase_format_page(ip, &f->fmt, page, blank, f->bar, ec);
+            if (rc) return rc;
+            rf->cur = f->fmt.get[page]; rf->pos = 0;
+            continue;
+        }
         if (step > 0 && f->top + rows < f->nf) f->top += rows - 1;
         else if (step < 0 && f->top > 0) f->top = f->top > rows - 1 ? f->top - (rows - 1) : 0;
         else return INTERP_OK;
@@ -436,7 +440,7 @@ static int ed_move(xb_interp *ip, edit_form *f, int step, int *more, int *ec)
  * EOF() (b3) and APPEND shows a blank form for a new record
  * (forms-append-a d1-d3), from which PgUp goes back to the last record
  * (forms-append-b p3) and any other exit leaves on it (p1, p4; d4). */
-static int ed_run(xb_interp *ip, edit_form *f, int *ec)
+static int ed_records(xb_interp *ip, edit_form *f, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
     ibase_read_form rf;
@@ -483,13 +487,23 @@ static int ed_run(xb_interp *ip, edit_form *f, int *ec)
     }
 }
 
+static int ed_run(xb_interp *ip, edit_form *f, int *ec)
+{
+    int rc = ibase_format_begin(ip, &f->fmt, ec);
+    if (rc < 0) return rc;
+    rc = ed_records(ip, f, ec);
+    ibase_format_end(ip, &f->fmt);
+    return rc;
+}
+
 /* The editors leave the form on the screen; the dot prompt takes the
  * bottom row without scrolling (forms-edit-nav a5, forms-edit-ends b1/b3,
  * forms-edit-keys c1, forms-append-a d4). */
 static int ed_finish(xb_interp *ip, int rc, int *ec)
 {
     ibase_pal_t *pal = xb_interp_pal(ip);
-    if (pal->paint) {
+    /* A format's error is told where the format stopped (forms-r04). */
+    if (pal->paint && !xb_interp_ctx(ip)->fault_line[0]) {
         const xb_ctx *x = xb_interp_ctx(ip);
         /* Under SCOREBOARD ON row 0 is its own again (cmd-m25 back). */
         if (!x->set_status && !x->scoreboard_off) (void)pal->paint(pal, 0, 0, "                                                                                ", 80);
@@ -731,8 +745,11 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
+    rc = ibase_format_begin(ip, &f.fmt, ec);
+    if (rc < 0) return rc;
     rc = ed_show(ip, &f, 1, ec);
     if (rc == INTERP_OK) rc = ed_read(ip, &f, 1, &rf, ec);
+    ibase_format_end(ip, &f.fmt);
     if (rc == INTERP_OK && rf.code != 12) {
         rc = ed_place(ip, &f, ec);
         if (rc == INTERP_OK) rc = ed_point(ip, &f, ec);

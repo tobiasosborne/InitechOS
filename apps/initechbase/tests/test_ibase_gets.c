@@ -138,7 +138,7 @@ static void f15_refusals(void)
     static const struct { const char *cmd; int ec; } bad[] = {
         {"@ 5,10 GET UNDEFINED\n", 12},
         {"@ 5,10 GET 1+2\n", 10},
-        {"@ 5,10 GET V RANGE 1,9\n", 36},
+        {"@ 5,10 GET V RANGE 1,9\n", 10},
         {"@ 5,10 GET V VALID V=\"X\"\n", 36},
         {"@ 5,10 GET V WHEN .T.\n", 36},
         {"@ 5,10 GET V PICTURE 9\n", 45},

@@ -251,7 +251,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - APPEND FROM <file> TYPE DIF, SYLK or WKS (COPY TO writes all three): #36,
   `Unrecognized phrase/keyword in command.`, as genuine III+ answers any
   phrase of a known verb it does not accept.
-- SET PATH, FIELDS, VIEW, FORMAT, CATALOG, MENUS, DEBUG, ECHO, STEP,
+- SET PATH, FIELDS, VIEW, CATALOG, MENUS, DEBUG, ECHO, STEP,
   CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - Unhandled errors in an interactive program show the active program and
@@ -473,10 +473,7 @@ verbatim from `spec/ibase/dbase_msg_codes.tsv`; a refusal marked
 *subset* is an authored refusal where real III+ accepts the feature,
 with the real behaviour pinned in the case named:
 
-- `RANGE` on GET: #36, `Unrecognized phrase/keyword in command.` (*subset*; real III+ accepts the declaration, F15b.)
-- `READ SAVE`: #36 as above. (*subset*; real III+ retains the GET list, F15c.)
-- Memo GET: #34, `Operation with Memo field invalid.`, refused at declaration. (*subset*; real III+ paints `memo` and Enter passes over it, F15b/F15d. Memo files stay readable and writable through the existing commands.)
-- `SET FORMAT`: #10, `Syntax error.` (*subset*; real III+ opens a .FMT file or reports #1 `File does not exist.`, F15b.)
+- `READ SAVE`: #36, `Unrecognized phrase/keyword in command.` (*subset*; real III+ retains the GET list, F15c.)
 - `VALID`, `WHEN` and other later-dialect GET clauses: real III+ itself reports #36 (F15a).
 - GET of an undefined name: #12, `Variable not found.`; GET of an expression: #10, `Syntax error.`; non-numeric @ coordinate: #27, `Not a numeric expression.`; non-character PICTURE: #45, `Not a Character expression.`; duplicate GET clause: #36. (All real III+ at the dot prompt, F15a/F15b.)
 - No installed or bundled program uses GET/READ today (working-volume and the Y2K/SALAMI accounting programs checked), so no shipping program needs a feature beyond this floor.
@@ -484,6 +481,19 @@ with the real behaviour pinned in the case named:
 F14 pins the screens for a refused key under SET BELL ON. InitechBase
 emits BEL through INT 21h output. PC-speaker capture and bounded screen
 settling remain tracked in initech-5beoa.
+
+### Format files (SET FORMAT TO)
+
+`cmd/format.c` runs a .FMT file in place of the form of READ, EDIT, CHANGE,
+APPEND and INSERT. The format belongs to the selected work area, which need
+not have a table; `CLOSE FORMAT`, `SET FORMAT TO`, a name without a file and
+closing the table drop it, and DISPLAY STATUS names it. Only the file's @
+lines and its READs count: a READ starts a new page. With a format the
+editors take the whole page, F1 and FIELDS do nothing, Ctrl-Home or
+Ctrl-PgDn opens a memo, and Esc gives up what was typed on every page. An
+error shows the format's own line. A GET takes `RANGE [<low>],[<high>]`,
+checked only for a value that was typed. Pinned in
+`screen-mint/forms-r01` to `forms-r16`.
 
 ### Data captures (base-owner-4)
 

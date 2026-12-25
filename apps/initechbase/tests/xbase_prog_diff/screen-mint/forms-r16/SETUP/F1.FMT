@@ -1,0 +1,3 @@
+@ 3,1 SAY "Code" GET FC
+@ 4,1 GET FN RANGE 1,9
+@ 5,1 GET FD RANGE CTOD("01/01/90"),

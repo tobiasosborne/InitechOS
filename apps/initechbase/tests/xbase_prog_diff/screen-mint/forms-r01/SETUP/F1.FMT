@@ -1,0 +1,10 @@
+@ 2,10 SAY "First form"
+@ 4,5 SAY "Code" GET FC PICTURE "!!!!!!!!"
+@ 5,5 SAY "Num"
+@ 5,12 GET FORM->FN RANGE 1,99
+@ 6,5 SAY "Date"
+@ 6,12 GET FORM->FD
+@ 7,5 SAY "Log"
+@ 7,12 GET FORM->FL
+@ 8,12 GET FORM->FM
+@ 1,0 TO 9,40 DOUBLE

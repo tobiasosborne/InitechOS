@@ -147,6 +147,7 @@
  * ALIAS clause names the area; absent it, the alias defaults to the file's base
  * name (sans extension), upper-cased. Ref: HELP.DBS @USE ALIAS.
  */
+#define WA_FORMAT_CAP 68
 #define WA_ALIAS_CAP     12
 
 /* -----------------------------------------------------------------------
@@ -623,6 +624,11 @@ int wa_set_filter(struct xb_interp *, int area, const char *, int *ec);
  * it again. A failed allocation leaves the old filter active. */
 int wa_restore_filter(wa_env *, int area, const char *);
 const char *wa_filter_text(const wa_env *, int area);
+/* The format file SET FORMAT TO opened in the area ("" for none), with
+ * *defaulted set when .FMT was supplied for it. USE and CLOSE close it; an
+ * area without a table can have one (forms-r01). */
+void wa_set_format(wa_env *, int area, const char *name, int defaulted);
+const char *wa_format(const wa_env *, int area, int *defaulted);
 /* SET RELATION's existing stored intent belongs to its work area. Navigation
  * remains gated in set.c; inspection never evaluates it or moves a cursor. */
 const char *wa_relation_text(const wa_env *, int area);

@@ -236,6 +236,8 @@ int ibase_do_n(xb_interp *ip, const char *prg, uint32_t len);
  * an unrecognized command then resumes the saved call (real retryconfirm).
  * Negative control outcomes unwind. Immediate errors stay with the executor. */
 int ibase_finish_transfer(xb_interp *ip, int *err_code);
+/* Expand the & macros of one command line in place (FLOW_MAX_LINELEN + 1 bytes). */
+int ibase_expand_macros(xb_interp *ip, char *line, int *ec);
 
 /*
  * Program-control return codes (initech-39e5). Negative, far outside the

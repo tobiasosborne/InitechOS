@@ -278,7 +278,7 @@ static void setup_done(ibase_pal_t *p)
     if (!phase_setup || setup_cmd[setup_i]) return;
     phase_setup = 0; page_init(); model.row = 24; model.col = 0;
     forget_setup_history();
-    model.scoreboard = 0;   /* every SETUP.PRG sets SCOREBOARD OFF */
+    model.scoreboard = !xb_interp_ctx(replay_ip)->scoreboard_off;   /* as SETUP.PRG left it */
     h_conout(p, ". ", 2);   /* the prompt the REPL printed before asking */
 }
 static int32_t h_conin_char(ibase_pal_t *p) { setup_done(p); return next_byte(); }

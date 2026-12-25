@@ -103,23 +103,11 @@ differs forms-f33-zap-ask quit rows:1 real III+ prints its END RUN banner there;
 # Known disagreements: what may differ, then the cause.
 differs forms-f15a-refuse dump:readsave rows:3-16+rows:19-24+cursor READ SAVE is a frozen omission (README forms omissions)
 differs forms-f15a-refuse dump:funcsep rows:3-24+cursor READ SAVE is a frozen omission; real III+ keeps the list and consumes the next line (README forms omissions)
-differs forms-f15b-refuse dump:memo rows:5+rows:19-23 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15b-refuse dump:setformat rows:1+rows:15-19+rows:21-22 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts; the refused SET FORMAT marks its operand (README forms omissions)
-differs forms-f15b-refuse dump:badcoord rows:11-15+rows:17-18 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
-differs forms-f15b-refuse dump:badpic rows:7-11+rows:13-14 earlier memo GET and SET FORMAT are frozen omissions (README forms omissions)
-differs forms-f15b-refuse dump:range rows:2-23 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15b-refuse dump:dupget rows:0-18 frozen omission: memo GET, SET FORMAT, RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f15c-refuse dump:readsave rows:1+rows:3+rows:5+rows:19-24+cursor frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
 differs forms-f15c-refuse dump:after-save-read rows:0+rows:2+rows:5+rows:18-23 frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
 differs forms-f15c-refuse dump:second-read rows:0+rows:2+rows:5+rows:18-23+cursor frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
 differs forms-f15c-refuse dump:funcsep rows:0+rows:2+rows:18-23 frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
 differs forms-f15c-refuse dump:funcboth rows:0+rows:2+rows:13-23 frozen omission: READ SAVE and the separate FUNCTION clause (README forms omissions)
-differs forms-f15d-memorange dump:memo-declared rows:5+rows:22+rows:24+cursor frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15d-memorange dump:memo-active rows:5+rows:22+rows:24+cursor frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15d-memorange dump:memo-enter rows:5+rows:7+rows:22+rows:24+cursor frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15d-memorange dump:range-42 rows:3+rows:5+rows:19+rows:21-24+cursor frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15d-memorange export:RESULT.TXT absent frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
-differs forms-f15d-memorange export:RESULT2.TXT absent frozen omission: memo GET and RANGE refused where real III+ accepts (README forms omissions)
 differs forms-f20c-eof dump:entered rows:1+rows:5+rows:20-24+cursor the program-error dialog and traceback are absent (README omissions); #4 itself and the files agree
 differs forms-f20c-eof dump:typed rows:1+rows:5+rows:20-24+cursor the program-error dialog and traceback are absent (README omissions); #4 itself and the files agree
 differs forms-f20c-eof dump:done rows:3+rows:18-23 the program-error dialog and traceback are absent (README omissions); #4 itself and the files agree
@@ -485,5 +473,21 @@ case struct-s53-menukeys
 case forms-q61-insert-label
 case struct-s54-scoreboard
 case forms-q62-status-report
+case forms-r01
+case forms-r02
+case forms-r03
+case forms-r04
+case forms-r05
+case forms-r06
+case forms-r07
+case forms-r08
+case forms-r09
+case forms-r10
+case forms-r11
+case forms-r12
+case forms-r13
+case forms-r14
+case forms-r15
+case forms-r16
 case struct-s55-statusfail
 case forms-query-file-01

@@ -1,0 +1,6 @@
+? "HELLO"
+@ 3,1 GET FC
+STORE 1 TO X
+@ 4,1 SAY X
+@ 5,1 GET NOSUCH
+@ 6,1 SAY "after"

@@ -79,6 +79,8 @@ void ibase_get_cursor(xb_interp *ip, xb_get *g, int pos);
 void ibase_get_delims(xb_interp *ip, const xb_get *g);
 void ibase_get_free(xb_interp *ip, xb_get *g);
 
+/* @ with everything after it: SAY, GET, boxes and clearing (cmd/query.c). */
+int ibase_at_command(xb_interp *ip, const char *args, int *ec);
 /* A pending GET on field `name` of the selected work area at (row,col),
  * painted and appended to the list READ edits (as @ row,col GET name). */
 int ibase_get_field(xb_interp *ip, int row, int col, const char *name, int *ec);
@@ -103,6 +105,8 @@ typedef struct {
     int browse;       /* in: BROWSE's keys: Up and Down leave from any GET
                          (codes 4, 5), Home and End go to the GET before
                          or after, Ctrl-Left and Ctrl-Right end it (`key`) */
+    int page;         /* in: a format's page: GETs lo..hi-1, and none when
+                         they are equal (one key then leaves it) */
     const uint8_t *map; /* in: the pending GET behind each of cur, lo..hi-1
                          (BROWSE's columns), or 0: the GETs in their order */
 } ibase_read_form;

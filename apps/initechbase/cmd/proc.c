@@ -1454,7 +1454,9 @@ static int proc_program_error(xb_interp *ip, int code, const char *line)
     }
     p_out(ip, fault ? fault : message);
     p_out(ip, "\r\n");
+    if (ctx->fault_line[0]) line = ctx->fault_line;   /* forms-r06 */
     if (line && !fault) xb_interp_show_command(ip, line, 1u);
+    ctx->fault_line[0] = 0;
     {
         int row23 = p_row23(ip);
         p_call_trace(ip, ps, row23);

@@ -437,7 +437,9 @@ static int repl_do_close(xb_interp *ip, const char *args, int *ec)
         /* CLOSE ALTERNATE as SET ALTERNATE TO (screen-mint/forms-alt-on). */
         int rc=set_close_alternate(ip);
         if (rc) { if (ec) *ec = rc; return -INTERP_ERR_EVAL; }
-    } else if (k < 0) {                         /* not FORMAT/PROCEDURE */
+    } else if (k == 3) {                        /* FORMAT */
+        wa_set_format(xb_interp_env(ip), wa_selected(xb_interp_env(ip)), "", 0);
+    } else if (k < 0) {                         /* not PROCEDURE */
         *ec=10;return -INTERP_ERR_SYNTAX;
     }
     return INTERP_OK;
@@ -544,7 +546,13 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
     xb_ctx *ctx=xb_interp_ctx(ip);
     char message[128], marker[REPL_LINE_CAP+5];
     const char *fault = ibase_report_fault(ctx->report_fault);
+    char format_line[256];
     ctx->report_fault = 0;
+    if (ctx->fault_line[0]) {                /* forms-r04 */
+        rt_memcpy(format_line, ctx->fault_line, sizeof format_line);
+        ctx->fault_line[0] = 0;
+        line = format_line;
+    }
     if (fault) {
         repl_show(pal,ip,"\r\n"); repl_show(pal,ip,fault);
         return;

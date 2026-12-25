@@ -88,6 +88,8 @@
 #include "ibase/set.h"
 #include "ibase/ovl.h"
 #include "ibase/forms.h"
+#include "ibase/format.h"
+#include "ibase/screen.h"
 
 /* ===================================================================== */
 /* Tunables (bounded -- CLAUDE.md, The constitution fail-loud on overflow, never UB)            */
@@ -1308,8 +1310,9 @@ static int q_get_field_index(wa_env *env,int area,const char *name,int *type,int
     }
     return -1;
 }
-/* First depth-0 PICTURE/FUNCTION keyword at or after p (word start). */
-static const char *q_clause_at(const char *p)
+/* First depth-0 PICTURE/FUNCTION keyword at or after p (word start), or with
+ * `words` the first of those. */
+static const char *q_word_at(const char *p,const char *words)
 {
     char quote=0,prev=' ';int depth=0;
     for(;*p;p++) {
@@ -1317,11 +1320,12 @@ static const char *q_clause_at(const char *p)
         if(rt_literal_byte(c,&quote)) { prev=c;continue; }
         if(c=='(')depth++;
         else if(c==')'&&depth)depth--;
-        if(!depth&&q_isspace(prev)&&(q_match_kw(p,"PICTURE")||q_match_kw(p,"FUNCTION")))return p;
+        if(!depth&&q_isspace(prev)&&rt_kw_word(p,words,(int *)0)>=0)return p;
         prev=c;
     }
     return (const char *)0;
 }
+static const char *q_clause_at(const char *p) { return q_word_at(p,"PICTURE\0FUNCTION\0"); }
 /* Compose the effective picture from a clause-only tail holding optional
  * PICTURE <expC> and FUNCTION <expC> in either order. Captured rules:
  * non-character operand #45 (F15b); PICTURE with an @ segment plus a
@@ -1528,11 +1532,46 @@ static int q_get_rebind(xb_interp *ip,xb_get *g,int *ec)
     *g=ng;
     return 0;
 }
+/* RANGE [<exp>],[<exp>]: the last clause of a GET, for a number or a date.
+ * The comma is needed, either bound may be left out (forms-r09, forms-r10). */
+static int q_get_range(xb_interp *ip,xb_get *g,const char *p,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);int i;
+    for(i=0;i<2;i++) {
+        const char *start,*end;char quote=0,expr[Q_MAX_EXPR+1];int depth=0,rc;uint32_t n;xb_val v;
+        p=start=q_skip_ws(p);
+        ctx->error_tail=(uint16_t)rt_strlen(p);
+        if(g->type!=XB_N&&g->type!=XB_D) { if(ec)*ec=10;return -INTERP_ERR_SYNTAX; }
+        for(end=p;*end;end++) {
+            if(rt_literal_byte(*end,&quote))continue;
+            if(*end=='(')depth++;
+            else if(*end==')')depth--;
+            else if(!depth&&*end==',')break;
+            else if(!depth&&end>start&&q_isspace(end[-1])&&rt_kw_word(end,"GET\0PICTURE\0FUNCTION\0RANGE\0",(int *)0)>=0)break;
+        }
+        n=(uint32_t)(end-start);
+        while(n&&q_isspace(start[n-1]))n--;
+        if(n>Q_MAX_EXPR) { if(ec)*ec=18;return -INTERP_ERR_SYNTAX; }
+        if(n) {
+            rt_memcpy(expr,start,n);expr[n]=0;
+            rc=xb_interp_eval(ip,expr,&v,ec);if(rc)return rc;
+            ctx->error_tail=(uint16_t)rt_strlen(end);
+            if(v.t!=g->type) { if(ec)*ec=9;return -INTERP_ERR_EVAL; }
+            if(i)g->high=v.t==XB_N?v.u.n:v.u.d;else g->low=v.t==XB_N?v.u.n:v.u.d;
+            g->range|=(uint8_t)(1<<i);
+        }
+        ctx->error_tail=(uint16_t)rt_strlen(end);
+        if(i?*end!=0:*end!=',') { if(ec)*ec=i?36:10;return -INTERP_ERR_SYNTAX; }
+        p=end+1;
+    }
+    ctx->error_tail=0;
+    return INTERP_OK;
+}
 static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *out,int *ec)
 {
     wa_env *env=xb_interp_env(ip);
     char first[12],name[12],expr[Q_MAX_EXPR+1];int n1=0,n2=0,have_alias=0,rc;
-    const char *p=q_skip_ws(tail);
+    const char *p=q_skip_ws(tail),*range=0;char clauses[Q_MAX_EXPR+1];int memo=0;
     xb_get g;xb_val v;
     rt_memset(&g,0,sizeof g);g.field=-1;g.area=wa_selected(env);
     /* F15/F19: the question mark follows the token the parser consumed,
@@ -1551,7 +1590,7 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
      * fixes the source type; everything else is the frozen refusal set. */
     {
         const char *t=q_skip_ws(p);
-        if(*t&&!q_clause_at(t)&&!(q_match_kw(t,"PICTURE")||q_match_kw(t,"FUNCTION"))) {
+        if(*t&&!q_word_at(t,"PICTURE\0FUNCTION\0RANGE\0")) {
             ctx->error_tail=(uint16_t)rt_strlen(t);
             if(ec)*ec=36;
             return -INTERP_ERR_SYNTAX;
@@ -1577,10 +1616,10 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
         int ftype=0,fdec=0;
         g.field=(int16_t)q_get_field_index(env,g.area,name,&ftype,&fdec);
         if(g.field<0) { if(ec)*ec=12;return -INTERP_ERR_EVAL; }
-        if(ftype=='M') { if(ec)*ec=34;return -INTERP_ERR_EVAL; }
         g.dec=(int16_t)fdec;
-        if(ftype!='C'&&ftype!='N'&&ftype!='D'&&ftype!='L') { if(ec)*ec=34;return -INTERP_ERR_EVAL; }
-        g.type=(uint8_t)(ftype=='C'?XB_C:ftype=='N'?XB_N:ftype=='D'?XB_D:XB_L);
+        if(ftype!='C'&&ftype!='N'&&ftype!='D'&&ftype!='L'&&ftype!='M') { if(ec)*ec=34;return -INTERP_ERR_EVAL; }
+        memo=ftype=='M';
+        g.type=(uint8_t)(ftype=='C'||memo?XB_C:ftype=='N'?XB_N:ftype=='D'?XB_D:XB_L);
     } else {
         if(xb_interp_get_memvar(ip,name,&v)) { if(ec)*ec=12;return -INTERP_ERR_EVAL; }
         if(v.t==XB_M) { if(ec)*ec=34;return -INTERP_ERR_EVAL; }
@@ -1589,7 +1628,27 @@ static int q_get_resolve(xb_interp *ip,int row,int col,const char *tail,xb_get *
     }
     rt_memcpy(g.name,name,(uint32_t)rt_strlen(name)+1u);
     ctx->error_tail=0;
-    rc=q_pic_compose(ip,q_skip_ws(p),g.pic,ec);if(rc)return rc;
+    p=q_skip_ws(p);range=q_word_at(p,"RANGE\0");
+    if(range) {
+        uint32_t n=(uint32_t)(range-p);
+        if(n>Q_MAX_EXPR) { if(ec)*ec=18;return -INTERP_ERR_SYNTAX; }
+        rt_memcpy(clauses,p,n);clauses[n]=0;p=clauses;
+    }
+    g.rdec=g.dec;
+    rc=q_pic_compose(ip,p,g.pic,ec);if(rc)return rc;
+    if(range) { int len=0;(void)rt_kw_word(range,"RANGE\0",&len);rc=q_get_range(ip,&g,range+len,ec);if(rc)return rc; }
+    if(memo) {
+        /* The word memo, on which the cursor stops (forms-f15b memo,
+         * forms-f15d-memorange); a PICTURE changes nothing (forms-r15). */
+        const set_state *ss=set_get_state(ip);int area=g.area,field=g.field;
+        rc=ibase_get_init(ip,&g,row,col+(ss&&ss->delimiters?1:0),XB_C,4,0,(const char *)0);
+        if(rc) { if(ec)*ec=0;return rc; }
+        rt_memcpy(g.buf,"memo",4);
+        g.kind=4;g.area=(int16_t)area;g.field=(int16_t)field;
+        *out=g;
+        if(ec)*ec=0;
+        return INTERP_OK;
+    }
     rc=q_pic_validate(g.type,g.pic,1,ec);if(rc)return rc;
     /* A GET shows and edits its template without the @( wrapping that SAY
      * applies: real III+ forms-f11 declares GET N PICTURE "@( 999.99" with
@@ -1824,6 +1883,12 @@ static void q_get_reshow(xb_interp *ip,xb_get *g,const xb_val *v)
     rt_memset(g->buf,' ',g->width);rt_memcpy(g->buf+(g->width-n),fv.u.c.p+(fv.u.c.len-n),n);
     q_get_paint(ip,g);
 }
+/* Only a value that was typed is held to its RANGE (forms-r07). */
+static int q_in_range(const xb_get *g,const xb_val *v)
+{
+    double x=v->t==XB_N?v->u.n:v->t==XB_D?v->u.d:0;
+    return !((g->range&1&&x<g->low)||(g->range&2&&x>g->high));
+}
 static uint8_t q_defer; /* ibase_read_form_run with defer set */
 static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
 {
@@ -1834,6 +1899,7 @@ static int q_get_write(xb_interp *ip,xb_get *g,int *ec)
      * N=-12.5 and forms-f20l (01 typed over 01/01/02 keeps 2002). */
     if(!g->changed)return 1;
     if(!q_get_parse(ip,g,&v))return -1;
+    if(!q_in_range(g,&v)) { q_get_reshow(ip,g,&v);return -1; }
     /* Not stored: its work area was closed (forms-f20k), unbound, or a
      * memo cell. Kind 5, a new record's cell, stores as a field. */
     if(g->kind>=2&&g->kind!=5)return 1;
@@ -2139,22 +2205,49 @@ void ibase_get_free(xb_interp *ip,xb_get *g)
     if(g&&g->buf&&pal)pal->release(pal,g->buf);
     if(g)g->buf=(char *)0;
 }
-/* An invalid date keeps the cursor in its GET, at the first cell. With the
+static void q_get_reshow_valid(xb_interp *ip,xb_get *g)
+{
+    xb_val v;
+    if(q_get_parse(ip,g,&v))q_get_reshow(ip,g,&v);
+}
+/* An invalid date, or a value outside its RANGE,
+ * keeps the cursor in its GET, at the first cell. With the
  * bar (always in BROWSE) row 24 says so, else with SCOREBOARD ON row 0 from
  * column 39, and only a space goes on; without either there is the bell alone
  * (real III+ forms-fill-baddate h1-h4, forms-baddate-dot s1-s4,
  * forms-baddate-browse v1-v5, forms-fill-read c3). */
 static int q_bad_date(xb_interp *ip,const ibase_read_form *rf,const xb_get *g)
 {
-    static const char say[]="Invalid date. (press SPACE)";
+    char say[80];uint32_t len=0;xb_val v;
     ibase_pal_t *pal=xb_interp_pal(ip);const set_state *ss=set_get_state(ip);xb_ctx *ctx=xb_interp_ctx(ip);
     int bar=ctx->set_status||rf->browse;
+    if(g->range&&q_get_parse(ip,g,&v)) {
+        /* The bounds with the decimals of the field or variable, whatever
+         * the PICTURE (forms-r07 g5); "None" for one left out.
+         * On row 0 a pair of dates leaves no room for the rest (forms-r09). */
+        int i;
+        q_append(say,&len,sizeof say,"RANGE is ",9);
+        for(i=0;i<2;i++) {
+            char one[Q_LINEBUF];uint32_t n=0,k=0;
+            if(g->range&(1<<i)) {
+                double x=i?g->high:g->low;
+                xb_val b=g->type==XB_D?xb_d(x):xb_n(x);
+                if(g->type==XB_N) { b.num_width=19;b.num_dec=g->rdec;xb_fixed_picture(ctx,&b); }
+                q_render_val(one,&n,sizeof one,&b,ctx,0);
+                while(k<n&&one[k]==' ')k++;
+            } else { rt_memcpy(one,"None",4);n=4; }
+            q_append(say,&len,sizeof say,one+k,n-k);
+            if(!i)q_append(say,&len,sizeof say," to ",4);
+        }
+        if(bar||39u+len+14u<=80u)q_append(say,&len,sizeof say," (press SPACE)",14);
+        q_get_cursor(ip,g->row,g->col+g->width);
+    } else q_append(say,&len,sizeof say,"Invalid date. (press SPACE)",27);
     q_bell(ip);
     if(pal->paint&&(bar||!ctx->scoreboard_off)) {
         uint8_t row=ctx->screen_row<25?(uint8_t)ctx->screen_row:24,col=ctx->screen_col<79?(uint8_t)ctx->screen_col:79;
-        uint8_t at=bar?0:39,n=bar?80:sizeof say-1u;
+        uint8_t at=bar?0:39,n=bar?80:(uint8_t)len;
         char line[80];int k;
-        rt_memset(line,' ',sizeof line);rt_memcpy(line+(bar?26:0),say,sizeof say-1u);
+        rt_memset(line,' ',sizeof line);rt_memcpy(line+(bar?(79u-len)/2u:0u),say,len);
         if(pal->set_attr)pal->set_attr(pal,ss?(uint8_t)ss->color_standard:0x07);
         (void)pal->paint(pal,bar?24:0,at,line,n);
         (void)pal->paint(pal,row,col,"",0);
@@ -2181,11 +2274,11 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
     int code=15,done=0,save_cur=1;
     /* A page of a record form ends where the list would (real III+
      * forms-edit-wide x1-x2, x4). */
-    uint32_t lo=form&&rf->hi?rf->lo:0u,hi=form&&rf->hi?rf->hi:ctx->ngets;
+    uint32_t lo=(form&&rf->hi)||rf->page?rf->lo:0u,hi=(form&&rf->hi)||rf->page?rf->hi:ctx->ngets;
     rf->key=0;
     while(!done) {
         int k=ibase_get_read_key(pal);
-        xb_get *g=ctx->ngets?q_form_get(ctx,rf,cur):(xb_get *)0;
+        xb_get *g=lo<hi?q_form_get(ctx,rf,cur):(xb_get *)0;
         if(k<0) { if(ec)*ec=29;ibase_gets_clear(ip);return -INTERP_ERR_EVAL; }
         /* A record form leaves on F1 (help box), Ctrl-Home (memo) and Ctrl-U
          * (delete mark): real III+ forms-edit-nav a2, forms-edit-move m5. */
@@ -2197,6 +2290,11 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
             if(w==-2)return -INTERP_ERR_EVAL;
             rf->key=k;code=0;done=1;break;
         }
+        /* A memo's GET: with a format Ctrl-Home and Ctrl-PgDn edit the memo
+         * (forms-r08 m4), without one they leave READ (m1; READKEY 33, 35). */
+        if(!form&&g&&g->kind==4&&(k==QK_CTRLHOME||k==IBASE_KEY_CTRLPGDN)) {
+            rf->key=k;code=rf->page?0:k==QK_CTRLHOME?33:35;done=1;break;
+        }
         if(k==0||k>=QK_F1)continue; /* F1, ^Home, ^Left, ^Right: no READ meaning */
         /* Exit keys shared by empty and active READs (F01/F03). */
         if(k==QK_ESC||k==17) { code=12;save_cur=0;done=1;break; }
@@ -2207,7 +2305,9 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
              * (forms-f22c), Ctrl-W and Ctrl-R (forms-f22e), and End
              * (forms-f22g). */
             xb_val probe;
-            if(g->changed&&!q_get_parse(ip,g,&probe)) { pos=q_bad_date(ip,rf,g);continue; }
+            if(g->changed&&(!q_get_parse(ip,g,&probe)||!q_in_range(g,&probe))) {
+                q_get_reshow_valid(ip,g);pos=q_bad_date(ip,rf,g);continue;
+            }
         }
         if(k==QK_PGUP||k==18) { code=6;done=1;break; }
         if(k==QK_PGDN||k==3) { code=7;done=1;break; }
@@ -2359,7 +2459,7 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
         }
         q_get_edit_cursor(ip,g,(unsigned)pos);
     }
-    if(ctx->ngets&&save_cur) {
+    if(lo<hi&&save_cur) {
         int w=q_get_write(ip,q_form_get(ctx,rf,cur),ec);
         if(w==-2)return -INTERP_ERR_EVAL;
         /* A save-exit on an unparseable current field keeps the old value:
@@ -2372,7 +2472,8 @@ static int q_read_loop(xb_interp *ip,ibase_read_form *rf,int form,int *ec)
 int ibase_read_form_run(xb_interp *ip,ibase_read_form *rf,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
-    if(!ctx->ngets) { if(ec)*ec=0;return -INTERP_ERR_EVAL; }
+    if(!ctx->ngets&&!rf->page) { if(ec)*ec=0;return -INTERP_ERR_EVAL; }
+    if(rf->page&&rf->hi==rf->lo) { rf->cur=rf->lo;rf->pos=0;return q_read_loop(ip,rf,1,ec); }
     if(rf->cur>=(rf->map?rf->hi:ctx->ngets)) { rf->cur=(rf->map?rf->hi:ctx->ngets)-1u;rf->pos=0; }
     if(rf->pos<0||rf->pos>=q_form_get(ctx,rf,rf->cur)->width)rf->pos=0;
     q_get_edit_cursor(ip,q_form_get(ctx,rf,rf->cur),(unsigned)rf->pos);
@@ -2434,12 +2535,68 @@ int ibase_get_memo(xb_interp *ip,int row,int col,int field,int *ec)
     g.kind=4;g.field=(int16_t)field;g.area=(int16_t)wa_selected(xb_interp_env(ip));
     return q_get_commit(ip,&g,ec);
 }
+/* READ with a format open (forms-r02, r12, r13): the pending GETs go, the
+ * format's pages are read one after the other, and what was typed on all of
+ * them is stored at the end unless Esc ends it. The bar reads READ. The
+ * cursor stays on the page: a program's next line goes under it (r06). */
+static int q_read_format(xb_interp *ip,ibase_format *f,int *ec)
+{
+    xb_ctx *ctx=xb_interp_ctx(ip);ibase_pal_t *pal=xb_interp_pal(ip);wa_env *env=xb_interp_env(ip);
+    int area=wa_selected(env),page=0,rc;ibase_read_form rf;
+    dbf_table *t=wa_table(env,area);
+    ibase_gets_clear(ip);
+    rt_memset(&rf,0,sizeof rf);rf.page=1;
+    if(ctx->set_status&&pal->status)
+        pal->status(pal,IBASE_STATUS_READ|IBASE_STATUS_REPAINT,t?dbf_name(t):"",
+                    t&&wa_eof(env,area)?wa_nrec(env,area)+1u:wa_recno(env,area),wa_nrec(env,area));
+    for(;;) {
+        rc=ibase_format_page(ip,f,page,0,ctx->set_status,ec);
+        if(rc)return rc;
+        rf.lo=rf.cur=f->get[page];rf.hi=f->get[page+1];rf.pos=0;
+        for(;;) {
+            if(rf.lo<rf.hi)q_get_edit_cursor(ip,&ctx->gets[rf.cur],(unsigned)rf.pos);
+            q_defer=1;rc=q_read_loop(ip,&rf,0,ec);q_defer=0;
+            if(rc)return rc;
+            if(rf.code||!rf.key)break;
+            {
+                xb_get *g=&ctx->gets[rf.cur];char *text;uint32_t len;xb_val v;
+                if(!wa_is_open(env,g->area))continue;
+                rc=ibase_memo_text(ip,g->area,g->field,0,&text,&len,ec);
+                if(rc==INTERP_OK&&text) {
+                    v=xb_c(text,(uint16_t)len);
+                    if(!wa_eof(env,g->area))
+                        rc=ibase_write_field(ip,g->area,wa_recno(env,g->area),g->field,&v,ec);
+                    pal->release(pal,text);
+                }
+                if(rc==INTERP_OK)rc=ibase_format_page(ip,f,page,0,ctx->set_status,ec);
+                if(rc)return rc;
+            }
+        }
+        if((rf.code==7||rf.code==5||rf.code==15||rf.code==3||rf.code==1)&&page+1<f->pages)page++;
+        else if((rf.code==6||rf.code==4||rf.code==2||rf.code==0)&&page>0)page--;
+        else break;
+    }
+    if(rf.saved&&!(t&&wa_eof(env,area))) {
+        rc=ibase_gets_write(ip,ec);
+        if(rc)return rc;
+    }
+    ctx->readkey=rf.code+((rf.saved&&rf.any_change)?256:0);
+    ibase_gets_clear(ip);
+    ibase_status_refresh(ip);
+    if(ec)*ec=0;
+    return INTERP_OK;
+}
 static int q_read_run(xb_interp *ip,const char *args,int *ec)
 {
     xb_ctx *ctx=xb_interp_ctx(ip);
     int any_change=0,code=15,save_cur=1;
     const char *t=q_skip_ws(args);
     if(*t) { if(ec)*ec=36;return -INTERP_ERR_SYNTAX; } /* READ SAVE: frozen omission */
+    {
+        ibase_format f;int rc=ibase_format_begin(ip,&f,ec);
+        if(rc<0)return rc;
+        if(rc) { rc=q_read_format(ip,&f,ec);ibase_format_end(ip,&f);return rc; }
+    }
     /* A field GET whose work area is at end of file stops READ before any
      * key: real III+ forms-f20c (GET FC after GO BOTTOM, SKIP) and forms-f20g
      * (the same field as the second GET) report #4 "End of file
@@ -2507,7 +2664,7 @@ static int q_read(xb_interp *ip,const char *args,int *ec)
 }
 /* Ref: say-get-read.md sections 1-2; programming-and-io.md error 30.
  * Deliberately reject out-of-slice clauses before evaluating or painting. */
-static int q_say(xb_interp *ip,const char *args,int *ec)
+int ibase_at_command(xb_interp *ip,const char *args,int *ec)
 {
     const char *p=args,*comma=0,*say=0,*get=0,*bound;
     char quote=0,prev=' ',expr[Q_MAX_EXPR+1],line[Q_LINEBUF];
@@ -2543,7 +2700,7 @@ static int q_say(xb_interp *ip,const char *args,int *ec)
         coordinate[j]=q_coordinate(v.u.n);
         /* No printed-page limits are established by the local spec. Fail
          * loud outside the specified grid rather than invent page geometry. */
-        if(coordinate[j]<0 || coordinate[j]>=(j?80:25)) { if(ec)*ec=30;return -INTERP_ERR_EVAL; }
+        if(coordinate[j]<0 || coordinate[j]>=(j?80:25)) { ctx->error_tail=0;if(ec)*ec=30;return -INTERP_ERR_EVAL; }
     }
     ctx->error_tail=0;
     if(!say) /* bare @ r,c GET */
@@ -3270,6 +3427,10 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
         if(wa_memo(env,a)) {
             qi_text(q,"           Memo file:   ");qi_file(q,dbf_name(wa_table(env,a)),".dbt",0);qi_line(q);
         }
+        {
+            int own;const char *format=wa_format(env,a,&own);
+            if(*format) { qi_text(q,"           Format file: ");qi_file(q,format,own?".fmt":(const char *)0,1);qi_line(q); }
+        }
         if(*filter) { qi_text(q,"Filter: ");qi_text(q,filter);qi_line(q); }
         if(*rel) {
             const char *into=rel;
@@ -3847,7 +4008,7 @@ static inline __attribute__((always_inline)) int qv_eject(xb_interp *ip, query_s
     return CMD_OK;
 }
 static inline __attribute__((always_inline)) int qv_say(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
-{ (void)qs; (void)verb; return q_say(ip, args, ec); }
+{ (void)qs; (void)verb; return ibase_at_command(ip, args, ec); }
 static inline __attribute__((always_inline)) int qv_clear(xb_interp *ip, query_state *qs, const char *verb, const char *args, int *ec)
 {
     int rc;

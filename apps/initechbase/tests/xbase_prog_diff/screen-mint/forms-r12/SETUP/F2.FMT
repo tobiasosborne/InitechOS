@@ -1,0 +1,11 @@
+@ 2,1 SAY "Page one"
+@ 3,1 GET FC
+@ 4,1 GET FN
+READ
+@ 2,1 SAY "Page two"
+@ 3,1 GET FD
+@ 4,1 GET FL
+READ
+@ 2,1 SAY "Page three"
+@ 3,1 SAY RECNO()
+@ 4,1 GET FM

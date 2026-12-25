@@ -814,6 +814,43 @@ static IBASE_OVL_TEXT(set) int set_opt_alternate(xb_interp *ip, set_state *ss, c
     return -INTERP_ERR_SYNTAX;
 }
 
+/* SET FORMAT TO [<file> | ?]: the .FMT that READ and the record editors show
+ * for the selected work area, closed by a bare TO (forms-r01).
+ * Words after the name are passed over, and so is an area without a table.
+ * A ? asks for the catalog, which there is not. It closes the format, as a
+ * name without a file does (forms-r05, forms-r16). */
+static IBASE_OVL_TEXT(set) int set_opt_format(xb_interp *ip, set_state *ss, const char *s, int *err_code)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);wa_env *env=xb_interp_env(ip);
+    char name[WA_FORMAT_CAP];uint32_t n=0,j;int defaulted=1;pal_fd fd;
+    (void)ss;
+    if(rt_kw_word(s,"TO\0",(int *)0)!=0) {
+        xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(s);
+        if(err_code)*err_code=10;
+        return -INTERP_ERR_SYNTAX;
+    }
+    s=s_skip_ws(s+2);
+    if(*s=='?') { wa_set_format(env,wa_selected(env),"",0);xb_interp_ctx(ip)->error_tail=1;if(err_code)*err_code=122;return -INTERP_ERR_EVAL; }
+    while(s[n] && !s_isspace(s[n])) {
+        if(n+5u>=sizeof name) { if(err_code)*err_code=10;return -INTERP_ERR_SYNTAX; }
+        name[n]=s[n];n++;
+    }
+    name[n]=0;
+    if(!n) { wa_set_format(env,wa_selected(env),"",0);return CMD_OK; }
+    for(j=n;j>0 && name[j-1]!='\\' && name[j-1]!='/' && name[j-1]!=':';j--)if(name[j-1]=='.')defaulted=0;
+    if(defaulted)rt_memcpy(name+n,".FMT",5);
+    fd=pal->open(pal,name,PAL_RD);
+    if(fd<0) {
+        wa_set_format(env,wa_selected(env),"",0);
+        xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(s+n);
+        if(err_code)*err_code=1;
+        return -INTERP_ERR_EVAL;
+    }
+    (void)pal->close(pal,fd);
+    wa_set_format(env,wa_selected(env),name,defaulted);
+    return CMD_OK;
+}
+
 /* SET DEFAULT TO [<drive>]: the first letter counts and no operand is an
  * error; anything that is not a drive is the drive the session started on
  * (genuine III+ 1.1, audit-captures/initech-zzobo). */

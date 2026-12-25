@@ -9,7 +9,7 @@ typedef void (*ibase_screen_draw)(void *,uint8_t,uint8_t,uint8_t,const char *,ui
  * forms-edit-types f2, forms-append-a, forms-insert-a; struct-s14 CREATE). */
 enum { IBASE_STATUS_OFF, IBASE_STATUS_DOT, IBASE_STATUS_PROGRAM, IBASE_STATUS_SUSPENDED,
        IBASE_STATUS_EDIT, IBASE_STATUS_CHANGE, IBASE_STATUS_APPEND, IBASE_STATUS_INSERT,
-       IBASE_STATUS_BROWSE, IBASE_STATUS_CREATE, IBASE_STATUS_HELP,
+       IBASE_STATUS_BROWSE, IBASE_STATUS_CREATE, IBASE_STATUS_HELP, IBASE_STATUS_READ,
        /* Or'ed in: the record shown is marked deleted (forms-edit-move m5). */
        IBASE_STATUS_DEL = 0x40,
        IBASE_STATUS_REPAINT = 0x80 };

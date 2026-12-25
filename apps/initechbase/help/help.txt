@@ -30,7 +30,8 @@
                   .DBF  database          .DBT  its memo fields
                   .NDX  index             .MEM  memory variables
                   .FRM  report layout     .LBL  label layout
-                  .PRG  program           .TXT  text
+                  .FMT  screen format     .PRG  program
+                  .TXT  text
                 The extension is added for you except by the commands that work
                 on files of any kind.
 
@@ -187,12 +188,14 @@
 ~@...GET
  Syntax      :  @ <row>,<col> [SAY <exp>] GET <variable>
                     [PICTURE <expC>] [FUNCTION <expC>]
+                    [RANGE [<low>],[<high>]]
 
  Description :  Puts the value of a field or memory variable in an entry cell
                 at that place on the screen. READ then lets the operator go
-                through the cells and change them.
+                through the cells and change them. RANGE, the last clause,
+                holds a number or date typed there between two bounds.
 
- See also    :  READ, PICTURE, @...SAY, CLEAR, SET DELIMITERS
+ See also    :  READ, PICTURE, @...SAY, CLEAR, SET DELIMITERS, SET FORMAT
 
         Note :  A memory variable must exist before GET can show it.
 
@@ -343,12 +346,13 @@
  Syntax      :  CLOSE ALL
                 CLOSE ALTERNATE
                 CLOSE DATABASES
+                CLOSE FORMAT
                 CLOSE INDEX
                 CLOSE PROCEDURE
 
  Description :  Closes files of one kind. DATABASES takes the index files with
-                it, in every work area. INDEX closes those of the present work
-                area only.
+                it, in every work area. INDEX and FORMAT close those of the
+                present work area only.
 
  See also    :  CLEAR, QUIT, SET ALTERNATE, SET INDEX, USE
 
@@ -979,9 +983,10 @@
 
  Description :  Lets the operator fill in the @...GET cells now on the screen.
                 Enter and the arrow keys go from cell to cell. Ctrl-End saves
-                and leaves; Esc leaves without the change just typed.
+                and leaves; Esc leaves without the change just typed. With a
+                format file open, READ shows its pages instead.
 
- See also    :  @...GET, CLEAR, READKEY(), SET CONFIRM
+ See also    :  @...GET, CLEAR, READKEY(), SET CONFIRM, SET FORMAT
 
 @RECALL
 %info
@@ -1428,12 +1433,12 @@ UPPER(<expC>)                 The string in capitals.
 @SET TO
 %names
 ~SET TO Commands
-         1 - SET ALTERNATE        7 - SET DEVICE          13 - SET ORDER
-         2 - SET COLOR            8 - SET FILTER          14 - SET PRINT
-         3 - SET DATE             9 - SET HISTORY         15 - SET PROCEDURE
-         4 - SET DECIMALS        10 - SET INDEX           16 - SET RELATION
-         5 - SET DEFAULT         11 - SET MARGIN
-         6 - SET DELIMITERS      12 - SET MEMOWIDTH
+         1 - SET ALTERNATE        7 - SET DEVICE          13 - SET MEMOWIDTH
+         2 - SET COLOR            8 - SET FILTER          14 - SET ORDER
+         3 - SET DATE             9 - SET FORMAT          15 - SET PRINT
+         4 - SET DECIMALS        10 - SET HISTORY         16 - SET PROCEDURE
+         5 - SET DEFAULT         11 - SET INDEX           17 - SET RELATION
+         6 - SET DELIMITERS      12 - SET MARGIN
 #1 SET ALTERNATE
 #2 SET COLOR
 #3 SET DATE
@@ -1442,14 +1447,15 @@ UPPER(<expC>)                 The string in capitals.
 #6 SET DELIMITERS
 #7 SET DEVICE
 #8 SET FILTER
-#9 SET HISTORY
-#10 SET INDEX
-#11 SET MARGIN
-#12 SET MEMOWIDTH
-#13 SET ORDER
-#14 SET PRINT
-#15 SET PROCEDURE
-#16 SET RELATION
+#9 SET FORMAT
+#10 SET HISTORY
+#11 SET INDEX
+#12 SET MARGIN
+#13 SET MEMOWIDTH
+#14 SET ORDER
+#15 SET PRINT
+#16 SET PROCEDURE
+#17 SET RELATION
 
 @SET ALTERNATE
 %info
@@ -1544,6 +1550,18 @@ UPPER(<expC>)                 The string in capitals.
                 FILE reads a saved query. The default extension is .QRY.
 
  See also    :  DISPLAY, SET DELETED
+
+@SET FORMAT
+%info
+~SET FORMAT
+ Syntax      :  SET FORMAT TO [<format file>]
+
+ Description :  Opens a file of @...SAY and @...GET commands. READ, EDIT,
+                CHANGE, APPEND and INSERT then show those screens in place of
+                their own. A READ in the file starts a new page. Without a
+                name the format file is closed.
+
+ See also    :  @...GET, @...SAY, CLOSE, EDIT, READ
 
 @SET HISTORY
 %info

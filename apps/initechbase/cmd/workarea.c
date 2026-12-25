@@ -72,6 +72,8 @@ struct work_area {
     char         relation[255];        /* expression and INTO clause for DISPLAY STATUS */
     uint32_t     relation_expr_len;
     int          relation_child;       /* zero or the linked open work area */
+    char         format[WA_FORMAT_CAP]; /* SET FORMAT TO's file, or "" */
+    int          format_ext;           /* .FMT was supplied for it */
     int          open;                 /* 1 if a table is open here */
     dbf_table   *tbl;                  /* the .dbf codec handle */
     dbt_file    *memo;                 /* the .dbt handle, or NULL (no memo) */
@@ -782,6 +784,7 @@ int wa_close(wa_env *env, int area)
     if (!env || area < 1 || area > WA_NAREAS)
         return -WA_ERR_BAD_AREA;
     wa = &env->area[area - 1];
+    wa->format[0] = '\0';
     if (!wa->open)
         return WA_OK;                  /* CLOSE on a closed area is harmless */
 
@@ -1739,6 +1742,19 @@ int wa_record_deleted(wa_env *env, int area)
     return rc ? rc : wa->cache_deleted;
 }
 
+void wa_set_format(wa_env *env, int area, const char *name, int defaulted)
+{
+    work_area *wa=&env->area[area-1];
+    uint32_t n=rt_strlen(name);
+    if(n>=WA_FORMAT_CAP)n=WA_FORMAT_CAP-1u;
+    rt_memcpy(wa->format,name,n);wa->format[n]=0;
+    wa->format_ext=defaulted;
+}
+const char *wa_format(const wa_env *env, int area, int *defaulted)
+{
+    if(defaulted)*defaulted=env->area[area-1].format_ext;
+    return env->area[area-1].format;
+}
 const char *wa_filter_text(const wa_env *env, int area)
 {
     if (!wa_is_open(env, area)) return "";

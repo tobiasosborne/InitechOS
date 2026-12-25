@@ -9,6 +9,8 @@ MZ_OUT := $(TOP)/build/factory/mz
 LOCAL_INC := -Iinclude
 HOST_INCLUDES := $(LOCAL_INC) -Itests -I$(TOP)/factory/testlib
 include tests/sources.mk
+# READ runs format files, and those edit memos.
+$(foreach v,$(filter %_OBJS,$(.VARIABLES)),$(if $(filter %/cmd/query.o,$($(v))),$(eval $(v) := $(filter-out %/cmd/editor.o,$($(v))) $(OUT)/host-core/cmd/format.o $(OUT)/host-core/cmd/editor.o)))
 # Related work areas use the same cursor positioning as GO and SEEK.
 test_interp_use_OBJS += $(OUT)/host-core/cmd/nav.o
 test_xbase_fn_d_OBJS += $(OUT)/host-core/cmd/nav.o
