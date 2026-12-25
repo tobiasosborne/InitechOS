@@ -62,10 +62,38 @@ program() {
     cmp "$d/before.img" "$d/boot.img" || fail "the aborted MKDIR changed the disk ($d)"
     echo 'GREEN MD write refused, a program answered A: ended as aborted, disk unchanged'
 }
+# A program's DEL of README.TXT with one write to FAT 2 refused, answered A,
+# and then a COPY. The disk still has README.TXT whole, both FATs are the same
+# and no cluster has two owners: the resident FAT had README.TXT's clusters
+# free, and the copy was written over it.
+deletion() {
+    d=$out/deletion; mkdir -p "$d"
+    cp build/image/boot.img "$d/boot.img"
+    nasm -f bin -DDELETE dos/tests/runtime/mdprog.asm -o "$d/DELPROG.COM"
+    mcopy -o -i "$d/boot.img@@32256" "$d/DELPROG.COM" ::DELPROG.COM
+    fat2=$((63 + $(od -An -tu2 -j $((32256 + 14)) -N2 "$d/boot.img") + $(od -An -tu2 -j $((32256 + 22)) -N2 "$d/boot.img")))
+    printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\nonce = "on"\n' "$fat2" > "$d/blkdebug.conf"
+    done_=$(printf '\ncopied-23\r\n')
+    line() { printf '%s\n' "$1" | build/factory/keys | sed 's/,$//; s/^/k/; s/,/,k/g'; }
+    ask=$(line delprog); copy=$(line 'copy edlin.com after.com'); level=$(line 'echo copied-23')
+    DESKTOP_SERIAL="$d/run.serial" build/factory/qemu_harness \
+        --disk "blkdebug:$d/blkdebug.conf:$d/boot.img" --mouse "$ask,Werror writing drive,w700,ka,w1500,$copy,W1 File(s) copied,w500,$level" --boot-rw \
+        --keys-after SHELL-READY --timeout-ms 25000 --expect "$done_" --quit-after "$done_" \
+        --name run --out "$d" > "$d/stdout" 2> "$d/report" || fail "no copy after the aborted DEL ($d)"
+    [ "$(grep -c 'Abort, Retry, Fail?' "$d/run.serial")" -eq 1 ] || fail "the program's DEL asks once ($d)"
+    if grep -q MKDIR-RETURNED "$d/run.serial"; then fail "the aborted DEL ran on ($d)"; fi
+    dd if="$d/boot.img" of="$d/volume.img" bs=32256 skip=1 2>/dev/null
+    python3 kernel/tests/disk/check_conservation.py "$d/volume.img" || fail "the aborted DEL damaged the disk ($d)"
+    mcopy -o -i "$d/volume.img" ::README.TXT "$d/readme.after"
+    mcopy -o -i build/image/boot.img@@32256 ::README.TXT "$d/readme.before"
+    cmp "$d/readme.before" "$d/readme.after" || fail "README.TXT is damaged ($d)"
+    echo 'GREEN DEL write refused, a program answered A: the file whole, the next file elsewhere'
+}
 ( program ) & prog=$!
+( deletion ) & del=$!
 ( session F f ) & f=$!
 ( session A a ) & a=$!
 ( session RF 'r f' ) & rf=$!
 rc=0
-for p in $prog $f $a $rf; do wait "$p" || rc=1; done
+for p in $prog $del $f $a $rf; do wait "$p" || rc=1; done
 exit $rc

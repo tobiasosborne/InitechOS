@@ -33,23 +33,39 @@ int flair_platform_file_info_get(flair_platform_files *f,uint8_t h,flair_platfor
     out->slot=e->root_slot; out->directory=e->dir_start; out->drive=e->drive;
     return 1;
 }
+/* Abort, answered to a disk error under one of these sessions, has no program
+ * to end: the desktop is no EXEC child, and ending the session's PSP would
+ * stop the machine with every window's work. As in the resident COMMAND.COM,
+ * the call fails instead and the application reports it. */
+static int21_break_recovery_t files_scope;
+static int21_break_recovery_t *files_enter(psp_t *p)
+{
+    int21_set_psp(p);
+    files_scope.owner=p; files_scope.interrupted=0;
+    return int21_set_break_recovery(&files_scope);
+}
+static void files_leave(psp_t *old,int21_break_recovery_t *scope)
+{
+    int21_set_break_recovery(scope); int21_set_psp(old);
+}
 static unsigned files_drive;
 void flair_platform_bind_files(unsigned drive) { files_drive=drive; }
 int flair_platform_path_is_device(const char *p) { return int21_path_is_device(p); }
 void flair_platform_dos(flair_platform_files *files,flair_platform_regs *regs)
 {
     int_frame_t f; psp_t p, *old=int21_get_psp();
+    int21_break_recovery_t *scope=0;
     int21_cwd_snapshot_t cwd=int21_cwd_save(); memcpy(&f,regs,sizeof f);
     if(files) {
         int21_cwd_snapshot_t root={0};
         root.current_drive=root.io_drive=(uint8_t)files_drive;
-        memcpy(&p,files,sizeof p); int21_set_psp(&p);
+        memcpy(&p,files,sizeof p); scope=files_enter(&p);
         /* Sec 10: default paths use the bound volume; explicit mounted-drive
          * paths use that drive's root, never the caller's per-drive CWD. */
         int21_cwd_restore(&root);
     }
     int21_dispatch(&f);
-    if(files) { memcpy(files,&p,sizeof p); int21_set_psp(old); int21_cwd_restore(&cwd); }
+    if(files) { memcpy(files,&p,sizeof p); files_leave(old,scope); int21_cwd_restore(&cwd); }
     memcpy(regs,&f,sizeof f);
 }
 uint16_t flair_platform_file_replace(flair_platform_files *files,
@@ -58,9 +74,10 @@ uint16_t flair_platform_file_replace(flair_platform_files *files,
     psp_t p,*old=int21_get_psp();
     int21_cwd_snapshot_t cwd=int21_cwd_save(),root={0};
     root.current_drive=root.io_drive=(uint8_t)files_drive;
-    memcpy(&p,files,sizeof p); int21_set_psp(&p); int21_cwd_restore(&root);
+    memcpy(&p,files,sizeof p);
+    int21_break_recovery_t *scope=files_enter(&p); int21_cwd_restore(&root);
     uint16_t rc=int21_file_replace(staged,dest,cleanup_error);
-    memcpy(files,&p,sizeof p); int21_set_psp(old); int21_cwd_restore(&cwd);
+    memcpy(files,&p,sizeof p); files_leave(old,scope); int21_cwd_restore(&cwd);
     return rc;
 }
 

@@ -1,0 +1,221 @@
+/* Every writing INT 21h call with a sector write refused, answered Abort or
+ * Fail, for each write the call makes. The disk is a copy in memory of one
+ * that mtools made. A refused write is refused once, or that sector for as
+ * long as the program runs. A second program then writes a file through the
+ * same resident FAT, because a FAT changed in memory only does its damage
+ * there. Each resulting disk goes to a file for write_abort_check.py, which
+ * shares no code with the kernel. */
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ata.h"
+#include "fat12.h"
+#include "fileio_fat.h"
+#include "int21.h"
+#include "psp.h"
+#include "sft.h"
+#include "test_assert.h"
+TEST_HARNESS();
+
+#define SECTORS 400u
+#define BAD 0xffffffffu
+static uint8_t disk[SECTORS * 512u], base[SECTORS * 512u];
+static unsigned writes, refuse_at, refusals, questions, exits;
+static uint32_t bad_lba;
+static int stuck, armed;
+static uint8_t exit_code;
+static jmp_buf parent;
+static char answer;
+static psp_t program;
+
+static int disk_read(void *ctx, uint32_t lba, uint32_t n, void *buf)
+{
+    (void)ctx;
+    if (lba + n > SECTORS) return -1;
+    memcpy(buf, disk + lba * 512u, n * 512u);
+    return 0;
+}
+/* Sector by sector, as the drive does it: those before the bad one land. */
+static int disk_write(void *ctx, uint32_t lba, uint32_t n, const void *buf)
+{
+    (void)ctx;
+    if (lba + n > SECTORS) return -1;
+    for (uint32_t i = 0; i < n; i++) {
+        if (armed) {
+            if (++writes == refuse_at) {
+                bad_lba = lba + i;
+                refusals++;
+                return -4;
+            }
+            if (stuck && bad_lba == lba + i) { refusals++; return -4; }
+        }
+        memcpy(disk + (lba + i) * 512u, (const uint8_t *)buf + i * 512u, 512u);
+    }
+    return 0;
+}
+static void ignore_text(char c) { (void)c; }
+static int key(void) { questions++; return answer; }
+/* As in the kernel, the exit hook goes to the parent and does not return. */
+static void leave(uint8_t code) { exits++; exit_code = code; longjmp(parent, 1); }
+/* As the kernel's hook (startup_disks.c). */
+static int critical(int writing, int error, int ignore)
+{ return fat12_undoing() ? CRIT_BLOCKDEV_FAIL : int21_run_critical_error(writing, error, ignore); }
+
+static uint8_t data[4000];
+static int_frame_t f;
+static int dos(uint32_t ax, uint32_t bx, uint32_t cx, const void *dx)
+{
+    memset(&f, 0, sizeof f);
+    f.eax = ax; f.ebx = bx; f.ecx = cx; f.edx = (uint32_t)(uintptr_t)dx;
+    int21_dispatch(&f);
+    return f.eflags & 1u ? -1 : (int)(f.eax & 0xffffu);
+}
+static int opened(const char *name)
+{
+    int h = dos(0x3d02, 0, 0, name);
+    if (h < 0) { fprintf(stderr, "cannot open %s\n", name); exit(2); }
+    return h;
+}
+static void seek(int h, uint32_t at)
+{
+    memset(&f, 0, sizeof f);
+    f.eax = 0x4200; f.ebx = (uint32_t)h; f.ecx = at >> 16; f.edx = at & 0xffffu;
+    int21_dispatch(&f);
+}
+static uint8_t fcb[64];
+static void name_fcb(const char *one, const char *two)
+{
+    memset(fcb, 0, sizeof fcb);
+    memcpy(fcb + 1, one, 11);
+    if (two) memcpy(fcb + 0x11, two, 11);
+}
+#define GO armed = 1
+
+static void op_creat(void) { GO; dos(0x3c00, 0, 0, "NEW.TXT"); }
+static void op_creatnew(void) { GO; dos(0x5b00, 0, 0, "NEW.TXT"); }
+static void op_creat_grow(void) { GO; dos(0x3c00, 0, 0, "FULL\\NEW.TXT"); }
+static void op_truncate(void) { GO; dos(0x3c00, 0, 0, "VICTIM.TXT"); }
+static void op_append(void)
+{ int h = opened("VICTIM.TXT"); seek(h, 1235); GO; dos(0x4000, (uint32_t)h, 2000, data); }
+static void op_first(void)
+{ int h = opened("EMPTY.TXT"); GO; dos(0x4000, (uint32_t)h, 1500, data); }
+static void op_hole(void)
+{ int h = opened("VICTIM.TXT"); seek(h, 2600); GO; dos(0x4000, (uint32_t)h, 600, data); }
+static void op_shrink(void)
+{ int h = opened("VICTIM.TXT"); seek(h, 100); GO; dos(0x4000, (uint32_t)h, 0, data); }
+static void op_lengthen(void)
+{ int h = opened("VICTIM.TXT"); seek(h, 3000); GO; dos(0x4000, (uint32_t)h, 0, data); }
+static void op_unlink(void) { GO; dos(0x4100, 0, 0, "VICTIM.TXT"); }
+static void op_rename(void)
+{
+    memset(&f, 0, sizeof f);
+    f.eax = 0x5600; f.edx = (uint32_t)(uintptr_t)"VICTIM.TXT";
+    f.edi = (uint32_t)(uintptr_t)"RENAMED.TXT";
+    GO; int21_dispatch(&f);
+}
+static void op_mkdir(void) { GO; dos(0x3900, 0, 0, "NEWDIR"); }
+static void op_mkdir_grow(void) { GO; dos(0x3900, 0, 0, "FULL\\NEWDIR"); }
+static void op_rmdir(void) { GO; dos(0x3a00, 0, 0, "BARE"); }
+static void op_chmod(void) { GO; dos(0x4301, 0, 2, "VICTIM.TXT"); }
+static void op_date(void)
+{ int h = opened("VICTIM.TXT"); GO; dos(0x5701, (uint32_t)h, 0x6000, (void *)0x1862); }
+static void op_close(void)
+{
+    int h = opened("VICTIM.TXT"); seek(h, 1235);
+    dos(0x4000, (uint32_t)h, 300, data); GO; dos(0x3e00, (uint32_t)h, 0, 0);
+}
+/* Output redirected to a file: AH=09h with handle 1 on it. */
+static void op_redirected(void)
+{
+    static char text[] = "red$";
+    int h = opened("EMPTY.TXT");
+    dos(0x4600, (uint32_t)h, 1, 0); GO; dos(0x0900, 0, 0, text);
+}
+static void op_fcb_create(void) { name_fcb("NEW     TXT", 0); GO; dos(0x1600, 0, 0, fcb); }
+static void op_fcb_over(void) { name_fcb("VICTIM  TXT", 0); GO; dos(0x1600, 0, 0, fcb); }
+static void op_fcb_write(void)
+{
+    name_fcb("EMPTY   TXT", 0); dos(0x0f00, 0, 0, fcb); dos(0x1a00, 0, 0, data);
+    fcb[0x0e] = 700 & 255; fcb[0x0f] = 700 >> 8;
+    GO; for (int i = 0; i < 3; i++) dos(0x1500, 0, 0, fcb);
+}
+static void op_fcb_delete(void) { name_fcb("PAIR?   TXT", 0); GO; dos(0x1300, 0, 0, fcb); }
+static void op_fcb_rename(void)
+{ name_fcb("PAIR?   TXT", "TWIN?   TXT"); GO; dos(0x1700, 0, 0, fcb); }
+
+static const struct { const char *name; void (*run)(void); } ops[] = {
+    {"creat", op_creat}, {"creatnew", op_creatnew}, {"creat-grow", op_creat_grow},
+    {"truncate", op_truncate}, {"append", op_append}, {"first", op_first},
+    {"hole", op_hole}, {"shrink", op_shrink}, {"lengthen", op_lengthen},
+    {"unlink", op_unlink}, {"rename", op_rename}, {"mkdir", op_mkdir},
+    {"mkdir-grow", op_mkdir_grow}, {"rmdir", op_rmdir}, {"chmod", op_chmod},
+    {"date", op_date}, {"close", op_close}, {"redirected", op_redirected},
+    {"fcb-create", op_fcb_create}, {"fcb-over", op_fcb_over},
+    {"fcb-write", op_fcb_write}, {"fcb-delete", op_fcb_delete},
+    {"fcb-rename", op_fcb_rename},
+};
+
+static void start_program(void)
+{
+    psp_params_t params = {0};
+    params.alloc_end_linear = 0x70000u;
+    if (psp_build(&program, &params)) exit(2);
+    int21_set_psp(&program);
+}
+
+int main(int argc, char **argv)
+{
+    static uint8_t sector[512];
+    static fat12_volume_t vol;
+    static blockdev_t inner = { .read_sectors = disk_read, .write_sectors = disk_write };
+    static crit_blockdev_t wrapped;
+    if (argc != 3) return 2;
+    FILE *in = fopen(argv[1], "rb"), *out = fopen(argv[2], "wb");
+    if (!in || !out || fread(base, 1, sizeof base, in) != sizeof base) return 2;
+    fclose(in);
+    for (unsigned i = 0; i < sizeof data; i++) data[i] = (uint8_t)('a' + i % 26u);
+    int21_set_sink(ignore_text);
+    int21_set_conin(key, NULL);
+    int21_set_exit(leave);
+    for (volatile unsigned o = 0; o < sizeof ops / sizeof ops[0]; o++)
+    for (volatile unsigned mode = 0; mode < 4; mode++) {
+        volatile unsigned count = 0;
+        /* Ordinal 0 refuses nothing: the state the call is meant to reach. */
+        for (volatile unsigned k = 0; k <= count; k++) {
+            memcpy(disk, base, sizeof disk);
+            armed = 0; writes = 0; refuse_at = k; bad_lba = BAD;
+            refusals = questions = exits = 0;
+            stuck = mode & 1; answer = mode & 2 ? 'f' : 'a';
+            crit_blockdev_set_hook(critical);
+            crit_blockdev_init(&wrapped, &inner);
+            if (fat12_mount(&vol, &wrapped.dev, sector) || fileio_fat_bind(&vol)) return 2;
+            sft_init();
+            start_program();
+            if (!setjmp(parent)) ops[o].run();
+            armed = 0;
+            if (!k) count = writes;
+            else {
+                CHECK(refusals > 0, "the write was refused");
+                if (answer == 'a')
+                    CHECK(exits == 1 && exit_code == 0x23 && questions == 1,
+                          "Abort is asked for once and ends the program with 23h");
+                else
+                    CHECK(!exits && questions > 0, "Fail comes back to the program");
+            }
+            /* The next program. */
+            start_program();
+            if (!setjmp(parent)) {
+                int h = dos(0x3c00, 0, 0, "AFTER.TXT");
+                CHECK(h >= 0 && dos(0x4000, (uint32_t)h, 3000, data) == 3000,
+                      "the next program writes its file");
+                dos(0x3e00, (uint32_t)h, 0, 0);
+            }
+            fprintf(out, "%s %u %s %s\n", ops[o].name, k,
+                    stuck ? "stuck" : "once", answer == 'a' ? "Abort" : "Fail");
+            fwrite(disk, 1, sizeof disk, out);
+        }
+    }
+    if (fclose(out)) return 2;
+    return TEST_SUMMARY("write-abort");
+}

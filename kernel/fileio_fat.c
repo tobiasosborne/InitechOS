@@ -55,6 +55,9 @@
 extern void int21_set_file_replace_backend(uint16_t (*replace)(const char *,
                         const char *, uint16_t, uint16_t *)) __attribute__((weak));
 extern void int21_set_verify_sink(void (*sink)(int on)) __attribute__((weak));
+/* Without the dispatcher there is no program to end either. */
+extern void int21_abort_hold(void) __attribute__((weak));
+extern void int21_abort_release(void) __attribute__((weak));
 
 /* DOS error codes returned to int21.c (the same set int21.h uses). */
 #define FILEIO_ERR_FILE_NOT_FOUND  0x0002u
@@ -1072,24 +1075,56 @@ static uint16_t fat_replace(const char *staged, const char *dest,
     return FILEIO_ERR_GENERAL_FAILURE;
 }
 
+/* The writers as int21 calls them: an Abort takes effect when the writer is
+ * through, never inside it (int21_abort_hold). */
+#define HELD(name, parameters, arguments) \
+    static uint16_t held_##name parameters \
+    { \
+        if (int21_abort_hold) int21_abort_hold(); \
+        uint16_t err = fat_##name arguments; \
+        if (int21_abort_release) int21_abort_release(); \
+        return err; \
+    }
+HELD(create, (const char *name, uint16_t dir, dir_entry_t *e, uint32_t *slot),
+     (name, dir, e, slot))
+HELD(create_attr, (const char *name, uint16_t dir, uint8_t attr, dir_entry_t *e, uint32_t *slot),
+     (name, dir, attr, e, slot))
+HELD(write_at, (uint16_t dir, uint32_t slot, uint32_t offset, const uint8_t *data,
+                uint32_t len, uint32_t *written, dir_entry_t *e),
+     (dir, slot, offset, data, len, written, e))
+HELD(write_created, (uint16_t dir, uint32_t slot, uint32_t offset, const uint8_t *data,
+                     uint32_t len, uint32_t *written, dir_entry_t *e),
+     (dir, slot, offset, data, len, written, e))
+HELD(unlink, (const char *name, uint16_t dir), (name, dir))
+HELD(mkdir, (const char *name, uint16_t dir), (name, dir))
+HELD(rmdir, (const char *name, uint16_t dir), (name, dir))
+HELD(set_time, (uint16_t dir, uint32_t slot, uint16_t mtime, uint16_t mdate),
+     (dir, slot, mtime, mdate))
+HELD(chmod, (const char *name, uint16_t dir, int set, uint8_t *attr), (name, dir, set, attr))
+HELD(rename, (const char *from, uint16_t from_dir, const char *to, uint16_t to_dir),
+     (from, from_dir, to, to_dir))
+HELD(replace, (const char *staged, const char *dest, uint16_t dir, uint16_t *cleanup),
+     (staged, dest, dir, cleanup))
+#undef HELD
+
 static const int21_file_backend_t g_fat_backend = {
     fat_open,
     fat_read_at,
     fat_dir_entry,
-    fat_create,
-    fat_write_at,
+    held_create,
+    held_write_at,
     fat_close,
-    fat_unlink,
+    held_unlink,
     fat_freespace,
     fat_resolve,
     fat_resolve_dir,
-    fat_mkdir,          /* AH=39h MKDIR (beads initech-u6wa)  */
-    fat_rmdir,          /* AH=3Ah RMDIR (beads initech-u6wa)  */
-    fat_set_time,       /* AH=57h SET FILE DATE/TIME (beads initech-qekc) */
-    fat_chmod,          /* AH=43h CHMOD GET/SET ATTRIBUTES (beads initech-b53d) */
-    fat_rename,         /* AH=56h RENAME same-directory dir-entry (beads initech-gnrc) */
-    fat_create_attr,    /* AH=3Ch/5Bh CX attributes (initech-eico5) */
-    fat_write_created   /* AH=40h through the creating handle (initech-eico5) */
+    held_mkdir,          /* AH=39h MKDIR (beads initech-u6wa)  */
+    held_rmdir,          /* AH=3Ah RMDIR (beads initech-u6wa)  */
+    held_set_time,       /* AH=57h SET FILE DATE/TIME (beads initech-qekc) */
+    held_chmod,          /* AH=43h CHMOD GET/SET ATTRIBUTES (beads initech-b53d) */
+    held_rename,         /* AH=56h RENAME same-directory dir-entry (beads initech-gnrc) */
+    held_create_attr,    /* AH=3Ch/5Bh CX attributes (initech-eico5) */
+    held_write_created   /* AH=40h through the creating handle (initech-eico5) */
 };
 
 /* ------------------------------------------------------------------------ *
@@ -1126,7 +1161,7 @@ int fileio_fat_bind_drive(unsigned letter, fat12_volume_t *vol)
     g_mount = &g_mounts[letter ? letter - 1u : 0u];
     int21_set_file_backend(&g_fat_backend);
     if (int21_set_verify_sink) int21_set_verify_sink(fat12_set_verify);
-    if (int21_set_file_replace_backend) int21_set_file_replace_backend(fat_replace);
+    if (int21_set_file_replace_backend) int21_set_file_replace_backend(held_replace);
     int21_set_drive_selector(fat_select_drive);
     int21_set_media(vol->bpb.media_descriptor);
     int21_set_dpb_source(fat_dpb_geometry);

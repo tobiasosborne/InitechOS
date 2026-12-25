@@ -8,6 +8,11 @@
 # The DATA image must be unchanged. Red before: the prompt named drive C and
 # ignored every key, so nothing after the prompt arrived. QEMU only: Bochs
 # has no write-fault injection here.
+#
+# Then InitechText saves to C: with one write to the second FAT refused, and
+# the answer is Abort. No program is there to end, so the save fails, the
+# desktop stays, and the next save succeeds. Red before: the machine stopped
+# at INT21-EXIT rc=35 with every open document.
 set -eu
 top=$(cd "$1" && pwd)
 out=$2
@@ -27,6 +32,46 @@ cp build/image/boot.img "$out/boot.img"
 cp build/image/data.img "$out/data.img"
 cp build/image/data.img "$out/data-before.img"
 printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\n' > "$out/blk.conf"
+
+abort_save() {
+    s=$out/save; mkdir -p "$s"; markers=$s/markers; : > "$markers"
+    cp build/image/boot.img build/image/data.img "$s/"
+    app_entries=$(mdir -b -i "$s/boot.img@@32256" ::APPS)
+    # The first desktop writes its DESKTOP.DB; let it, without errors.
+    first=$(start_flair)
+    DESKTOP_SERIAL=$s/first.serial build/factory/qemu_harness --disk "$s/boot.img" \
+        --disk2 "$s/data.img" --mouse "${first}w1500" --boot-rw --keys-after SHELL-READY \
+        --timeout-ms 60000 --expect FLAIR-LIVE-READY --quit-after FLAIR-LIVE-READY \
+        --name first --out "$s" > "$s/stdout" 2> "$s/first.report" || fail 'first desktop'
+    fat2=$((63 + $(od -An -tu2 -j $((32256 + 14)) -N2 "$s/boot.img") + $(od -An -tu2 -j $((32256 + 22)) -N2 "$s/boot.img")))
+    printf '[inject-error]\nevent = "write_aio"\nerrno = "5"\nsector = "%s"\nonce = "on"\n' "$fat2" > "$s/blk.conf"
+    trace=$(
+        start_flair
+        open_volume
+        inject "$open_apps"
+        launch_app TEXT.EXE
+        inject 'ka,kb,kc,kctrl-s'
+        await_marker 'TENANT-SF put up'
+        inject kret
+        await_marker 'General Failure error writing drive C'
+        inject w500,ka
+        await_marker FLAIR-CRITICAL-RESUME
+        # Dismiss the application's alert and save again.
+        inject 'w1500,kret,w500,kctrl-s,w1000,kret'
+        await_marker 'new="UNTITLED" -> 0'
+        inject w500
+    )
+    DESKTOP_SERIAL=$s/run.serial build/factory/qemu_harness \
+        --disk "blkdebug:$s/blk.conf:$s/boot.img" --disk2 "$s/data.img" --mouse "${trace%,}" \
+        --boot-rw --keys-after SHELL-READY --timeout-ms 90000 --expect 'new="UNTITLED" -> 0' \
+        --quit-after 'new="UNTITLED" -> 0' --name run --out "$s" \
+        > "$s/stdout" 2> "$s/report" || fail "no save after Abort ($s/report)"
+    dd if="$s/boot.img" of="$s/volume.img" bs=32256 skip=1 2>/dev/null
+    python3 kernel/tests/disk/check_conservation.py "$s/volume.img" || fail 'the aborted save damaged C:'
+    [ "$(mtype -i "$s/volume.img" ::UNTITLED)" = abc ] || fail 'the second save is not whole'
+    echo 'ok critical-desktop: Abort in an application fails its save; the desktop and the next save go on'
+}
+( abort_save ) & save=$!
 
 trace=$(
     start_flair
@@ -57,3 +102,4 @@ sort "$markers" | uniq -c | while read -r count marker; do
 done
 cmp "$out/data-before.img" "$out/data.img" || fail 'DATA changed under a refused write'
 echo 'ok critical-desktop: Abort, Retry, Fail? names A:, takes F, the Finder reports it, the desktop takes keys'
+wait "$save" || fail 'Abort in an application'

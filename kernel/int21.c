@@ -3198,8 +3198,6 @@ static void do_chmod(int_frame_t *f)
  * 0x0005 (name already exists, dir full, full volume, read-only). The AH=59h
  * dispatch wrapper auto-notes CF+AX so no int21_note_error here. Ref: DOS 3.3
  * PRM AH=39h; PRD Sec 6.5 (DOS path model); beads initech-u6wa / initech-m0bp. */
-static uint8_t g_mkdir_abort;   /* 1 inside the backend's MKDIR, 2 answered Abort */
-static void do_terminate(int_frame_t *f, uint8_t code);
 static void do_mkdir(int_frame_t *f)
 {
     const char *path = (const char *)(uintptr_t)f->edx;
@@ -3233,13 +3231,7 @@ static void do_mkdir(int_frame_t *f)
         return;
     }
 
-    /* An Abort waits until the backend has taken back what it wrote. Leaving
-     * from inside it lost a cluster and left the FATs unlike (initech-q5vli). */
-    g_mkdir_abort = 1u;
     uint16_t err = g_file->mkdir(leaf, dir_start);
-    uint8_t aborted = g_mkdir_abort == 2u;
-    g_mkdir_abort = 0u;
-    if (aborted) do_terminate(f, 0x23u);   /* returns only with no exit hook */
     if (err != 0) {
         set_ax(f, err);                  /* 0x0005 exists/dir-full / 0x0003 bad path */
         cf_set(f);
@@ -5928,6 +5920,22 @@ void int21_set_critical_drive(int (*failing_drive)(void))
     g_crit_drive = failing_drive;
 }
 
+/* An Abort inside a FAT writer waits until the writer has finished or taken
+ * back what it wrote. Leaving from inside it lost clusters, left the FATs
+ * unlike, and left the resident FAT with a live file's clusters free, which
+ * the next program's file then took (initech-q5vli; test_write_abort.c). */
+static enum { ABORT_NOW, ABORT_HELD, ABORT_ANSWERED, ABORT_ENDS } g_abort;
+void int21_abort_hold(void) { g_abort = ABORT_HELD; }
+void int21_abort_release(void)
+{
+    const int ends = g_abort == ABORT_ENDS;
+    g_abort = ABORT_NOW;
+    if (ends) {
+        int_frame_t f = {0};
+        do_terminate(&f, 0x23u);   /* returns only with no exit hook */
+    }
+}
+
 int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed)
 {
     int_frame_t f;
@@ -5936,7 +5944,7 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
     const int   failing = g_crit_drive ? g_crit_drive() : -1;
     const unsigned drive = failing >= 0 ? (unsigned)failing : g_io_drive;
 
-    if (g_mkdir_abort == 2u) return INT21_CRIT_FAIL;   /* already answered */
+    if (g_abort > ABORT_HELD) return INT21_CRIT_FAIL;   /* already answered */
 
     /* A program that owns the screen and keyboard (FLAIR) lends them to
      * the prompt, as DOS 3.30's handler writes over a graphics screen and
@@ -5998,10 +6006,11 @@ int int21_run_critical_error(int op_is_write, int device_error, int ignore_allow
             if (g_break_recovery && g_break_recovery->owner == (struct psp *)g_cur_psp) {
                 if (!g_break_recovery->interrupted)  /* a latched ^C still asks */
                     g_break_recovery->interrupted = INT21_BREAK_ABORT;
+                if (g_abort) g_abort = ABORT_ANSWERED;
                 return INT21_CRIT_FAIL;
             }
-            if (g_mkdir_abort) {       /* do_mkdir ends the program */
-                g_mkdir_abort = 2u;
+            if (g_abort) {             /* int21_abort_release ends it */
+                g_abort = ABORT_ENDS;
                 return INT21_CRIT_FAIL;
             }
             do_terminate(&f, 0x23u);

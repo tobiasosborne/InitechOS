@@ -951,6 +951,11 @@ int crit_error_action(int ch);
 #define INT21_CRIT_IGNORE 2   /* report the read as done (Ignore)              */
 /* ignore_allowed: a data-area read, where DOS 3.30 offers Ignore. */
 int int21_run_critical_error(int op_is_write, int device_error, int ignore_allowed);
+/* The FAT backend's writers stand between these two. An Abort answered in
+ * between makes the write fail, asks nothing more, and ends the program at
+ * the release, when the disk and the resident FAT agree again. */
+void int21_abort_hold(void);
+void int21_abort_release(void);
 /* A graphical environment that owns the screen and keyboard binds this while
  * it runs (NULL unbinds). The prompt calls it with 1 before its message and
  * with 0 once the answer is read, before an Abort ends the program: lend the
