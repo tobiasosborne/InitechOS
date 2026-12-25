@@ -1,6 +1,7 @@
 % Using InitechBase, Appendix A: Keys at the Dot Prompt (annex Sec 8.2 UA).
 % Sources: apps/initechbase/ibase_main.c repl_command_line; genuine dBASE III
-% PLUS 1.1 captures tests/xbase_prog_diff/screen-mint/cmd-n01 to cmd-n12;
+% PLUS 1.1 captures tests/xbase_prog_diff/screen-mint/cmd-n01 to cmd-n12,
+% forms-q63-fkey, forms-q64-fkey, struct-s56, struct-s57;
 % cmd/proc.c (WAIT: one key, Enter = ""); cmd/mutate.c m_confirm_file (Y).
 \chapter{Keys at the Dot Prompt}
 \Gates{test-samir-input, test-samir-status}
@@ -51,6 +52,10 @@ of the line until you press \key{Enter}, wherever the cursor stands.
 
 The command is typed at the cursor, over what stands there, so use these keys on an
 empty line.  \cmd{DISPLAY STATUS} lists them.
+
+On the screens of \cmd{CREATE}, \cmd{MODIFY STRUCTURE}, \cmd{CREATE REPORT} and \cmd{CREATE
+LABEL} they type the same words into the column or the line you are filling in.  There
+\key{F10} shows the fields while you fill in a report or a label.
 
 \section{Answering ACCEPT and INPUT}
 An answer to \cmd{ACCEPT}, to \cmd{INPUT} or to a question for a file name is typed at the

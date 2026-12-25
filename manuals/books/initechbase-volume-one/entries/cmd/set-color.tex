@@ -15,8 +15,9 @@ attributes respectively.
 
 The four positions select standard text, enhanced text, border, and background.
 An omitted position keeps its previous attribute. The standard attribute is
-applied to subsequent screen output; the other attributes are retained in the
-session. SET COLOR TO with nothing after TO restores the defaults. A malformed
+applied to subsequent screen output, and the enhanced attribute to the entry
+fields.  The status bar has the enhanced attribute too, or the standard one while \cmd{SET
+INTENSITY} is OFF.  The border and the background are retained in the session. SET COLOR TO with nothing after TO restores the defaults. A malformed
 attribute raises \xmsg{10}{Syntax error.} and changes none of the attributes.
 Choosing white on black does not change the result of \fn{ISCOLOR()}.
 \Examples
