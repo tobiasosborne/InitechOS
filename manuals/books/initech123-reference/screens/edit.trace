@@ -1,0 +1,5 @@
+@open_volume
+@open_apps
+@launch 123.EXE
+@type +B2+C3
+kret,kf2,khome,kright,kf4,kright,kf4

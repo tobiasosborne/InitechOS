@@ -22,7 +22,7 @@ LEXER := $(TOP)/turbo/compiler/turbo.pas
 GRAMMAR := $(TOP)/turbo/compiler/tests/reference/turbo.ebnf
 LEXICAL := books/turbo-initech-programmers-guide/grammar/lexical.ebnf
 ENTRIES := $(wildcard books/*/entries/*/.)
-SCREENS := $(wildcard books/flair-*/screens/*.grey)
+SCREENS := $(wildcard books/flair-*/screens/*.grey books/initech123-*/screens/*.grey)
 SCREEN_PNGS := $(patsubst books/%,$(GEN)/flair/%,$(subst /screens/,/,$(SCREENS:.grey=.png)))
 ENTRY_INDEXES := $(foreach d,$(ENTRIES),$(GEN)/entries-$(word 2,$(subst /, ,$(d)))-$(word 4,$(subst /, ,$(d))).tex)
 GENERATED := $(addprefix $(GEN)/,dos_messages.tex dos_messages_device.tex dos_messages_other.tex \
@@ -131,8 +131,8 @@ repro: all
 # (initech-ipu5); the others are added as each is replayed.
 REPLAYED := initechdos-users-guide initechdos-reference tps-report-generator \
 	initechbase-volume-one flair-users-guide
-# The FLAIR books' figures, captured from the shipped desktop.
-FLAIR_REPLAYED := flair-getting-started flair-users-guide flair-accessories
+# Figures captured from the shipped desktop.
+FLAIR_REPLAYED := flair-getting-started flair-users-guide flair-accessories initech123-reference
 # Books whose dot-prompt transcripts are replayed in INITBASE.EXE.
 IBASE_REPLAYED := initechbase-volume-one initechbase-volume-two
 

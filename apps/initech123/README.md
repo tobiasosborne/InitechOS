@@ -141,7 +141,8 @@ three named formula exceptions remain documented by the formula oracle.
 | Quit | No/Yes and unsaved-work guard: Save, Cancel, Don't Save. Native File > Quit and the window close box use the same guard. A Finder Restart / Shut Down request is answered PENDING while the guard asks, EXIT after Don't Save or a successful Save, and CANCEL on Cancel, Esc, Replace > Cancel or a failed save (sdk QUIT_REPLY; initech-li7r, test_i123_quit Q12, mutant quit_request_not_pending). |
 
 Entry, arrows, Tab/page navigation, F2 EDIT, F5 GOTO, F9 recalc, range POINT
-selection and resized/scrolled cell hit testing work. F3/F4/F6/F7/F8/F10 and
+selection, F4 in formula EDIT and POINT, and resized/scrolled cell hit testing
+work. F3/F6/F7/F8/F10 and
 macros remain deferred. The International date/time display choices are
 removed (frozen omissions below); every shipped leaf runs a command
 (test_i123_menu_routes).
@@ -256,7 +257,15 @@ Delete, Backspace and insert/overwrite follow R2.2 Reference pp. 1-22/1-23
 and the independent `tests/fixtures/edit` capture. The saved LABEL records
 are compared to real R2.2 by a separate Python WK1 reader in tier 0;
 `edit_left_ignored.patch` proves that leaving F2 working while dropping its
-Left route fails. Inline cursor movement leaves the worksheet pointer fixed.
+Left route fails. Inline cursor movement leaves the worksheet pointer fixed. Long lines keep the
+current view while the caret is visible, and pan to follow Home, End and
+movement across either edge. F4 cycles relative, absolute, absolute row,
+absolute column. In EDIT it applies to the reference at or before the caret;
+the two endpoints of a range cycle independently. In formula POINT, F4
+changes the selected reference and keeps that form as the pointer moves.
+`tests/fixtures/references` captures the reference R2.2 panels and the saved
+worksheet. The host test checks the panels and the independent WK1 reader
+checks the reference flags saved by the POINT cases.
 
 The initial document structure region starts immediately below the single
 menu bar (CLAUDE.md, Hazards that are still true). The frame test reads

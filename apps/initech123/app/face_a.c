@@ -154,6 +154,7 @@ static uint32_t vis_rows(void) { return g_lines - (LINE_ROW0 + 1u); }
  * cooked '\t' (event.c); PgUp/PgDn arrive E0-prefixed, ascii 0. */
 #define VK_TAB       0x0F
 #define VK_F2        0x3C        /* EDIT */
+#define VK_F4        0x3E        /* ABS */
 #define VK_F5        0x3F        /* GOTO */
 #define VK_PGUP      0x49
 #define VK_PGDN      0x51
@@ -216,6 +217,14 @@ static char     g_edit[ENTRY_MAX + 1];
 static uint32_t g_elen TBX_IN_IMAGE = 0;
 static uint32_t g_epos TBX_IN_IMAGE = 0;
 static int g_overwrite TBX_IN_IMAGE = 0;
+static uint32_t g_edit_left;
+static struct {
+    uint32_t start;
+    uint16_t col, row, left, top;
+    uint16_t anchor_col, anchor_row;
+    unsigned form;
+    int anchored;
+} g_point;
 /* Reference 12-33..35 and fixtures/zero: this is session display state,
  * independent of cell contents, protection, dirty state and WK1 records. */
 static char g_zero[ENTRY_MAX+1];
@@ -225,9 +234,9 @@ static const char *const ZERO_NAMES[]={"No","Yes","Label"};
 static const char *const ZERO_DESCS[]={"Display zero values",
     "Display blanks for zero values","Replace zeros with a specified label"};
 
-enum { M_READY, M_LABEL, M_VALUE, M_EDIT, M_MAIN, M_FILE, M_GET, M_SAVE, M_REPLACE, M_QUIT, M_NOTICE, M_RANGE, M_ZERO, M_BROWSE, M_DIRECTORY, M_FILE_ERASE, M_GET_MISSING };
+enum { M_READY, M_LABEL, M_VALUE, M_EDIT, M_POINT, M_MAIN, M_FILE, M_GET, M_SAVE, M_REPLACE, M_QUIT, M_NOTICE, M_RANGE, M_ZERO, M_BROWSE, M_DIRECTORY, M_FILE_ERASE, M_GET_MISSING };
 static int      g_mode TBX_IN_IMAGE = M_READY;
-static const char MODE_TEXT[][6] = { "READY", "LABEL", "VALUE", " EDIT",
+static const char MODE_TEXT[][6] = { "READY", "LABEL", "VALUE", " EDIT", "POINT",
     "MENU", "MENU", "FILES", "FILES", "MENU", "MENU", "ERROR", "POINT", "MENU", "FILES", " EDIT", "MENU", "ERROR" };
 /* B11: an error 1-2-3 shows on the STATUS line (manual p. 1-5, PDF 21: "in
  * place of the date-and-time indicator"; ESC or ENTER clears it). */
@@ -697,21 +706,20 @@ static void paint_edit_line(void)
         if(g_epos<g_elen&&at<cols())put_line(LINE_PANEL2,(int)(at+g_epos-first),g_edit+g_epos,1,TBX_COLOR_WHITE,TBX_COLOR_NAVY);
         return;
     }
-    char tmp[SCR_COLS + 1], src[SCR_COLS + 1];
-    /* Ref: manual p. 1-4/1-16: the entry occupies control-panel line two.
-     * B13 (initech-twxf) requires the tail to follow the typing cursor.
-     * No long-entry capture in the Lotus corpus; one-character scrolling
-     * is the native viewport policy, not a measured R2.2 scroll increment. */
+    /* The R2.2 long-line captures keep the viewport still while the
+     * insertion point stays visible. Use the actual window width here. */
+    char line[SCR_COLS + 1];
     uint32_t cursor = g_mode == M_EDIT ? g_epos : g_elen;
-    uint32_t i, first = cursor > cols() - 1u ? cursor - (cols() - 1u) : 0u;
-    for (i = first; i < g_elen && i - first < cols() - 1u; i++) src[i - first] = g_edit[i];
-    i -= first;
-    if (g_mode != M_READY && cursor == g_elen) src[i++] = '_';
-    src[i] = '\0';
-    pad_into(tmp, SCR_COLS, src);
-    put_line(LINE_PANEL2, 0, tmp, SCR_COLS, TBX_COLOR_BLACK, TBX_COLOR_WHITE);
+    uint32_t width = cols();
+    if (g_mode != M_EDIT) g_edit_left = 0;
+    if (cursor < g_edit_left) g_edit_left = cursor;
+    if (cursor - g_edit_left >= width) g_edit_left = cursor - width + 1u;
+    uint32_t visible = g_elen - g_edit_left;
+    pad_into(line, width, g_edit + g_edit_left);
+    if (g_mode != M_READY && cursor == g_elen && visible < width) line[visible] = '_';
+    put_line(LINE_PANEL2, 0, line, width, TBX_COLOR_BLACK, TBX_COLOR_WHITE);
     if (g_mode == M_EDIT && cursor < g_elen)
-        put_line(LINE_PANEL2, (int)(cursor-first), g_edit+cursor, 1, TBX_COLOR_WHITE, TBX_COLOR_NAVY);
+        put_line(LINE_PANEL2, (int)(cursor - g_edit_left), g_edit + cursor, 1, TBX_COLOR_WHITE, TBX_COLOR_NAVY);
     /* Captured INS/OVR indicator, 24 columns from the status line's end. */
     put_line(LINE_STATUS, (int)cols()-24, g_mode==M_EDIT ? (g_overwrite?"OVR":"INS") : "   ",
              3, TBX_COLOR_BLACK, TBX_COLOR_WHITE);
@@ -762,9 +770,12 @@ static void paint_pointer(void)
 {
     uint16_t cc = i123_cursor_col(&g_sheet), cr = i123_cursor_row(&g_sheet);
     uint16_t c0=cc,c1=cc,r0=cr,r1=cr;
-    if(g_mode==M_RANGE&&!g_rlen&&g_anchor) {
-        if(g_ac<cc)c0=g_ac;else c1=g_ac;
-        if(g_ar<cr)r0=g_ar;else r1=g_ar;
+    if ((g_mode == M_RANGE && !g_rlen && g_anchor) ||
+        (g_mode == M_POINT && g_point.anchored)) {
+        uint16_t ac = g_mode == M_POINT ? g_point.anchor_col : g_ac;
+        uint16_t ar = g_mode == M_POINT ? g_point.anchor_row : g_ar;
+        if (ac < cc) c0 = ac; else c1 = ac;
+        if (ar < cr) r0 = ar; else r1 = ar;
     }
     char text[256];
     for(uint32_t r=i123_view_top(&g_sheet);r<=r1&&r<i123_view_top(&g_sheet)+VIS_ROWS;r++)
@@ -1580,11 +1591,202 @@ static void page_cols(int right)
     place((uint16_t)left, i123_cursor_row(&g_sheet), (uint16_t)left, i123_view_top(&g_sheet));
 }
 
+/* R2.2 Reference p. 1-11 and fixtures/references: relative, absolute,
+ * absolute row, absolute column, then relative. Two bits mark the axes. */
+static unsigned next_form(unsigned form)
+{
+    static const uint8_t next[] = {3, 0, 1, 2};
+    return next[form];
+}
+
+static int ref_letter(char ch)
+{
+    return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z');
+}
+
+static int ref_digit(char ch) { return ch >= '0' && ch <= '9'; }
+
+static int ref_char(char ch)
+{
+    return ref_letter(ch) || ref_digit(ch) || ch == '$' || ch == '.' || ch == '_';
+}
+
+/* Rewrite one endpoint, preserving column spelling and leading zeroes. */
+static uint32_t reference_form(const char *s, uint32_t n, char *out)
+{
+    uint32_t col = s[0] == '$', row = col, end, w = 0;
+    while (row < n && ref_letter(s[row])) row++;
+    if (row == col || row - col > 2) return 0;
+    unsigned form = (col ? 1u : 0u) | (row < n && s[row] == '$' ? 2u : 0u);
+    end = row + (form >> 1);
+    uint32_t digits = end;
+    while (end < n && ref_digit(s[end])) end++;
+    if (end != n || end == digits) return 0;
+    form = next_form(form);
+    if (form & 1u) out[w++] = '$';
+    while (col < row) out[w++] = s[col++];
+    if (form & 2u) out[w++] = '$';
+    while (digits < n) out[w++] = s[digits++];
+    return w;
+}
+
+static void edit_absolute(void)
+{
+    if (!is_value_start(g_edit[0])) return;
+
+    /* Take the last operand at or before the insertion point. Skip
+     * operators and parentheses, but never scan through a string, a
+     * function name, or a more recent non-reference operand. */
+    uint32_t start = 0, end = 0;
+    for (uint32_t p = 0; p < g_elen && p <= g_epos;) {
+        if (g_edit[p] == '"') {
+            end = start = p++;
+            while (p < g_elen && g_edit[p++] != '"') {}
+        } else if (g_edit[p] == '@' || ref_char(g_edit[p])) {
+            start = p++;
+            while (p < g_elen && ref_char(g_edit[p])) p++;
+            end = p;
+        } else p++;
+    }
+    if (start == end) return;
+
+    char replacement[ENTRY_MAX + 5u];
+    uint32_t sep = start;
+    while (sep < end && g_edit[sep] != '.') sep++;
+    uint32_t len = reference_form(g_edit + start, sep - start, replacement);
+    if (!len) return;
+    if (sep < end) {
+        replacement[len++] = g_edit[sep++];
+        if (sep < end && g_edit[sep] == '.') replacement[len++] = g_edit[sep++];
+        uint32_t last = sep < end ? reference_form(g_edit + sep, end - sep, replacement + len) : 0;
+        if (!last) return;
+        len += last;
+    }
+    replacement[len] = '\0';
+    i123_rect_t checked;
+    if (i123_range_parse(&g_sheet, replacement, &checked) != I123_OK) return;
+
+    uint32_t new_end = start + len, size = g_elen - end + new_end;
+    if (size > ENTRY_LIMIT) { (void)tbx_trap(TBX_BEEP, 0, 0); return; }
+    if (new_end > end) {
+        for (uint32_t i = g_elen + 1u; i > end; i--) g_edit[i - 1u + new_end - end] = g_edit[i - 1u];
+    } else {
+        for (uint32_t i = end; i <= g_elen; i++) g_edit[new_end + i - end] = g_edit[i];
+    }
+    for (uint32_t i = 0; i < len; i++) g_edit[start + i] = replacement[i];
+    g_elen = size;
+    g_epos = g_epos + new_end >= end + start ? g_epos + new_end - end : start;
+    paint_edit_line();
+}
+
+static uint32_t point_address(uint16_t col, uint16_t row, char *out)
+{
+    char address[8];
+    i123_addr_text(col, row, address);
+    uint32_t p = 0, n = 0;
+    if (g_point.form & 1u) out[n++] = '$';
+    while (ref_letter(address[p])) out[n++] = address[p++];
+    if (g_point.form & 2u) out[n++] = '$';
+    while (address[p]) out[n++] = address[p++];
+    return n;
+}
+
+/* The point preview is only the tail of the pending formula. Its entry
+ * cell and viewport are restored before accepting or cancelling it. */
+static int point_preview(uint16_t col, uint16_t row)
+{
+    char tail[19];
+    uint32_t n = 0;
+    if (g_point.anchored) {
+        n = point_address(g_point.anchor_col, g_point.anchor_row, tail);
+        tail[n++] = '.';
+        tail[n++] = '.';
+    }
+    n += point_address(col, row, tail + n);
+    if (g_point.start + n > ENTRY_LIMIT) { (void)tbx_trap(TBX_BEEP, 0, 0); return 0; }
+    for (uint32_t i = 0; i < n; i++) g_edit[g_point.start + i] = tail[i];
+    g_elen = g_point.start + n;
+    g_edit[g_elen] = '\0';
+    g_mode = M_POINT;
+    here(col, row);
+    paint_rows();
+    paint_edit_line();
+    return 1;
+}
+
+static void point_end(int accept)
+{
+    if (!accept) {
+        g_elen = g_point.start;
+        g_edit[g_elen] = '\0';
+    }
+    g_mode = M_VALUE;
+    place(g_point.col, g_point.row, g_point.left, g_point.top);
+    if (g_point.anchored) paint_rows();
+    paint_edit_line();
+}
+
+static int point_can_start(void)
+{
+    if (!g_elen || !is_value_start(g_edit[0])) return 0;
+    if (g_mode == M_EDIT ? g_epos != g_elen : g_mode != M_VALUE) return 0;
+    int quoted = 0;
+    for (uint32_t i = 0; i < g_elen; i++) if (g_edit[i] == '"') quoted = !quoted;
+    if (quoted) return 0;
+    switch (g_edit[g_elen - 1u]) {
+    case '+': case '-': case '*': case '/': case '^': case '=':
+    case '<': case '>': case '(': case ',': case ';':
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static int point_key(char ch, uint8_t vk)
+{
+    int dc = (vk == VK_RIGHT) - (vk == VK_LEFT);
+    int dr = (vk == VK_DOWN) - (vk == VK_UP);
+    uint16_t c = i123_cursor_col(&g_sheet), r = i123_cursor_row(&g_sheet);
+    if (dc || dr) {
+        if (g_mode != M_POINT) {
+            if ((g_mode == M_EDIT && dc) || !point_can_start()) return 0;
+            g_point.start = g_elen;
+            g_point.col = c; g_point.row = r;
+            g_point.left = i123_view_left(&g_sheet); g_point.top = i123_view_top(&g_sheet);
+            g_point.anchored = 0; g_point.form = 0;
+        }
+        int nc = c + dc, nr = r + dr;
+        if (nc >= 0 && nc < (int)I123_MAX_COLS && nr >= 0 && nr < (int)I123_MAX_ROWS)
+            (void)point_preview((uint16_t)nc, (uint16_t)nr);
+        return 1;
+    }
+    if (g_mode != M_POINT) return 0;
+    if (vk == VK_F4 && !ch) {
+        unsigned old = g_point.form;
+        g_point.form = next_form(old);
+        if (!point_preview(c, r)) g_point.form = old;
+    } else if (vk == VK_BSPC || ch == 8) {
+        int anchored = g_point.anchored;
+        g_point.anchored = 0;
+        if (!point_preview(g_point.col, g_point.row)) g_point.anchored = anchored;
+    } else if (ch == '.' && !g_point.anchored) {
+        g_point.anchor_col = c; g_point.anchor_row = r; g_point.anchored = 1;
+        if (!point_preview(c, r)) g_point.anchored = 0;
+    } else if (vk == VK_ESC || ch == 27) {
+        point_end(0);
+    } else if (vk == VK_ENTER || ch == '\r' || (ch >= ' ' && ch <= '~')) {
+        point_end(1);
+        return 0;
+    }
+    return 1;
+}
+
 /* Complete the entry being typed or edited; 0 = READY now. An EDIT line
  * emptied (by Esc) completes as no entry: the cell keeps what it had (mint
  * keys 45/46 F2, Esc, Enter; 48 F2 on an empty cell, Enter). */
 static int finish(void)
 {
+    if (g_mode == M_POINT) point_end(1);
     if (g_mode == M_EDIT && !g_elen) { g_mode = M_READY; paint_panel(); paint_edit_line(); return 0; }
     return commit();
 }
@@ -1617,7 +1819,7 @@ static void key(int32_t message, int32_t mods)
     uint8_t vk = (uint8_t)((message >> 8) & 0xFF);
     int mv = 0;   /* 1 Up 2 Down 3 Left 4 Right 5 PgUp 6 PgDn 7 Tab 8 Shift-Tab */
 
-    if (ch==3 || vk==0x46) {ready();return;}
+    if (ch==3 || vk==0x46) { if (g_mode == M_POINT) point_end(0); ready(); return; }
     if (g_mode == M_EDIT && g_error) {
         g_error = 0;
         paint_status();
@@ -1627,7 +1829,9 @@ static void key(int32_t message, int32_t mods)
     /* 123.RI 0x5a5a, verbatim; mint keys 06_f5_prompt (+ current address). */
     if (vk==VK_F5 && !ch && g_mode==M_READY) {prompt(A_GOTO,"Enter address to go to: ");return;}
     if (g_mode >= M_MAIN) { command_key(ch, vk); return; }
+    if (!g_zero_edit && point_key(ch, vk)) return;
     if (vk == VK_F2 && !ch && !g_zero_edit) { edit_key(); return; }
+    if (vk == VK_F4 && !ch && g_mode == M_EDIT && !g_zero_edit) { edit_absolute(); return; }
 
     if (g_mode == M_EDIT) {
         uint32_t step = (mods & FLAIR_EVT_MOD_CONTROL_KEY) ? 5u : 1u;
@@ -1797,7 +2001,7 @@ static void cell_click(const tbx_event_t *ev)
  * refused question is never a silent discard) and the status line says so. */
 static int entry_pending(void)
 {
-    return !g_zero_edit && (g_mode == M_LABEL || g_mode == M_VALUE || g_mode == M_EDIT);
+    return !g_zero_edit && (g_mode == M_LABEL || g_mode == M_VALUE || g_mode == M_EDIT || g_mode == M_POINT);
 }
 
 static void request_quit(void)

@@ -197,6 +197,14 @@ if [ "$name" = test_i123_edit ]; then
   python3 tests/oracles/edit_labels.py tests/fixtures/edit/EDITKEYS.WK1 "$out/EDITKEYS.WK1"
 fi
 if [ "$name" = test_i123_edit ]; then
+  refs=tests/fixtures/references
+  (cd "$refs" && sha256sum -c SHA256SUMS) > "$out/reference-hashes.log"
+  for kind in reference actual; do
+    case $kind in reference) input=$refs/F4KEYS.WK1 ;; actual) input=$out/F4KEYS.WK1 ;; esac
+    python3 "$LOTUS123_DECOMP/tools/wk1_ref.py" "$input" > "$out/$kind.dump"
+    grep -E '^  FORMULA +.* c0 r[01] ' "$out/$kind.dump" > "$out/$kind.formulas"
+  done
+  cmp "$out/reference.formulas" "$out/actual.formulas"
   python3 "$LOTUS123_DECOMP/tools/wk1_ref.py" "$out/NUMFORM.WK1" > "$out/NUMFORM.ref"
   grep -q 'INTEGER.*c0 r0 int=1203$' "$out/NUMFORM.ref"
   grep -q 'FORMULA.*c1 r0 cached=55' "$out/NUMFORM.ref"

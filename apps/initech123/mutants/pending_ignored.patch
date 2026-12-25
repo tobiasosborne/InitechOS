@@ -5,7 +5,7 @@
   * refused question is never a silent discard) and the status line says so. */
  static int entry_pending(void)
  {
--    return !g_zero_edit && (g_mode == M_LABEL || g_mode == M_VALUE || g_mode == M_EDIT);
+-    return !g_zero_edit && (g_mode == M_LABEL || g_mode == M_VALUE || g_mode == M_EDIT || g_mode == M_POINT);
 +    return 0;
  }
  

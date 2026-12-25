@@ -39,12 +39,34 @@ format. Start a label with an apostrophe to enter a number as text.
 An entry can contain up to 240 characters.
 
 Press \key{F2} to edit the current entry. The left and right arrow
-keys and \key{Home}/\key{End} move within the entry, and \key{Insert}
-switches between inserting and replacing characters. Press
-\key{Enter} to store the correction; the up and down arrow keys store
-it and move the cell pointer. \key{Esc} during editing erases the
-edit line; the cell keeps its entry. Press \key{Esc} again on the
-empty line to return to READY.
+keys move one character. \key{Tab} and \key{Shift-Tab} move five
+characters right and left. \key{Home} and \key{End} move to the
+beginning and end. The control panel scrolls to follow the cursor
+in a long entry. \key{Delete} removes the character at the cursor
+and \key{Backspace} removes the one before it. \key{Insert} switches
+between inserting and replacing characters. Press \key{Enter} to
+store the correction. \key{Esc} clears the edit line. Press it again
+to return to READY and keep the original entry.
+
+\SideHead{Pointing to a reference}
+\index{POINT}\index{cell references}
+When the formula is ready for an address, press an arrow key to enter POINT.
+The address of the highlighted cell appears in the formula. To select a
+rectangle, move to its first corner, press the period key, then move to the
+opposite corner. Type the rest of the formula or press \key{Enter} to
+store it in the cell where you began. \key{Esc} cancels the pointed reference.
+
+\SideHead{Absolute and mixed references (F4)}
+\index{absolute reference}\index{mixed reference}
+A dollar sign fixes the column or row that follows it when you copy a
+formula. Press \key{F4} to cycle through \texttt{B2},
+\texttt{\$B\$2}, \texttt{B\$2}, and \texttt{\$B2}.
+In EDIT, move the cursor onto the reference to change it. In POINT, the
+chosen form follows the cell pointer. \key{F4} also changes both
+addresses of a range.
+
+\FlairScreen{edit}{The row of B2 fixed in EDIT}
+\FlairScreen{point}{Both ends of a range fixed in POINT}
 
 \SideHead{When an entry cannot be stored}
 \index{Worksheet full}\index{Memory full}

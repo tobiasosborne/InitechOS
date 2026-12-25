@@ -1,0 +1,2 @@
+A1: @SUM(B2..C3)                                                            EDIT
+@SUM(B2..C3)

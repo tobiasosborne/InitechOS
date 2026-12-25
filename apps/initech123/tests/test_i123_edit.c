@@ -54,6 +54,100 @@ static void edit_values(void)
     tk('4'); tk('\r');
     tks("/fsNUMFORM\r");
 }
+/* Read the reference control panel independently of the face's edit state. */
+static void captured_line(const char *capture, const char *mode)
+{
+    char path[128], expected[84];
+    snprintf(path, sizeof path, "tests/fixtures/references/%s.txt", capture);
+    FILE *f = fopen(path, "r");
+    if (!f || !fgets(expected, sizeof expected, f) || !fgets(expected, sizeof expected, f))
+        exit(2);
+    fclose(f);
+    expected[strcspn(expected, "\n")] = '\0';
+    CHECK(line_has(0, mode) && !strncmp(m_scr[1], expected, strlen(expected)),
+          capture, "control panel matches Lotus");
+}
+
+static void edit_references(void)
+{
+    static const char *const cycle[] = {"edit0", "edit1", "edit2", "edit3", "edit4"};
+    tks("+B2\r"); ek(0x3c, 0);
+    for (unsigned i = 0; i < sizeof cycle / sizeof cycle[0]; i++) {
+        captured_line(cycle[i], "EDIT");
+        ek(0x3e, 0);
+    }
+    tk('X'); captured_line("cursor_end", "EDIT");
+    tk(27); tk(27);
+
+    tks("+B2+C3\r"); ek(0x3c, 0); ek(0x47, 0); ek(0x3e, 0);
+    captured_line("first1", "EDIT");
+    ek(0x4d, 0); ek(0x3e, 0); captured_line("first2", "EDIT");
+    ek(0x4d, 0); ek(0x3e, 0); captured_line("first3", "EDIT");
+    ek(0x4f, 0); ek(0x3e, 0); captured_line("second1", "EDIT");
+    tk(27); tk(27);
+
+    tks("@SUM(B2..C3)\r"); ek(0x3c, 0);
+    static const char *const range[] = {"range0", "range_at_end", "range1", "range2", "range3", "range4"};
+    for (unsigned i = 0; i < sizeof range / sizeof range[0]; i++) {
+        captured_line(range[i], "EDIT");
+        if (i == 1) ek(0x4b, 0);
+        ek(0x3e, 0);
+    }
+    tk(27); tk(27);
+    tks("@SUM(B2..$C3)"); ek(0x3c, 0); ek(0x3e, 0);
+    captured_line("mixed_end", "EDIT");
+    ek(0x47, 0); ek(0x0f, 0); ek(0x3e, 0); tk('X');
+    captured_line("range_cursor_first", "EDIT");
+}
+
+static void point_references(void)
+{
+    tk('+'); ek(0x3e, 0); captured_line("no_point", "VALUE");
+    right(); captured_line("point0", "POINT");
+    ek(0x3e, 0); captured_line("point1", "POINT");
+    ek(0x50, 0); captured_line("point_move", "POINT");
+    ek(0x3e, 0); captured_line("point2", "POINT");
+    tk('.'); captured_line("point_anchor", "POINT");
+    right(); ek(0x50, 0); captured_line("point_range0", "POINT");
+    const char *const shots[] = {"point_range1", "point_range2", "point_range3", "point_range4"};
+    for (unsigned i = 0; i < sizeof shots / sizeof shots[0]; i++) {
+        ek(0x3e, 0);
+        captured_line(shots[i], "POINT");
+    }
+    tk(27); captured_line("point_esc", "VALUE"); tk(27);
+    CHECK(line_has(0, "READY") && line_has(0, "A1:"), "POINT", "Esc restores the entry cell");
+
+    tk('+'); right(); ek(0x3e, 0); ek(0x0e, 0);
+    captured_line("point_backspace", "POINT");
+    right(); ek(0x3e, 0); tks("+4");
+    captured_line("point_ended", "VALUE"); tk('\r');
+    CHECK(line_has(0, "A1:") && line_has(0, "READY"), "POINT", "Enter keeps the formula at A1");
+    ek(0x3f, 0); tks("A2\r");
+    tks("@SUM("); right(); tk('.'); ek(0x50, 0);
+    ek(0x3e, 0); ek(0x3e, 0); tks(")\r");
+    tks("/fsF4KEYS\r");
+}
+
+static void long_line(void)
+{
+    char entry[222];
+    entry[0] = '\'';
+    for (int i = 1; i <= 11; i++)
+        snprintf(entry + 1 + (i - 1) * 20, 21, "%02dabcdefghijklmnopqr", i);
+    tks(entry); tk('\r'); ek(0x3c, 0);
+    char view[SCR_W + 1];
+    strcpy(view, m_scr[1]);
+    CHECK(strchr(view, '_') && strstr(view, "11abcdefghijklmnopqr"), "long EDIT", "F2 shows the end and caret");
+    ek(0x4b, 0); ek(0x0f, FLAIR_EVT_MOD_SHIFT_KEY);
+    CHECK(!strncmp(m_scr[1], view, strlen(view) - 1), "long EDIT", "Left and Shift-Tab keep the visible span");
+    ek(0x47, 0);
+    CHECK(!strncmp(m_scr[1], entry, SCR_W), "long EDIT", "Home shows the beginning");
+    ek(0x4d, 0); tk('X'); ek(0x4f, 0); tk('\r');
+    char saved[242];
+    cell(0, 0, saved, sizeof saved);
+    CHECK(saved[0] == entry[0] && saved[1] == 'X' && !strcmp(saved + 2, entry + 1),
+          "long EDIT", "insertion near Home keeps the complete tail");
+}
 int main(int argc,char **argv)
 {
     if(argc!=2)return 2;
@@ -63,6 +157,9 @@ int main(int argc,char **argv)
     g_ctr[0]=g_ctr[1]=0;
     launch("EDIT keys",edit_cases);
     launch("EDIT numeric/formula/cancel",edit_values);
+    launch("F4 edit references",edit_references);
+    launch("F4 point references",point_references);
+    launch("EDIT long line",long_line);
     printf("Initech 123 EDIT: %d checks, %d failures\n",g_ctr[0],g_ctr[1]);
     return g_ctr[1]?1:0;
 }

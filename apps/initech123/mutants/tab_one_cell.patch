@@ -2,7 +2,7 @@
 # test: test_i123_keys
 --- a/app/face_a.c
 +++ b/app/face_a.c
-@@ -1045,10 +1045,9 @@
+@@ -1585,10 +1585,9 @@
   * capture reaches: unequal widths count the columns now shown. */
  static void page_cols(int right)
  {
@@ -14,5 +14,5 @@
 +     * Tab moves one cell. NEVER real. */
 +    move_by(right ? 1 : -1, 0);
  }
- 
- /* Complete the entry being typed or edited; 0 = READY now. An EDIT line
+
+ /* R2.2 Reference p. 1-11 and fixtures/references: relative, absolute,
