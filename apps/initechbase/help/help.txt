@@ -425,7 +425,8 @@
  Description :  Builds a filter from up to seven conditions. Set Filter
                 chooses each field, comparison, expression and connection.
                 Nest adds or removes parentheses. Display shows matching
-                records. Save in Exit writes the .QRY and sets the filter.
+                records. Use PgUp and PgDn to page, and F1 to show more
+                fields. Save in Exit writes the .QRY and sets the filter.
 
  See also    :  MODIFY QUERY, SET FILTER
 

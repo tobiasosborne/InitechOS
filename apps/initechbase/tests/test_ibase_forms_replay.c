@@ -236,11 +236,47 @@ static void judge(const char *item, int agrees, int inside, const char *spec, co
     }
 }
 
+/* A .text checkpoint grades visible wording and values across distinct
+ * layouts. Ordinary .screen checkpoints still compare all 4002 bytes. */
+static int text_checkpoint(const char *path, const char *name)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    char row[25][81], line[128];
+    int observations = 0, mismatch = 0;
+    for (int r = 0; r < 25; ++r) {
+        for (int c = 0; c < 80; ++c) row[r][c] = (char)page.bytes[2 * (r * 80 + c)];
+        row[r][80] = 0;
+    }
+    while (fgets(line, sizeof line, f)) {
+        char message[300];
+        size_t n = strcspn(line, "\r\n");
+        line[n] = 0;
+        if (n < 2 || (*line != '+' && *line != '-')) screen_die("bad text checkpoint");
+        int present = 0;
+        for (int r = 0; r < 25; ++r) present |= strstr(row[r], line + 1) != NULL;
+        snprintf(message, sizeof message, "%s %s: %s %s", case_name, name,
+                 *line == '+' ? "shows" : "hides", line + 1);
+        CHECK(present == (*line == '+'), message);
+        mismatch |= present != (*line == '+');
+        ++observations;
+    }
+    fclose(f);
+    CHECK(observations > 0, "text checkpoint recorded observations");
+    dumps_bad += mismatch;
+    return 1;
+}
+
 static void dump_now(const char *name)
 {
     char path[512], detail[200] = "", item[80];
     screen_file want;
     snprintf(path, sizeof path, BASE "/%s/%s.screen", case_name, name);
+    if (access(path, F_OK) != 0) {
+        char text_path[512];
+        snprintf(text_path, sizeof text_path, BASE "/%s/%s.text", case_name, name);
+        if (text_checkpoint(text_path, name)) { dumps_seen++; return; }
+    }
     screen_read(path, &want);
     page.bytes[4000] = model.row; page.bytes[4001] = model.col;
     snprintf(item, sizeof item, "dump:%s", name);

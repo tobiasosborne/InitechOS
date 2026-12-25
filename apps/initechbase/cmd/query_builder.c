@@ -40,8 +40,11 @@ static const char *const character_ops[] QBD = {
     "Is contained in", "Is not contained in", "Comes after",
     "Comes after or matches", "Comes before", "Comes before or matches"
 };
-static const char *const number_ops[] QBD = {"=", ">", ">=", "<", "<=", "<>"};
-static const char *const logical_ops[] QBD = {"True", "False"};
+static const char *const number_ops[] QBD = {
+    "Equals", "More than", "More than or equal", "Less than",
+    "Less than or equal", "Not equal to"
+};
+static const char *const logical_ops[] QBD = {"Is true", "Is false"};
 
 static QB void paint(query_builder *qb, int row, int col, int attr, const char *text, int width)
 {
@@ -83,21 +86,25 @@ static QB const char *const *operator_list(int type, int *n)
     return 0;
 }
 
-static QB void frame(query_builder *qb)
+static QB int filter_item_available(query_builder *qb, int item)
 {
-    for (int r = 0; r < 25; ++r) paint(qb, r, 0, 7, "", 80);
-    paint(qb, 0, 0, 0x1f, "  INITECHBASE  /  QUERY DESIGN", 80);
-    paint(qb, 2, 2, 7, qb->modify ? "Modify" : "Create", 8);
-    paint(qb, 2, 10, 0x0f, qb->path, 57);
-    for (int i = 0; i < 4; ++i)
-        paint(qb, 4, 2 + i * 19, qb->menu == i ? 0x70 : 0x1e, menus[i], 18);
-    paint(qb, 6, 2, 0x1f, "Line   Field          Comparison            Constant / expression   Connect", 76);
+    const ibase_query_line *line = &qb->file.line[qb->row];
+    if (item == 0 || item == 4) return 1;
+    if (item == 1) return line->field[0] != 0;
+    if (item == 2) return line->op != UINT16_MAX && line->field[0] &&
+                          field_type(qb, line->field) != XB_L;
+    return line->expression[0] != 0;
+}
+
+static QB void draw_conditions(query_builder *qb, int top)
+{
+    paint(qb, top, 2, 0x1f, "Line   Field          Comparison            Constant / expression   Connect", 78);
     for (int i = 0; i < IBASE_QUERY_LINES; ++i) {
         ibase_query_line *line = &qb->file.line[i];
         const char *const *ops;
         char start[7] = {(char)('1' + i), ' ', ' ', ' ', ' ', ' ', 0};
         char finish[4] = "   ";
-        int attr = i == qb->row ? 0x17 : 7, n, row = 7 + i;
+        int attr = i == qb->row ? 0x17 : 7, n, row = top + 1 + i;
         xb_type type = field_type(qb, line->field);
         ops = operator_list(type, &n);
         for (int j = 0; j < line->opens; ++j) start[3 + j] = '(';
@@ -107,8 +114,19 @@ static QB void frame(query_builder *qb)
         paint(qb, row, 24, attr, line->op < n ? (type == XB_L ? "Is" : ops[line->op]) : "", 21);
         paint(qb, row, 45, attr, line->expression, 20);
         paint(qb, row, 65, attr, finish, 3);
-        paint(qb, row, 68, attr, line->connect ? connections[line->connect] : "", 10);
+        paint(qb, row, 68, attr, line->connect ? connections[line->connect] : "", 12);
     }
+}
+
+static QB void frame(query_builder *qb)
+{
+    for (int r = 0; r < 25; ++r) paint(qb, r, 0, 7, "", 80);
+    paint(qb, 0, 0, 0x1f, "  INITECHBASE  /  QUERY DESIGN", 80);
+    paint(qb, 2, 2, 7, qb->modify ? "Modify" : "Create", 8);
+    paint(qb, 2, 10, 0x0f, qb->path, 57);
+    for (int i = 0; i < 4; ++i)
+        paint(qb, 4, 2 + i * 19, qb->menu == i ? 0x70 : 0x1e, menus[i], 18);
+    draw_conditions(qb, 6);
     if (qb->help) {
         paint(qb, 23, 2, 0x0b, "Arrows move  Enter selects  Esc abandons  F1 hides these keys", 76);
         paint(qb, 24, 2, 0x0b, "Ctrl-N inserts a condition  Ctrl-U deletes a condition", 76);
@@ -116,26 +134,64 @@ static QB void frame(query_builder *qb)
     if (qb->notice) paint(qb, 22, 2, 0x0e, qb->notice, 76);
 }
 
-/* Selection lists share a cursor and page the choices without covering the conditions. */
+/* III+ leaves memo fields off Query Design's comparison picker. */
+static QB const dbf_field_t *query_field(query_builder *qb, int index, int *count)
+{
+    dbf_table *table = wa_table(qb->env, qb->area);
+    int n = 0;
+    for (int i = 0; i < dbf_nfields(table); ++i) {
+        const dbf_field_t *field = dbf_field(table, i);
+        if (field->type == 'M') continue;
+        if (n++ == index) return field;
+    }
+    if (count) *count = n;
+    return 0;
+}
+
+/* The first field page allows 15 choices and a scrolled page holds 14
+ * (query-behavior/wide). Page keys first reach the edge of the page. */
 static QB int choose(query_builder *qb, const char *const *choices, int count,
                      int selected, int fields)
 {
-    dbf_table *table = wa_table(qb->env, qb->area);
+    int top = 0;
+    if (fields) query_field(qb, -1, &count);
+    if (!count) {
+        qb->notice = "No fields to process.";
+        return -1;
+    }
     for (;;) {
-        int base = selected / 6 * 6;
+        int bottom;
+        if (selected < top) top = selected;
+        if (selected >= top + (top ? 14 : 15)) top = selected - 13;
+        bottom = top + (top ? 13 : 14);
+        if (bottom >= count) bottom = count - 1;
         frame(qb);
-        for (int i = base; i < count && i < base + 6; ++i) {
-            const char *label = fields ? dbf_field(table, i)->name : choices[i];
-            paint(qb, 15 + i - base, 3, i == selected ? 0x70 : 7, label, 66);
+        for (int r = 6; r <= 22; ++r) paint(qb, r, 0, 7, "", 80);
+        paint(qb, 6, 2, 0x1f, fields ? "Choose a field" : "Choose an option", 76);
+        for (int i = top; i <= bottom; ++i) {
+            const char *label = fields ? query_field(qb, i, 0)->name : choices[i];
+            paint(qb, 7 + i - top, 3, i == selected ? 0x70 : 7, label, 45);
         }
-        qb->pal->paint(qb->pal, (uint8_t)(15 + selected - base), 2, "", 0);
+        if (fields) {
+            const char *alias = wa_alias(qb->env, qb->area);
+            const char *name = query_field(qb, selected, 0)->name;
+            int col = 51 + (int)rt_strlen(alias);
+            paint(qb, 8, 51, 0x0f, alias, col - 51);
+            paint(qb, 8, col, 0x0f, "->", 2);
+            paint(qb, 8, col + 2, 0x0f, name, 76 - col - 2);
+        }
+        qb->pal->paint(qb->pal, (uint8_t)(7 + selected - top), 2, "", 0);
         switch (ibase_get_read_key(qb->pal)) {
         case IBASE_KEY_UP: if (selected) --selected; break;
         case IBASE_KEY_DOWN: if (selected + 1 < count) ++selected; break;
         case IBASE_KEY_HOME: selected = 0; break;
         case IBASE_KEY_END: selected = count - 1; break;
-        case IBASE_KEY_PGUP: selected = base ? base - 1 : 0; break;
-        case IBASE_KEY_PGDN: selected = base + 6 < count ? base + 6 : count - 1; break;
+        case IBASE_KEY_PGUP:
+            selected = selected > top ? top : (top > 13 ? top - 13 : 0);
+            break;
+        case IBASE_KEY_PGDN:
+            selected = selected < bottom ? bottom : (bottom + 14 < count ? bottom + 14 : count - 1);
+            break;
         case IBASE_KEY_ENTER: return selected;
         case -1: case IBASE_KEY_ESC: case IBASE_KEY_LEFT: return -1;
         default: break;
@@ -163,6 +219,16 @@ static QB int edit_text(query_builder *qb, const char *label, char *text,
         case IBASE_KEY_RIGHT: if (pos < n) ++pos; break;
         case IBASE_KEY_HOME: pos = 0; break;
         case IBASE_KEY_END: pos = n; break;
+        case IBASE_KEY_UP: case IBASE_KEY_DOWN:
+            if (!pick_field) {
+                if (!n) text[0] = '1';
+                else if (key == IBASE_KEY_UP && text[0] < '7') ++text[0];
+                else if (key == IBASE_KEY_DOWN && text[0] > '1') --text[0];
+                text[1] = 0;
+                n = 1;
+                pos = 0;
+            }
+            break;
         case IBASE_KEY_INS: case 22:
             (void)pal_insert(qb->pal, !pal_insert(qb->pal, -1));
             break;
@@ -179,10 +245,9 @@ static QB int edit_text(query_builder *qb, const char *label, char *text,
         case 25: text[n = pos] = 0; break;
         case IBASE_KEY_F10:
             if (pick_field) {
-                dbf_table *table = wa_table(qb->env, qb->area);
-                int i = choose(qb, 0, dbf_nfields(table), 0, 1);
+                int i = choose(qb, 0, 0, 0, 1);
                 if (i >= 0) {
-                    const char *name = dbf_field(table, i)->name;
+                    const char *name = query_field(qb, i, 0)->name;
                     unsigned len = rt_strlen(name);
                     if (len < capacity - n) {
                         for (unsigned j = n + 1; j > pos; --j) text[j + len - 1] = text[j - 1];
@@ -210,20 +275,15 @@ static QB int edit_text(query_builder *qb, const char *label, char *text,
 static QB void select_filter_item(query_builder *qb)
 {
     ibase_query_line *line = &qb->file.line[qb->row];
-    dbf_table *table = wa_table(qb->env, qb->area);
     int which, n;
     xb_type type = field_type(qb, line->field);
     const char *const *ops;
 
     switch (qb->item) {
     case 0:
-        which = choose(qb, 0, dbf_nfields(table), 0, 1);
+        which = choose(qb, 0, 0, 0, 1);
         if (which >= 0) {
-            const dbf_field_t *field = dbf_field(table, which);
-            if (field->type == 'M') {
-                qb->notice = "Operation with Memo field invalid.";
-                return;
-            }
+            const dbf_field_t *field = query_field(qb, which, 0);
             if (rt_strncmp(line->field, field->name, sizeof line->field)) {
                 rt_memcpy(line->field, field->name, rt_strlen(field->name) + 1);
                 line->op = UINT16_MAX;
@@ -236,43 +296,50 @@ static QB void select_filter_item(query_builder *qb)
     case 1:
         ops = operator_list(type, &n);
         if (!n) { qb->notice = "Select a field first."; break; }
-        which = choose(qb, ops, n, line->op < n ? line->op : 0, 0);
+        which = choose(qb, ops, n, 0, 0);
         if (which >= 0) {
             line->op = (uint16_t)which;
             qb->item = 2;
             if (type == XB_L) {
-                rt_memcpy(line->expression, ops[which], rt_strlen(ops[which]) + 1);
+                const char *value = which ? "False" : "True";
+                rt_memcpy(line->expression, value, rt_strlen(value) + 1);
                 qb->item = 3;
             }
         }
         break;
     case 2: {
         char text[IBASE_QUERY_EXPRESSION + 1];
-        xb_val value;
         if (type == XB_U || line->op == UINT16_MAX) {
             qb->notice = "Select a field and comparison first.";
             break;
         }
         if (type == XB_L) { qb->item = 1; break; }
         rt_memcpy(text, line->expression, rt_strlen(line->expression) + 1);
-        if (!edit_text(qb, filter_items[2], text, sizeof text, 1)) break;
-        if (type == XB_D && rt_strlen(text) == 8 && text[2] == '/' && text[5] == '/') {
+        while (edit_text(qb, filter_items[2], text, sizeof text, 1)) {
             char date[] = "CTOD('        ')";
-            rt_memcpy(date + 6, text, 8);
-            rt_memcpy(text, date, sizeof date);
+            const char *formula = text;
+            xb_val value;
+            if (type == XB_D && rt_strlen(text) == 8 && text[2] == '/' && text[5] == '/') {
+                rt_memcpy(date + 6, text, 8);
+                formula = date;
+            }
+            if (!xb_interp_eval_str(qb->ip, formula, rt_strlen(formula), &value, 0) && value.t == type) {
+                rt_memcpy(line->expression, formula, rt_strlen(formula) + 1);
+                qb->item = 3;
+                break;
+            }
+            const char *error = type == XB_D ? "This field must contain a valid date expression." :
+                                type == XB_N ? "This field must contain a valid numeric expression." :
+                                               "This field must contain a valid dBASE expression.";
+            paint(qb, 21, 2, 0x0e, error, 76);
+            paint(qb, 22, 2, 7, "Press any key to continue.", 76);
+            if (ibase_get_read_key(qb->pal) < 0) break;
         }
-        if (xb_interp_eval_str(qb->ip, text, rt_strlen(text), &value, 0) || value.t != type) {
-            qb->notice = "This field must contain a valid dBASE expression.";
-            break;
-        }
-        rt_memcpy(line->expression, text, rt_strlen(text) + 1);
-        qb->item = 3;
         break;
     }
     case 3:
         if (!line->expression[0]) { qb->notice = "Complete the condition first."; break; }
-        which = choose(qb, connections, qb->row + 1 == IBASE_QUERY_LINES ? 1 : 5,
-                       line->connect, 0);
+        which = choose(qb, connections, qb->row + 1 == IBASE_QUERY_LINES ? 1 : 5, 0, 0);
         if (which < 0) break;
         line->connect = (uint8_t)which;
         if (which) {
@@ -340,7 +407,10 @@ static QB void shift_condition(query_builder *qb, int insert)
     qb->item = 0;
 }
 
-static QB void show_record(query_builder *qb, int first)
+#define PREVIEW_WITH_CONDITIONS 8
+#define PREVIEW_RECORD_ONLY 17
+
+static QB void show_record(query_builder *qb, int first, int page)
 {
     dbf_table *table = wa_table(qb->env, qb->area);
     xb_ctx *ctx = xb_interp_ctx(qb->ip);
@@ -351,7 +421,7 @@ static QB void show_record(query_builder *qb, int first)
     paint(qb, 0, 0, 0x1f, "  QUERY DESIGN  /  MATCHING RECORDS", 80);
     paint(qb, 2, 2, 7, "Record", 7);
     paint(qb, 2, 9, 0x0f, number, 8);
-    for (int i = first; i < dbf_nfields(table) && i < first + 17; ++i) {
+    for (int i = first; i < dbf_nfields(table) && i < first + page; ++i) {
         const dbf_field_t *field = dbf_field(table, i);
         char value[64] = "";
         xb_val v;
@@ -376,14 +446,16 @@ static QB void show_record(query_builder *qb, int first)
         paint(qb, 5 + i - first, 3, 0x0f, field->name, 12);
         paint(qb, 5 + i - first, 16, 7, value, 61);
     }
-    paint(qb, 23, 2, 0x0b, "PgUp and PgDn move through the matching records. Esc returns.", 76);
+    if (page == PREVIEW_WITH_CONDITIONS) draw_conditions(qb, 14);
+    paint(qb, 23, 2, 0x0b, "PgUp/PgDn page records   F1 toggles conditions   Esc returns", 76);
 }
 
-static QB void preview(query_builder *qb)
+static QB int preview(query_builder *qb)
 {
     char filter[IBASE_QUERY_FILTER], former[IBASE_QUERY_FILTER];
     uint32_t pos[WA_NAREAS];
-    int eof[WA_NAREAS], bof[WA_NAREAS], first = 0, ec = 0, more;
+    int eof[WA_NAREAS], bof[WA_NAREAS], first = 0, ec = 0, more, exit_key = 0;
+    int page = PREVIEW_WITH_CONDITIONS;
     wa_env *env = qb->env;
     int area = qb->area;
     dbf_table *table = wa_table(env, area);
@@ -392,7 +464,7 @@ static QB void preview(query_builder *qb)
     if (ibase_query_filter(qb->ip, &qb->file, filter) ||
         wa_set_filter(qb->ip, area, filter, &ec)) {
         qb->notice = "Cannot display using an invalid filter.";
-        return;
+        return 0;
     }
     for (int a = 1; a <= WA_NAREAS; ++a) {
         pos[a - 1] = wa_recno(env, a);
@@ -404,17 +476,26 @@ static QB void preview(query_builder *qb)
     while (more) {
         int step = 0, key;
         uint32_t previous = wa_recno(env, area);
-        show_record(qb, first);
+        show_record(qb, first, page);
         key = ibase_get_read_key(qb->pal);
-        if (key == IBASE_KEY_PGDN || key == IBASE_KEY_DOWN || key == IBASE_KEY_ENTER) {
-            if (first + 17 < dbf_nfields(table)) first += 17;
-            else { first = 0; step = 1; }
-        } else if (key == IBASE_KEY_PGUP || key == IBASE_KEY_UP) {
-            if (first) first -= 17;
+        if (key == IBASE_KEY_PGDN) {
+            if (first + page < dbf_nfields(table)) first += page;
+            else step = 1;
+        } else if (key == IBASE_KEY_PGUP) {
+            if (first) first -= page;
             else step = -1;
+        } else if (key == IBASE_KEY_F1) {
+            page = page == PREVIEW_WITH_CONDITIONS ? PREVIEW_RECORD_ONLY : PREVIEW_WITH_CONDITIONS;
+            first = 0;
+        } else if (key == IBASE_KEY_LEFT || key == IBASE_KEY_RIGHT) {
+            exit_key = key;
+            break;
         } else if (key == IBASE_KEY_ESC || key < 0) break;
-        if (step && (wa_nav_skip(env, area, step) || wa_eof(env, area) || wa_bof(env, area))) {
-            (void)wa_nav_goto(env, area, previous);
+        if (step) {
+            if (wa_nav_skip(env, area, step) || wa_eof(env, area) || wa_bof(env, area))
+                (void)wa_nav_goto(env, area, previous);
+            else if (step > 0) first = 0;
+            else first = (dbf_nfields(table) - 1) / page * page;
         }
     }
     wa_restore_filter(env, area, former);
@@ -432,6 +513,7 @@ static QB void preview(query_builder *qb)
         wa_nav_set_eof(env, a, eof[a - 1]);
         wa_nav_set_bof(env, a, bof[a - 1]);
     }
+    return exit_key;
 }
 
 static QB int confirm(query_builder *qb, const char *question)
@@ -480,7 +562,7 @@ static QB int build_query(int modify, xb_interp *ip, const char *path, int *ec)
     qb.path = path;
     qb.area = wa_selected(qb.env);
     qb.modify = modify;
-    qb.help = 1;
+    qb.help = !ctx->menu_off;
     /* Genuine III+ opens an existing query under either verb, even under
      * SAFETY ON. A missing file starts with an empty condition table. */
     *ec = ibase_query_read(qb.pal, path, &qb.file);
@@ -490,8 +572,11 @@ static QB int build_query(int modify, xb_interp *ip, const char *path, int *ec)
         int n, key;
         const char *const *labels = items(&qb, &n);
         frame(&qb);
-        for (int i = 0; i < n; ++i)
-            paint(&qb, 15 + i, 3, i == qb.item ? 0x70 : 7, labels[i], 45);
+        for (int i = 0; i < n; ++i) {
+            int attr = i == qb.item ? 0x70 : 7;
+            if (qb.menu == 0 && !filter_item_available(&qb, i)) attr = 8;
+            paint(&qb, 15 + i, 3, attr, labels[i], 45);
+        }
         qb.pal->paint(qb.pal, (uint8_t)(15 + qb.item), 2, "", 0);
         key = ibase_get_read_key(qb.pal);
         qb.notice = 0;
@@ -500,10 +585,16 @@ static QB int build_query(int modify, xb_interp *ip, const char *path, int *ec)
             qb.menu = (qb.menu + (key == IBASE_KEY_LEFT ? 3 : 1)) % 4;
             qb.item = 0;
         } else if (key == IBASE_KEY_UP || key == IBASE_KEY_DOWN) {
-            qb.item = (qb.item + (key == IBASE_KEY_UP ? n - 1 : 1)) % n;
-        } else if (key == IBASE_KEY_HOME || key == IBASE_KEY_END) {
-            qb.item = key == IBASE_KEY_HOME ? 0 : n - 1;
-        } else if (key == IBASE_KEY_F1) qb.help = !qb.help;
+            int step = key == IBASE_KEY_UP ? n - 1 : 1;
+            do qb.item = (qb.item + step) % n;
+            while (qb.menu == 0 && !filter_item_available(&qb, qb.item));
+        } else if (key == IBASE_KEY_HOME || key == IBASE_KEY_END ||
+                   key == IBASE_KEY_PGUP || key == IBASE_KEY_PGDN) {
+            qb.item = key == IBASE_KEY_HOME || key == IBASE_KEY_PGUP ? 0 : n - 1;
+        } else if (key == IBASE_KEY_F1) {
+            qb.help = !qb.help;
+            ctx->menu_off = !qb.help;
+        }
         else if (key == IBASE_KEY_ESC) {
             if (confirm(&qb, "Abandon changes to this query? [Y/N]")) break;
         } else if (key == 14 || key == 21) {
@@ -511,7 +602,13 @@ static QB int build_query(int modify, xb_interp *ip, const char *path, int *ec)
         } else if (key == IBASE_KEY_ENTER) {
             if (qb.menu == 0) select_filter_item(&qb);
             else if (qb.menu == 1) nesting(&qb);
-            else if (qb.menu == 2) preview(&qb);
+            else if (qb.menu == 2) {
+                int leave = preview(&qb);
+                if (leave) {
+                    qb.menu = leave == IBASE_KEY_LEFT ? 1 : 3;
+                    qb.item = 0;
+                }
+            }
             else if (qb.item == 1) break;
             else if ((rc = save_query(&qb, ec)) != 0) break;
         }

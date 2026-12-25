@@ -514,3 +514,6 @@ case struct-s56-fkey
 case struct-s57-fkey-error
 case forms-fields-record
 case forms-fields-scope
+case forms-query-navigation
+case forms-query-validation
+case forms-query-fields-page

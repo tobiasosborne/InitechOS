@@ -1,0 +1,40 @@
+sleep 7
+key ret
+sleep 1
+type SET STATUS ON
+key ret
+sleep 1
+type USE TRAVEL
+key ret
+sleep 2
+type MODIFY QUERY NOTPAID
+key ret
+sleep 3
+key down
+key down
+key ret
+sleep 1
+key home
+key ctrl-y
+type 'wrong'
+key ret
+sleep 1
+shot invalid
+key spc
+sleep 1
+shot still-editing
+key home
+key ctrl-y
+type 1200
+key ret
+sleep 1
+shot corrected
+key right
+key right
+key right
+key ret
+sleep 1
+shot saved
+type QUIT
+key ret
+end

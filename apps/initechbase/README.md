@@ -355,6 +355,13 @@ abandons the query. Save writes the III+ .QRY and activates its filter.
 The `forms-query-write` replay compares the exact files from creating
 a query, adding nesting to an existing query, and reopening an existing
 query with CREATE QUERY under SAFETY ON against genuine III+ 1.1.
+The query navigation, validation and field-page replays check genuine
+behavior through text checkpoints in the distinct InitechBase layout.
+The comparison picker skips memo fields and pages through long lists.
+An invalid expression stays available for correction. Display shows the
+first eight fields alongside the conditions. PgDn and PgUp page through
+fields before changing records, F1 expands the record, and Left or Right
+returns to the adjacent menu.
 
 ### Label designer
 
