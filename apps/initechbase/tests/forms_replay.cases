@@ -510,3 +510,7 @@ case struct-s55-statusfail
 case forms-query-file-01
 case forms-query-write
 case forms-query-blockcopy
+case forms-q63-fkey-label
+case forms-q64-fkey-report
+case struct-s56-fkey
+case struct-s57-fkey-error

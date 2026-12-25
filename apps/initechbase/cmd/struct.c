@@ -37,6 +37,7 @@ typedef struct {
     char    type;         /* C N D L M */
     uint8_t width, dec;
     uint8_t has_dec;      /* the decimals cell shows a value (struct-s01) */
+    uint8_t zero_width;   /* a cleared width has been submitted (struct-s57) */
     int16_t from;         /* MODIFY: source field, -1 for an inserted row */
 } sx_field;
 
@@ -48,6 +49,7 @@ typedef struct {
     int n, cur, cell, top, menu, modify;
     char base[24];           /* the status bar's file name */
     xb_get g; ibase_get_edit st; int live;
+    const char *typed;       /* what a function key has still to type */
 } sx_state;
 
 static sx_state S;
@@ -124,7 +126,7 @@ static void sx_row(sx_state *s, int i)
         sx_num(line, 3, (unsigned)(i + 1));
         rt_memcpy(line + 5, f->name, rt_strlen(f->name));
         rt_memcpy(line + 17, w, rt_strlen(w));
-        if (f->width) sx_num(line + 28, 3, f->width);
+        if (f->width || f->zero_width) sx_num(line + 28, 3, f->width);
         if (f->has_dec) sx_num(line + 33, 3, f->dec);
     }
     if (i < s->n && i == s->cur) {
@@ -274,7 +276,7 @@ static int sx_enter(sx_state *s, int cell)
         s->live = 1;
     } else if (cell == SX_WIDTH || cell == SX_DEC) {
         unsigned v = cell == SX_WIDTH ? f->width : f->dec;
-        if (cell == SX_WIDTH ? f->width != 0 : f->has_dec) sx_num(text, 3, v);
+        if (cell == SX_WIDTH ? f->width || f->zero_width : f->has_dec) sx_num(text, 3, v);
         if (ibase_get_init(s->ip, &s->g, r, b + (cell == SX_WIDTH ? 28 : 33), XB_N, 3, 0, text)) return -1;
         s->live = 1;
     }
@@ -419,7 +421,10 @@ static const char *sx_store(sx_state *s)
     }
     if (s->cell == SX_TYPE) return 0;
     n = sx_cell_number(s, &v);
-    if (s->cell == SX_WIDTH) f->width = (uint8_t)(n < 0 ? 0 : v > 255 ? 255 : v);
+    if (s->cell == SX_WIDTH) {
+        f->width = (uint8_t)(n < 0 ? 0 : v > 255 ? 255 : v);
+        f->zero_width = !f->width && s->g.started;
+    }
     else { f->dec = (uint8_t)(n < 0 || v > 99 ? 99 : v); f->has_dec = 1; }
     sx_drop(s);
     sx_row(s, s->cur);
@@ -773,10 +778,23 @@ static int sx_name_key(int k, int pos)
     if (pos > 0 && ((k >= '0' && k <= '9') || k == '_')) return k;
     return 0;   /* struct-s03 digit, chars: refused, nothing moves */
 }
+/* A key for a cell: F2 to F10 type their text, Enter for its semicolon
+ * (struct-s56, s57); messages and the menu take the key itself. */
+static int sx_typed(sx_state *s)
+{
+    int k;
+    while (!s->typed || !*s->typed) {
+        k = sx_key(s);
+        if (k < IBASE_KEY_F2 || k > IBASE_KEY_F10) return k;
+        for (s->typed = ibase_function_keys; k > IBASE_KEY_F2; k--) s->typed += rt_strlen(s->typed) + 1;
+    }
+    k = *s->typed++;
+    return k == ';' ? IBASE_KEY_ENTER : k;
+}
 static int sx_edit(sx_state *s)
 {
     for (;;) {
-        int k = sx_key(s), rc = SX_GO;
+        int k = sx_typed(s), rc = SX_GO;
         sx_field *f = &s->f[s->cur];
         if (k < 0) return SX_EOF;
         if (k == 0 || k >= IBASE_KEY_F2) continue;
@@ -876,6 +894,7 @@ static int sx_edit(sx_state *s)
         else if ((k == IBASE_KEY_LEFT || k == 19) && s->st.pos == 0) rc = sx_prev(s);
         else {
             if (k == 20) { sx_delete_word(s); continue; }
+            if (k == 25 && s->cell == SX_WIDTH) s->g.started = 1;
             if (s->cell == SX_NAME && k >= 32 && k < 127 && !(k = sx_name_key(k, s->st.pos))) continue;
             rc = ibase_get_key(s->ip, &s->g, &s->st, k);
             if (rc < 0) return SX_EOF;
