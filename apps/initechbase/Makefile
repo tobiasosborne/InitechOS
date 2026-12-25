@@ -175,6 +175,7 @@ smoke-on-image: package $(HOST_OUT)/prog_diff $(HOST_OUT)/mint_clients_dbf $(OUT
  $(HOST_OUT)/screen_capture $(HOST_OUT)/screen_tool
 	sh tests/smoke/run.sh
 	sh tests/native/files.sh capacity "$(TOP)" "$(OUT)/native/capacity"
+	sh tests/f14-smoke.sh
 .PHONY: smoke-on-image
 smoke:
 	+$(MAKE) -C $(TOP) image

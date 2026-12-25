@@ -512,9 +512,11 @@ with the real behaviour pinned in the case named:
 - GET of an undefined name: #12, `Variable not found.`; GET of an expression: #10, `Syntax error.`; non-numeric @ coordinate: #27, `Not a numeric expression.`; non-character PICTURE: #45, `Not a Character expression.`; duplicate GET clause: #36. (All real III+ at the dot prompt, F15a/F15b.)
 - No installed or bundled program uses GET/READ today (working-volume and the Y2K/SALAMI accounting programs checked), so no shipping program needs a feature beyond this floor.
 
-F14 pins the screens for a refused key under SET BELL ON. InitechBase
-emits BEL through INT 21h output. PC-speaker capture and bounded screen
-settling remain tracked in initech-5beoa.
+The host replay checks F14's screens. Installed smoke replays the keys on
+QEMU and Bochs and compares the written values and READKEY codes with the
+same genuine capture. It also checks the InitechBase BEL through INT 21h
+output. Genuine III+ was silent in this replay. A separate direct PIT
+control sounded 896 Hz in the same Bochs capture setup.
 
 ### Format files (SET FORMAT TO)
 
