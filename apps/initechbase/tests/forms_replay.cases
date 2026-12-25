@@ -631,3 +631,4 @@ differs forms-a23-screen dump:mback rows:0+rows:4 the clock runs in a monitor ca
 differs forms-a23-screen dump:page rows:0 the clock runs in a monitor capture and is masked
 differs forms-a23-screen dump:esc rows:0 the clock runs in a monitor capture and is masked
 differs forms-a23-screen dump:mod rows:0 the clock runs in a monitor capture and is masked
+case forms-scoreboard-return

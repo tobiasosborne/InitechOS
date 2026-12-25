@@ -100,6 +100,8 @@ static void h_message(ibase_pal_t *p, uint8_t c, uint8_t a, const char *s, uint3
 { (void)p; ibase_screen_message(&model, c, a, s, n, cursor); }
 static void h_prompt(ibase_pal_t *p, int scoreboard, int cleared)
 { (void)p; ibase_screen_prompt(&model, scoreboard, cleared); }
+static void h_scoreboard(ibase_pal_t *p, int on)
+{ (void)p; ibase_screen_scoreboard(&model, on); }
 static int h_insert(ibase_pal_t *p, int set)
 { (void)p; if (set >= 0) ibase_screen_insert(&model, set); return model.insert; }
 static void h_status(ibase_pal_t *p, int on, const char *path, uint32_t rec, uint32_t count)
@@ -775,6 +777,7 @@ static void replay(const char *dir)
     CHECK(pal && w2_host_bind(&env, pal, &cfg) == 0, "replay PAL bound");
     pal->paint = h_paint; pal->say_screen = h_say; pal->gotoxy = h_gotoxy; pal->set_attr = h_attr;
     pal->conout = h_conout; pal->prompt = h_prompt; pal->status = h_status;
+    pal->scoreboard = h_scoreboard;
     pal->status_palette = h_status_palette;
     pal->message = h_message; pal->insert_mode = h_insert;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;

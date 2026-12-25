@@ -119,6 +119,7 @@ int main(void)
           "null dot-command input returns EOF (at-enter PAL extension)");
     CHECK(p->prompt!=NULL,"null dot-prompt preparation is callable");
     if(p->prompt) p->prompt(p,1,0);
+    if(p->scoreboard) p->scoreboard(p,1);
 
 	/* terminal extension: conin_char EOF (<0); gotoxy/set_attr void no-ops. */
 	CHECK(p->conin_char(p) < 0,

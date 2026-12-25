@@ -133,13 +133,16 @@ static int     null_insert_mode(ibase_pal_t *p, int set)
 static void null_status_palette(ibase_pal_t *p, uint8_t standard, uint8_t status)
 { (void)p; (void)standard; (void)status; }
 
+static void null_scoreboard(ibase_pal_t *p,int on)
+{ (void)p;(void)on; }
+
 /* The exported null vtable: every slot bound (the completeness proof). */
 /* Designated, not positional: a slot appended to struct ibase_pal can no
  * longer shift its neighbours into the wrong type (wave-1 review, 2026-10-25).
  * Designated initializers do not warn on an omitted slot, so completeness is
  * pinned by the slot count below: a member added to pal.h fails this build
  * until it is bound here AND counted (CLAUDE.md, The constitution: fail at compile time). */
-#define IBASE_PAL_SLOTS 40u
+#define IBASE_PAL_SLOTS 41u
 _Static_assert(sizeof(ibase_pal_t) == IBASE_PAL_SLOTS * sizeof(void (*)(void)),
                "ibase_pal gained or lost a slot: bind it in ibase_pal_null and update IBASE_PAL_SLOTS");
 
@@ -178,6 +181,7 @@ ibase_pal_t ibase_pal_null = {
 	.printout          = null_printout,
 	.paint             = null_paint,
 	.prompt            = null_prompt,
+	.scoreboard        = null_scoreboard,
 	.conin_command     = null_conin_line,
 	.program_key       = null_program_key,
 	.message           = null_message,

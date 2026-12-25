@@ -32,6 +32,7 @@ void ibase_screen_palette(ibase_screen *,uint8_t,uint8_t);
 void ibase_screen_at(ibase_screen *,uint8_t,uint8_t,const char *,uint32_t);
 void ibase_screen_write(ibase_screen *,const char *,uint32_t);
 void ibase_screen_prompt(ibase_screen *,int,int);
+void ibase_screen_scoreboard(ibase_screen *,int);
 void ibase_screen_insert(ibase_screen *,int);
 void ibase_screen_message(ibase_screen *,uint8_t,uint8_t,const char *,uint32_t,uint8_t);
 #endif

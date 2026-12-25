@@ -223,6 +223,7 @@ struct ibase_pal {
      * -PAL_EKEYS that nothing was read: a keyboard and a screen are there and
      * the dot prompt edits the line itself with conin_char and paint. */
     void (*prompt)(ibase_pal_t *,int scoreboard,int cleared);
+    void (*scoreboard)(ibase_pal_t *,int on);
     int32_t (*conin_command)(ibase_pal_t *,char *,uint32_t);
 
     /* ---- command processor: dBASE III PLUS RUN / ! (initech-n8q8) ----

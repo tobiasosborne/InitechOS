@@ -794,6 +794,11 @@ static void dos_prompt(ibase_pal_t *p,int scoreboard,int cleared)
     ibase_screen_prompt(s,scoreboard,cleared);
     dos_cursor(p,s->row,s->col);
 }
+static void dos_scoreboard(ibase_pal_t *p,int on)
+{
+    ibase_screen_scoreboard(&state_of(p)->screen,on);
+    dos_cursor(p,0,0);
+}
 
 /* Ref: pal.h conin_line and ADR-0009 DEC-06. AH=3Fh stdin is a byte
  * stream when redirected. The shared framer preserves read-ahead and CRLF
@@ -1510,6 +1515,7 @@ ibase_pal_t *pal_dos_make(void)
     ibase_screen_init(&st->screen,dos_draw,&st->vtable);
     st->screen.scroll=dos_scroll;
     st->vtable.prompt=dos_prompt;
+    st->vtable.scoreboard=dos_scoreboard;
     st->vtable.conin_command=dos_conin_command;
     st->vtable.status=dos_status;
     st->vtable.status_palette=dos_status_palette;

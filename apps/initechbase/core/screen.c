@@ -121,16 +121,20 @@ static void next_row(ibase_screen *s)
     s->row=bottom;
     scroll(s,bottom);
 }
+/* III+ forms-scoreboard-return: SET clears immediately, even in a program
+ * or when the value is unchanged. Output after SET survives the return. */
+void ibase_screen_scoreboard(ibase_screen *s,int on)
+{
+    s->scoreboard=(uint8_t)on;
+    clear_page(s);
+    if(s->active && s->draw) s->draw(s->user,22,0,s->status_attr,s->status,80);
+}
 /* Real III+ at-dot d1..d8, at-dot-c e1/e4/e5/e7 and at-to-b TEd.
  * Enter has only returned the cursor to column zero; only this prompt scrolls.
  * CLEAR's scoreboard cleanup is deferred until here, once per CLEAR. */
 void ibase_screen_prompt(ibase_screen *s,int scoreboard,int cleared)
 {
     uint8_t bottom=s->active?21:24;
-    if(s->scoreboard!=(uint8_t)scoreboard) {
-        clear_page(s);
-        if(s->active && s->draw)s->draw(s->user,22,0,s->status_attr,s->status,80);
-    }
     s->scoreboard=(uint8_t)scoreboard;
     if(cleared && scoreboard) {
         rt_memset(s->text[0]+39,' ',41);

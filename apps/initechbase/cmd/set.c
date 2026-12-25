@@ -1202,8 +1202,7 @@ static IBASE_OVL_TEXT(set) int set_opt_onoff_ctx(xb_interp *ip, const char *s, i
     if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
     if(which==0) ctx->set_heading=(uint8_t)on;
     else if(which==1) ctx->set_console=(uint8_t)on;
-    else if(which==2) ctx->set_status=(uint8_t)on;
-    else ctx->scoreboard_off=(uint8_t)!on;
+    else ctx->set_status=(uint8_t)on;
     return CMD_OK;
 }
 static IBASE_OVL_TEXT(set) int set_opt_heading(xb_interp *ip, set_state *ss, const char *s, int *err_code)
@@ -1244,7 +1243,20 @@ static IBASE_OVL_TEXT(set) int set_opt_carry(xb_interp *ip, set_state *ss, const
     return CMD_OK;
 }
 static IBASE_OVL_TEXT(set) int set_opt_scoreboard(xb_interp *ip, set_state *ss, const char *s, int *err_code)
-{ (void)ss; return set_opt_onoff_ctx(ip,s,err_code,3); }
+{
+    int on;
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    xb_ctx *ctx=xb_interp_ctx(ip);
+    (void)ss;
+    if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
+    ctx->scoreboard_off=(uint8_t)!on;
+    if(pal->scoreboard && pal_console_attached(pal)) {
+        pal->scoreboard(pal,on);
+        ctx->screen_row=ctx->screen_col=0;
+        ctx->screen_cleared=0;
+    }
+    return CMD_OK;
+}
 
 /* SET MEMOWIDTH TO <expN>. Ref: real III+ 1.1 captures set-mint/memowidth
  * (GOLD.OUT: errors 27/10/46) plus W2-mint probes: the operand is truncated
