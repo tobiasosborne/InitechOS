@@ -21,6 +21,7 @@
 #include "ibase/workarea.h"
 #include "ibase/forms.h"
 #include "ibase/edit.h"
+#include "ibase/set.h"
 #include "ibase/file_write.h"
 #include "ibase/ovl.h"
 #include "ibase/screens.h"
@@ -45,14 +46,13 @@ typedef struct {
 typedef struct { int16_t dbl, r1, c1, r2, c2; } sc_box;
 typedef struct {
     xb_interp *ip; ibase_pal_t *pal;
-    ibase_file_write out;
     char path[SC_PATH], name[24];
     char newdb[SC_PATH];                    /* the database made here, until it has a field */
     ibase_field_def db[SC_FLDS]; int ndb, dbopen, dbnew, dbchanged;
     sc_fld f[SC_FLDS]; int nf;
     sc_box b[SC_BOXES]; int nb;
     int row, col, top, shown;               /* the blackboard's cursor and its first row in view */
-    int menu, sel, modify;
+    int menu, sel, modify, loaded;
     int seen;                               /* the blackboard has been shown */
     int quiet;                              /* Modify again from the blackboard: no Opt */
     int cur;                                /* Modify's field, or -1: a new one */
@@ -1274,25 +1274,50 @@ static T void sc_16(int v) { sc_byte(v & 255); sc_byte(v >> 8 & 255); }
 static T void sc_bytes(const char *s, int n) { while (n-- > 0) sc_byte(*s++); }
 static T void sc_nl(void) { sc_byte(13); sc_byte(10); }
 static T void sc_int2(int v, int w) { char b[12]; sc_num(b, v, w); sc_str(b); }
-/* Write one of the three files: the screen's name with extension `ext`. */
-static T int sc_begin(int ext)
+static T void sc_output_path(char *p, int ext)
 {
-    char p[SC_PATH];
     int n = sc_len(Z.path), i, dot = n;
-    for (i = 0; i < n; i++) if (Z.path[i] == '.') dot = i; else if (Z.path[i] == '\\') dot = n;
+    for (i = 0; i < n; i++) {
+        if (Z.path[i] == '.') dot = i;
+        else if (Z.path[i] == '\\' || Z.path[i] == '/' || Z.path[i] == ':') dot = n;
+    }
     if (ext == W_SCR) sc_cat(p, Z.path);
     else { rt_memcpy(p, Z.path, (uint32_t)dot); sc_cat(p + dot, sc_w(ext)); }
+}
+/* An existing design was explicitly opened for editing. Other output
+ * predecessors need the SAFETY question (as in forms-view-safety). */
+static T int sc_confirm_output(int ext)
+{
+    char path[SC_PATH];
+    pal_fd fd;
+    int key;
+    sc_output_path(path, ext);
+    if (wa_output_is_open(xb_interp_env(Z.ip), path)) return -3;
+    if (!set_get_safety(Z.ip) || (Z.loaded && ext != W_TXT)) return 1;
+    fd = Z.pal->open(Z.pal, path, PAL_RD);
+    if (fd == -PAL_ENOENT) return 1;
+    if (fd < 0 || Z.pal->close(Z.pal, fd)) return -29;
+    sc_center(22, 0x0F, path);
+    sc_center(23, 0x0F, "File already exists, overwrite it? (Y/N)");
+    key = sc_key();
+    return key == 'Y' || key == 'y';
+}
+/* Write one of the three files to a stage. */
+static T int sc_begin(int ext, ibase_file_write *out)
+{
+    char p[SC_PATH];
+    sc_output_path(p, ext);
     Z.nbuf = Z.err = 0;
-    if (ibase_file_begin(&Z.out, Z.pal, p)) return -1;
-    Z.fd = Z.out.fd;
+    if (ibase_file_begin(out, Z.pal, p)) return -1;
+    Z.fd = out->fd;
     return 0;
 }
-static T int sc_commit(void)
+static T int sc_end_file(ibase_file_write *out)
 {
     sc_byte(0x1A);
     sc_flush();
-    if (Z.err) { ibase_file_abort(&Z.out); return -1; }
-    return ibase_file_commit(&Z.out, 0) ? -1 : 0;
+    if (Z.err) { ibase_file_abort(out); return -1; }
+    return 0;
 }
 static T void sc_part(const char *s)
 {
@@ -1302,10 +1327,10 @@ static T void sc_part(const char *s)
 /* The .SCR: a 74-byte record and four strings for each field, 19 bytes for
  * each box, then the image. The bytes III+ leaves from its memory (the ends
  * of the names, four addresses) are zero here. */
-static T int sc_write_scr(void)
+static T int sc_write_scr(ibase_file_write *out)
 {
     int i, j, r, n;
-    if (sc_begin(W_SCR)) return -1;
+    if (sc_begin(W_SCR, out)) return -1;
     for (i = 0; i < Z.nf; i++) {
         const sc_fld *f = &Z.f[i];
         sc_byte(',');
@@ -1332,7 +1357,7 @@ static T int sc_write_scr(void)
         sc_bytes(Z.img[r], j);
         sc_nl();
     }
-    return sc_commit();
+    return sc_end_file(out);
 }
 /* "@ rr, cc" with the row on its own page. */
 static T void sc_atpos(int r, int c)
@@ -1353,10 +1378,10 @@ static T int sc_pages(int n)
 }
 /* The .FMT: each row's texts and fields from the left, the page's boxes
  * after them, READ between pages. */
-static T int sc_write_fmt(void)
+static T int sc_write_fmt(ibase_file_write *out)
 {
     int rows = sc_lastrow(), np = sc_pages(rows), p, r, c, i, a, e;
-    if (sc_begin(W_FMT)) return -1;
+    if (sc_begin(W_FMT, out)) return -1;
     for (p = 0; p < np; p++) {
         if (p) sc_str(sc_w(W_READ));
         for (r = p * SC_PAGE; r < (p + 1) * SC_PAGE; r++) {
@@ -1395,14 +1420,14 @@ static T int sc_write_fmt(void)
             sc_nl();
         }
     }
-    return sc_commit();
+    return sc_end_file(out);
 }
 static T void sc_left(const char *s, int w) { sc_str(s); for (w -= sc_len(s); w > 0; w--) sc_byte(' '); }
 /* The .TXT: a table of the fields and a picture of each page (s14). */
-static T int sc_write_txt(void)
+static T int sc_write_txt(ibase_file_write *out)
 {
     int rows = sc_lastrow(), np = sc_pages(rows), p, r, c, i, e;
-    if (sc_begin(W_TXT)) return -1;
+    if (sc_begin(W_TXT, out)) return -1;
     if (Z.nf) sc_str(sc_w(W_T1));           /* no fields, no heading */
     for (i = 0; Z.nf && Z.name[i] && Z.name[i] != '.'; i++) sc_byte(Z.name[i]);
     if (Z.nf) sc_str(sc_w(W_T2));
@@ -1426,7 +1451,44 @@ static T int sc_write_txt(void)
             sc_nl();
         }
     }
-    return sc_commit();
+    return sc_end_file(out);
+}
+static T int sc_save(int design, int *ec)
+{
+    ibase_file_write out[3];
+    int ext[3], n = 0, staged = 0, installed = 0, i, rc;
+    if (design) { ext[n++] = W_SCR; ext[n++] = W_FMT; }
+    if (Z.txt) ext[n++] = W_TXT;
+    for (i = 0; i < n; i++) {
+        rc = sc_confirm_output(ext[i]);
+        if (rc <= 0) { *ec = -rc; return 0; }
+    }
+    for (; staged < n; staged++) {
+        ibase_file_write *file = &out[staged];
+        rc = ext[staged] == W_SCR ? sc_write_scr(file) :
+             ext[staged] == W_FMT ? sc_write_fmt(file) : sc_write_txt(file);
+        if (rc) {
+            while (staged) ibase_file_abort(&out[--staged]);
+            *ec = 29;
+            return 0;
+        }
+    }
+    for (; installed < n; installed++) {
+        if (ibase_file_install(&out[installed], 0)) {
+            for (i = n - 1; i > installed; i--) ibase_file_abort(&out[i]);
+            while (installed) (void)ibase_file_restore(&out[--installed]);
+            *ec = 29;
+            return 0;
+        }
+    }
+    /* A rejected schema rewrite must also leave every design output alone. */
+    if (design && sc_commitdb()) {
+        while (installed) (void)ibase_file_restore(&out[--installed]);
+        *ec = Z.fault;
+        return 0;
+    }
+    for (i = 0; i < n; i++) ibase_file_accept(&out[i]);
+    return design;
 }
 static T int sc_get(void)
 {
@@ -1495,6 +1557,7 @@ static T int sc_read(void)
         if (c == 10) { r++; i = 0; continue; }
         if (r < SC_ROWS && i < 80) Z.img[r][i++] = c == 4 ? 5 : (char)c;
     }
+    if (Z.err) return -1;
     for (i = 0; i < Z.nf; i++) sc_mark(&Z.f[i], 1);
     return 0;
 }
@@ -1506,6 +1569,7 @@ static T int sc_load(void)
     Z.nbuf = Z.rd = Z.err = 0;
     rc = sc_read();
     if (Z.pal->close(Z.pal, Z.fd) || rc) return 29;
+    Z.loaded = 1;
     return 0;
 }
 
@@ -1574,7 +1638,7 @@ static T int sc_build(int *ec)
             } else if (Z.menu == M_MOD) sc_modify();
             else if (Z.menu == M_OPT) {
                 if (!Z.sel) Z.txt = 1;
-                else if (Z.dbopen) {
+                else {
                     sc_rows();
                     sc_draw(-1, Z.sel == 2);
                     if (sc_board()) to = M_EXIT; else { to = M_MOD; Z.quiet = Z.menu == M_MOD; }
@@ -1583,11 +1647,7 @@ static T int sc_build(int *ec)
                     continue;
                 }
             } else if (Z.sel) { if (sc_ask(14, W_ABANDON)) return 0; }
-            else {
-                if (sc_commitdb()) { *ec = Z.fault; return 0; }
-                if (sc_write_scr() || sc_write_fmt()) *ec = 29;
-                return !*ec;
-            }
+            else return 1;
         } else for (i = 0; i < 4; i++) if (sc_title[i][1] == sc_upper(k)) to = i;
         if (Z.fault) { *ec = Z.fault; return 0; }
         if (to >= 0) { Z.menu = to; Z.quiet = 0; sc_define(); }
@@ -1600,8 +1660,7 @@ static T int screens_ovl_entry(int k, xb_interp *ip, const char *args, int *ec)
     (void)ip;
     if ((*ec = sc_setup(args, k)) != 0) return 0;
     k = sc_build(ec);
-    if (Z.txt && !*ec && sc_write_txt()) { *ec = 29; return 0; }
-    return k;
+    return *ec ? 0 : sc_save(k, ec);
 }
 IBASE_OVL_HEADER(screens, IBASE_OVL_SCREENS, screens_ovl_entry);
 

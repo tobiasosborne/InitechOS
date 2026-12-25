@@ -104,8 +104,10 @@ static inline int ibase_file_restore(ibase_file_write *t)
 static inline int ibase_file_install(ibase_file_write *t,pal_fd *live)
 {
     ibase_pal_t *p=t->pal;int rc;pal_fd f;
-    rc=p->close(p,t->fd);t->fd=-1;
-    if(rc){ibase_file_abort(t);return rc;}
+    if(t->fd>=0){
+        rc=p->close(p,t->fd);t->fd=-1;
+        if(rc){ibase_file_abort(t);return rc;}
+    }
     if(live && *live>=0){rc=p->close(p,*live);*live=-1;if(rc){ibase_file_abort(t);return rc;}}
     f=p->open(p,t->name,PAL_RD);
     if(f>=0){

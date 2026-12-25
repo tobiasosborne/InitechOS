@@ -28,6 +28,7 @@
 #include "ibase/edit.h"
 #include "ibase/screen.h"
 #include "ibase/screens.h"
+#include "ibase/file_write.h"
 
 #define SX_MAX   128      /* III+ fields per table */
 #define SX_BYTES 4000     /* struct-s01: Bytes remaining starts at 4000 */
@@ -962,13 +963,14 @@ static int sx_has_memo(const dbf_field_spec *spec, int n)
 /* A memo file that received no memo ends with one 0x1A after its header
  * block, 513 bytes (struct-s01 NEWT.DBT, struct-s10 CLIENTS.DBT); the
  * first memo written later lands on top of it. */
-static void sx_memo_eof(ibase_pal_t *pal, const char *memo)
+static int sx_memo_eof(ibase_pal_t *pal, const char *memo)
 {
     static const uint8_t eof = 0x1a;
     pal_fd fd = pal->open(pal, memo, PAL_RDWR);
-    if (fd < 0) return;
-    if (pal->seek(pal, fd, 0, PAL_SEEK_END) == 512) (void)pal->write(pal, fd, &eof, 1);
-    (void)pal->close(pal, fd);
+    if (fd < 0) return -1;
+    int32_t end = pal->seek(pal, fd, 0, PAL_SEEK_END);
+    int bad = end < 0 || (end == 512 && pal->write(pal, fd, &eof, 1) != 1);
+    return pal->close(pal, fd) || bad ? -1 : 0;
 }
 static dbf_field_spec sx_spec[SX_MAX];
 static int sx_src[SX_MAX];
@@ -1031,38 +1033,102 @@ static int sx_convert(xb_interp *ip, dbf_table *src, uint32_t r, const dbf_field
     }
     return 0;
 }
+typedef struct {
+    ibase_file_write data, backup;
+} sx_rewrite_file;
+
+/* The codecs open and close the stage by name. Reserving it first keeps its
+ * DOS name distinct from all other data and backup stages in the save. */
+static int sx_begin_stage(ibase_file_write *file, ibase_pal_t *pal, const char *name)
+{
+    if (ibase_file_begin(file, pal, name)) { file->pal = 0; return -1; }
+    int rc = pal->close(pal, file->fd);
+    file->fd = -1;
+    if (rc) { ibase_file_abort(file); file->pal = 0; }
+    return rc;
+}
+
+/* Keep the original table under its period backup name without copying it.
+ * The old contents of that backup stay in the transaction until reopen. */
+static int sx_install_rewrite(sx_rewrite_file *file, int replacement)
+{
+    ibase_file_write *data = &file->data, *backup = &file->backup;
+    ibase_pal_t *pal = data->pal;
+    if (replacement) {
+        if (ibase_file_install(data, 0)) { data->pal = 0; return -1; }
+    } else {
+        if (pal->rename(pal, data->name, data->backup)) return -1;
+        data->old = 1;
+    }
+    if (!data->old) return 0;
+    pal_fd fd = pal->open(pal, backup->name, PAL_RD);
+    if (fd >= 0) {
+        if (pal->close(pal, fd) || pal->rename(pal, backup->name, backup->backup)) return -1;
+        backup->old = 1;
+    } else if (fd != -PAL_ENOENT) return -1;
+    if (pal->rename(pal, data->backup, backup->name)) return -1;
+    backup->installed = 1;
+    return 0;
+}
+
+static void sx_restore_rewrite(sx_rewrite_file *file)
+{
+    ibase_file_write *data = &file->data, *backup = &file->backup;
+    if (backup->installed) {
+        if (data->pal->rename(data->pal, backup->name, data->backup)) {
+            /* The original is still at the permanent backup name. */
+            if (backup->old) ibase_file_recovery(backup);
+            backup->old = 0;
+            ibase_file_recovery(backup);
+            return;
+        }
+        backup->installed = 0;
+    }
+    if (backup->pal) (void)ibase_file_restore(backup);
+    if (data->pal) (void)ibase_file_restore(data);
+}
+
+static void sx_accept_rewrite(sx_rewrite_file *file)
+{
+    /* A promoted predecessor has already left the temporary backup name. */
+    if (!file->data.installed) ibase_file_abort(&file->data);
+    file->data.old = 0;
+    ibase_file_accept(&file->data);
+    if (file->backup.pal) {
+        ibase_file_accept(&file->backup);
+        ibase_file_abort(&file->backup);
+    }
+}
+
 static int sx_write_modified(sx_state *s, int copied, int *ec)
 {
     ibase_pal_t *pal = s->pal;
     wa_env *env = xb_interp_env(s->ip);
     int area = wa_selected(env), nf = sx_schema(s, sx_spec, sx_src), i, j, rc = 0, del;
-    dbf_table *old = wa_table(env, area), *src = 0, *out = 0;
-    dbt_file *om = 0, *nm = 0;
+    dbf_table *src = wa_table(env, area), *out = 0;
+    dbt_file *om = wa_memo(env, area), *nm = 0;
+    sx_rewrite_file table = {0}, memos = {0};
     char path[SX_PATH], bak[SX_PATH], memo[SX_PATH], tbk[SX_PATH], alias[16];
-    int had_memo, defaulted;
+    int had_memo = dbf_has_memo(src), has_memo = sx_has_memo(sx_spec, nf), defaulted, closed = 0;
     uint32_t n, r;
     static xb_val row[SX_MAX], put[SX_MAX];
     static uint8_t raw[SX_MAX];
     xb_ctx *ctx = xb_interp_ctx(s->ip);
     uint32_t mark = ctx->scratch_used;
     const char *a = wa_alias(env, area);
-    uint32_t len = rt_strlen(dbf_name(old));
+    uint32_t len = rt_strlen(dbf_name(src));
     if (len >= SX_PATH - 5) { *ec = 29; return -1; }
-    rt_memcpy(path, dbf_name(old), len + 1);
+    rt_memcpy(path, dbf_name(src), len + 1);
     rt_memset(alias, 0, sizeof alias);
     for (i = 0; a && a[i] && i < 15; i++) alias[i] = a[i];
     defaulted = len >= 4 && !rt_strncmp(path + len - 4, ".DBF", 4);
-    had_memo = dbf_has_memo(old);
     sx_with_ext(bak, path, ".BAK"); sx_with_ext(memo, path, ".DBT"); sx_with_ext(tbk, path, ".TBK");
-    wa_close(env, area);
-    (void)pal->remove(pal, bak);
-    if (pal->rename(pal, path, bak)) { *ec = 29; return -1; }
-    if (had_memo) { (void)pal->remove(pal, tbk); if (pal->rename(pal, memo, tbk)) rc = 29; }
-    if (!rc && dbf_open(pal, bak, &src)) rc = 29;
-    if (!rc && had_memo && dbt_open(pal, tbk, 0, &om)) rc = 29;
-    if (!rc && dbf_create(pal, path, sx_spec, nf, &out)) rc = 29;
-    if (!rc && sx_has_memo(sx_spec, nf) && dbt_create(pal, memo, &nm)) rc = 29;
-    n = rc ? 0 : dbf_nrec(src);
+    if (sx_begin_stage(&table.data, pal, path) || sx_begin_stage(&table.backup, pal, bak) ||
+        ((had_memo || has_memo) && sx_begin_stage(&memos.data, pal, memo)) ||
+        ((had_memo || has_memo) && sx_begin_stage(&memos.backup, pal, tbk))) rc = 29;
+    if (!rc && ((had_memo && !om) || dbf_create(pal, table.data.stage, sx_spec, nf, &out))) rc = 29;
+    if (!rc && has_memo && dbt_create(pal, memos.data.stage, &nm)) rc = 29;
+    n = dbf_nrec(src);
     for (r = 1; !rc && r <= n; r++) {
         if (dbf_read_rec(src, r, row, &del)) { rc = 29; break; }
         for (j = 0; j < nf; j++) {
@@ -1104,11 +1170,29 @@ static int sx_write_modified(sx_state *s, int copied, int *ec)
     }
     if (!rc && dbf_flush(out)) rc = 29;
     if (out) dbf_close(out);
-    if (nm) { if (!rc && dbt_flush(nm)) rc = 29; dbt_close(nm); if (!rc) sx_memo_eof(pal, memo); }
-    if (src) dbf_close(src);
-    if (om) dbt_close(om);
-    if (rc) { *ec = rc; return -1; }
-    if (wa_set_open_rw(env, area, path, alias[0] ? alias : 0, 0)) { *ec = 29; return -1; }
+    if (nm) {
+        if (!rc && dbt_flush(nm)) rc = 29;
+        dbt_close(nm);
+        if (!rc && sx_memo_eof(pal, memos.data.stage)) rc = 29;
+    }
+    ctx->scratch_used = mark;
+    if (!rc) {
+        wa_close(env, area);
+        closed = 1;
+        if (sx_install_rewrite(&table, 1) ||
+            (memos.data.pal && sx_install_rewrite(&memos, has_memo)) ||
+            wa_set_open_rw(env, area, path, alias[0] ? alias : 0, 0)) rc = 29;
+    }
+    if (rc) {
+        sx_restore_rewrite(&memos);
+        sx_restore_rewrite(&table);
+        if (closed && !wa_set_open_rw(env, area, path, alias[0] ? alias : 0, 0))
+            wa_note_default_ext(env, area, defaulted);
+        *ec = rc;
+        return -1;
+    }
+    if (memos.data.pal) sx_accept_rewrite(&memos);
+    sx_accept_rewrite(&table);
     wa_note_default_ext(env, area, defaulted);
     /* III+ reopens the table without its indexes, which stay on disk as they
      * were, on the last record it copied, wherever it stood before (s17). */

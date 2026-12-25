@@ -81,7 +81,7 @@ case "$name" in
   # sequential order. Each is awaited in that order; the first failing mode
   # ends the run, its batch-mates are stopped, and the printed logs are
   # exactly those the sequential loop printed.
-  for batch in "append lifetime safety writes" "ndxfail rowfail dbtfail retry" "packfail fromfail blankfail"; do
+  for batch in "append lifetime safety writes" "ndxfail rowfail dbtfail retry" "packfail fromfail blankfail screenfiles"; do
    pids=
    for mode in $batch; do
     mkdir -p "modes/$mode/build/dbsafe" "modes/$mode/build/ibase-audit" "modes/$mode/build/ibase.audit"

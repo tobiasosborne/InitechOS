@@ -19,6 +19,7 @@
 #include "ibase/ndx.h"
 #include "ibase/set.h"
 #include "ibase/nav.h"
+#include "ibase/screens.h"
 TEST_HARNESS();
 struct pal_host_cfg { uint8_t yy,mm,dd; uint32_t heap_size; };
 extern ibase_pal_t *pal_host_make(struct pal_host_cfg);
@@ -28,6 +29,7 @@ extern int proc_register(xb_interp *);
 extern int mutate_register(xb_interp *);
 extern int report_register(xb_interp *);
 extern int query_register(xb_interp *);
+extern int screens_register(xb_interp *);
 static struct {
     ibase_pal_t p; ibase_pal_t *inner; xb_interp *ip;
     const char *script[32]; int line;
@@ -798,6 +800,127 @@ static void new_output_tests(void){
     }
     printf("NEW OUTPUT recovered failures=%u\n",failures);
 }
+static const char *screen_keys;
+static char screen_row23[81];
+static int screen_drew_box;
+
+static int32_t screen_input(ibase_pal_t *p)
+{
+    static int extended;
+    unsigned char key;
+    (void)p;
+    screen_drew_box |= strstr(screen_row23,"Position cursor to box corner") != NULL;
+    if (!*screen_keys) return -1;
+    if (extended) {
+        extended=0;
+        return (unsigned char)*screen_keys++ - 128;
+    }
+    key=(unsigned char)*screen_keys;
+    if (key>=128) { extended=1;return 0; }
+    screen_keys++;
+    return key;
+}
+
+static int screen_paint(ibase_pal_t *p,uint8_t row_num,uint8_t col,const char *s,uint32_t n)
+{
+    (void)p;
+    if (row_num==23 && col+n<=80) memcpy(screen_row23+col,s,n);
+    return 0;
+}
+
+static void screen_attr(ibase_pal_t *p,uint8_t colour)
+{ (void)p;(void)colour; }
+
+static int screen_drive(ibase_pal_t *p)
+{ (void)p;return 'C'; }
+
+static void screen_file(const char *name,const char *bytes,size_t n)
+{
+    FILE *f=fopen(name,"wb");
+    CHECK(f && fwrite(bytes,1,n,f)==n,"screen fixture written");
+    if(f) fclose(f);
+}
+
+static void screen_files_tests(void)
+{
+    static const char scr[]="..OLD   \r\n\032";
+    static const char fmt[]="@ 1, 1 SAY \"Predecessor\"\r\n\032";
+    ibase_pal_t *p=setup();
+    p->paint=screen_paint;p->set_attr=screen_attr;p->conin_char=screen_input;
+    p->curdrive=screen_drive;
+    c.ip=xb_interp_make(p);
+    screens_register(c.ip);set_register(c.ip);
+    screen_file("BOX.FMT",fmt,sizeof fmt-1);
+    CHECK(ibase_do(c.ip,"SET SAFETY ON")==0,"screen safety on");
+    screen_keys="e\rN";
+    CHECK(ibase_do(c.ip,"CREATE SCREEN BOX")==0,"declining overwrite returns to command input");
+    CHECK(readbytes("BOX.FMT")==sizeof fmt-1 && !memcmp(extracted,fmt,sizeof fmt-1),
+          "SAFETY preserves a format that exists without its screen");
+    CHECK(access("BOX.SCR",F_OK)!=0,"declining overwrite leaves no screen");
+    CHECK(ibase_do(c.ip,"SET SAFETY OFF")==0,"screen safety off");
+    screen_file("BOX.SCR",scr,sizeof scr-1);
+    screen_file("BOX.FMT",fmt,sizeof fmt-1);
+    /* A refused second write must preserve both predecessors. */
+    c.armed=1;c.boundary=2;
+    screen_keys="e\r";
+    CHECK(ibase_do(c.ip,"MODIFY SCREEN BOX")!=0 && c.hit,"second stage reports ENOSPC");
+    c.armed=0;
+    CHECK(readbytes("BOX.SCR")==sizeof scr-1 && !memcmp(extracted,scr,sizeof scr-1),
+          "a failed format write preserves the screen byte for byte");
+    CHECK(readbytes("BOX.FMT")==sizeof fmt-1 && !memcmp(extracted,fmt,sizeof fmt-1),
+          "a failed format write preserves the format byte for byte");
+    CHECK(!stage_left(),"screen save cleans rejected stages");
+    screen_file("CUT.SCR",scr,sizeof scr-2);
+    screen_keys="e\r";
+    CHECK(ibase_do(c.ip,"MODIFY SCREEN CUT")!=0,"a truncated screen is refused before editing");
+    CHECK(readbytes("CUT.SCR")==sizeof scr-2 && !memcmp(extracted,scr,sizeof scr-2),
+          "refusing a truncated screen leaves the file alone");
+
+    /* Genuine III+ opens the corner picker from Options with no table. */
+    screen_keys="o\xd0\r\033\033e\r";
+    CHECK(ibase_do(c.ip,"CREATE SCREEN LINE")==0,"leaving Draw returns to command input");
+    CHECK(screen_drew_box,"Draw single bar opens the corner picker without a table");
+
+    char source[1300], memo[4096];
+    static const char backup[]="Prior backup";
+    snprintf(source,sizeof source,"%s/tests/xbase_prog_diff/screen-mint/forms-s17-delete-keep/SETUP/FORM.DBF",project_root);
+    copy_local(source,"FORM.DBF");
+    memcpy(source+strlen(source)-1,"T",2);
+    copy_local(source,"FORM.DBT");
+    olen=readbytes("FORM.DBF");memcpy(original,extracted,olen);
+    size_t mlen=readbytes("FORM.DBT");
+    CHECK(mlen<=sizeof memo,"memo fixture fits the oracle buffer");
+    if(mlen>sizeof memo) return;
+    memcpy(memo,extracted,mlen);
+    screen_file("FORM.BAK",backup,sizeof backup-1);
+    screen_file("FORM.TBK",backup,sizeof backup-1);
+    wa_env *env=xb_interp_env(c.ip);
+    CHECK(wa_set_open_rw(env,1,"FORM.DBF",0,0)==0,"screen opens the genuine table");
+    dbf_table *table=wa_table(env,1);
+    if(table) {
+        ibase_field_def fields[128];
+        int n=dbf_nfields(table),ec=0;
+        for(int i=0;i<n;i++) {
+            const dbf_field_t *field=dbf_field(table,i);
+            memcpy(fields[i].name,field->name,sizeof fields[i].name);
+            fields[i].type=field->type;
+            fields[i].width=field->field_len;
+            fields[i].dec=field->dec_count;
+        }
+        c.calls=0;c.hit=0;c.armed=1;c.boundary=1;
+        CHECK(ibase_struct_rewrite(c.ip,fields,n,0,1,&ec)!=0 && c.hit,"full disk refuses the database rewrite");
+        c.armed=0;
+        CHECK(readbytes("FORM.DBF")==olen && !memcmp(extracted,original,olen),"failed rewrite preserves the table");
+        CHECK(readbytes("FORM.DBT")==mlen && !memcmp(extracted,memo,mlen),"failed rewrite preserves the memo file");
+        CHECK(readbytes("FORM.BAK")==sizeof backup-1 && !memcmp(extracted,backup,sizeof backup-1),
+              "failed rewrite preserves the prior table backup");
+        CHECK(readbytes("FORM.TBK")==sizeof backup-1 && !memcmp(extracted,backup,sizeof backup-1),
+              "failed rewrite preserves the prior memo backup");
+        CHECK(!stage_left(),"database rewrite cleans rejected stages");
+    }
+    xb_interp_free(c.ip);pal_host_free(c.inner);
+}
+
 int main(int argc,char **argv){
     const char *mode=argc>1?argv[1]:"append";
     char directory[]="build/dbsafe/host-XXXXXX";
@@ -806,6 +929,7 @@ int main(int argc,char **argv){
     CHECK(getcwd(project_root,sizeof project_root)!=NULL,"factory project root");
     CHECK(mkdtemp(directory)!=NULL,"private oracle directory");
     if(chdir(directory) || mkdir("build",0700) || mkdir("build/dbsafe",0700)) return 2;
-    if(!strcmp(mode,"fromfail")){indexed_command_failure_tests(1);append_batch_failure_tests();}else if(!strcmp(mode,"blankfail"))indexed_command_failure_tests(2);else if(!strcmp(mode,"packfail"))indexed_command_failure_tests(0);else if(!strcmp(mode,"retry")){rejected_command_tests();new_output_tests();}else if(!strcmp(mode,"append"))append_tests();else if(!strcmp(mode,"lifetime"))lifecycle_tests();else if(!strcmp(mode,"flush"))flush_tests();else if(!strcmp(mode,"ndxfail"))incremental_failure_tests();else if(!strcmp(mode,"rowfail"))indexed_replace_failure_tests();else if(!strcmp(mode,"dbtfail"))memo_failure_tests();else if(!strcmp(mode,"writes")){flush_tests();output_tests();metadata_tests();index_tests();output_alias_tests();final_index_tests();persistent_rename_tests();}else safety_tests();
+    if(!strcmp(mode,"screenfiles")) screen_files_tests();
+    else if(!strcmp(mode,"fromfail")){indexed_command_failure_tests(1);append_batch_failure_tests();}else if(!strcmp(mode,"blankfail"))indexed_command_failure_tests(2);else if(!strcmp(mode,"packfail"))indexed_command_failure_tests(0);else if(!strcmp(mode,"retry")){rejected_command_tests();new_output_tests();}else if(!strcmp(mode,"append"))append_tests();else if(!strcmp(mode,"lifetime"))lifecycle_tests();else if(!strcmp(mode,"flush"))flush_tests();else if(!strcmp(mode,"ndxfail"))incremental_failure_tests();else if(!strcmp(mode,"rowfail"))indexed_replace_failure_tests();else if(!strcmp(mode,"dbtfail"))memo_failure_tests();else if(!strcmp(mode,"writes")){flush_tests();output_tests();metadata_tests();index_tests();output_alias_tests();final_index_tests();persistent_rename_tests();}else safety_tests();
     return TEST_SUMMARY(mode);
 }
