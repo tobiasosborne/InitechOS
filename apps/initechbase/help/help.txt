@@ -1196,9 +1196,10 @@
                     [FIELDS <field list>] [FOR <condition>]
                     [WHILE <condition>]
 
- Description :  Writes one record for each value of the key, with the numeric
-                fields added up. The file in use has to be sorted or indexed on
-                that key.
+ Description :  Writes one record for each group of consecutive equal keys.
+                FIELDS selects which numbers to add. If omitted, all
+                numeric fields are added. Other fields take their values
+                from the first record in the group. Memos are omitted.
 
  See also    :  INDEX, SORT, SUM
 

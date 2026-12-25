@@ -221,6 +221,11 @@ SORT leaves tied keys in genuine III+'s order, not source order
 ASCENDING and DESCENDING, and copies memo fields with the whole .DBT
 (`cmd-p08-sort`).
 RELATION follows one child per work area by index key or record number.
+TOTAL groups consecutive records with the same key. Scope, FOR and WHILE
+choose the records. FIELDS names the numeric fields to sum, and other
+fields take their values from the first record in the group. The output
+keeps every non-memo field. A sum too wide for its field stores asterisks
+and prints a warning after the counts (cmd-q01-total through cmd-q04-total-key).
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
 

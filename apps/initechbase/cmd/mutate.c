@@ -1820,67 +1820,6 @@ static IBASE_OVL_TEXT(file) uint32_t d_sort_next(const d_sort_key *keys,int nkey
     if(best) {rt_memcpy(&r,best,sizeof r);rt_memcpy(best,&zero,sizeof zero);}
     return r;
 }
-static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
-{
-    wa_env *env=xb_interp_env(ip);int area=wa_selected(env),nf,ns,fi,del,rc=0,have=0;
-    ibase_pal_t *pal=xb_interp_pal(ip);dbf_table *src=wa_table(env,area),*out=0;
-    dbf_field_spec schema[128];xb_val row[128],group[128],last=xb_u(),put[128];
-    int from[128];uint32_t totalled=0,generated=0;
-    char name[128],field[32],strings[4000],key[254];const char *p=m_skip_ws(args);
-    if(!src)return d_fail(ec,52);
-    if(!m_match_kw(p,"ON"))return d_fail(ec,10);
-    p=m_skip_ws(p+2);
-    if(!d_word(&p,field,sizeof field) || (*p && !m_match_kw(p,"TO")))return d_fail(ec,10);
-    p=m_skip_ws(p+m_match_kw(p,"TO"));
-    if(!*p)*name=0;
-    else if(!d_word(&p,name,sizeof name) || *p)return d_fail(ec,10);
-    fi=d_field(src,field);if(fi<0)return d_fail(ec,48);
-    if(!*name && !d_ask(ip,"Enter destination file name: ",name,sizeof name))return INTERP_OK;
-    if(!d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
-    ns=dbf_nfields(src);
-    nf=d_schema(src,schema,from,ec);if(nf<0)return nf;
-    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
-    if(dbf_create(pal,name,schema,nf,&out))return d_fail(ec,29);
-    wa_nav_index_top(env,area);
-    while(!wa_eof(env,area)) {
-        if(dbf_read_rec(src,wa_recno(env,area),row,&del)) {rc=29;break;}
-        if(!have || !xb_eq(&last,&row[fi])) {
-            unsigned used=0;
-            if(have) {
-                for(int i=0;i<nf;i++)put[i]=group[from[i]];
-                if((rc=dbf_append_rec(out,put,0))!=0) {rc=rc==-DBF_ERR_NOMEM?43:29;break;}
-                generated++;
-            }
-            for(int i=0;i<ns;i++) {
-                group[i]=row[i];
-                if(row[i].t==XB_C) {
-                    if(used+row[i].u.c.len>sizeof strings) {rc=43;break;}
-                    rt_memcpy(strings+used,row[i].u.c.p,row[i].u.c.len);
-                    group[i].u.c.p=strings+used;used+=row[i].u.c.len;
-                }
-            }
-            last=row[fi];
-            if(last.t==XB_C) {rt_memcpy(key,last.u.c.p,last.u.c.len);last.u.c.p=key;}
-            have=1;
-        } else for(int i=0;i<ns;i++)if(row[i].t==XB_N) {
-            group[i].u.n+=row[i].u.n;
-        }
-        totalled++;
-        if(rc || wa_nav_skip(env,area,1)!=NAV_OK){if(!rc)rc=29;break;}
-    }
-    if(!rc && have) {
-        for(int i=0;i<nf;i++)put[i]=group[from[i]];
-        if((rc=dbf_append_rec(out,put,0))!=0)rc=rc==-DBF_ERR_NOMEM?43:29;
-        else generated++;
-    }
-    if(!rc && dbf_flush(out))rc=56;
-    dbf_close(out);
-    if(!rc && set_get_talk(ip)) {
-        d_talk_count(ip,totalled," Record(s) totalled");
-        d_talk_count(ip,generated," Records generated");
-    }
-    return rc?d_fail(ec,rc):INTERP_OK;
-}
 
 /* ===================================================================== */
 /* COUNT, SUM, AVERAGE (GOLDEN-MASTER item 5, operator 2026-12-06)        */
@@ -2017,11 +1956,147 @@ static IBASE_OVL_TEXT(file) int d_walk(xb_interp *ip,const d_clause *c,d_visit_f
     }
     return INTERP_OK;
 }
+#define D_TOTAL_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0ON\0FIELDS\0"
+enum { D_CL_ON = 7, D_CL_TOTAL_FIELDS = 8, D_CL_ASC = 8, D_CL_DESC };
+
+typedef struct {
+    dbf_table *src, *out;
+    xb_val row[128], group[128], put[128], key;
+    char strings[4000];
+    int from[128], nf, key_field, overflow;
+    uint8_t sum[128];
+    uint32_t totalled, generated;
+} d_totalling;
+
+static IBASE_OVL_TEXT(file) int d_total_emit(d_totalling *t,int *ec)
+{
+    int rc;
+    for(int i=0;i<t->nf;i++) {
+        t->put[i]=t->group[t->from[i]];
+        if(t->sum[t->from[i]])t->overflow|=m_overflows(t->out,i,&t->put[i]);
+    }
+    rc=dbf_append_rec(t->out,t->put,0);
+    if(rc)return d_fail(ec,rc==-DBF_ERR_NOMEM?43:29);
+    t->generated++;
+    return INTERP_OK;
+}
+
+static IBASE_OVL_TEXT(file) int d_total_row(xb_interp *ip,void *user,int match,int *ec)
+{
+    d_totalling *t=user;
+    wa_env *env=xb_interp_env(ip);
+    const xb_val *key=&t->row[t->key_field];
+    int ns=dbf_nfields(t->src),rc;
+    unsigned used=0;
+    if(!match)return INTERP_OK;
+    if(dbf_read_rec(t->src,wa_recno(env,wa_selected(env)),t->row,0))return d_fail(ec,29);
+    if(!t->totalled || !xb_eq(&t->key,key)) {
+        if(t->totalled && (rc=d_total_emit(t,ec))!=INTERP_OK)return rc;
+        for(int i=0;i<ns;i++) {
+            t->group[i]=t->row[i];
+            if(t->row[i].t==XB_C) {
+                unsigned n=t->row[i].u.c.len;
+                if(n>sizeof t->strings-used)return d_fail(ec,43);
+                rt_memcpy(t->strings+used,t->row[i].u.c.p,n);
+                t->group[i].u.c.p=t->strings+used;
+                used+=n;
+            }
+        }
+        t->key=t->group[t->key_field];
+    } else {
+        for(int i=0;i<ns;i++)if(t->sum[i])t->group[i].u.n+=t->row[i].u.n;
+    }
+    t->totalled++;
+    return INTERP_OK;
+}
+
+/* Return the field number for a plain name, leaving the diagnostic marker
+ * at the next token, as in cmd-q01-total and cmd-q02-total-fields. */
+static IBASE_OVL_TEXT(file) int d_total_field(dbf_table *src,const char **p,const char *end,int *ec)
+{
+    const char *s=*p;
+    char name[11];
+    int fi;
+    while(*p<end && **p!=',' && **p!='(' && !m_isspace(**p))(*p)++;
+    if(!d_ident(s,(unsigned)(*p-s)))return d_fail(ec,10);
+    rt_memcpy(name,s,(unsigned)(*p-s));name[*p-s]=0;
+    *p=m_skip_ws(*p);
+    if(*p<end && **p!=',') {
+        if(**p=='(')(*p)++;
+        return d_fail(ec,10);
+    }
+    fi=d_field(src,name);
+    return fi<0?d_fail(ec,12):fi;
+}
+
+/* TOTAL walks the source in its current order and groups consecutive equal
+ * keys. FIELDS names the numbers to add, without projecting the output
+ * schema. The other fields come from the group's first included record,
+ * with memos omitted (cmd-q01-total to cmd-q03-total-scope). */
+static IBASE_OVL_TEXT(file) int d_total(xb_interp *ip,const char *args,int *ec)
+{
+    static d_totalling t;
+    wa_env *env=xb_interp_env(ip);
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    dbf_field_spec schema[128];
+    d_clause c;
+    char name[128]="";
+    const char *p,*end;
+    int rc;
+    t.src=wa_table(env,wa_selected(env));
+    if(!t.src)return d_fail(ec,52);
+    d_clauses(args,D_TOTAL_KWS,&c);
+    if(c.stray || c.head!=c.head_end || !c.at[D_CL_ON])return d_fail(ec,10);
+    p=c.at[D_CL_ON];end=c.end[D_CL_ON];
+    rc=d_total_field(t.src,&p,end,ec);
+    if(rc<0)goto bad_field;
+    if(p<end) {rc=d_fail(ec,10);goto bad_field;}
+    t.key_field=rc;
+    if(dbf_field(t.src,rc)->type=='M' || dbf_field(t.src,rc)->type=='L') {
+        rc=d_fail(ec,9);goto bad_field;
+    }
+    t.nf=d_schema(t.src,schema,t.from,ec);
+    if(t.nf<0)return t.nf;
+    rt_memset(t.sum,0,sizeof t.sum);
+    if((p=c.at[D_CL_TOTAL_FIELDS])!=0) {
+        end=c.end[D_CL_TOTAL_FIELDS];
+        for(;;) {
+            rc=d_total_field(t.src,&p,end,ec);
+            if(rc<0)goto bad_field;
+            if(dbf_field(t.src,rc)->type!='N') {rc=d_fail(ec,9);goto bad_field;}
+            t.sum[rc]=1;
+            if(p>=end)break;
+            p=m_skip_ws(p+1);
+        }
+    } else {
+        for(int i=0;i<t.nf;i++)t.sum[t.from[i]]=schema[i].type=='N';
+    }
+    if((p=c.at[D_CL_TO])!=0 && p<c.end[D_CL_TO] && (!d_word(&p,name,sizeof name) || p<c.end[D_CL_TO]))
+        return d_fail(ec,10);
+    if(!*name && !d_ask(ip,"Enter destination file name: ",name,sizeof name))return INTERP_OK;
+    if(!d_name(name,sizeof name,".DBF"))return d_fail(ec,10);
+    if(d_destination(ip,name,ec))return -INTERP_ERR_EVAL;
+    if(dbf_create(pal,name,schema,t.nf,&t.out))return d_fail(ec,29);
+    t.totalled=t.generated=0;t.overflow=0;
+    rc=d_walk(ip,&c,d_total_row,&t,ec);
+    if(rc==INTERP_OK && t.totalled)rc=d_total_emit(&t,ec);
+    if(rc==INTERP_OK && dbf_flush(t.out))rc=d_fail(ec,56);
+    dbf_close(t.out);
+    if(rc!=INTERP_OK)return rc;
+    if(set_get_talk(ip)) {
+        d_talk_count(ip,t.totalled," Record(s) totalled");
+        d_talk_count(ip,t.generated," Records generated");
+    }
+    if(t.overflow)xb_interp_output(ip,"\r\nNumeric overflow (data was lost).",35u);
+    return INTERP_OK;
+bad_field:
+    xb_interp_ctx(ip)->error_tail=(uint16_t)rt_strlen(p);
+    return rc;
+}
 /* SORT TO <file> ON <fields> [<scope>] [FOR] [WHILE] [ASCENDING|DESCENDING],
  * the clauses in any order. DESCENDING is for the fields without a letter of
  * their own (cmd-p08-sort and its files). */
 #define D_SORT_KWS "FOR\0WHILE\0ALL\0REST\0NEXT\0RECORD\0TO\0ON\0ASCENDING\0DESCENDING\0"
-enum { D_CL_ON = 7, D_CL_ASC, D_CL_DESC };
 typedef struct {
     dbf_table *src;const d_sort_key *keys;uint8_t *rows;
     int nkeys;uint32_t stride,n,count;

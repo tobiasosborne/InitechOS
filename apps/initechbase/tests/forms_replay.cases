@@ -208,6 +208,10 @@ case cmd-p08-sort
 case cmd-p09-typebytes
 case cmd-p10-typetabs
 case cmd-p11-nooperand
+case cmd-q01-total
+case cmd-q02-total-fields
+case cmd-q03-total-scope
+case cmd-q04-total-key
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)
