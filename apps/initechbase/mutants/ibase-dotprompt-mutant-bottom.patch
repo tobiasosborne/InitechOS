@@ -2,7 +2,7 @@
 --- a/core/screen.c
 +++ b/core/screen.c
 @@ -97,12 +97,7 @@
-         put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
+         put(guidance,0,sizeof guidance,"Enter an InitechBase command.");
          s->draw(s->user,24,24,s->standard,guidance,sizeof guidance);
      }
 -    if(s->row>=bottom) { s->row=bottom;next_row(s); }

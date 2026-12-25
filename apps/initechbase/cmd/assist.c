@@ -79,7 +79,7 @@ static IBASE_OVL_DATA(assist) const as_item as_items[] = {
     { 0, 1, I_FORMAT,   "Format for Screen",   "Select a screen design for updating with APPEND and EDIT.", "SET FORMAT TO" },
     { 0, 0, I_QUERY,    "Query",               "Select a query file to filter records in this database file.", "SET FILTER TO FILE" },
     { 0, 1, I_VIEW,     "View",                "Select a view to use.", "SET VIEW TO" },
-    { 0, 1, I_QUIT,     "Quit dBASE III PLUS", "Finish this session of ASSIST and QUIT dBASE III PLUS.", "QUIT" },
+    { 0, 1, I_QUIT,     "Quit InitechBase",    "Finish this session of ASSIST and QUIT InitechBase.", "QUIT" },
     { 1, 0, C_DBF,      "Database file",       "Create a database file structure.", "CREATE" },
     { 1, 0, C_SCR,      "Format",              "Create a screen design.", "CREATE SCREEN" },
     { 1, 0, C_VUE,      "View",                "Create a view file.", "CREATE VIEW" },

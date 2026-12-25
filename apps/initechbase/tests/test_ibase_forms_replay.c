@@ -51,7 +51,7 @@ extern void pal_host_free(ibase_pal_t *);
 
 #define BASE "tests/xbase_prog_diff/screen-mint"
 #define MAX_EV 4096
-#define MAX_DIFFERS 256
+#define MAX_DIFFERS 768
 
 /* ---- page model: the DOS PAL's console (pal/pal_dos.c) on the host ---- */
 static screen_file page;

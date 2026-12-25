@@ -7,7 +7,7 @@
 ║─────────────────────║║ STAFFDPT.NDX        ║
 ║ View                ║║ STAFFNAM.NDX Master ║
 ║─────────────────────║║ STAFFNO.NDX         ║
-║ Quit dBASE III PLUS ║║ STAFFSAL.NDX        ║
+║ Quit InitechBase    ║║ STAFFSAL.NDX        ║
 ╚═════════════════════╝╚═════════════════════╝
 
 

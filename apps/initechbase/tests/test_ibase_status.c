@@ -16,14 +16,18 @@ static void draw(void *u,uint8_t r,uint8_t col,uint8_t attr,const char *s,uint32
 }
 static void status_check(void)
 {
+    /* CLAUDE.md, The constitution: the guidance names InitechBase. */
+    static const char guidance[] = "Enter an InitechBase command.";
     screen_file capture;
     int equal=1;
     screen_read("tests/xbase_prog_diff/screen-mint/at-status-real/status.screen",&capture);
+    for(unsigned c=24;c<80;c++)
+        capture.bytes[(24*80+c)*2] = c-24<sizeof guidance-1 ? guidance[c-24] : ' ';
     for(unsigned r=22;r<25;r++) for(unsigned c=0;c<80;c++) {
         unsigned i=(r*80+c)*2;
         equal &= (uint8_t)cells[r][c]==capture.bytes[i] && attrs[r][c]==capture.bytes[i+1];
     }
-    CHECK(equal,"status and guidance match the captured III+ cells and attributes");
+    CHECK(equal,"status and guidance match III+ with InitechBase's product name");
 }
 struct pal_host_cfg { uint8_t yy,mm,dd;uint32_t heap; };
 ibase_pal_t *pal_host_make(struct pal_host_cfg);

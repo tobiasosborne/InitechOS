@@ -1614,7 +1614,7 @@ static int br_browse(xb_interp *ip, const char *args, int *ec)
     /* BROWSE leaves the page clear (forms-browse-a r8, forms-browse-b s3). */
     rt_memset(line, ' ', sizeof line);
     for (i = 0; i < 25; i++) if (i != 22) br_put(ip, i, 0, br_std(ip), line, 80);
-    if (rc) br_centre(ip, 24, br_std(ip), "Enter a dBASE III PLUS command.");   /* forms-set-d d6 */
+    if (rc) br_centre(ip, 24, br_std(ip), "Enter an InitechBase command.");   /* forms-set-d d6 */
     return ed_finish(ip, rc, ec);
 }
 

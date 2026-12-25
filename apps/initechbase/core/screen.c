@@ -144,7 +144,7 @@ void ibase_screen_prompt(ibase_screen *s,int scoreboard,int cleared)
     if(s->active && s->draw) {
         char guidance[56];
         rt_memset(guidance,' ',sizeof guidance);
-        put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
+        put(guidance,0,sizeof guidance,"Enter an InitechBase command.");
         s->draw(s->user,24,24,s->standard,guidance,sizeof guidance);
     }
     if(s->row>=bottom) { s->row=bottom;next_row(s); }

@@ -94,7 +94,7 @@ case forms-dir-esc
 # The free space is the capture disk's, not the replay's.
 differs forms-dir-page dump:d2 rows:22 free bytes of the capture disk
 differs forms-dir-page export:LOG.TXT lines:29+lines:56+lines:109+lines:137 free bytes of the capture disk
-differs forms-dir-esc dump:e2 rows:7 free bytes of the capture disk
+differs forms-dir-esc dump:e2 rows:7+rows:24 free bytes of the capture disk
 differs forms-dir-esc export:LOG.TXT lines:59 free bytes of the capture disk
 differs forms-f33-zap-ask quit rows:1 real III+ prints its END RUN banner there; deferred to Release 2 (initech-eaav)
 
@@ -212,9 +212,9 @@ case cmd-q14-wks-numbers
 differs cmd-q07-sheet-values export:IDIF.DBF dbf-eof preserve the completed DBF after a DIF error
 differs cmd-q08-dif export:PART.DBF dbf-eof preserve the completed DBF after a DIF error
 differs cmd-q09-sheet-errors export:BAD.DBF dbf-eof preserve the completed DBF after a SYLK error
-differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
-differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
-differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)
+differs cmd-n06-leave dump:cw rows:18-19+rows:24 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
+differs cmd-n06-leave dump:pgup rows:18-19+rows:24 as dump cw (initech-nma0q)
+differs cmd-n06-leave dump:pgdn rows:18-19+rows:24 as dump cw (initech-nma0q)
 case forms-l01-create
 case forms-l02-options
 case forms-l03-sizes
@@ -390,9 +390,9 @@ case forms-empty-a
 case forms-phrase-f
 # The offer of help after an error: III+ takes any key but Y as No, and does
 # not pass it on; ours waits for Y, N or Enter (initech-4894f).
-differs forms-phrase-e dump:g4 rows:21+cursor real III+ shows no dot after the page a hidden FREEZE field leaves, until the next key
-differs forms-empty-a dump:h1 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
-differs forms-empty-a dump:h2 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
+differs forms-phrase-e dump:g4 rows:21+rows:24+cursor real III+ shows no dot after the page a hidden FREEZE field leaves, until the next key
+differs forms-empty-a dump:h1 rows:19+rows:24 the first dot after a start-up program that clears the screen is on row 0 here
+differs forms-empty-a dump:h2 rows:19+rows:24 the first dot after a start-up program that clears the screen is on row 0 here
 case forms-q01-f10-label
 case forms-q02-f10-report
 case forms-q03-f10-wide
@@ -724,3 +724,339 @@ differs forms-a19-create-query dump:page rows:0 the clock runs in a monitor capt
 differs forms-a19-create-query dump:esc rows:0 the clock runs in a monitor capture and is masked
 differs forms-a20-modify-query dump:page rows:0 the clock runs in a monitor capture and is masked
 differs forms-qd50-cut-file dump:notnot rows:22 the place a syntax error is marked
+# The dot-prompt guidance names InitechBase (CLAUDE.md, The constitution).
+differs forms-susp dump:error rows:24 the guidance names InitechBase
+differs forms-susp dump:suspended rows:24 the guidance names InitechBase
+differs forms-susp dump:program rows:24 the guidance names InitechBase
+differs forms-susp dump:returned rows:24 the guidance names InitechBase
+differs forms-f28-status dump:empty rows:24 the guidance names InitechBase
+differs forms-f28-status dump:open rows:24 the guidance names InitechBase
+differs forms-f28-status dump:program rows:24 the guidance names InitechBase
+differs forms-f28-status dump:returned rows:24 the guidance names InitechBase
+differs forms-stat dump:program rows:24 the guidance names InitechBase
+differs forms-stat dump:returned rows:24 the guidance names InitechBase
+differs forms-alt-on dump:a1 rows:24 the guidance names InitechBase
+differs forms-dir-esc dump:e1 rows:24 the guidance names InitechBase
+differs forms-dir-esc dump:e3 rows:24 the guidance names InitechBase
+differs forms-dir-esc dump:e4 rows:24 the guidance names InitechBase
+differs forms-dir-esc dump:e5 rows:24 the guidance names InitechBase
+differs cmd-m02-status dump:closed rows:24 the guidance names InitechBase
+differs cmd-m07-scoreboard dump:closed rows:24 the guidance names InitechBase
+differs cmd-m23-insprompt dump:ins rows:24 the guidance names InitechBase
+differs cmd-m23-insprompt dump:saved rows:24 the guidance names InitechBase
+differs cmd-m23-insprompt dump:off rows:24 the guidance names InitechBase
+differs cmd-m23-insprompt dump:esc rows:24 the guidance names InitechBase
+differs cmd-m24-insforms dump:back rows:24 the guidance names InitechBase
+differs cmd-m24-insforms dump:read rows:24 the guidance names InitechBase
+differs cmd-m24-insforms dump:readoff rows:24 the guidance names InitechBase
+differs cmd-m25-insrow0 dump:statuson rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:u1 rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:u3 rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:oldest rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:d1 rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:newest rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:partial rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:ran rows:24 the guidance names InitechBase
+differs cmd-n01-recall dump:after rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:left rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:over rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:ins rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:del rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:back rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:home rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:end rows:24 the guidance names InitechBase
+differs cmd-n02-edit dump:run rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:wleft rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:wleft3 rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:wright rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:ct rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:cy rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:esc rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:cleft rows:24 the guidance names InitechBase
+differs cmd-n03-words dump:cright rows:24 the guidance names InitechBase
+differs cmd-n06-leave dump:home0 rows:24 the guidance names InitechBase
+differs cmd-n06-leave dump:cy1 rows:24 the guidance names InitechBase
+differs cmd-n06-leave dump:end78 rows:24 the guidance names InitechBase
+differs cmd-n06-leave dump:endx rows:24 the guidance names InitechBase
+differs cmd-n06-leave dump:cu rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:up rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:down rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:edited rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:backup rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:blank rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:upblank rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:ctrle rows:24 the guidance names InitechBase
+differs cmd-n07-history dump:ctrlx rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e1 rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e3 rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e4 rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e6 rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e7 rows:24 the guidance names InitechBase
+differs cmd-n08-esc dump:e8 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e1 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e2 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e3 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e4 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e5 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e6 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e7 rows:24 the guidance names InitechBase
+differs cmd-n09-end dump:e8 rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:t1 rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:t2 rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:tab rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:cn rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:stab rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:chome rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:cq rows:24 the guidance names InitechBase
+differs cmd-n10-keys dump:cend rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:f5 rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:f8 rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:mid rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:over rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:up rows:24 the guidance names InitechBase
+differs cmd-n12-fkeys dump:f3 rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:left rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:over rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:ins rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:home rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:end rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:cy rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:up rows:24 the guidance names InitechBase
+differs cmd-o01-accept dump:val rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:fkey rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:sub rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:esc rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:val rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:esc2 rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:val2 rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:file rows:24 the guidance names InitechBase
+differs cmd-o02-prompts dump:err rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:ask rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:ignore rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:cancel rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:val rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:off rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:off2 rows:24 the guidance names InitechBase
+differs cmd-o04-escprog dump:file rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:f1 rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:f1e rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:esc rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:val rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:cs rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:inp rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:iask rows:24 the guidance names InitechBase
+differs cmd-o05-escline dump:iign rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:cs rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:down rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:cx rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:del rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:tab rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:many rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:more rows:24 the guidance names InitechBase
+differs cmd-o06-rubout dump:val rows:24 the guidance names InitechBase
+differs cmd-o07-input dump:noinput rows:24 the guidance names InitechBase
+differs cmd-o07-input dump:five rows:24 the guidance names InitechBase
+differs cmd-o07-input dump:val rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:ct rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:cu rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:cq rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:val rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:val0 rows:24 the guidance names InitechBase
+differs cmd-o08-clear dump:empty rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:trail rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:notfound rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:open rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:syntax rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:type rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:blank rows:24 the guidance names InitechBase
+differs cmd-o09-inputerr dump:good rows:24 the guidance names InitechBase
+differs cmd-o11-errenter dump:on rows:24 the guidance names InitechBase
+differs cmd-o14-recnumber dump:num rows:24 the guidance names InitechBase
+differs cmd-o14-recnumber dump:expr rows:24 the guidance names InitechBase
+differs cmd-q06-help-answer dump:status-answer rows:24 the guidance names InitechBase
+differs forms-edit-nav dump:a5 rows:24 the guidance names InitechBase
+differs forms-edit-nav dump:a6 rows:24 the guidance names InitechBase
+differs forms-edit-ends dump:b1 rows:24 the guidance names InitechBase
+differs forms-edit-ends dump:b2 rows:24 the guidance names InitechBase
+differs forms-edit-ends dump:b3 rows:24 the guidance names InitechBase
+differs forms-edit-ends dump:b4 rows:24 the guidance names InitechBase
+differs forms-edit-types dump:f5 rows:24 the guidance names InitechBase
+differs forms-edit-move dump:m3 rows:24 the guidance names InitechBase
+differs forms-edit-del dump:u2 rows:24 the guidance names InitechBase
+differs forms-edit-del dump:u3 rows:24 the guidance names InitechBase
+differs forms-edit-del dump:u6 rows:24 the guidance names InitechBase
+differs forms-browse-b dump:s3 rows:24 the guidance names InitechBase
+differs forms-browse-b dump:s4 rows:24 the guidance names InitechBase
+differs forms-browse-b dump:s7 rows:24 the guidance names InitechBase
+differs forms-browse-c dump:t8 rows:24 the guidance names InitechBase
+differs forms-edit-memo dump:k6 rows:24 the guidance names InitechBase
+differs forms-fill-append dump:a5 rows:24 the guidance names InitechBase
+differs forms-fill-edit dump:b4 rows:24 the guidance names InitechBase
+differs forms-fill-browse dump:g4 rows:24 the guidance names InitechBase
+differs forms-fill-confirm dump:e4 rows:24 the guidance names InitechBase
+differs forms-append-a dump:d4 rows:24 the guidance names InitechBase
+differs forms-append-a dump:d5 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p1 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p2 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p4 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p5 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p6 rows:24 the guidance names InitechBase
+differs forms-append-b dump:p8 rows:24 the guidance names InitechBase
+differs forms-insert-a dump:e2 rows:24 the guidance names InitechBase
+differs forms-insert-a dump:e3 rows:24 the guidance names InitechBase
+differs forms-insert-a dump:e4 rows:24 the guidance names InitechBase
+differs forms-insert-a dump:e6 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b1 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b2 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b3 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b4 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b5 rows:24 the guidance names InitechBase
+differs forms-insert-b dump:b7 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b1 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b2 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b3 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b4 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b5 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b7 rows:24 the guidance names InitechBase
+differs forms-insert-memo dump:b8 rows:24 the guidance names InitechBase
+differs forms-scope-a dump:a2 rows:24 the guidance names InitechBase
+differs forms-scope-a dump:a5 rows:24 the guidance names InitechBase
+differs forms-scope-a dump:a7 rows:24 the guidance names InitechBase
+differs forms-scope-b dump:b4 rows:24 the guidance names InitechBase
+differs forms-scope-b dump:b6 rows:24 the guidance names InitechBase
+differs forms-scope-b dump:b7 rows:24 the guidance names InitechBase
+differs forms-scope-c dump:c1 rows:24 the guidance names InitechBase
+differs forms-scope-c dump:c2 rows:24 the guidance names InitechBase
+differs forms-scope-c dump:c3 rows:24 the guidance names InitechBase
+differs forms-scope-c dump:c4 rows:24 the guidance names InitechBase
+differs forms-scope-d dump:d1 rows:24 the guidance names InitechBase
+differs forms-scope-d dump:d2 rows:24 the guidance names InitechBase
+differs forms-scope-d dump:d3 rows:24 the guidance names InitechBase
+differs forms-scope-d dump:d4 rows:24 the guidance names InitechBase
+differs forms-scope-d dump:d5 rows:24 the guidance names InitechBase
+differs forms-opt-i dump:i6 rows:24 the guidance names InitechBase
+differs forms-set-bar dump:dot-color rows:24 the guidance names InitechBase
+differs forms-set-bar dump:dot-ins rows:24 the guidance names InitechBase
+differs forms-set-bar dump:dot-low rows:24 the guidance names InitechBase
+differs forms-set-bar dump:dot-other rows:24 the guidance names InitechBase
+differs forms-set-menu dump:plural rows:24 the guidance names InitechBase
+differs forms-carry-a dump:count rows:24 the guidance names InitechBase
+differs forms-carry-b dump:saved rows:24 the guidance names InitechBase
+differs forms-carry-b dump:explicit-blank rows:24 the guidance names InitechBase
+differs forms-carry-d dump:saved rows:24 the guidance names InitechBase
+differs forms-carry-fmt dump:saved rows:24 the guidance names InitechBase
+differs forms-set-c dump:c3 rows:24 the guidance names InitechBase
+differs forms-set-c dump:c5 rows:24 the guidance names InitechBase
+differs forms-set-c dump:c8 rows:24 the guidance names InitechBase
+differs forms-set-d dump:d6 rows:24 the guidance names InitechBase
+differs forms-set-d dump:d7 rows:24 the guidance names InitechBase
+differs forms-keys-b dump:p8 rows:24 the guidance names InitechBase
+differs forms-app-a dump:a4 rows:24 the guidance names InitechBase
+differs forms-app-a dump:a5 rows:24 the guidance names InitechBase
+differs forms-app-a dump:a6 rows:24 the guidance names InitechBase
+differs forms-app-a dump:a8 rows:24 the guidance names InitechBase
+differs forms-app-b dump:b5 rows:24 the guidance names InitechBase
+differs forms-app-c dump:c1 rows:24 the guidance names InitechBase
+differs forms-app-c dump:c4 rows:24 the guidance names InitechBase
+differs forms-app-c dump:c5 rows:24 the guidance names InitechBase
+differs forms-append-memo dump:a4 rows:24 the guidance names InitechBase
+differs forms-append-memo dump:a6 rows:24 the guidance names InitechBase
+differs forms-h03-names dump:esc rows:24 the guidance names InitechBase
+differs forms-pan-b dump:a2 rows:24 the guidance names InitechBase
+differs forms-pan-b dump:a4 rows:24 the guidance names InitechBase
+differs forms-pan-b dump:a6 rows:24 the guidance names InitechBase
+differs forms-opt-c dump:l8 rows:24 the guidance names InitechBase
+differs forms-phrase-b dump:n4 rows:24 the guidance names InitechBase
+differs forms-phrase-b dump:n5 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r1 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r2 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r3 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r4 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r5 rows:24 the guidance names InitechBase
+differs forms-phrase-f dump:r6 rows:24 the guidance names InitechBase
+differs struct-s21-status dump:after rows:24 the guidance names InitechBase
+differs forms-q61-insert-label dump:prompt rows:24 the guidance names InitechBase
+differs forms-q61-insert-label dump:after rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:after rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:ask rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:none rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:ask2 rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:none2 rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:query rows:24 the guidance names InitechBase
+differs forms-q62-status-report dump:after2 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k1 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k2 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k3 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k4 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k5 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k6 rows:24 the guidance names InitechBase
+differs forms-r10 dump:k7 rows:24 the guidance names InitechBase
+differs forms-r11 dump:i4 rows:24 the guidance names InitechBase
+differs forms-r11 dump:i6 rows:24 the guidance names InitechBase
+differs forms-r11 dump:i7 rows:24 the guidance names InitechBase
+differs forms-r11 dump:i8 rows:24 the guidance names InitechBase
+differs forms-r12 dump:app3 rows:24 the guidance names InitechBase
+differs forms-r13 dump:s4 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k1 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k2 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k3 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k4 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k5 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k6 rows:24 the guidance names InitechBase
+differs forms-r15 dump:k7 rows:24 the guidance names InitechBase
+differs struct-s55-statusfail dump:query rows:24 the guidance names InitechBase
+differs struct-s55-statusfail dump:after rows:24 the guidance names InitechBase
+differs struct-s55-statusfail dump:nosuch rows:24 the guidance names InitechBase
+differs struct-s55-statusfail dump:left rows:24 the guidance names InitechBase
+differs forms-view-environment dump:loaded rows:24 the guidance names InitechBase
+differs forms-a09-program dump:left rows:24 the guidance names InitechBase
+differs forms-a09-program dump:left2 rows:24 the guidance names InitechBase
+differs forms-s20-status-on dump:d rows:24 the guidance names InitechBase
+differs forms-s20-status-on dump:e rows:24 the guidance names InitechBase
+
+case forms-fix-assist-quit
+differs forms-fix-assist-quit dump:quit rows:7-11+rows:22+rows:24+cursor Catalog is omitted; the Quit choice and guidance name InitechBase
+differs forms-vd08-relation-saved dump:a rows:24 the guidance names InitechBase
+differs forms-vd08-relation-saved dump:b rows:24 the guidance names InitechBase
+differs forms-vd08-relation-saved dump:c rows:24 the guidance names InitechBase
+differs forms-vd08-relation-saved dump:d rows:24 the guidance names InitechBase
+differs forms-vd09-chain dump:g rows:24 the guidance names InitechBase
+differs forms-vd10-relation-moved dump:g rows:24 the guidance names InitechBase
+differs forms-vd11-no-file dump:g rows:24 the guidance names InitechBase
+differs forms-vd11-no-file dump:h rows:24 the guidance names InitechBase
+differs forms-vd12-format dump:h rows:24 the guidance names InitechBase
+differs forms-vd15-question dump:g rows:24 the guidance names InitechBase
+differs forms-vd18-fields-saved dump:c rows:24 the guidance names InitechBase
+differs forms-vd18-fields-saved dump:d rows:24 the guidance names InitechBase
+differs forms-vd19-chain-root dump:f rows:24 the guidance names InitechBase
+differs forms-vd20-filter-lost dump:f rows:24 the guidance names InitechBase
+differs forms-vd20-filter-lost dump:g rows:24 the guidance names InitechBase
+differs forms-vd21-root-second dump:e rows:24 the guidance names InitechBase
+differs forms-vd21-root-second dump:f rows:24 the guidance names InitechBase
+differs forms-vd24-modify dump:f rows:24 the guidance names InitechBase
+differs forms-vd24-modify dump:g rows:24 the guidance names InitechBase
+differs forms-vd25-names dump:a rows:24 the guidance names InitechBase
+differs forms-vd25-names dump:b rows:24 the guidance names InitechBase
+differs forms-vd25-names dump:c rows:24 the guidance names InitechBase
+differs forms-vd25-names dump:d rows:24 the guidance names InitechBase
+differs forms-vd25-names dump:g rows:24 the guidance names InitechBase
+differs forms-vd26-abandon dump:b rows:24 the guidance names InitechBase
+differs forms-vd26-abandon dump:c rows:24 the guidance names InitechBase
+differs forms-vd26-abandon dump:d rows:24 the guidance names InitechBase
+differs forms-vd26-abandon dump:e rows:24 the guidance names InitechBase
+differs forms-vd27-related-before dump:g rows:24 the guidance names InitechBase
+differs forms-vd27-related-before dump:h rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:a rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:b rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:c rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:d rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:e rows:24 the guidance names InitechBase
+differs forms-vd31-no-databases dump:f rows:24 the guidance names InitechBase
+differs forms-vd37-no-marks dump:d rows:24 the guidance names InitechBase
+differs forms-vd37-no-marks dump:e rows:24 the guidance names InitechBase
+differs forms-vd38-bad-view dump:a rows:24 the guidance names InitechBase
+differs forms-vd38-bad-view dump:b rows:24 the guidance names InitechBase
+differs forms-vd38-bad-view dump:e rows:24 the guidance names InitechBase
+differs forms-vd38-bad-view dump:f rows:24 the guidance names InitechBase
+differs forms-vd38-bad-view dump:g rows:24 the guidance names InitechBase
+differs forms-vd39-esc-answers dump:f rows:24 the guidance names InitechBase
