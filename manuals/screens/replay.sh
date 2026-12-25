@@ -126,7 +126,7 @@ capture() {
     if ! build/factory/qemu_harness --disk "$w/master.img" --boot-rw "$@" \
         --mouse "$spec" --keys-after SHELL-READY --expect "$finish" --quit-after "$finish" \
         --rtc-base 1992-03-02T09:30:00 --rtc-deterministic \
-        --timeout-ms 90000 --name run --out "$w" > "$w/driver.log" 2> "$w/report"; then
+        --timeout-ms 240000 --name run --out "$w" > "$w/driver.log" 2> "$w/report"; then
         echo "replay.sh: $name: the session did not complete ($w/report)" >&2; return 1
     fi
     sed -n '3,27{s/ *$//;p;}' "$w/screen.ppm.screen" > "$out/$name.txt"

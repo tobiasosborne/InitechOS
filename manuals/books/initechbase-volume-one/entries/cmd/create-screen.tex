@@ -1,0 +1,65 @@
+% CREATE SCREEN, MODIFY SCREEN (compound) -- apps/initechbase/cmd/screens.c. Genuine
+% dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/forms-s01 to
+% forms-s28. Screens: l13-*, printed in Learning InitechBase, Chapter 13.
+\begin{XbaseEntry}{CREATE SCREEN}{compound}
+\XAlso{MODIFY SCREEN}{MODIFY SCREEN}%
+Designs a screen for entering and changing records, and writes its format file.
+\Syntax
+\SyntaxLine{\kw{CREATE SCREEN} \xp{file}}
+\par or\par
+\SyntaxLine{\kw{MODIFY SCREEN} \xp{file}}
+\Defaults
+If no extension is given, \file{.SCR} is assumed.
+\Usage
+You lay out the screen on the \textbf{blackboard}, an empty page, with the help of four menus.
+\key{F10} goes from the menus to the blackboard and back.  If the file exists, its design
+is shown so that you can change it.  Chapter~13 of \doctitle{Learning InitechBase} is a lesson with
+this command.
+
+\ATEHead{Set Up}
+\texttt{Select Database File} opens the database the screen is for.  \texttt{Create New Database
+File} makes a new one, whose fields you add on the \texttt{Modify} menu.  \texttt{Load Fields} lists the fields of
+the database: \key{Enter} chooses a field, and \key{F10} places those you have chosen on the blackboard at the cursor,
+each with its name.
+
+\ATEHead{Modify}
+This menu describes the field at the cursor of the blackboard.  \texttt{Action} is \texttt{Edit/GET} for a field
+that can be changed and \texttt{Display/SAY} for one that is only shown.  \texttt{Content} chooses
+another field or, with \texttt{<NewField>}, adds one to the database.  \texttt{Type}, \texttt{Width} and \texttt{Decimal} change
+the field in the database.  \texttt{Picture Function} and \texttt{Picture Template} are those of the \kw{PICTURE} clause of
+\cmd{@}, typed without quotation marks.  \texttt{Range} takes the lowest and the highest value.  Give both: a single limit is not kept.
+
+\ATEHead{Options}
+\texttt{Single bar} and \texttt{Double bar} draw a box: press \key{Enter} at one corner and again at
+the opposite one.  Two corners on the same row or column give a line.  \texttt{Generate text file image}
+also writes a list of the fields and a picture of the screen to a \file{.TXT} file.
+
+\ATEHead{Exit}
+\texttt{Save} writes the design to the \file{.SCR} file and the format file to a \file{.FMT} file of the same name, and
+puts the format in use.  \texttt{Abandon} gives up the work after a question.
+
+\ATEHead{Keys of the Blackboard}
+\noindent\begin{tabular}{@{}p{34mm}p{\dimexpr\linewidth-34mm-2\tabcolsep\relax}@{}}
+\hline
+\textsf{\textbf{Key}} & \textsf{\textbf{Action}}\\
+\hline
+The arrow keys & Move the cursor\\
+\key{Enter} & Picks up the field or the box at the cursor; again, puts it down at the cursor\\
+\key{Ins} & Turns inserting on or off; at a field, makes it wider\\
+\key{Del} & Deletes the character at the cursor\\
+\key{Ctrl-N} & Inserts a line\\
+\key{Ctrl-Y} & Deletes the line\\
+\key{Ctrl-U} & Takes the field or the box off the screen, and asks whether to delete the field from the
+  database as well\\
+\key{PgUp}, \key{PgDn} & Show the rows above or below; a screen may have several pages\\
+\key{F10} & Returns to the menus\\
+\hline
+\end{tabular}
+\Tips
+Changes to the type and the width of a field are made in the database when you save.  The database as it was is kept in
+a \file{.BAK} file.
+
+\cmd{MODIFY SCREEN} writes the format file again.  Changes you have made to it with \cmd{MODIFY COMMAND} are
+lost.
+\SeeAlso{@, APPEND, EDIT, MODIFY COMMAND, SET FORMAT}
+\end{XbaseEntry}

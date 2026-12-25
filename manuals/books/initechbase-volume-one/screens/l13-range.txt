@@ -1,0 +1,25 @@
+ Set Up              Modify              Options              Exit  09:30:58 am
+                   ╔═══════════════════════════╗
+                   ║ Screen Field Definition   ║
+                   ║  Action : Edit/GET        ║
+                   ║  Source:  INVOICE         ║
+                   ║  Content: AMOUNT          ║
+                   ║  Type   : Numeric         ║
+                   ║  Width:    10             ║
+                   ║  Decimal:   2             ║
+                   ║───────────────────────────║
+                   ║ Picture Function:         ║
+                   ║ Picture Template:         ║ ╔════════════════════════╗
+                   ║ Range:                    ║ ║ Input Range            ║
+                   ╚═══════════════════════════╝ ║  Lower Limit:1         ║
+                                                 ║  Upper Limit␐50000     ║
+                                                 ╚════════════════════════╝
+
+
+
+
+
+
+CREATE SCREEN   ║<A:>║BILL.SCR               ║Opt: 2/2           ║      ║
+                       Enter new value.  Finish with ␑─┘.
+          Enter the maximum and minimum values allowed for this field.

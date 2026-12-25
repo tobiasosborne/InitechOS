@@ -9,7 +9,7 @@ Puts a screen of your own in the place of the screen of \cmd{EDIT} and \cmd{APPE
 No format file open.  If no extension is given, \file{.FMT} is assumed.
 \Usage
 A format file is a text file of \cmd{@} \ldots{} \kw{SAY} and \cmd{@} \ldots{} \kw{GET}
-commands, made with \cmd{MODIFY COMMAND}:
+commands, made with \cmd{MODIFY COMMAND} or designed with \cmd{CREATE SCREEN}:
 \Screen[label=fig:format1]{screens/c-format1.txt}{A format file for the staff database}
 While it is open, \cmd{EDIT}, \cmd{CHANGE}, \cmd{APPEND}, \cmd{INSERT} and \cmd{READ} show its
 screen instead of their own:
@@ -33,5 +33,5 @@ Only the \cmd{@} and \cmd{READ} lines of a format file are carried out.  Do the
 calculations in the program that opens it.
 
 A \kw{RANGE} in a \kw{GET} keeps out numbers and dates that cannot be right (see \cmd{@}).
-\SeeAlso{@, READ, EDIT, APPEND, CLOSE, MODIFY COMMAND}
+\SeeAlso{@, READ, EDIT, APPEND, CLOSE, CREATE SCREEN, MODIFY COMMAND}
 \end{XbaseEntry}

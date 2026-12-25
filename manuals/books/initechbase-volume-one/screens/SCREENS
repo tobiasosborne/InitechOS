@@ -42,3 +42,7 @@ l12-menu||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
 l12-open||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
 l12-cond||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
 l12-list||samples|{esc}{esc}{esc}{esc}{esc}QUIT\n
+l13-load||samples|{esc}{esc}YQUIT\n
+l13-range||samples|\n{esc}{f10}{esc}{esc}YQUIT\n
+l13-box||samples|{esc}{esc}YQUIT\n
+l13-use||samples|{esc}QUIT\n

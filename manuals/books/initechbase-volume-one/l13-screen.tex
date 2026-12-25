@@ -1,0 +1,121 @@
+% Learning InitechBase, Chapter 13: A Screen of Your Own. Screens replayed
+% (screens/l13-*.keys); source cmd/screens.c. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-s01 to forms-s28.
+\chapter{A Screen of Your Own}
+\Gates{test-ibase-forms-replay}
+The screen on which \cmd{APPEND} asks for a record shows the names of the fields as they stand in
+the database.  In this lesson you design a better one for new invoices: it says in
+plain words what to type, it has a title and a frame, and it does not accept an amount that cannot be
+right.
+
+\begin{ChapterCovers}
+\item Placing the fields of a database on a screen
+\item Typing titles and descriptions
+\item Setting limits for a number
+\item Drawing a box
+\item Entering records on the new screen
+\end{ChapterCovers}
+
+\ATEHead{Preparing for This Chapter}
+Start InitechBase with a fresh copy of the sample files.  Copy them again when you have finished if you
+want to do the lesson a second time.
+
+\ATEHead{The Menus and the Blackboard}
+\begin{Steps}
+\item Type \type{USE INVOICE} and press \key{Enter}.
+\item Type \type{CREATE SCREEN BILL} and press \key{Enter}.
+\ATEResponse{InitechBase shows four menus: \texttt{Set Up}, \texttt{Modify}, \texttt{Options}
+and \texttt{Exit}.}
+\item Press \key{F10}.
+\ATEResponse{The menus close, and the screen is empty.}
+\end{Steps}
+The empty screen is the \textbf{blackboard}.  What you put on it is what the user will see.  \key{F10}
+takes you from the menus to the blackboard and back.  The status bar shows the row and the
+column of the cursor.
+
+\ATEHead{Placing the Fields}
+\begin{Steps}[resume]
+\item Press \key{Down} 4 times and \key{Right} 10 times.
+\ATEResponse{The status bar shows \texttt{Row 04 Col 10}.  The fields will begin here.}
+\item Press \key{F10}, then \key{S} for the \texttt{Set Up} menu.
+\item Move the bar to \texttt{Load Fields} and press \key{Enter}.
+\ATEResponse{InitechBase lists the fields of the invoice database.}
+\item Press \key{Enter} at each of the five fields to choose it, and \key{Down} to go to the next.
+\item Press \key{F10}.
+\end{Steps}
+\Screen[label=fig:l13load]{screens/l13-load.txt}{The fields on the blackboard}
+Each field has its name on the left.  On the right, the marks show where the data goes: \texttt{X} for a character,
+\texttt{9} for a digit and \texttt{L} for a logical value.
+
+\ATEHead{Typing the Descriptions}
+The names are only text.  You may type over them.
+\begin{Steps}[resume]
+\item Type \type{Invoice no.} over \texttt{INVNO}.
+\item With the arrow keys, go to the beginning of the next name and type \type{Customer}.
+\item In the same way, type \type{Amount}, \type{Due date} and \type{Paid (T/F)}.
+\item Go to row 2, column 10, and type the title, \type{NEW INVOICE}.
+\end{Steps}
+
+\ATEHead{Setting Limits for the Amount}
+No invoice of the company is for less than 1 dollar or more than 50,000.
+\begin{Steps}[resume]
+\item Move the cursor to the first \texttt{9} of the amount.
+\ATEResponse{The bottom line shows the name of the field, its type and its width.}
+\item Press \key{F10}, then \key{M} for the \texttt{Modify} menu.
+\ATEResponse{The menu describes the field at the cursor.}
+\item Move the bar to \texttt{Range} and press \key{Enter}.
+\item Press \key{Enter}, type \type{1} and press \key{Enter}.
+\item Press \key{Down}, press \key{Enter} and type \type{50000}.
+\end{Steps}
+\Screen[label=fig:l13range]{screens/l13-range.txt}{The limits of the amount}
+\begin{Steps}[resume]
+\item Press \key{Enter}, then \key{Esc} to leave the limits.
+\end{Steps}
+
+\ATEHead{Drawing a Box}
+\begin{Steps}[resume]
+\item Press \key{O} for the \texttt{Options} menu, move the bar to \texttt{Single bar} and
+press \key{Enter}.
+\ATEResponse{The blackboard returns.  InitechBase waits for one corner of the box.}
+\item Move the cursor to row 1, column 6, and press \key{Enter}.
+\item Move the cursor to row 10, column 41, and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l13box]{screens/l13-box.txt}{The screen is finished}
+If a field is not where you want it, put the cursor on it and press \key{Enter}, move the cursor to the
+new place and press \key{Enter} again.  Text stays where it is.
+
+\ATEHead{Using the Screen}
+\begin{Steps}[resume]
+\item Press \key{F10}, then \key{E} for the \texttt{Exit} menu.  The bar is at \texttt{Save}.
+Press \key{Enter}.
+\ATEResponse{InitechBase saves your work and returns to the dot prompt.  The new screen is in use.}
+\item Type \type{APPEND} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l13use]{screens/l13-use.txt}{APPEND shows the screen you have made}
+\begin{Steps}[resume]
+\item Type an invoice number and a customer.  Type \type{0} for the amount and press \key{Enter}.
+\ATEResponse{InitechBase shows the limits and does not accept the amount.}
+\item Press \key{Space} and type a better amount, or press \key{Esc} to give up the record.
+\end{Steps}
+The next time, open the database and type \type{SET FORMAT TO BILL}.  To change the screen,
+type \type{MODIFY SCREEN BILL}.
+
+\begin{Tip}
+\cmd{CREATE SCREEN} has written two files.  \file{BILL.SCR} is the design, for \cmd{MODIFY
+SCREEN}.  \file{BILL.FMT} is the format file, for \cmd{SET FORMAT}.  Keep both.
+\end{Tip}
+
+\ATEHead{Where Do You Go From Here?}
+You have finished \doctitle{Learning InitechBase}.  \doctitle{Using
+InitechBase}, the next section of this volume, describes every command and
+function in full, and \doctitle{Programming with InitechBase}, in Volume Two,
+teaches you to write programs.
+
+\ATEHead{Summary}
+\begin{enumerate}
+\item \cmd{CREATE SCREEN} designs a screen; \cmd{MODIFY SCREEN} changes it.
+\item \key{F10} goes between the menus and the blackboard.
+\item \texttt{Load Fields} places the fields at the cursor.
+\item The \texttt{Modify} menu describes the field at the cursor.
+\item \texttt{Save} puts the new screen in use, and \cmd{SET FORMAT TO} brings it back.
+\end{enumerate}

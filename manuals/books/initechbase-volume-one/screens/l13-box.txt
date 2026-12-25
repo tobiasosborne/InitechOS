@@ -1,0 +1,25 @@
+ Set Up              Modify              Options              Exit  09:31:07 am
+
+      ┌──────────────────────────────────┐
+      │   NEW INVOICE                    │
+      │                                  │
+      │   Invoice no. XXXXX              │
+      │   Customer    XXXXXXXXXX         │
+      │   Amount      9999999.99         │
+      │   Due date    99/99/99           │
+      │   Paid (T/F)  L                  │
+      │                                  │
+      └──────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+CREATE SCREEN   ║<A:>║BILL.SCR               ║Pg 01 Row 10 Col 41║      ║
+      Enter text.  Drag field or box under cursor with ␑─┘.  F10 for menu.
+                       Screen field definition blackboard

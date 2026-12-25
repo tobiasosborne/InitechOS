@@ -1,0 +1,25 @@
+ Set Up              Modify              Options              Exit  09:30:18 am
+
+
+
+
+          INVNO       XXXXX
+          CUST        XXXXXXXXXX
+          AMOUNT      9999999.99
+          DUEDATE     99/99/99
+          PAID        L
+
+
+
+
+
+
+
+
+
+
+
+
+CREATE SCREEN   ║<A:>║BILL.SCR               ║Pg 01 Row 04 Col 10║      ║
+      Enter text.  Drag field or box under cursor with ␑─┘.  F10 for menu.
+                       Screen field definition blackboard

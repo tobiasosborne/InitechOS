@@ -93,6 +93,7 @@ memo field takes ten characters of the record.
 \file{.MEM} & Memory file: memory variables, written by \cmd{SAVE} and read by
   \cmd{RESTORE}.\\
 \file{.QRY} & Query file: a condition, used by \cmd{SET FILTER TO FILE}.\\
+\file{.SCR} & Screen file: the design of a format file, made by \cmd{CREATE SCREEN}.\\
 \file{.TXT} & Text file: a report written by \cmd{REPORT FORM} \ldots{} \kw{TO
   FILE}, or a copy made by \cmd{COPY TO} \ldots{} \kw{SDF} or \kw{DELIMITED}.\\
 \file{.VUE} & View file: databases that are used together, opened with \cmd{SET VIEW}.\\
@@ -144,7 +145,7 @@ Reports and labels & \cmd{CREATE REPORT}, \cmd{REPORT FORM}, \cmd{CREATE LABEL},
   \cmd{LABEL FORM}\\
 Memory variables & \cmd{STORE}, \cmd{RELEASE}, \cmd{PUBLIC}, \cmd{PRIVATE}\\
 Questions to the user & \cmd{ACCEPT}, \cmd{INPUT}, \cmd{WAIT}\\
-Screens of your own & \cmd{@}, \cmd{READ}, SET FORMAT\\
+Screens of your own & \cmd{CREATE SCREEN}, SET FORMAT, \cmd{@}, \cmd{READ}\\
 Programs & \cmd{MODIFY COMMAND}, \cmd{DO}, \cmd{PROCEDURE}, \cmd{PARAMETERS}, \cmd{RETURN},
   \cmd{IF}, \cmd{DO CASE}, \cmd{DO WHILE}, \cmd{NOTE}, \cmd{ON ERROR}\\
 The environment & the SET commands: SET CENTURY, SET DATE, SET DECIMALS, SET
