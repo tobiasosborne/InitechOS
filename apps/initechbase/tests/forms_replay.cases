@@ -539,23 +539,23 @@ case forms-a13-create
 case forms-a12-files
 case forms-a14-places
 case forms-a15-rename
-differs forms-a01-frame dump:setup rows:7-11+rows:22 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
+differs forms-a01-frame dump:setup rows:7-11+rows:22 Catalog is a frozen omission (README ASSIST)
 differs forms-a01-frame dump:create rows:3-4+rows:22 greyed until the screen and view builders land (README ASSIST)
 differs forms-a01-frame dump:modify rows:3-4+rows:22+rows:24+cursor greyed until the screen and view builders land (README ASSIST)
 differs forms-a01-frame dump:tools rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
 differs forms-a01-frame dump:help rows:3-13+rows:22 the help text is masked in the capture; Import and Export are frozen omissions (README ASSIST)
-differs forms-a02-open dump:drive rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a02-open dump:files rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a02-open dump:indexed rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a02-open dump:one rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a02-open dump:two rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a02-open dump:done rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:drive rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:files rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:indexed rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:one rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:two rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a02-open dump:done rows:7-11 Catalog is a frozen omission (README ASSIST)
 differs forms-a04-search dump:num rows:12 real III+ paints a number field after a character value at the shorter width
 differs forms-a08-tools dump:types rows:8-11 Import and Export are frozen omissions (README ASSIST)
 differs forms-a08-tools dump:dir rows:20 free bytes of the capture disk
 differs forms-a08-tools dump:files rows:3-13+cursor the capture disk holds III+ itself and the mint's files; Import and Export are frozen omissions (README ASSIST)
-differs forms-a09-program dump:prog rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a09-program dump:again rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
+differs forms-a09-program dump:prog rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a09-program dump:again rows:7-11 Catalog is a frozen omission (README ASSIST)
 differs forms-a12-files dump:cpname rows:8-18+cursor the box stands under a menu without Import and Export (README ASSIST)
 differs forms-a13-create dump:drives rows:8-11 Import and Export are frozen omissions (README ASSIST)
 differs forms-a13-create dump:set rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
@@ -565,11 +565,11 @@ differs forms-a15-rename dump:renamed rows:22 the capture disk holds the mint's 
 case forms-a16-format
 case forms-a17-query
 case forms-a18-nodb
-differs forms-a16-format dump:drive rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a16-format dump:file rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a16-format dump:done rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a17-query dump:file rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
-differs forms-a17-query dump:done rows:7-11 View is greyed until SET VIEW lands; Catalog is a frozen omission (README ASSIST)
+differs forms-a16-format dump:drive rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a16-format dump:file rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a16-format dump:done rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a17-query dump:file rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a17-query dump:done rows:7-11 Catalog is a frozen omission (README ASSIST)
 case forms-a19-create-query
 case forms-a20-modify-query
 differs forms-a19-create-query dump:name rows:0+rows:3-4 the clock runs in a monitor capture and is masked; Format and View are greyed until their builders land (README ASSIST)
@@ -580,5 +580,10 @@ differs forms-a19-create-query dump:page rows:0-24+cursor the builder's page is 
 differs forms-a19-create-query dump:esc rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 differs forms-a20-modify-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 case forms-a21-pages
+case forms-a22-view
+differs forms-a22-view dump:sel rows:7-11+rows:22+cursor Catalog is a frozen omission (README ASSIST)
+differs forms-a22-view dump:drive rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a22-view dump:file rows:7-11 Catalog is a frozen omission (README ASSIST)
+differs forms-a22-view dump:done rows:7-11+rows:22+cursor Catalog is a frozen omission (README ASSIST)
 case forms-f36-display-wide
 case forms-f37-display-esc

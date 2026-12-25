@@ -317,7 +317,7 @@ session gets #16. Every screen comes from the twice-minted captures
   Tools' Import and Export (the frozen omissions above). The menus close up
   and a box that stands under one moves with it.
 - Shown as III+ shows an unavailable choice until their commands land:
-  View under Set Up; Format and View under Create and Modify
+  Format and View under Create and Modify
   (initech-d21ai).
 - A number typed after a character value in one condition is painted at its
   own width; III+ keeps the width of the character field.

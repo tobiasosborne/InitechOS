@@ -319,6 +319,13 @@ Chooses a query file (.QRY). From then on only the records that meet its
 conditions are shown, counted and changed. The others stay in the file.
 Open the database file first.
 
+@ASSIST SET VIEW TO
+%info
+~USE A VIEW
+
+Chooses a view file (.VUE). It opens every database file the view names,
+with the indexes, relations, field list and screen design kept in it.
+
 @ASSIST QUIT
 %info
 ~QUIT
