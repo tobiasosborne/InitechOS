@@ -239,9 +239,9 @@ A file could not be opened, read or created. \cmd{REPORT FORM} reports the messa
 Check that the diskette is in the drive and not full of damaged sectors, and that the path in the file name exists.
 \end{XbaseMessageEntry}
 
-% 91 -- not raised: no source line sets ordinal 91 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{91}{File was not LOADed.}
-A module was used that had not been loaded.
+% 91 -- apps/initechbase/cmd/flow.c RELEASE MODULE
+\begin{XbaseMessageEntry}{91}{File was not LOADed.}
+\cmd{RELEASE MODULE} named a module.  No module is ever loaded in this version of InitechBase.
 \end{XbaseMessageEntry}
 
 % 150 -- not raised: no source line sets ordinal 150 for the condition the message names (checked os/samir)
@@ -496,9 +496,11 @@ A command or function that needs a database was used while the selected work are
 Type the name of the database, or press \key{Enter} to give up the command.  Open the database with \cmd{USE} before you use the function.
 \end{XbaseMessageEntry}
 
-% 47 -- not raised: no source line sets ordinal 47 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{47}{No fields to process.}
-A command that works on fields found no fields to work on.
+% 47 -- apps/initechbase/cmd/edit.c (EDIT, BROWSE under SET FIELDS)
+\begin{XbaseMessageEntry}{47}{No fields to process.}
+\cmd{EDIT} or \cmd{BROWSE} has no field to show, because the list of \cmd{SET FIELDS} is empty.
+
+Add fields with \cmd{SET FIELDS TO}, or give \cmd{CLEAR FIELDS} to work with every field.
 \end{XbaseMessageEntry}
 
 % 138 -- apps/initechbase/cmd/mutate.c d_copy (audit-captures/initech-7drnp-export)
@@ -639,9 +641,12 @@ Send the report to the screen, or to a text file with \kw{TO FILE}.
 The printer is not ready.
 \end{XbaseMessageEntry}
 
-% 143 -- not raised: no source line sets ordinal 143 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{143}{Query not valid for this environment.}
-A query cannot be used in the present environment.
+% 143 -- apps/initechbase/cmd/query_file.c, cmd/set.c SET FILTER TO FILE
+\begin{XbaseMessageEntry}{143}{Query not valid for this environment.}
+The query named in \cmd{SET FILTER TO FILE} was made for another database: a field of its conditions is
+missing in the database in use or has another type.  The filter is as it was.
+
+Open the database the query was made for and repeat the command.
 \end{XbaseMessageEntry}
 
 % 109 -- not raised: no source line sets ordinal 109 for the condition the message names (checked os/samir)
