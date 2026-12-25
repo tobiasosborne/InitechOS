@@ -7,13 +7,17 @@
 # tests/write-safety/reopen.sh hands the tables to genuine III+
 # (GOLDEN-MASTER item 5: real dBASE III+ opens them). Last come the keys and
 # pages of forms-h01-menus: HELP's main menu from the installed HELP.DBS. They
-# run on QEMU only: with them the Bochs journey passes its time limit.
+# run on QEMU only: with them the Bochs journey passes its time limit. So does
+# forms-a03-list, which works ASSIST's menus and lists and runs its LIST; the
+# clock's row is left out, as the capture's clock stands still.
 struct_case=$src/tests/xbase_prog_diff/screen-mint/struct-s01-create
 struct_modify=$src/tests/xbase_prog_diff/screen-mint/struct-s09-copyall
 help_case=$src/tests/xbase_prog_diff/screen-mint/forms-h01-menus
+assist_case=$src/tests/xbase_prog_diff/screen-mint/forms-a03-list
 
 struct_prepare() {
- mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" ::APPS/
+ mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" "$assist_case/SETUP/FORM.DBF" \
+  "$assist_case/SETUP/FORM.DBT" ::APPS/
 }
 
 # struct_keys CASE PREFIX [full]: the capture's keys up to its QUIT, dumps
@@ -22,7 +26,7 @@ struct_keys() {
  LC_ALL=C awk -v emulator="$emulator" -v dir="$dir" -v prefix="$2" -v full="${3-}" '
   function emit(token) { printf "%s%s", separator, token; separator = "," }
   BEGIN { key["ENTER"] = "ret"; key["CTRL-END"] = "ctrl-end"; key["DOWN"] = "down"; key["CTRL-Y"] = "ctrl-y"
-   key["UP"] = "up"; key["LEFT"] = "left"; key["RIGHT"] = "right"; key["ESC"] = "esc" }
+   key["UP"] = "up"; key["LEFT"] = "left"; key["RIGHT"] = "right"; key["ESC"] = "esc"; key["SPACE"] = "spc" }
   /^#/ { next }
   $0 == "TEXT QUIT" { exit }
   # Bochs settles each T dump on its own (empty keyboard ring, stable
@@ -65,6 +69,9 @@ struct_trace() {
   # The capture has no database open; close CLIENTS first.
   help_menus=$(struct_keys "$help_case" help) || return 1
   printf ',ku,ks,ke,kret,%s' "$help_menus"
+  assist_menus=$(struct_keys "$assist_case" assist) || return 1
+  # SET SCOR OFF, USE FORM
+  printf ',ks,ke,kt,kspc,ks,kc,ko,kr,kspc,ko,kf,kf,kret,ku,ks,ke,kspc,kf,ko,kr,km,kret,%s' "$assist_menus"
  fi
  printf '\n'
 }
@@ -108,4 +115,11 @@ struct_readback() {
  [ "$emulator" = qemu ] || return 0
  struct_screens "$help_case" help HELP
  echo "ok $emulator: HELP's menus match real III+"
+ while IFS= read -r name; do
+  sed '3d;29d' "$assist_case/$name.screen" > "$dir/assist-want.txt"
+  sed '3d;29d' "$dir/assist-$name.ppm.screen" | diff "$dir/assist-want.txt" - > "$dir/assist-$name.diff" ||
+   fail "$emulator ASSIST screen $name"
+  checks=$((checks+1))
+ done < "$assist_case/DUMPS"
+ echo "ok $emulator: ASSIST's menus, lists and LIST match real III+"
 }

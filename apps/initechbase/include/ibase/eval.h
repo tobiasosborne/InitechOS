@@ -684,6 +684,7 @@ typedef struct xb_ctx {
     uint8_t menu_off;         /* SET MENU and the editors' F1 key share this flag */
     uint8_t carry;            /* SET CARRY: new APPEND and BROWSE rows inherit fields */
     uint8_t suspended;        /* nested dot prompts of SUSPENDed programs */
+    uint8_t assist;           /* a command runs from ASSIST: the bar says so */
     uint16_t error_tail;      /* bytes after the diagnostic position in a dot command */
     char fault_line[256];     /* the format-file line an error is in, or "" (cmd/format.c) */
     /* End offset, in the evaluated source, of the last identifier that

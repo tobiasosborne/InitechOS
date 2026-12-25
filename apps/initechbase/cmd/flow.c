@@ -1975,8 +1975,10 @@ static int run_block(flow_prog *fp, int from, int to, flow_signal *sig, int *ec)
             if (rc != INTERP_OK) return rc;
             /* Real III+ forms-stat/program.screen: a program's USE and GO
              * show on the status bar while the program still runs. The
-             * refresh redraws only the cells that changed. */
-            ibase_status_refresh(fp->ip);
+             * refresh redraws only the cells that changed. A command from
+             * ASSIST leaves the bar for the menus to bring up to date
+             * (forms-a02-open). */
+            if (!xb_interp_ctx(fp->ip)->assist) ibase_status_refresh(fp->ip);
             if (retry) break;
             i++;
             break;

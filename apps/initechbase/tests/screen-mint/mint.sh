@@ -7,7 +7,11 @@
 # optionally EXPORTS (one DOS file name per line, read back after the run) and
 # MEDIA (files the case needs from the genuine diskettes, such as HELP.DBS) and
 # MASK (lines "DUMP A-B": rows blanked before the capture is written, because
-# they show text of the genuine product that this repository does not publish).
+# they show text of the genuine product that this repository does not publish)
+# and MONITOR (any text): the keys are typed and the pages read through QEMU's
+# monitor, with no TSR. CREATE and MODIFY QUERY, SCREEN and VIEW hang genuine
+# III+ while SCREEN.COM is resident. The clock runs then, so such a case masks
+# the rows that show it.
 set -eu
 export LC_ALL=C TZ=UTC
 src=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -60,6 +64,18 @@ ticks=$(awk '/^WAIT /{t+=$2} /^TEXT /{t+=length($0)-5} /^KEY /{t+=1} END{print t
 # SCREEN_MINT_PROBE=1 waits less, for looking at III+ before a case is pinned.
 if [ "${SCREEN_MINT_PROBE:-0}" = 1 ]; then sleep_s=$(( ticks * 10 / 182 + 8 )); else sleep_s=$(( ticks * 3 / 36 + 25 )); fi
 printf 'sleep %s\nwait CAPTURE-DONE\nshot result\nend\n' "$sleep_s" > "$work/steps"
+if [ -f "$case_dir/MONITOR" ]; then
+ printf '@ECHO OFF\r\nC:\r\nDBASE SETUP\r\n' > "$work/AUTOEXEC.BAT"
+ mcopy -o -i "$work/boot.img" "$work/AUTOEXEC.BAT" ::
+ # The first WAIT is the TSR's; the machine boots in its place.
+ awk -v work="$work" '
+  BEGIN { print "sleep 14"; split("ENTER ret ESC esc UP up DOWN down LEFT left RIGHT right SPACE spc CTRL-END ctrl-end F1 f1 F10 f10 TAB tab BACKSPACE backspace PGUP pgup PGDN pgdn HOME home END end", k); for (i = 1; i in k; i += 2) key[k[i]] = k[i+1] }
+  $1 == "WAIT" { if (waited++) printf "sleep %.2f\n", $2 / 18.2 + 0.05 }
+  $1 == "TEXT" { print "type " substr($0, 6) }
+  $1 == "KEY" { if (!($2 in key)) { print "MONITOR: no key " $2 > "/dev/stderr"; exit 1 } print "key " key[$2] }
+  $1 == "DUMP" { printf "sleep 0.7\nshot %s\nhmp pmemsave 0x450 2 \"%s/%s.cur\"\n", $2, work, $2 }
+  END { print "shot result\nend" }' "$case_dir/KEYS" > "$work/steps"
+fi
 rc=0
 timeout -k 2 "${SCREEN_MINT_TIMEOUT:-120}" "$work/drive" "$work" "$work/boot.img" - "$work/data.img" "$work/steps" > "$dest/mint.log" 2>&1 || rc=$?
 printf '%s\n' "$rc" > "$dest/exit-status"
@@ -69,13 +85,20 @@ if [ "$rc" != 0 ]; then
  exit 1
 fi
 img="$work/data.img@@32256"
-mdir -i "$img" "::CAPTURE.OK" > /dev/null 2>&1 || { echo 'RED: no fresh CAPTURE.OK' >&2; exit 1; }
-mcopy -o -i "$img" "::CAPTURE.OK" "$work/CAPTURE.OK"
-"$tool" check-save "$case_dir/DUMPS" "$work/CAPTURE.OK"
+if [ ! -f "$case_dir/MONITOR" ]; then
+ mdir -i "$img" "::CAPTURE.OK" > /dev/null 2>&1 || { echo 'RED: no fresh CAPTURE.OK' >&2; exit 1; }
+ mcopy -o -i "$img" "::CAPTURE.OK" "$work/CAPTURE.OK"
+ "$tool" check-save "$case_dir/DUMPS" "$work/CAPTURE.OK"
+fi
 i=0
 while IFS= read -r name || [ -n "$name" ]; do
  case $name in ''|'#'*) continue ;; esac
- mcopy -o -i "$img" "::DUMP$i.BIN" "$work/DUMP$i.BIN"
+ if [ -f "$case_dir/MONITOR" ]; then
+  # The page, then the cursor's row and column (the BIOS keeps the column first).
+  { cat "$work/$name.vga"; tail -c 1 "$work/$name.cur"; head -c 1 "$work/$name.cur"; } > "$work/DUMP$i.BIN"
+ else
+  mcopy -o -i "$img" "::DUMP$i.BIN" "$work/DUMP$i.BIN"
+ fi
  "$tool" encode "$work/DUMP$i.BIN" "$work/output/$name.screen"
  i=$((i + 1))
 done < "$case_dir/DUMPS"
@@ -103,6 +126,7 @@ cp -f "$work/result.txt" "$work/result.vga" "$dest/" 2>/dev/null || :
  test ! -f EXPORTS || sha256sum EXPORTS
  test ! -f MEDIA || sha256sum MEDIA
  test ! -f MASK || sha256sum MASK
+ test ! -f MONITOR || sha256sum MONITOR
 ) > "$dest/INPUTS.sha256"
 (
  for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL $media_files; do

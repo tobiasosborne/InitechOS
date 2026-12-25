@@ -46,7 +46,7 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
      * prompt reads Suspended. */
     {
         static const char *const label[]={"","Command Line","Command","Suspended",
-            "EDIT","CHANGE","APPEND","INSERT","BROWSE","CREATE","HELP","READ"};
+            "EDIT","CHANGE","APPEND","INSERT","BROWSE","CREATE","HELP","READ","ASSIST"};
         put(row,0,16,mode>0&&mode<(int)(sizeof label/sizeof label[0])?label[mode]:"Command");
     }
     row[16]=row[21]=row[45]=row[65]=row[72]=(char)0xba;
@@ -105,8 +105,9 @@ void ibase_screen_insert(ibase_screen *s,int on)
 static void scroll(ibase_screen *s,uint8_t bottom)
 {
     /* Row 0 is the scoreboard's only while the bar is off: with STATUS ON
-     * the page scrolls whole (forms-r11 i4). */
-    uint32_t r,top=s->scoreboard&&!s->active?1u:0u;
+     * the page scrolls whole (forms-r11 i4). Under ASSIST its bar of menus
+     * stands there while a command's output scrolls (forms-a03-list). */
+    uint32_t r,top=s->active==IBASE_STATUS_ASSIST||(s->scoreboard&&!s->active)?1u:0u;
     for(r=top;r<bottom;r++) rt_memcpy(s->text[r],s->text[r+1],80);
     rt_memset(s->text[bottom],' ',80);
     if(s->scroll) s->scroll(s->user,(uint8_t)top,bottom);

@@ -279,6 +279,337 @@
 
         Note :  Enter in the first cell of an empty form ends the work.
 
+@ASSIST
+%info
+~ASSIST
+ Syntax      :  ASSIST
+
+ Description :  Works InitechBase from menus. Left and Right open a menu, Up
+                and Down move the bar to a choice, and Enter takes it. The
+                command being built stands above the status bar, as it would
+                be typed. F1 tells about the choice under the bar. Esc goes
+                back to the dot prompt, and ASSIST or F2 starts the menus
+                again.
+
+ See also    :  COMMAND, HELP, USE
+
+@ASSIST USE
+%info
+~DATABASE FILE
+
+Opens a database file, so that its records can be looked at and changed.
+The file that was open is closed. Pick the drive, then the file. Answer Y
+to the question about indexes when the file has any: the first index
+picked is the Master, which sets the order of the records, and the others
+are kept up to date with it. Left ends the list.
+
+@ASSIST SET FORMAT TO
+%info
+~USE A SCREEN DESIGN
+
+Chooses a screen design (.FMT) for the database file in use. Append and
+Edit then show each record in that design instead of a plain list of its
+fields. Open the database file first.
+
+@ASSIST SET FILTER TO FILE
+%info
+~USE A QUERY
+
+Chooses a query file (.QRY). From then on only the records that meet its
+conditions are shown, counted and changed. The others stay in the file.
+Open the database file first.
+
+@ASSIST QUIT
+%info
+~QUIT
+
+Closes every file and goes back to DOS. Always leave InitechBase this way:
+a computer switched off with files open may lose the last records.
+
+@ASSIST CREATE
+%info
+~CREATE A DATABASE FILE
+
+Makes a new database file. Pick the drive and type a name of up to 8
+letters or digits; .DBF is added. The next screen asks for the name, type,
+width and decimal places of each field. Ctrl-End saves the structure, and
+records can be entered at once.
+
+@ASSIST CREATE QUERY
+%info
+~CREATE A QUERY
+
+Makes a query file (.QRY), a set of up to seven conditions that choose
+records. Each condition names a field, a comparison and a value. Saving
+the query also puts it to work on the file in use.
+
+@ASSIST CREATE REPORT
+%info
+~CREATE A REPORT LAYOUT
+
+Makes a report layout and saves it as an .FRM file. The layout holds the
+page title, the margins, the groups and totals, and a heading and contents
+for each column. Open the database file first.
+
+@ASSIST CREATE LABEL
+%info
+~CREATE A LABEL FORMAT
+
+Makes a label format and saves it as an .LBL file. The format holds the
+size of a label, the number across the page and what is printed on each
+line. Open the database file first.
+
+@ASSIST APPEND
+%info
+~APPEND RECORDS
+
+Shows an empty record at the end of the file, ready to be filled in, and
+another after it. Enter on the first field of an empty record, or Ctrl-
+End, finishes. Open indexes are kept up to date.
+
+@ASSIST EDIT
+%info
+~EDIT RECORDS
+
+Shows one record at a time for changes, starting at the current one. PgUp
+and PgDn move between records. Ctrl-U marks a record for deletion, Ctrl-
+End saves and Esc leaves without the last changes.
+
+@ASSIST DISPLAY
+%info
+~DISPLAY RECORDS
+
+Shows the current record. With a scope or a condition it shows every
+record that meets it, and stops at each full screen. A field list limits
+what is shown to the fields picked.
+
+@ASSIST BROWSE
+%info
+~BROWSE RECORDS
+
+Shows several records at a time, one to a line, for changes. The arrow
+keys move between them, and F1 shows the keys. When a record is wider than
+the screen, Ctrl-Right and Ctrl-Left move across it.
+
+@ASSIST REPLACE
+%info
+~REPLACE FIELDS
+
+Puts new values into the fields picked. Pick a field, type its value, and
+go on with the next field; Left ends the list. Without a scope or a
+condition only the current record is changed.
+
+@ASSIST DELETE
+%info
+~DELETE RECORDS
+
+Marks records for deletion. They stay in the file, shown with an asterisk,
+until Pack takes them out, and Recall brings them back. Without a scope or
+a condition only the current record is marked.
+
+@ASSIST RECALL
+%info
+~RECALL RECORDS
+
+Takes the deletion mark off records. Without a scope or a condition only
+the current record is recalled. A record that Pack has taken out cannot be
+recalled.
+
+@ASSIST PACK
+%info
+~PACK THE FILE
+
+Takes every record marked for deletion out of the file for good and
+numbers the rest again. Open indexes are rebuilt. Make a copy of the file
+first if there is any doubt.
+
+@ASSIST SEEK
+%info
+~SEEK A KEY
+
+Finds the first record whose index key is the value typed. The file must
+be open with an index. Put quotation marks around characters, as in
+"SMITH"; type a number by itself.
+
+@ASSIST LOCATE
+%info
+~LOCATE A RECORD
+
+Looks through the file for the first record that meets the condition. No
+index is needed. Continue goes on to the next one.
+
+@ASSIST CONTINUE
+%info
+~CONTINUE THE SEARCH
+
+Goes on from the current record to the next that meets the condition of
+the last Locate. It can be chosen once Locate has been used on the file.
+
+@ASSIST SKIP
+%info
+~SKIP RECORDS
+
+Moves the record pointer forward by the number of records typed, or back
+when the number is negative. With an index in use the records are counted
+in its order.
+
+@ASSIST GOTO
+%info
+~GO TO A RECORD
+
+Moves the record pointer to the first record, to the last, or to the
+record whose number is typed. With an index in use, the first and last are
+those of the index.
+
+@ASSIST LIST
+%info
+~LIST RECORDS
+
+Shows the records of the file without stopping, on the screen or also on
+the printer. A scope or a condition chooses the records, and a field list
+the fields. Display does the same a screen at a time.
+
+@ASSIST REPORT FORM
+%info
+~PRINT A REPORT
+
+Turns out the file in a layout made with Create Report. Pick the layout,
+then a scope or a condition if only some records are wanted. The report
+goes to the screen, and to the printer when the question is answered with
+Y.
+
+@ASSIST LABEL FORM
+%info
+~PRINT LABELS
+
+Turns out labels in a format made with Create Label. Pick the format, then
+a scope or a condition if only some records are wanted. The labels go to
+the screen, and to the printer when the question is answered with Y.
+
+@ASSIST SUM
+%info
+~SUM FIELDS
+
+Adds up number fields over the records chosen and shows the totals.
+Without a field list every number field is added, and without a scope or a
+condition every record is counted.
+
+@ASSIST AVERAGE
+%info
+~AVERAGE FIELDS
+
+Works out the average of number fields over the records chosen. Without a
+field list every number field is averaged, and without a scope or a
+condition every record is counted.
+
+@ASSIST COUNT
+%info
+~COUNT RECORDS
+
+Counts the records that meet the scope and the condition, or every record
+in the file when there is neither.
+
+@ASSIST INDEX ON
+%info
+~INDEX THE FILE
+
+Makes an index file (.NDX), which gives the records in the order of its
+key and lets Seek find one at once. The key is a field or an expression;
+F10 shows the fields. Then pick the drive and type the name of the index.
+
+@ASSIST SORT ON
+%info
+~SORT THE FILE
+
+Writes the records to a new database file in the order of the fields
+picked. The first field picked matters most. Then pick the drive and type
+the name of the new file. The file in use is not changed.
+
+@ASSIST COPY TO
+%info
+~COPY RECORDS
+
+Writes records to a new database file with the same structure, or with
+only the fields picked. A scope or a condition chooses the records. Pick
+the drive and type the name of the new file first.
+
+@ASSIST MODIFY STRUCTURE
+%info
+~CHANGE THE STRUCTURE
+
+Changes the fields of the database file in use: their names, types, widths
+and decimal places. The records are kept and fitted to the new structure.
+The old file stays on the disk as a .BAK file.
+
+@ASSIST MODIFY QUERY
+%info
+~CHANGE A QUERY
+
+Shows a query again so that its conditions can be changed. Pick the drive
+and the .QRY file. The database file it was made for must be in use.
+
+@ASSIST MODIFY REPORT
+%info
+~CHANGE A REPORT LAYOUT
+
+Shows a report layout again so that it can be changed. Pick the drive and
+the .FRM file. Ctrl-End saves the changes and Esc leaves the layout as it
+was.
+
+@ASSIST MODIFY LABEL
+%info
+~CHANGE A LABEL FORMAT
+
+Shows a label format again so that it can be changed. Pick the drive and
+the .LBL file. Ctrl-End saves the changes and Esc leaves the format as it
+was.
+
+@ASSIST SET DEFAULT TO
+%info
+~SET THE DRIVE
+
+Chooses the drive where files are looked for and put when no drive is
+given. Files that are open stay open. The status bar shows the drive.
+
+@ASSIST COPY FILE
+%info
+~COPY A FILE
+
+Makes a second copy of any file on the disk. Pick the file, then the drive
+for the copy, and type its full name with the extension. Close a database
+file before copying it, and copy its .DBT file too when it has memo
+fields.
+
+@ASSIST DIR
+%info
+~DIRECTORY
+
+Shows the files on a disk. Pick the drive, then the kind of file. For
+database files the number of records, the date of the last change and the
+size are shown as well.
+
+@ASSIST RENAME
+%info
+~RENAME A FILE
+
+Gives a file on the disk a new name. Pick the file and type the full new
+name with the extension. The file must be closed, and the new name must
+not be in use.
+
+@ASSIST ERASE
+%info
+~ERASE A FILE
+
+Removes a file from the disk. Pick the drive and the file. An open file
+cannot be erased. There is no way to bring a file back afterwards.
+
+@ASSIST DISPLAY STRUCTURE
+%info
+~LIST THE STRUCTURE
+
+Shows the fields of the database file in use with their types, widths and
+decimal places, the number of records and the date of the last change.
+
 @AVERAGE
 %info
 ~AVERAGE

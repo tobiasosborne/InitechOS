@@ -376,6 +376,33 @@ void ibase_help(xb_interp *ip, const char *name)
     }
     hp_leave(ip);
 }
+char *ibase_help_page(xb_interp *ip, const char *name, uint32_t *len)
+{
+    ibase_pal_t *p = xb_interp_pal(ip);
+    hp_t *h = p->acquire ? (hp_t *)p->acquire(p, sizeof *h) : (hp_t *)0;
+    char *out = 0;
+    uint32_t at = 1, n = 0, topic;
+    if (!h) return 0;
+    rt_memset(h, 0, sizeof *h);
+    h->ip = ip; h->pal = p;
+    if (!hp_open(h)) {
+        topic = hp_find(h, name, rt_strlen(name));
+        if (topic != HP_NONE && !hp_load(h, topic) &&
+            (out = (char *)p->acquire(p, (IBASE_HELP_ROWS + 1u) * 81u)) != 0) {
+            n = hp_text(h, &at, out);
+            out[n++] = 0;
+            while (at < h->len && h->page[at] == IBASE_HELP_LINE && n + 81u <= (IBASE_HELP_ROWS + 1u) * 81u) {
+                at++;
+                n += hp_text(h, &at, out + n);
+                out[n++] = 0;
+            }
+        }
+        hp_close(h);
+    }
+    p->release(p, h);
+    *len = n;
+    return out;
+}
 void ibase_help_command(xb_interp *ip, const char *line)
 {
     char verb[32];

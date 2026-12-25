@@ -1,10 +1,10 @@
 # test: test_ibase_forms
 --- a/core/screen.c
 +++ b/core/screen.c
-@@ -94,6 +94,7 @@
-     /* Row 0 is the scoreboard's only while the bar is off: with STATUS ON
-      * the page scrolls whole (forms-r11 i4). */
-     uint32_t r,top=s->scoreboard&&!s->active?1u:0u;
+@@ -96,6 +96,7 @@
+      * the page scrolls whole (forms-r11 i4). Under ASSIST its bar of menus
+      * stands there while a command's output scrolls (forms-a03-list). */
+     uint32_t r,top=s->active==IBASE_STATUS_ASSIST||(s->scoreboard&&!s->active)?1u:0u;
 +    top=0;
      for(r=top;r<bottom;r++) rt_memcpy(s->text[r],s->text[r+1],80);
      rt_memset(s->text[bottom],' ',80);

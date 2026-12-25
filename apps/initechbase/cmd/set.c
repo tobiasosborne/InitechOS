@@ -1544,6 +1544,14 @@ int set_get_talk(xb_interp *ip)
     return ss ? ss->talk : 1;
 }
 
+int set_talk(xb_interp *ip, int on)
+{
+    set_state *ss = ip ? set_state_for(ip, (int *)0) : 0;
+    int was = ss ? ss->talk : 1;
+    if (ss) ss->talk = on;
+    return was;
+}
+
 int set_get_safety(xb_interp *ip)
 {
     set_state *ss;

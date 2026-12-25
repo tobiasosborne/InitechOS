@@ -40,7 +40,7 @@ attic. Python is used only for independent foreign-format readers.
 
 ## Loader and overlays
 
-The resident image, six overlays, BSS, PAL heap tail and fixed slot are checked
+The resident image, nine overlays, BSS, PAL heap tail and fixed slot are checked
 by the linker, overlay packer, independent MZ reader and 50 pair checks.
 `make package-check` reports current geometry; artifact sizes are not frozen.
 IBASE_LOADER_RESERVE follows the public 262144-byte module ceiling, covering
@@ -289,7 +289,7 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - CALL and LOAD (external binary modules), IMPORT and EXPORT (PFS files):
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
-- ASSIST, CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY,
+- CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY,
   REPORT and VIEW FROM ENVIRONMENT), MODIFY (all but COMMAND, FILE, LABEL,
   QUERY, REPORT and STRUCTURE), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
@@ -299,6 +299,30 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - Unhandled errors in an interactive program show the active program and
   offer Cancel, Ignore or Suspend. Mistyped dot-prompt verbs repeat the
   command under a question mark.
+
+### ASSIST
+
+`cmd/assist.c` is III+ 1.1's menu screen: eight pull-downs, with drive,
+file, index and field lists, a scope, conditions and expressions, the
+command so far on row 21, help on rows 23 and 24, F1, and Esc to the dot
+prompt. The menus are overlay `IBASE_OVL_ASSIST`; they only build a command
+line. The overlay returns it, and the resident `assist_hook` runs it like a
+typed line, so the overlay is not live while the command's own overlay is.
+It works in a program and, through F2, at the dot prompt. A redirected
+session gets #16. Every screen comes from the twice-minted captures
+`tests/xbase_prog_diff/screen-mint/forms-a*`, replayed by
+`test-ibase-forms-replay`.
+
+- Absent for good, with the commands they would write: Set Up's Catalog and
+  Tools' Import and Export (the frozen omissions above). The menus close up
+  and a box that stands under one moves with it.
+- Shown as III+ shows an unavailable choice until their commands land:
+  View under Set Up; Format and View under Create and Modify
+  (initech-d21ai).
+- A number typed after a character value in one condition is painted at its
+  own width; III+ keeps the width of the character field.
+- F1's text is InitechBase's own (`help/help.txt`, topics `ASSIST <command>`).
+- There is no CONFIG.DB, so COMMAND = ASSIST does not apply.
 
 ### The program editor (MODIFY COMMAND, MODIFY FILE)
 

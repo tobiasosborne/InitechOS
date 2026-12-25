@@ -358,7 +358,7 @@ typedef int (*xb_cmd_hook)(void *user, xb_interp *ip,
  *
  * Ref: plan S5.4..S5.7 (each adds a module); CLAUDE.md CLAUDE.md, The constitution (fail loud).
  */
-#define INTERP_MAX_CMD_HOOKS 12
+#define INTERP_MAX_CMD_HOOKS 16
 
 /*
  * xb_interp_add_cmd_hook: APPEND (hook,user) to the command-hook chain. The

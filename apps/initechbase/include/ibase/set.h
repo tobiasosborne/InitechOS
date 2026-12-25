@@ -192,6 +192,8 @@ int          set_get_decimals(xb_interp *ip);
 set_date_fmt set_get_date_fmt(xb_interp *ip);
 int          set_get_century (xb_interp *ip);
 int          set_get_talk    (xb_interp *ip);
+/* SET TALK for ASSIST's commands, which run with it ON; what it was. */
+int          set_talk        (xb_interp *ip, int on);
 int          set_get_safety  (xb_interp *ip);
 int          set_get_escape  (xb_interp *ip);   /* 1 = ON (default) */
 

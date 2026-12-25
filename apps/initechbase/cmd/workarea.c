@@ -2021,6 +2021,7 @@ static void status_refresh(xb_interp *ip,int repaint)
     int mode=!ip->ctx.dot_command?IBASE_STATUS_PROGRAM:
              ip->ctx.suspended?IBASE_STATUS_SUSPENDED:IBASE_STATUS_DOT;
     if(!ip->ctx.set_status)mode=IBASE_STATUS_OFF;
+    else if(ip->ctx.assist)mode=IBASE_STATUS_ASSIST;
     /* At end of file the bar reads "Rec: EOF/n": a number past the count. */
     ip->pal->status(ip->pal,mode|repaint,tbl?dbf_name(tbl):"",
                     tbl&&wa_eof(env,area)?wa_nrec(env,area)+1u:wa_recno(env,area),

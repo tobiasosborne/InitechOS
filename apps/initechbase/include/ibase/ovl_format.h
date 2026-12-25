@@ -77,7 +77,7 @@
 #define IBASE_OVL_DIR_CRC_OFF    0x0Cu   /* u32, CRC-32 of module + reloc table */
 
 /* At most this many overlays; the directory is read into a fixed buffer. */
-#define IBASE_OVL_MAX            8u
+#define IBASE_OVL_MAX            16u
 
 /* CRC-32: the IEEE 802.3 polynomial, reflected (0xEDB88320), init and final
  * XOR 0xFFFFFFFF -- the PKZIP/zlib CRC (check value of "123456789" is
