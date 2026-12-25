@@ -11,17 +11,20 @@ The new record comes after the current record.
 the record is put in its place and the records after it are renumbered.
 \key{Esc} inserts nothing.
 
+With SET CARRY ON, the new record begins with the values of the record before its place.
+
 While an index is in use, and when the record pointer is at the end of the file,
 the new record is added at the end of the database.
 \Options
 \kw{BLANK} inserts a blank record without showing it.  \cmd{REPLACE} or \cmd{EDIT}
 fills it in.
 
-\kw{BEFORE} puts the new record before the current record.
+\kw{BEFORE} puts the new record before the current record.  The two words may be given in either
+order.
 \Tips
 Every record after the new one is moved, which takes time in a large database.
 Add records with \cmd{APPEND}, and let an index put them in order.
 \Examples
 \DotExample{examples/c-insert}
-\SeeAlso{APPEND, EDIT, INDEX}
+\SeeAlso{APPEND, EDIT, INDEX, SET CARRY}
 \end{XbaseEntry}

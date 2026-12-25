@@ -304,23 +304,34 @@ A date is not a valid date.
 \end{XbaseMessageEntry}
 
 % 118 -- not raised: no source line sets ordinal 118 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{118}{Invalid DIF character.}
-A character in a DIF file is not valid.
+\begin{XbaseMessageEntry}{118}{Invalid DIF character.}
+\cmd{APPEND FROM} \ldots{} \kw{DIF} found a value that is not written as the DIF form requires.
+The records before it have been added.
+
+Write the file again with the program that made it.
 \end{XbaseMessageEntry}
 
 % 115 -- not raised: no source line sets ordinal 115 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{115}{Invalid DIF File Header.}
-The header of an exchange file in DIF form is not valid.
+\begin{XbaseMessageEntry}{115}{Invalid DIF File Header.}
+The file named in \cmd{APPEND FROM} \ldots{} \kw{DIF} does not begin as a DIF file does.
+
+Check the name of the file, and the kind of file named in the command.
 \end{XbaseMessageEntry}
 
 % 117 -- not raised: no source line sets ordinal 117 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{117}{Invalid DIF type indicator.}
-A type indicator in a DIF file is not valid.
+\begin{XbaseMessageEntry}{117}{Invalid DIF type indicator.}
+\cmd{APPEND FROM} \ldots{} \kw{DIF} found a value of a kind that DIF does not have.  The records
+before it have been added.
+
+Write the file again with the program that made it.
 \end{XbaseMessageEntry}
 
 % 116 -- not raised: no source line sets ordinal 116 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{116}{Invalid DIF vector - DBF field mismatch.}
-A vector of a DIF file does not match the fields of the database.
+\begin{XbaseMessageEntry}{116}{Invalid DIF vector - DBF field mismatch.}
+A row of the DIF file does not fit the fields of the database in USE.  The records of the rows before it
+have been added.
+
+Append the file to a database with one field for each column.
 \end{XbaseMessageEntry}
 
 % 99 -- not raised: no source line sets ordinal 99 for the condition the message names (checked os/samir)
@@ -365,18 +376,25 @@ A printer redirection is not valid.
 \end{XbaseMessageEntry}
 
 % 120 -- not raised: no source line sets ordinal 120 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{120}{Invalid SYLK file dimension bounds.}
-The dimension bounds of a SYLK file are not valid.
+\begin{XbaseMessageEntry}{120}{Invalid SYLK file dimension bounds.}
+The SYLK file named in \cmd{APPEND FROM} gives a number of rows or columns that is not possible.
+
+Write the file again with the program that made it.
 \end{XbaseMessageEntry}
 
 % 121 -- not raised: no source line sets ordinal 121 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{121}{Invalid SYLK file format.}
-A SYLK file is not in a valid format.
+\begin{XbaseMessageEntry}{121}{Invalid SYLK file format.}
+\cmd{APPEND FROM} \ldots{} \kw{SYLK} found a line that is not written as the SYLK form requires.  The
+records before it have been added.
+
+Write the file again with the program that made it.
 \end{XbaseMessageEntry}
 
 % 119 -- not raised: no source line sets ordinal 119 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{119}{Invalid SYLK file header.}
-The header of an exchange file in SYLK form is not valid.
+\begin{XbaseMessageEntry}{119}{Invalid SYLK file header.}
+The file named in \cmd{APPEND FROM} \ldots{} \kw{SYLK} does not begin as a SYLK file does.
+
+Check the name of the file, and the kind of file named in the command.
 \end{XbaseMessageEntry}
 
 % 83 -- apps/initechbase/cmd/flow.c:1187,1249-1252 (omitted_verbs refused after

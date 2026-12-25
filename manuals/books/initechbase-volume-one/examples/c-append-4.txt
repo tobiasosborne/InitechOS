@@ -1,0 +1,14 @@
+. USE DEPTS
+. COPY TO DEPTS TYPE DIF
+      5 records copied
+. COPY STRUCTURE TO NEWDEPT
+. USE NEWDEPT
+. APPEND FROM DEPTS TYPE DIF FOR DEPT <> 'DEPT'
+      5 records added
+. LIST
+Record#  DEPT DEPTNAME                 FLOOR MANAGER
+      1  ADMN Administration               4 1007
+      2  SOFT Software Development         3 1001
+      3  CUST Customer Relations           2 1006
+      4  ACCT Accounting                   2 1012
+      5  FACL Facilities                   1 1007

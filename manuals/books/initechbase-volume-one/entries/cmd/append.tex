@@ -15,10 +15,12 @@ blank record, or the records of another database.
 \SyntaxLine{\kw{APPEND BLANK}}
 \par or\par
 \SyntaxLine{\kw{APPEND FROM} \xp{file} \opt{\kw{FOR} \xp{condition}}
-  \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{WITH BLANK}}}}
+  \opt{\kw{SDF} \kw{/} \kw{DELIMITED} \opt{\kw{WITH} \xp{delimiter} \kw{/} \kw{WITH BLANK}}
+  \kw{/} \opt{\kw{TYPE}} \kw{DIF} \kw{/} \kw{SYLK} \kw{/} \kw{WKS}}}
 \Defaults
 \kw{APPEND FROM} assumes the extension \file{.DBF}, or \file{.TXT} with \kw{SDF} or
-\kw{DELIMITED}, and asks for the file when it is left out.
+\kw{DELIMITED}, \file{.DIF} with \kw{DIF} and \file{.WKS} with \kw{WKS}.  With \kw{SYLK} it assumes
+none.  It asks for the file when it is left out.
 \Usage
 \cmd{APPEND} shows a blank record on the screen of \cmd{EDIT}, with the same keys.
 Fill in the fields.  When the last field is complete, the record is added and the
@@ -29,7 +31,7 @@ While a format file is open (\cmd{SET FORMAT}), its screens take the place of th
 \key{Enter} at the first field of a blank record also ends \cmd{APPEND}.
 \key{Esc} leaves without the record on the screen.  A blank record in which
 nothing was typed is not added.  \key{PgUp} goes back to the records before it,
-which can be changed.
+which can be changed.  With SET CARRY ON, the new record is a copy of the one before.
 
 \cmd{APPEND BLANK} adds one record to the end of the database in the selected
 work area and makes it the current record.  Every field of the new record is
@@ -68,6 +70,12 @@ quotation marks, or the character after \kw{WITH}, around character values,
 and \kw{DELIMITED WITH BLANK} with a blank between the fields.  The values go to
 the fields of the database in USE in their order.  Every line of the file must be complete; a last
 line without its line end is not added.  \kw{FOR} has no effect with \kw{SDF}.
+
+\kw{DIF}, \kw{SYLK} and \kw{WKS} read a worksheet, one record from each row and one field from each
+column.  The columns go to the fields in their order.  The first row is read too: the row of field
+names that \cmd{COPY TO} writes there becomes a record, unless \kw{FOR} leaves it out.  A file that
+is not of the kind named is refused with a message such as
+\xmsg{115}{Invalid DIF File Header.}  The records added before the fault stay in the database.
 \Examples
 A new record is added and two of its fields are filled in:
 \DotExample{examples/c-append}
@@ -77,6 +85,8 @@ records are added to \file{INVOICE.DBF}:
 \DotExample{examples/c-append-2}
 A list of the departments is written to a text file and read into an empty database:
 \DotExample{examples/c-append-3}
-\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, SET FORMAT, COPY TO, RECCOUNT()}
+The same list goes through a worksheet; the condition leaves out the row of the field names:
+\DotExample{examples/c-append-4}
+\SeeAlso{EDIT, BROWSE, INSERT, REPLACE, SET CARRY, SET FORMAT, COPY TO, RECCOUNT()}
 \end{XbaseEntry}
 

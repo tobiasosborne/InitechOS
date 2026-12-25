@@ -1,0 +1,24 @@
+% SET CARRY -- apps/initechbase/cmd/edit.c. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-carry-a to -d, -fmt.
+% Screen replayed: screens/c-carry.keys.
+\begin{XbaseEntry}{CARRY}{set}
+Determines whether a new record begins with the values of the record before it.
+\Syntax
+\SyntaxLine{\kw{SET CARRY} \kw{ON}/\kw{OFF}}
+\Defaults
+OFF.
+\Usage
+With SET CARRY ON, the new records that \cmd{APPEND}, \cmd{INSERT} and \cmd{BROWSE} show
+are not blank: every field, with the text of memo fields, has the value of the record
+before.  Type over the fields that differ.  Here the next invoice goes to the
+same customer, and only its number, its amount and its date have to be typed:
+\Screen[label=fig:carry]{screens/c-carry.txt}{A new invoice begins as a copy of the last one}
+\cmd{APPEND} takes the values from the last record of the database, whatever index is in use,
+and then from the record you have just added.
+
+The record is added as soon as you leave it with a key that saves, even if you have typed
+nothing.  Leave the last one with \key{Esc}.
+
+\cmd{APPEND BLANK} and \cmd{INSERT BLANK} add an empty record in both cases.
+\SeeAlso{APPEND, BROWSE, INSERT, SET FORMAT}
+\end{XbaseEntry}

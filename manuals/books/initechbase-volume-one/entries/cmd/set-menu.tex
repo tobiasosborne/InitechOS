@@ -1,0 +1,19 @@
+% SET MENU -- apps/initechbase/cmd/set.c. Genuine dBASE III PLUS 1.1 captures:
+% tests/xbase_prog_diff/screen-mint/forms-set-menu, forms-set-menu2.
+\begin{XbaseEntry}{MENU}{set}
+Determines whether the box of keys is shown at the top of the screen.
+\Syntax
+\SyntaxLine{\kw{SET MENU} \kw{ON}/\kw{OFF}}
+\Defaults
+ON.
+\Usage
+\cmd{APPEND}, \cmd{BROWSE}, \cmd{EDIT}, \cmd{INSERT}, \cmd{CREATE}, \cmd{MODIFY STRUCTURE} and
+\cmd{MODIFY COMMAND} show a box of the keys you can use.  With SET MENU OFF they begin without it,
+and there is more room for the records or the text.
+
+\key{F1} on one of these screens hides the box or shows it, and changes SET MENU with it: the
+next command begins in the same way.
+
+\kw{MENU} may also be written \kw{MENUS}.
+\SeeAlso{EDIT, BROWSE, MODIFY COMMAND, SET SCOREBOARD}
+\end{XbaseEntry}
