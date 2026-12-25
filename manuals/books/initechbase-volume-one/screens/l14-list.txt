@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+. LIST LASTNAME, SALARY
+Record#  LASTNAME          SALARY
+      3  BOLTON          39800.00
+      4  NAGHEENANAJAR   39800.00
+     11  OKAFOR          36750.00
+
+.

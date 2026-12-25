@@ -1,0 +1,25 @@
+ Set Up        Relate        Set Fields        Options        Exit  09:30:19 am
+╔═══════════════╗
+║ ARBATCH.DBF   ║
+║␐DEPTS.DBF     ║
+║ INVOICE.DBF   ║
+║␐STAFF.DBF     ║
+╚═══════════════╝
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+CREATE VIEW     ║<A:>║PHONEBK.VUE            ║Opt: 2/4           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+            Select database file(s) to be represented in this view.

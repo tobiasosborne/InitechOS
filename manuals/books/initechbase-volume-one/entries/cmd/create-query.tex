@@ -1,0 +1,40 @@
+% CREATE QUERY, MODIFY QUERY (compound) -- apps/initechbase/cmd/query_builder.c.
+% Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/
+% forms-qd01 to forms-qd52. Screens: l14-*, printed in Learning InitechBase.
+\begin{XbaseEntry}{CREATE QUERY}{compound}
+\XAlso{MODIFY QUERY}{MODIFY QUERY}%
+Builds a condition from menus and keeps it in a query file.
+\Syntax
+\SyntaxLine{\kw{CREATE QUERY} \opt{\xp{file}}}
+\par or\par
+\SyntaxLine{\kw{MODIFY QUERY} \opt{\xp{file}}}
+\Defaults
+If no extension is given, \file{.QRY} is assumed.  Without a file name, InitechBase asks for one.
+\Usage
+Open the database first.  A query has up to seven lines, each with one condition.  The table on the
+screen shows them all.  Chapter~14 of \doctitle{Learning InitechBase} is a lesson with this command.
+
+\ATEHead{Set Filter}
+Choose the \texttt{Field Name} and the \texttt{Operator}, and type the \texttt{Constant/Expression}.  Characters
+need quotation marks.  A logical field has none: its operators are \texttt{Is True} and
+\texttt{Is False}.  \texttt{Connect} joins the line to the next one with \kw{.AND.} or \kw{.OR.}
+\texttt{Line Number} goes to another line.
+\key{F10} shows the fields while you type an expression.
+
+\ATEHead{Nest}
+The lines are taken in the order of \kw{.AND.} before \kw{.OR.}  Parentheses change this.  Under
+\texttt{Add}, give the line where the parentheses start and the line where they end; under
+\texttt{Remove}, the lines from which to take them away.  A line has up to three on each side.
+
+\ATEHead{Display}
+Shows the records that meet the conditions.  \key{PgDn} shows the rest of the record and then the next one, and \key{PgUp}
+the one before.  \key{F1} hides the table to make room for all the fields.
+
+\ATEHead{Exit}
+\texttt{Save} writes the file and puts the condition in force, as \cmd{SET FILTER TO FILE} does.
+\texttt{Abandon} gives it up.  An unfinished query cannot be saved.
+\Tips
+Every line but the last needs a \texttt{Connect}.  A query with a gap is saved, but \cmd{SET FILTER TO FILE}
+refuses it with \xmsg{143}{Query not valid for this environment.}
+\SeeAlso{SET FILTER, LOCATE, CREATE VIEW}
+\end{XbaseEntry}

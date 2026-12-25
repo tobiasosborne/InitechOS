@@ -1,0 +1,25 @@
+ Set Filter              Nest             Display             Exit  09:30:36 am
+╔═════════════════════════════════════════════╗
+║ Field Name          SALARY                  ║
+║ Operator            Less than               ║
+║ Constant/Expression 40000                   ║
+║ Connect                                     ║
+║─────────────────────────────────────────────║
+║ Line Number         2                       ║
+╚═════════════════════════════════════════════╝
+
+┌──────┬────────────┬──────────────────────┬─────────────────────┬────────────┐
+│ Line │ Field      │ Operator             │ Constant/Expression │ Connect    │
+├──────┼────────────┼──────────────────────┼─────────────────────┼────────────┤
+│ 1    │ DEPT       │ Matches              │ 'SOFT'              │  .AND.     │
+│ 2    │ SALARY     │ Less than            │ 40000               │            │
+│ 3    │            │                      │                     │            │
+│ 4    │            │                      │                     │            │
+│ 5    │            │                      │                     │            │
+│ 6    │            │                      │                     │            │
+│ 7    │            │                      │                     │            │
+└──────┴────────────┴──────────────────────┴─────────────────────┴────────────┘
+
+CREATE QUERY    ║<A:>║LOWSOFT.QRY            ║Opt: 4/5           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+              Select a logical connector for the filter condition.

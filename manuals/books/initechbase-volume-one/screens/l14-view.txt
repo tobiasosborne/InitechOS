@@ -1,0 +1,25 @@
+
+
+
+
+
+
+
+
+. LIST
+Record#  LASTNAME       EXT  DEPTNAME
+      8  ALBRIGHT       1403 Administration
+      3  BOLTON         1418 Software Development
+     13 *CHEN           1431 Accounting
+      9  DELGADO        1420 Software Development
+     10  FENWICK        1426 Customer Relations
+      2  GIBBONS        1417 Software Development
+      1  LUMBERGH       1401 Software Development
+      4  NAGHEENANAJAR  1419 Software Development
+     11  OKAFOR         1421 Software Development
+      7  PORTER         1400 Administration
+     12  PRUITT         1430 Accounting
+      6  SMYKOWSKI      1425 Customer Relations
+      5  WADDAMS        1402 Facilities
+
+.

@@ -46,3 +46,10 @@ l13-load||samples|{esc}{esc}YQUIT\n
 l13-range||samples|\n{esc}{f10}{esc}{esc}YQUIT\n
 l13-box||samples|{esc}{esc}YQUIT\n
 l13-use||samples|{esc}QUIT\n
+l14-query||samples|{esc}Y{esc}QUIT\n
+l14-show||samples|{esc}Y{esc}QUIT\n
+l14-list||samples|QUIT\n
+l14-setup||samples|{esc}{esc}{esc}Y{esc}Y{esc}QUIT\n
+l14-relate||samples|{esc}{esc}{esc}Y{esc}Y{esc}QUIT\n
+l14-fields||samples|{esc}{esc}{esc}Y{esc}Y{esc}QUIT\n
+l14-view||samples|QUIT\n

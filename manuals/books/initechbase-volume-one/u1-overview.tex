@@ -92,7 +92,7 @@ memo field takes ten characters of the record.
 \file{.LBL} & Label form file: the layout of labels, used by \cmd{LABEL FORM}.\\
 \file{.MEM} & Memory file: memory variables, written by \cmd{SAVE} and read by
   \cmd{RESTORE}.\\
-\file{.QRY} & Query file: a condition, used by \cmd{SET FILTER TO FILE}.\\
+\file{.QRY} & Query file: a condition, made with \cmd{CREATE QUERY} and used by \cmd{SET FILTER TO FILE}.\\
 \file{.SCR} & Screen file: the design of a format file, made by \cmd{CREATE SCREEN}.\\
 \file{.TXT} & Text file: a report written by \cmd{REPORT FORM} \ldots{} \kw{TO
   FILE}, or a copy made by \cmd{COPY TO} \ldots{} \kw{SDF} or \kw{DELIMITED}.\\
@@ -133,7 +133,8 @@ Opening and closing files & \cmd{USE}, \cmd{SELECT}, \cmd{CLOSE}, \cmd{QUIT}\\
 Looking at records & \cmd{LIST}, \cmd{DISPLAY}, \cmd{?}, \cmd{??}\\
 Looking at files & \cmd{DIR}, \cmd{LIST STRUCTURE}, \cmd{TYPE}\\
 Moving the record pointer & \cmd{GO}, \cmd{SKIP}\\
-Finding records & \cmd{LOCATE}, \cmd{CONTINUE}, \cmd{SEEK}, \cmd{FIND}\\
+Finding records & \cmd{LOCATE}, \cmd{CONTINUE}, \cmd{SEEK}, \cmd{FIND},
+  \cmd{CREATE QUERY}\\
 Adding and changing records & \cmd{APPEND}, \cmd{INSERT}, \cmd{EDIT}, \cmd{BROWSE},
   \cmd{REPLACE}\\
 Deleting records & \cmd{DELETE}, \cmd{RECALL}, \cmd{PACK}, \cmd{ZAP}\\

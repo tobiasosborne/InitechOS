@@ -1,0 +1,131 @@
+% Learning InitechBase, Chapter 14: Queries and Views. Screens replayed
+% (screens/l14-*.keys); sources cmd/query_builder.c, cmd/view_design.c. Genuine
+% dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/forms-qd*,
+% forms-vd*.
+\chapter{Queries and Views}
+\Gates{test-ibase-forms-replay}
+A condition you use every week is a nuisance to type every week.  A \textbf{query} keeps it in a file.  A
+\textbf{view} keeps more: several databases, the way they are linked and the fields you want to see.
+In this lesson you make one of each.
+
+\begin{ChapterCovers}
+\item Building a condition with \cmd{CREATE QUERY}
+\item Looking at the records before you save
+\item Using a query again
+\item Linking two databases with \cmd{CREATE VIEW}
+\item Using a view
+\end{ChapterCovers}
+
+\ATEHead{Preparing for This Chapter}
+Start InitechBase with a fresh copy of the sample files.  The lesson makes two new files, \file{LOWSOFT.QRY} and
+\file{PHONEBK.VUE}, and changes no record.
+
+\ATEHead{The First Condition}
+You want the employees of the Software department who earn less than 40,000.
+\begin{Steps}
+\item Type \type{USE STAFF} and press \key{Enter}.
+\item Type \type{CREATE QUERY LOWSOFT} and press \key{Enter}.
+\ATEResponse{InitechBase shows four menus and a table with seven lines.  The \texttt{Set
+Filter} menu is open.}
+\item Press \key{Enter} at \texttt{Field Name}, move the bar to \texttt{DEPT} and press \key{Enter}.
+\ATEResponse{The field goes into line~1 of the table, and the bar moves on to
+\texttt{Operator}.}
+\item Press \key{Enter}.  The bar is at \texttt{Matches}.  Press \key{Enter} again.
+\item Press \key{Enter} at \texttt{Constant/Expression}, type \type{'SOFT'} with the quotation marks
+and press \key{Enter}.
+\end{Steps}
+
+\ATEHead{The Second Condition}
+\begin{Steps}[resume]
+\item Press \key{Enter} at \texttt{Connect}, move the bar to \texttt{Combine with .AND.} and press
+\key{Enter}.
+\ATEResponse{\texttt{Line Number} changes to 2.  Line~2 of the table waits for its condition.}
+\item Choose \texttt{SALARY} for the field and \texttt{Less than} for the operator.
+\item Press \key{Enter} at \texttt{Constant/Expression}, type \type{40000} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l14query]{screens/l14-query.txt}{Both conditions are in the table}
+
+\ATEHead{Looking at the Records}
+\begin{Steps}[resume]
+\item Press \key{Right} twice for \texttt{Display}, and press \key{Enter}.
+\ATEResponse{InitechBase shows the first record that meets both conditions.}
+\end{Steps}
+\Screen[label=fig:l14show]{screens/l14-show.txt}{The first employee found by the query}
+\begin{Steps}[resume]
+\item Press \key{PgDn} to see the rest of the record, and again for the next employee.
+\end{Steps}
+If they are not the records you want, go back to \texttt{Set Filter}, choose \texttt{Line Number} and correct
+the line.
+
+\ATEHead{Saving and Using the Query}
+\begin{Steps}[resume]
+\item Press \key{Right} for \texttt{Exit}, and press \key{Enter} at \texttt{Save}.
+\ATEResponse{The dot prompt returns.  The query is in force.}
+\item Type \type{CLEAR}, then \type{LIST LASTNAME, SALARY}.
+\end{Steps}
+\Screen[from=19, label=fig:l14list]{screens/l14-list.txt}{LIST shows only the employees of the query}
+\type{SET FILTER TO} ends the query.  Next week, open the database and type \type{SET FILTER TO FILE
+LOWSOFT}.
+
+\ATEHead{Two Databases in One View}
+The staff database holds only a code for the department.  The name of the department is in
+\file{DEPTS.DBF}.  The view puts the two together.
+\begin{Steps}[resume]
+\item Type \type{CLOSE DATABASES} and press \key{Enter}.
+\item Type \type{CREATE VIEW PHONEBK} and press \key{Enter}.
+\ATEResponse{InitechBase shows five menus.  The \texttt{Set Up} menu lists the databases.}
+\item Move the bar to \file{STAFF.DBF} and press \key{Enter}.
+\ATEResponse{A mark shows that the database is in the view, and the index files are listed.}
+\item Move the bar to \file{STAFFNAM.NDX} and press \key{Enter}.  Press \key{Left} to return to the
+databases.
+\item In the same way, choose \file{DEPTS.DBF} with the index file \file{DEPTS.NDX}.
+\end{Steps}
+\Screen[label=fig:l14setup]{screens/l14-setup.txt}{Both databases are in the view}
+
+\ATEHead{Linking the Databases}
+\begin{Steps}[resume]
+\item Press \key{R} for the \texttt{Relate} menu.
+\item Press \key{Enter} at \file{STAFF.DBF}, the database that leads, and again at
+\file{DEPTS.DBF}, the one that follows.
+\ATEResponse{The bottom line shows the key of the index file of \file{DEPTS.DBF}.  The link must give a
+value of this kind.}
+\item Type \type{DEPT} and press \key{Enter}.
+\end{Steps}
+\Screen[label=fig:l14relate]{screens/l14-relate.txt}{The chain goes from the staff to the departments}
+
+\ATEHead{Choosing the Fields}
+\begin{Steps}[resume]
+\item Press \key{Left}, then \key{S} for the \texttt{Set Fields} menu, and press \key{Enter} at
+\file{STAFF.DBF}.
+\ATEResponse{InitechBase lists the fields.  All of them are marked: the view has every field until you
+take some out.}
+\item Take the mark off every field but \texttt{LASTNAME} and \texttt{EXT}: move the bar to the field and press
+\key{Enter}.
+\end{Steps}
+\Screen[label=fig:l14fields]{screens/l14-fields.txt}{Two fields of the staff database stay in the view}
+\begin{Steps}[resume]
+\item Press \key{Left}, and do the same for \file{DEPTS.DBF}.  Leave only \texttt{DEPTNAME}.
+\end{Steps}
+
+\ATEHead{Saving and Using the View}
+\begin{Steps}[resume]
+\item Press \key{Left}, then \key{E} for the \texttt{Exit} menu, and press \key{Enter} at \texttt{Save}.
+\ATEResponse{The dot prompt returns.  Both databases are open.}
+\item Type \type{CLEAR}, then \type{LIST}.
+\end{Steps}
+\Screen[from=9, label=fig:l14view]{screens/l14-view.txt}{The telephone list with the names of the departments}
+Tomorrow, one command opens all of this again: \type{SET VIEW TO PHONEBK}.
+
+\ATEHead{Where Do You Go From Here?}
+You have finished \doctitle{Learning InitechBase}.  \doctitle{Using
+InitechBase}, the next section of this volume, describes every command and
+function in full, and \doctitle{Programming with InitechBase}, in Volume Two,
+teaches you to write programs.
+
+\ATEHead{Summary}
+\begin{enumerate}
+\item \cmd{CREATE QUERY} builds a condition, and \cmd{SET FILTER TO FILE} uses it again.
+\item \texttt{Display} shows the records before you save.
+\item \cmd{CREATE VIEW} puts databases, their links and their fields together, and \cmd{SET VIEW} opens them.
+\item \cmd{MODIFY QUERY} and \cmd{MODIFY VIEW} make changes.
+\end{enumerate}

@@ -1,0 +1,25 @@
+ Set Filter              Nest             Display             Exit  09:30:38 am
+
+EMPNO      1003
+LASTNAME   BOLTON
+FIRSTNAME  MICHAEL
+DEPT       SOFT
+EXT        1418
+HIRED      09/05/89
+SALARY      39800.00
+EXEMPT     T
+┌──────┬────────────┬──────────────────────┬─────────────────────┬────────────┐
+│ Line │ Field      │ Operator             │ Constant/Expression │ Connect    │
+├──────┼────────────┼──────────────────────┼─────────────────────┼────────────┤
+│ 1    │ DEPT       │ Matches              │ 'SOFT'              │  .AND.     │
+│ 2    │ SALARY     │ Less than            │ 40000               │            │
+│ 3    │            │                      │                     │            │
+│ 4    │            │                      │                     │            │
+│ 5    │            │                      │                     │            │
+│ 6    │            │                      │                     │            │
+│ 7    │            │                      │                     │            │
+└──────┴────────────┴──────────────────────┴─────────────────────┴────────────┘
+
+CREATE QUERY    ║<A:>║LOWSOFT.QRY            ║Rec: 3/13          ║      ║
+ Next/Previous record - PgDn/PgUp.  Toggle query form - F1.  Leave option - ␛␚.
+         Display records in the database that meet the query condition.

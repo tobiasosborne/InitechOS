@@ -644,9 +644,10 @@ The printer is not ready.
 % 143 -- apps/initechbase/cmd/query_file.c, cmd/set.c SET FILTER TO FILE
 \begin{XbaseMessageEntry}{143}{Query not valid for this environment.}
 The query named in \cmd{SET FILTER TO FILE} was made for another database: a field of its conditions is
-missing in the database in use or has another type.  The filter is as it was.
+missing in the database in use or has another type; or one of its lines but the last has no
+\texttt{Connect}.  The filter is as it was.
 
-Open the database the query was made for and repeat the command.
+Open the database the query was made for, or complete the query with \cmd{MODIFY QUERY}, and repeat the command.
 \end{XbaseMessageEntry}
 
 % 109 -- not raised: no source line sets ordinal 109 for the condition the message names (checked os/samir)

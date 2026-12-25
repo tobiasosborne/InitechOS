@@ -1,0 +1,25 @@
+ Set Up        Relate        Set Fields        Options        Exit  09:30:25 am
+                            ╔═══════════════╗
+ ╔═════════════╗            ║ STAFF.DBF     ║
+ ║ EMPNO       ║            ║ DEPTS.DBF     ║
+ ║␐LASTNAME    ║            ╚═══════════════╝
+ ║ FIRSTNAME   ║
+ ║ DEPT        ║
+ ║␐EXT         ║
+ ║ HIRED       ║
+ ║ SALARY      ║
+ ║ EXEMPT      ║
+ ║ NOTES       ║
+ ╚═════════════╝
+
+
+                              ┌────────────────────────────────────────────────┐
+                              │ Field Name           Type       Width  Decimal │
+                              ├────────────────────────────────────────────────┤
+                              │ STAFF->NOTES         Memo         10           │
+                              └────────────────────────────────────────────────┘
+
+
+CREATE VIEW     ║<A:>║PHONEBK.VUE            ║Opt: 9/9           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+Select the fields to include in this view.  Marked fields are already selected.

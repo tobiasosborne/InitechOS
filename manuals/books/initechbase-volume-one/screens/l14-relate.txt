@@ -1,0 +1,25 @@
+ Set Up        Relate        Set Fields        Options        Exit  09:30:23 am
+                ╔═══════════════╗
+                ║ STAFF.DBF     ║╔═════════════════════════════════════════════╗
+                ║ DEPTS.DBF     ║║ DEPTS.DBF     DEPT                          ║
+                ╚═══════════════╝╚═════════════════════════════════════════════╝
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Relation chain: STAFF.DBF->DEPTS.DBF
+CREATE VIEW     ║<A:>║PHONEBK.VUE            ║Opt: 1/1           ║      ║
+         Position selection bar - ␘␙.  Select - ␑─┘.  Leave menu - ␛␚.
+            Select the database file that will accept the relation.

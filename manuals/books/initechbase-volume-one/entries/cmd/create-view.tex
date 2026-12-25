@@ -1,18 +1,43 @@
-% CREATE VIEW ... FROM ENVIRONMENT -- apps/initechbase/cmd/view_file.c. Genuine
-% dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/
-% forms-view-environment, forms-view-safety, forms-view-vacant.
+% CREATE VIEW, MODIFY VIEW (compound) -- apps/initechbase/cmd/view_design.c,
+% view_file.c. Genuine dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/
+% screen-mint/forms-vd01 to forms-vd41, forms-view-environment, -safety, -vacant.
+% Screens: l14-*, printed in Learning InitechBase, Chapter 14.
 \begin{XbaseEntry}{CREATE VIEW}{compound}
-Saves the databases in use as a view file.
+\XAlso{MODIFY VIEW}{MODIFY VIEW}%
+Joins databases that are used together, and saves them as a view file.
 \Syntax
+\SyntaxLine{\kw{CREATE VIEW} \opt{\xp{view file}}}
+\par or\par
 \SyntaxLine{\kw{CREATE VIEW} \xp{view file} \kw{FROM ENVIRONMENT}}
+\par or\par
+\SyntaxLine{\kw{MODIFY VIEW} \opt{\xp{view file}}}
 \Defaults
-If no extension is given, \file{.VUE} is assumed.
+If no extension is given, \file{.VUE} is assumed.  Without a file name, InitechBase asks for one.
 \Usage
-Open the databases and their index files, link them with \cmd{SET RELATION}, and choose the
-fields, the filter and the format file, if you want them.  CREATE VIEW writes all this to
-\xp{view file}, with the number of the selected work area.  \cmd{SET VIEW} brings it
-back at any time.
+You build the view with five menus.  It stays open when you have saved it, and \cmd{SET VIEW} opens it at any
+time.  Chapter~14 of \doctitle{Learning InitechBase} is a lesson with this command.
 
+\ATEHead{Set Up}
+Lists the databases.  \key{Enter} opens the one at the bar and marks it, and lists the index files: choose up to
+seven, the master index first.  \key{Enter} at a marked database closes it.
+
+\ATEHead{Relate}
+Choose the database that leads, then the one that follows it, and type the key expression, as in \cmd{SET RELATION}.
+The bottom line shows the key of the index file.  The line \texttt{Relation chain} shows the databases you have linked.  There is one
+chain: each database leads to the next.  \key{F10} shows the fields while you type the expression.
+
+\ATEHead{Set Fields}
+Every field is in the view at first.  \key{Enter} takes a field out or puts it back.
+
+\ATEHead{Options}
+\texttt{Filter} takes a condition for the first database of the chain, and \texttt{Format} a format file.
+Check the filter with \cmd{LIST}: one that the database cannot use is left out when you save, without a message.
+
+\ATEHead{Exit}
+\texttt{Save} writes the file.  \texttt{Abandon} opens the databases that were in use before.
+\Options
+\kw{FROM ENVIRONMENT} shows no menus.  The databases in use, with their index files, relations, list of fields,
+filters, format files and the number of the selected work area, are written to the file.
 With \cmd{SET SAFETY} ON, InitechBase asks before it replaces a view file.
 \Examples
 The view \file{PHONES} shows each employee with the name of the department:
