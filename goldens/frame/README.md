@@ -146,17 +146,18 @@ the save to C:. To be fixed:
   captures (initech-6grv) before anything changes. Checked: FLAIR's `m`
   advances 8 pixels, as real Geneva 9's does (System 7.0.1 NFNT 5415, its
   width table; system7-decomp specs/fonts/geneva.md), so it is left as it
-  is. The space after it comes from the glyph's ink, 5 columns wide where
-  the real strike's `m` image is 7 (its location table): a question of the
-  authored glyph, for initech-6grv.
+  is. The space after it came from the glyph's ink, 5 columns wide where
+  the real strike's `m` image is 7 (its location table). On 2026-12-25 the
+  authored `m` was redrawn 7 columns wide, and "Chemical" sets as one word
+  (flair/tests/test_text.c). The rest of the strike stays with initech-6grv.
 
 ## Departures the live scene states
 
 What the product draws differently from the still, and why; the pixel checks
 do not grade these and say so (apps/initechcalc/tests/frame-pixels.sh).
 
-- FILE COPY is 11 rows deeper than COPY, for the Cancel button the still
-  lacks (GM3 requires a cancelled copy; flair/README.md).
+- FILE COPY has a Cancel button on the caption's row, which the still lacks
+  (GM3 requires a cancelled copy; flair/README.md). The box is COPY exactly.
 - FILE COPY's fill, the still's blue (progress_fill), sits in the Platinum
   bar's etched frame and grey track, where the still shows a fill with no
   track (question 13): the live bar has to show how far the copy has got.
@@ -238,7 +239,10 @@ takes the pie's place on screen from `geometry.tsv` (PIE, PIEDEPTH). Its
 smoke grades the booted chart against `geometry.tsv` and the chart-field
 samples of `colours.tsv`, and the booted FILE COPY against its boxes and the
 filecopy_content and progress_fill samples
-(apps/initechcalc/tests/frame-pixels.sh). FLAIR's host test
+(apps/initechcalc/tests/frame-pixels.sh). The frame scene smoke
+(factory/smoke-frame.sh, a leg of `make smoke`) asks the same of the whole
+arrangement on both emulators, with Drive A at DRIVEA, the chart's five labels
+and the two `570-` cells read against `transcription.tsv`. FLAIR's host test
 test_frame_copy_colour reads the same two samples. The
 product's code never reads this directory; its slice samples grade the
 pie's blues there too. `goldens/CORPORA.lock` pins

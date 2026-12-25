@@ -287,8 +287,7 @@ box within 5/255 of its role's colour, the area-weighted median of the
 role's samples (#4282FF, #334A87). Seen red on main before the slice blues:
 every sample's box read navy or black. `calc-copy.ppm`,
 while FILE COPY runs: the chart's and FILE COPY's outlines exactly at
-CHARTWIN and COPY where nothing in front covers them (COPY's foot 11 rows
-lower for Cancel, FLAIR's stated departure), the caption's text starting at
+CHARTWIN and COPY where nothing in front covers them, the caption's text starting at
 COPYCAPTION and the bar's outline at COPYBAR within 4 px, and no slice colour
 showing through FILE COPY. Seen red on the captures from before FLAIR placed
 FILE COPY at the still's box (1218 outline failures, navy through the box)
@@ -304,8 +303,9 @@ FLAIR shields the cursor while it repaints the bar (flair/tests/
 smoke-filecopy.sh), so a single frame can show none; one frame of seven must.
 Seen red with the pointer left at the trace's anchor (no hourglass in the
 box) and on edited copies of a green frame (waist filled out; moved 6 px
-right). Bochs has no capture stream in the desktop journey framework, so it
-makes no pixel claim.
+right). The desktop journeys capture on QEMU only; on Bochs the frame scene
+smoke (factory/smoke-frame.sh) grades the chart and FILE COPY through the same
+script, and asks its own questions through `tests/frame-scene.c`.
 
 <!-- interface-declarations -->
 These interface declarations for CLAUDE.md "Two interfaces". Pure contracts operate

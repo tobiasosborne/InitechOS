@@ -129,7 +129,7 @@ SMOKE_LEG = sh factory/smoke-leg.sh
 smoke: export INITECH_FULL_SMOKE := 1
 smoke: smoke-selection image
 	+$(MAKE) $(if $(filter -j%,$(MAKEFLAGS)),,-j48) -k --output-sync=target smoke-legs
-	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/first-start, FILE COPY + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
+	@echo 'FULL SMOKE GREEN: factory DOS/shell-fidelity/programs/desktop/frame/first-start, FILE COPY + $(REGISTERED_SMOKE_COMPONENTS); QEMU + Bochs'
 
 # The image is complete before these independent readers take their disk copies.
 # Each leg is split into its independent boots so that the slowest single
@@ -139,13 +139,13 @@ FILECOPY_CASES_ALL := $(shell sed -n "s/^case_list=[^']*'\([^']*\)'}\$$/\1/p" fl
 TURBO_SMOKE_LEGS := $(shell sed -n 's/^smoke-on-image: *//p' turbo/Makefile)
 TURBO_SOURCES := $(wildcard turbo/compiler/fixtures/gen*.pas turbo/tests/execution/*.pas)
 TURBO_SHARDS := 1 2 3 4 5
-.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS)) $(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL)) smoke-turbo-build smoke-turbo-legs $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS))
-smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-first-start smoke-filecopy $(addprefix smoke-,$(SMOKE_COMPONENTS))
+.PHONY: smoke-legs smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-frame smoke-first-start smoke-filecopy smoke-frontend $(addprefix smoke-,$(SMOKE_COMPONENTS)) $(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL)) smoke-turbo-build smoke-turbo-legs $(addprefix smoke-turbo-execution-,$(TURBO_SHARDS))
+smoke-legs: smoke-dos smoke-shell-fidelity smoke-programs smoke-desktop smoke-frame smoke-first-start smoke-filecopy $(addprefix smoke-,$(SMOKE_COMPONENTS))
 smoke-dos:
 	$(SMOKE_LEG) dos sh factory/smoke.sh
 smoke-shell-fidelity:
 	$(SMOKE_LEG) shell-fidelity sh factory/smoke-shell-fidelity.sh
-smoke-programs smoke-desktop smoke-kernel: | smoke-frontend
+smoke-programs smoke-desktop smoke-frame smoke-kernel: | smoke-frontend
 smoke-frontend:
 	+$(MAKE) -s -f factory/desktop-tools.mk desktop-bochs
 smoke-programs:
@@ -154,6 +154,9 @@ smoke-first-start: | smoke-frontend
 	+$(SMOKE_LEG) first-start $(MAKE) -C factory smoke-first-start
 smoke-desktop:
 	$(SMOKE_LEG) desktop sh factory/smoke-desktop.sh
+# GOLDEN-MASTER item 3: the frame scene, one boot on each emulator.
+smoke-frame:
+	$(SMOKE_LEG) frame sh factory/smoke-frame.sh
 # FLAIR's FILE COPY session (what `make -C flair smoke` runs after the image),
 # one boot per case, all at once; the cases are the script's own default list.
 smoke-filecopy: $(addprefix smoke-filecopy-,$(FILECOPY_CASES_ALL))
