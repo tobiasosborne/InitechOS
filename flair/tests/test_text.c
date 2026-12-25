@@ -210,6 +210,18 @@ static void test_proportional_measure(void)
         CHECK(adv_M < adv_W,   "PROPORTIONAL: adv('M') < adv('W')");
     }
 
+    /* 'm' is 8 wide with 7 columns of ink, so one blank column stands before
+     * the next letter: System 7.0.1 NFNT 5415, width table 8, location table
+     * 317 to 324 (system7-decomp goldens/resources/NFNT_5415.bin; operator
+     * ruling O12, goldens/frame/README.md). Five columns left "Chem ical". */
+    {
+        unsigned ink = 0;
+        for (int row = 0; row < GENEVA9_CELL_H; row++)
+            ink |= geneva9_glyph('m')[row];
+        CHECK(geneva9_advance_w('m') == 8 && ink == 0xFE,
+              "GENEVA9: 'm' has ink in columns 0 to 6 of 8");
+    }
+
     /* text_measure sums correctly for a longer string. */
     {
         /* "Wi" = adv('W') + adv('i') */
