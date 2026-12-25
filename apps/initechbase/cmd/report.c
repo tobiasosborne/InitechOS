@@ -1309,7 +1309,8 @@ static IBASE_OVL_TEXT(generate) void gen_begin(int report, int modify)
     int i;
     G.report = report; G.modify = modify;
     G.menu = 0; for (i = 0; i < 5; i++) G.sel[i] = 0;
-    G.help = 1; G.v07 = 0; G.changed = 0; G.zoom = 0;
+    G.help = report || !xb_interp_ctx(R.ip)->menu_off;
+    G.v07 = 0; G.changed = 0; G.zoom = 0;
     lg_fill(0, 0, 7, ' ', 80);
     lg_fill(21, 0, 7, ' ', 80);             /* the prompt's row under STATUS ON (q61) */
 }

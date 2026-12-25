@@ -744,6 +744,7 @@ static int sx_toggle_menu(sx_state *s)
     if (live) rt_memcpy(text, s->g.buf, s->g.width);
     sx_drop(s);
     s->menu = !s->menu;
+    xb_interp_ctx(s->ip)->menu_off = !s->menu;
     /* The window is laid out afresh, in pages of two columns (struct-s11,
      * s12 nomenu, s49, s50). */
     s->top = s->cur / (2 * sx_rpc(s)) * (2 * sx_rpc(s));
@@ -1101,7 +1102,8 @@ static int sx_run(xb_interp *ip, int modify, const char *path, int defaulted, in
     sx_state *s = &S;
     int rc, copied = 0, k;
     rt_memset(s, 0, sizeof *s);
-    s->ip = ip; s->pal = xb_interp_pal(ip); s->modify = modify; s->menu = 1;
+    s->ip = ip; s->pal = xb_interp_pal(ip); s->modify = modify;
+    s->menu = !xb_interp_ctx(ip)->menu_off;
     if (modify) {
         wa_env *env = xb_interp_env(ip);
         dbf_table *t = wa_table(env, wa_selected(env));

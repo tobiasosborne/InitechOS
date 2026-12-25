@@ -544,7 +544,7 @@ static int ed_session(ed_t *e)
     int32_t n = ed_read(e->pal, e->path, e->buf, ED_LIMIT, &more);
     e->exists = n >= 0;
     e->len = n > 0 ? (uint32_t)n : 0;
-    e->menu = 1;
+    e->menu = !xb_interp_ctx(e->ip)->menu_off;
     if (more || e->len > ED_WARN) {
         const char *m = "File too large, some data may be lost.";
         uint32_t i;
@@ -622,6 +622,7 @@ static int ed_loop(ed_t *e)
         case K_INS: case 22: e->insert = !e->insert; (void)pal_insert(e->pal, e->insert); break;
         case K_F1:
             e->menu = !e->menu;
+            xb_interp_ctx(e->ip)->menu_off = !e->menu;
             if (!e->menu) e->top = e->line;
             break;
         case K_DEL: ed_del(e); break;
@@ -726,7 +727,7 @@ int ibase_text_edit(xb_interp *ip, const char *title, char *buf,
     if (!e) return -INTERP_ERR_NOMEM;
     rt_memset(e, 0, sizeof *e);
     e->ip = ip; e->pal = p; e->buf = (char *)(e + 1); e->cap = cap;
-    e->memo = 1; e->exists = 1; e->menu = 1;
+    e->memo = 1; e->exists = 1; e->menu = !xb_interp_ctx(ip)->menu_off;
     for (i = 0; title[i] && i + 1 < ED_NAME; i++) e->shown[i] = title[i];
     rt_memcpy(e->buf, buf, n);
     e->len = n;

@@ -45,6 +45,7 @@ typedef struct {
     int del;                  /* Ctrl-U toggled the shown record's mark */
     int top;                  /* the first field of the page shown */
     uint32_t at;              /* INSERT: the number the new record takes */
+    uint32_t carry;           /* record carried into the new one */
     const char *only, *during; /* EDIT's FOR and WHILE conditions, or 0 */
     uint32_t left;            /* NEXT: the records still to show, 0 no limit */
     uint8_t field[ED_MAXF];   /* descriptor index of each form row */
@@ -202,16 +203,37 @@ static int ed_cells(xb_interp *ip, const edit_form *f, int blank, int *ec)
     }
     return INTERP_OK;
 }
+static void ed_restore_position(wa_env *env, int area, uint32_t current, int eof)
+{
+    if (eof) wa_nav_missing(env, area, current);
+    else (void)wa_goto(env, area, current);
+}
+
+static int ed_format_page(xb_interp *ip, edit_form *f, int page, int blank, int *ec)
+{
+    wa_env *env = xb_interp_env(ip);
+    uint32_t source = blank ? f->carry : 0, current = wa_recno(env, f->area);
+    int eof = wa_eof(env, f->area), rc = INTERP_OK;
+    if (source && wa_goto(env, f->area, source) != WA_OK) { if (ec) *ec = 29; rc = -INTERP_ERR_EVAL; }
+    if (!rc) rc = ibase_format_page(ip, &f->fmt, page, blank && !source, f->bar, ec);
+    if (source) ed_restore_position(env, f->area, current, eof);
+    return rc;
+}
+
 static int ed_show(xb_interp *ip, edit_form *f, int blank, int *ec)
 {
-    int rc;
+    wa_env *env = xb_interp_env(ip);
+    uint32_t source = blank ? f->carry : 0, current = wa_recno(env, f->area);
+    int eof = wa_eof(env, f->area), rc = INTERP_OK;
     if (f->fmt.text) {
         ibase_format_restart(&f->fmt);
         ed_status(ip, f);
-        return ibase_format_page(ip, &f->fmt, 0, blank, f->bar, ec);
+        return ed_format_page(ip, f, 0, blank, ec);
     }
     ibase_gets_quiet(1);
-    rc = ed_cells(ip, f, blank, ec);
+    if (source && wa_goto(env, f->area, source) != WA_OK) { if (ec) *ec = 29; rc = -INTERP_ERR_EVAL; }
+    if (!rc) rc = ed_cells(ip, f, blank && !source, ec);
+    if (source) ed_restore_position(env, f->area, current, eof);
     ibase_gets_quiet(0);
     if (rc) return rc;
     ed_page(ip, f);
@@ -274,6 +296,7 @@ static int ed_point(xb_interp *ip, const edit_form *f, int *ec)
 static int ed_add(xb_interp *ip, edit_form *f, const ibase_read_form *rf, int *ec)
 {
     int rc;
+    if (f->carry) return ibase_append_carried(ip, f->carry, f->memo, 0, ec);
     if (!rf->any_change) return INTERP_OK;
     rc = ibase_do(ip, "APPEND BLANK");
     if (rc) { if (ec) *ec = ibase_last_error(ip); return rc; }
@@ -309,7 +332,16 @@ static int ed_memo(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
 
     if (!g || g->kind != 4 || !pal->acquire) return INTERP_OK;
     if (blank && f->memo[g->field]) return INTERP_OK;
-    rc = ibase_memo_text(ip, g->area, g->field, blank, &buf, &len, ec);
+    if (blank && f->carry && g->area == f->area) {
+        uint32_t current = wa_recno(env, f->area);
+        int eof = wa_eof(env, f->area);
+        if (wa_goto(env, f->area, f->carry) != WA_OK) {
+            if (ec) *ec = 29;
+            rc = -INTERP_ERR_EVAL;
+        } else rc = ibase_memo_text(ip, g->area, g->field, 0, &buf, &len, ec);
+        ed_restore_position(env, f->area, current, eof);
+        if (rc) return rc;
+    } else rc = ibase_memo_text(ip, g->area, g->field, blank, &buf, &len, ec);
     if (rc == INTERP_OK && buf && blank) {
         uint32_t block = 0;
         int drc = dbf_memo_append(wa_table(env, f->area), (const uint8_t *)buf, len, &block);
@@ -321,7 +353,7 @@ static int ed_memo(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
     }
     if (buf) pal->release(pal, buf);
     if (rc) return rc;
-    if (f->fmt.text) return ibase_format_page(ip, &f->fmt, f->fmt.page, blank, f->bar, ec);
+    if (f->fmt.text) return ed_format_page(ip, f, f->fmt.page, blank, ec);
     ed_page(ip, f);
     if (ec) *ec = 0;
     return INTERP_OK;
@@ -369,7 +401,7 @@ static int ed_read(xb_interp *ip, edit_form *f, int blank, ibase_read_form *rf, 
         if (rf->page) {
             page += step;
             if (!step || page < 0 || page >= f->fmt.pages) return INTERP_OK;
-            rc = ibase_format_page(ip, &f->fmt, page, blank, f->bar, ec);
+            rc = ed_format_page(ip, f, page, blank, ec);
             if (rc) return rc;
             rf->cur = f->fmt.get[page]; rf->pos = 0;
             continue;
@@ -449,11 +481,15 @@ static int ed_records(xb_interp *ip, edit_form *f, int *ec)
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
     for (;;) {
-        f->del = 0; f->top = 0;
+        f->del = 0; f->top = 0; f->carry = 0;
         rt_memset(f->memo, 0, sizeof f->memo);
-        if (blank && wa_nrec(env, f->area) &&
-            (wa_nav_go_bottom(env, f->area) != NAV_OK || wa_nav_skip(env, f->area, 1) != NAV_OK))
-            return INTERP_OK;
+        if (blank && wa_nrec(env, f->area)) {
+            if (wa_nav_go_bottom(env, f->area) != NAV_OK) return INTERP_OK;
+            /* APPEND inherits the last physical record even under an index
+             * (forms-carry-c). Navigation still follows the active order. */
+            if (xb_interp_ctx(ip)->carry) f->carry = wa_nrec(env, f->area);
+            if (wa_nav_skip(env, f->area, 1) != NAV_OK) return INTERP_OK;
+        }
         rc = ed_show(ip, f, blank, ec);
         rf.enter_ends = blank;
         if (rc == INTERP_OK) rc = ed_read(ip, f, blank, &rf, ec);
@@ -463,7 +499,7 @@ static int ed_records(xb_interp *ip, edit_form *f, int *ec)
         if (rc) return rc;
         step = ed_step(rf.code);
         if (blank) {
-            int added = rf.code != 12 && rf.any_change;
+            int added = rf.code != 12 && (rf.any_change || f->carry);
             if (step > 0 && added) { /* the next new record */ }
             else {
                 if (!added && wa_nrec(env, f->area)) (void)wa_nav_go_bottom(env, f->area);
@@ -682,16 +718,20 @@ static int ed_edit(xb_interp *ip, int mode, const char *args, int *ec)
  * forms-insert-b b5; forms-insert-memo b8): the records from k move down
  * one with their marks and memo pointers (dbf_insert_blank), and record k
  * is blank and unmarked. A refused write leaves the table as it was. */
-static int ed_gap(xb_interp *ip, int area, uint32_t k, int *ec)
+static int ed_gap(xb_interp *ip, const edit_form *f, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
+    int area = f->area, code = 0;
+    uint32_t k = f->at;
     dbf_table *t = wa_table(env, area);
     int rc = dbf_insert_blank(t, k);
 
-    if (rc == DBF_OK) rc = dbf_flush(t);
-    if (rc != DBF_OK) (void)dbf_reload_records(t);
+    if (rc == DBF_OK && f->carry) code = ibase_fill_carried(ip, f->carry, k, f->memo);
+    if (rc == DBF_OK && !code) rc = dbf_flush(t);
+    if (rc != DBF_OK || code) (void)dbf_reload_records(t);
     (void)wa_refresh(env, area, k);
     wa_nav_reset(area);
+    if (code) { if (ec) *ec = code; return -INTERP_ERR_EVAL; }
     if (rc == DBF_OK && wa_nav_goto(env, area, k) != NAV_OK) rc = -DBF_ERR_IO;
     return rc == DBF_OK ? INTERP_OK : ed_fail(rc, ec);
 }
@@ -704,7 +744,8 @@ static int ed_place(xb_interp *ip, const edit_form *f, int *ec)
     wa_env *env = xb_interp_env(ip);
     int rc;
     if (!wa_index_count(env, f->area) && f->at <= wa_nrec(env, f->area))
-        return ed_gap(ip, f->area, f->at, ec);
+        return ed_gap(ip, f, ec);
+    if (f->carry) return ibase_append_carried(ip, f->carry, f->memo, 0, ec);
     rc = ibase_do(ip, "APPEND BLANK");
     if (rc && ec) *ec = ibase_last_error(ip);
     return rc;
@@ -732,16 +773,24 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     f.area = wa_selected(env); f.mode = IBASE_STATUS_INSERT; f.menu = !xb_interp_ctx(ip)->menu_off;
     f.bar = xb_interp_ctx(ip)->set_status;
     t = wa_table(env, f.area);
-    if (rt_kw_word(p, "BLANK\0", &len) == 0) { blank = 1; p = ed_skip(p + len); }
-    if (rt_kw_word(p, "BEFORE\0", &len) == 0) { f.at = 1u; p = ed_skip(p + len); }
+    /* Genuine III+ accepts either order (forms-insert-c). */
+    int before = 0;
+    for (int i = 0; i < 2; i++) {
+        int word = rt_kw_word(p, "BLANK\0BEFORE\0", &len);
+        if (word == 0 && !blank) blank = 1;
+        else if (word == 1 && !before) before = 1;
+        else break;
+        p = ed_skip(p + len);
+    }
     if (*p) { if (ec) *ec = 10; return -INTERP_ERR_SYNTAX; }
-    f.at = wa_eof(env, f.area) ? wa_nrec(env, f.area) + 1u
-                               : wa_recno(env, f.area) + (f.at ? 0u : 1u);
+    f.at = wa_eof(env, f.area) || wa_index_count(env, f.area)
+        ? wa_nrec(env, f.area) + 1u : wa_recno(env, f.area) + (before ? 0u : 1u);
     if (blank) {
         rc = ed_place(ip, &f, ec);
         if (rc == INTERP_OK && ec) *ec = 0;
         return rc;
     }
+    if (xb_interp_ctx(ip)->carry) f.carry = f.at - 1u;
     for (i = 0; i < (int)dbf_nfields(t) && i < ED_MAXF; i++) f.field[f.nf++] = (uint8_t)i;
     rt_memset(&rf, 0, sizeof rf);
     rf.defer = 1;
@@ -752,8 +801,8 @@ static int ed_insert(xb_interp *ip, const char *args, int *ec)
     ibase_format_end(ip, &f.fmt);
     if (rc == INTERP_OK && rf.code != 12) {
         rc = ed_place(ip, &f, ec);
-        if (rc == INTERP_OK) rc = ed_point(ip, &f, ec);
-        if (rc == INTERP_OK) rc = ed_save(ip, &f, ec);
+        if (rc == INTERP_OK && !f.carry) rc = ed_point(ip, &f, ec);
+        if (rc == INTERP_OK && !f.carry) rc = ed_save(ip, &f, ec);
     } else if (rc == INTERP_OK && f.at <= wa_nrec(env, f.area))
         (void)wa_nav_goto(env, f.area, f.at);
     ibase_gets_clear(ip);
@@ -776,6 +825,7 @@ typedef struct {
     int adding;               /* the row past the last record is a new one */
     int row;                  /* the current record's row below the first */
     uint32_t top;             /* the record on the first row */
+    uint32_t carry;           /* record carried into a new row */
     int nf;                   /* the fields listed */
     uint8_t field[ED_MAXF];   /* descriptor index of each */
     int lock;                 /* the first fields stay on a pan */
@@ -897,13 +947,15 @@ static int br_cells_get(xb_interp *ip, const br_form *f, int blank, int shown, i
 {
     wa_env *env = xb_interp_env(ip);
     dbf_table *t = wa_table(env, f->area);
+    uint32_t source = blank ? f->carry : 0, current = wa_recno(env, f->area);
     int k, n = shown ? f->n : f->nf, rc = INTERP_OK;
     ibase_gets_quiet(1);
+    if (source && wa_goto(env, f->area, source) != WA_OK) { if (ec) *ec = 29; rc = -INTERP_ERR_EVAL; }
     for (k = 0; k < n && rc == INTERP_OK; k++) {
         int i = f->field[shown ? f->idx[k] : k];
         const dbf_field_t *fd = dbf_field(t, i);
         if (fd->type == 'M') rc = ibase_get_memo(ip, 0, 0, i, ec);
-        else if (blank) rc = ibase_get_blank(ip, 0, 0, fd->name, ec);
+        else if (blank && !source) rc = ibase_get_blank(ip, 0, 0, fd->name, ec);
         else {
             const uint8_t *raw;
             uint16_t len, b = 0;
@@ -918,6 +970,7 @@ static int br_cells_get(xb_interp *ip, const br_form *f, int blank, int shown, i
             }
         }
     }
+    if (source) wa_nav_missing(env, f->area, current);
     ibase_gets_quiet(0);
     return rc;
 }
@@ -1059,9 +1112,10 @@ static void br_head(br_form *f, wa_env *env, uint32_t target)
 }
 
 /* The new record's row below the last record. */
-static void br_to_new(br_form *f, wa_env *env)
+static void br_to_new(xb_interp *ip, br_form *f, wa_env *env)
 {
     (void)wa_nav_go_bottom(env, f->area);
+    f->carry = xb_interp_ctx(ip)->carry && !wa_eof(env, f->area) ? wa_recno(env, f->area) : 0;
     br_place(f, env, wa_recno(env, f->area));
     br_down_row(f, env);
     (void)wa_nav_go_bottom(env, f->area);
@@ -1088,6 +1142,7 @@ static void br_added(br_form *f, wa_env *env, uint32_t recno)
         f->list[f->nlist - 1] = recno;
     } else f->list[f->nlist++] = recno;
     f->row = f->nlist;
+    if (f->carry) f->carry = recno;
     (void)wa_nav_go_bottom(env, f->area);
     (void)wa_nav_skip(env, f->area, 1);
 }
@@ -1121,6 +1176,7 @@ static int br_save(xb_interp *ip, br_form *f, const ibase_read_form *rf, int *ec
 {
     if (f->adding) {
         int rc;
+        if (f->carry) return ibase_append_carried(ip, f->carry, 0, f->del, ec);
         if (!rf->any_change) return INTERP_OK;
         rc = ibase_do(ip, "APPEND BLANK");
         if (rc) { if (ec) *ec = ibase_last_error(ip); return rc; }
@@ -1377,7 +1433,7 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
             turn = br_turn(f, env, code == 7);
             moved = 1;
         }
-        added = f->adding && code != 12 && rf.any_change;
+        added = f->adding && code != 12 && (rf.any_change || f->carry);
         if (added) br_keep(f, env);
         if (rc == INTERP_OK && code != 12) rc = br_save(ip, f, &rf, ec);
         ibase_gets_clear(ip);
@@ -1427,7 +1483,7 @@ static int br_run(xb_interp *ip, br_form *f, int *ec)
                 /* The question leaves the record's cells unlit (forms-browse-a r3). */
                 rc = br_paint(ip, f, 1, ec);
                 if (rc) return rc;
-                if (br_ask_add(ip)) { f->adding = 1; br_to_new(f, env); }
+                if (br_ask_add(ip)) { f->adding = 1; br_to_new(ip, f, env); }
                 continue;
             }
             br_down_row(f, env);

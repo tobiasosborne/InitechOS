@@ -27,15 +27,11 @@ SET VIEW TO V
         10 Syntax error.
 SET CATALOG TO C
         10 Syntax error.
-SET MENUS OFF
-        10 Syntax error.
 SET DEBUG ON
         10 Syntax error.
 SET ECHO ON
         10 Syntax error.
 SET STEP ON
-        10 Syntax error.
-SET CARRY ON
         10 Syntax error.
 SET FUNCTION 2 TO 'X'
         10 Syntax error.

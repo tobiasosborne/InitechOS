@@ -527,14 +527,12 @@ static void repl_error_help(ibase_pal_t *pal, xb_interp *ip, const char *line)
     int row23=ctx->set_status && pal->message && pal_console_attached(pal);
     if(row23) pal->message(pal,25,0x0F,ask,(uint32_t)sizeof ask-1u,56);
     else { repl_show(pal,ip,"\r\n");repl_show(pal,ip,ask); }
-    do {
-        key=pal->conin_char(pal);
-        if(key==0) (void)pal->conin_char(pal);
-    } while(key>=0 && key!='Y' && key!='y' && key!='N' && key!='n' && key!='\r');
+    key=pal->conin_char(pal);
+    if(key==0) (void)pal->conin_char(pal);
     if(row23) pal->message(pal,0,0,"",0u,0);
     if(key<0)return;
-    /* Real III+ forms-help: Enter answers No. */
-    if(key=='N' || key=='n' || key=='\r') { if(!row23) repl_show(pal,ip,"No");return; }
+    /* Any other key answers No (forms-phrase-b, cmd-q06-help-answer). */
+    if(key!='Y' && key!='y') { if(!row23) repl_show(pal,ip,"No");return; }
     repl_puts(pal,"Yes");
     ibase_help_command(ip,line);
 }

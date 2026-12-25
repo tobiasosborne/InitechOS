@@ -1656,6 +1656,8 @@ SET <option>              While it is ON:
 ------------              ---------------
 SET BELL ON/off           Sounds the bell when an entry cell is full or holds a
                           value that is not allowed.
+SET CARRY on/OFF          Starts new APPEND, INSERT and BROWSE forms with
+                          the preceding record's values, including memos.
 SET CENTURY on/OFF        Shows years with four digits, as in 12/31/1991.
 SET CONFIRM on/OFF        Waits for Enter at the end of an entry cell, instead
                           of going on by itself when it is full.
@@ -1692,6 +1694,8 @@ SET SCOREBOARD ON/off     Shows Ins, Del and other notices on the top line
 ~SET ON/OFF Commands, Cont.
 SET <option>              While it is ON:
 ------------              ---------------
+SET MENU ON/off           Shows the key panel in the record, structure and
+                          program editors. MENUS and F1 set the same option.
 SET STATUS on/OFF         Shows the status bar on line 22, with the drive, the
                           file in use and the record.
 SET TALK ON/off           Reports the results and progress of commands.
@@ -2192,6 +2196,7 @@ SET UNIQUE on/OFF         Has INDEX leave out records whose key is already in
 =TRIM() : STR FUNC 3
 =UPPER() : STR FUNC 3
 =SET BELL : SET ON/OFF
+=SET CARRY : SET ON/OFF
 =SET CENTURY : SET ON/OFF
 =SET CONFIRM : SET ON/OFF
 =SET CONSOLE : SET ON/OFF
@@ -2205,6 +2210,8 @@ SET UNIQUE on/OFF         Has INDEX leave out records whose key is already in
 =SET INTENSITY : SET ON/OFF 3
 =SET SAFETY : SET ON/OFF 3
 =SET SCOREBOARD : SET ON/OFF 3
+=SET MENU : SET ON/OFF 4
+=SET MENUS : SET ON/OFF 4
 =SET STATUS : SET ON/OFF 4
 =SET TALK : SET ON/OFF 4
 =SET UNIQUE : SET ON/OFF 4

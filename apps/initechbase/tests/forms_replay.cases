@@ -200,6 +200,7 @@ case cmd-q01-total
 case cmd-q02-total-fields
 case cmd-q03-total-scope
 case cmd-q04-total-key
+case cmd-q06-help-answer
 differs cmd-n06-leave dump:cw rows:18-19 real III+ reports the B after 78 before it reads as far as the open string (initech-nma0q)
 differs cmd-n06-leave dump:pgup rows:18-19 as dump cw (initech-nma0q)
 differs cmd-n06-leave dump:pgdn rows:18-19 as dump cw (initech-nma0q)
@@ -282,12 +283,18 @@ case forms-scope-d
 case forms-edit-memo2
 case forms-opt-i
 case forms-set-a
+case forms-set-menu
+case forms-set-menu2
+case forms-insert-c
+case forms-carry-a
+case forms-carry-b
+case forms-carry-c
+case forms-carry-d
 case forms-set-b
 case forms-set-c
 case forms-set-d
 differs forms-set-a dump:a7 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
 differs forms-set-a dump:a8 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
-differs forms-set-d dump:d7 rows:21-24+cursor the key typed at the offer of help answers it in real III+ (initech-4894f)
 case forms-long-a
 case forms-keys-a
 case forms-keys-b
@@ -373,8 +380,6 @@ case forms-empty-a
 case forms-phrase-f
 # The offer of help after an error: III+ takes any key but Y as No, and does
 # not pass it on; ours waits for Y, N or Enter (initech-4894f).
-differs forms-phrase-b dump:n4 rows:14-21 the key typed at the offer of help answers it in real III+ (initech-4894f)
-differs forms-phrase-b dump:n5 rows:2-21 the key typed at the offer of help answers it in real III+ (initech-4894f)
 differs forms-phrase-e dump:g4 rows:21+cursor real III+ shows no dot after the page a hidden FREEZE field leaves, until the next key
 differs forms-empty-a dump:h1 rows:19 the first dot after a start-up program that clears the screen is on row 0 here
 differs forms-empty-a dump:h2 rows:19 the first dot after a start-up program that clears the screen is on row 0 here

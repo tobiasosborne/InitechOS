@@ -120,11 +120,18 @@ between records, BOF/EOF exits, Ctrl-W/Ctrl-End save, Esc/Ctrl-Q abandon
 the record, and Ctrl-U marks it. APPEND opens the same form on a blank new
 record; what is typed is added when the form is left with a save key, and
 PgUp goes back to the last record (forms-append-a, forms-append-b).
-INSERT [BLANK] [BEFORE] shows the blank form for the record after the
+SET CARRY ON starts an APPEND form or a new BROWSE row with the preceding
+record's values and memo pointers. A save key adds that row even without
+typing in it. APPEND takes the last physical record under an index and
+BROWSE the row above the new one (forms-carry-a through forms-carry-d).
+INSERT [BLANK] [BEFORE] accepts BLANK and BEFORE in either order (forms-insert-c).
+It shows the blank form for the record after the
 current one (or before it), with its number on the bar; any save key
 inserts it, typed or not, and Esc inserts nothing. With an index open, or
 at EOF, the record goes at the end (forms-insert-a, forms-insert-b); the
-records that move keep their memos (forms-insert-memo). A record with
+records that move keep their memos (forms-insert-memo). Under CARRY the
+form takes its values from the record before the new slot. INSERT BLANK
+always writes an empty record. A record with
 more fields than fit shows them in pages of 15 (11 with the bar), each
 starting with the last field of the one before; the arrows, Enter, PgUp
 and PgDn turn the pages before they leave the record, and Esc abandons
@@ -205,13 +212,13 @@ DOW RECNO RECCOUNT EOF BOF FOUND DELETED FIELD DBF FILE LEFT RIGHT STUFF REPLICA
 AT ISALPHA ISUPPER ISLOWER TRANSFORM EXP LOG SQRT TIME LUPDATE NDX ROW COL PROW
 PCOL INKEY READKEY LASTKEY ISCOLOR FKLABEL OS VERSION GETENV DISKSPACE.
 
-34 SET spellings (33 distinct options because HEADING/HEADINGS are aliases):
+38 SET spellings (36 options, with aliases HEADING/HEADINGS and MENU/MENUS):
 
 ALTERNATE EXACT DECIMALS FIXED DATE CENTURY ORDER INDEX DEFAULT DELETED FILTER
 RELATION
-TALK SAFETY ESCAPE HEADING HEADINGS HELP CONSOLE STATUS SCOREBOARD COLOR DEVICE
+TALK SAFETY ESCAPE HEADING HEADINGS HELP MENU MENUS CARRY CONSOLE STATUS SCOREBOARD COLOR DEVICE
 UNIQUE MARGIN PRINT MEMOWIDTH HISTORY DOHISTORY PROCEDURE CONFIRM BELL
-INTENSITY DELIMITERS.
+INTENSITY DELIMITERS FORMAT.
 
 ALTERNATE records the dot prompt, each typed line and an error's lines as well
 as the output (`forms-alt-on`, `-off`, `-edit`). DEFAULT names the drive for
@@ -226,6 +233,10 @@ choose the records. FIELDS names the numeric fields to sum, and other
 fields take their values from the first record in the group. The output
 keeps every non-memo field. A sum too wide for its field stores asterisks
 and prints a warning after the counts (cmd-q01-total through cmd-q04-total-key).
+MENU and MENUS name the same option. SET MENU controls the key panels in the
+record, structure and program editors and the label designer (forms-set-menu
+and forms-set-menu2). F1 in the record, structure and program editors also
+changes the setting.
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
 
@@ -251,8 +262,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
 - APPEND FROM <file> TYPE DIF, SYLK or WKS (COPY TO writes all three): #36,
   `Unrecognized phrase/keyword in command.`, as genuine III+ answers any
   phrase of a known verb it does not accept.
-- SET PATH, FIELDS, VIEW, CATALOG, MENUS, DEBUG, ECHO, STEP,
-  CARRY, FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
+- SET PATH, FIELDS, VIEW, CATALOG, DEBUG, ECHO, STEP,
+  FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
   `Syntax error.` Unknown function names: #31, `Invalid function name.`
 - Unhandled errors in an interactive program show the active program and
   offer Cancel, Ignore or Suspend. Mistyped dot-prompt verbs repeat the
@@ -296,7 +307,8 @@ on row 0 at column 40 (`cmd-m23-insprompt` to `cmd-m25-insrow0`).
 HELP, HELP <name>, F1 at the dot prompt and Y to `Do you want some help?`
 show III+'s help screens: the main menu and its submenus, the lists of
 commands and SET options, a screen for each command, function group and
-subject. HELP.DBS, beside INITBASE.EXE, holds the text; without it HELP says
+subject. Any other key dismisses the offer (forms-phrase-b, cmd-q06-help-answer).
+HELP.DBS, beside INITBASE.EXE, holds the text; without it HELP says
 `HELP text not found.` as III+ does.
 
 What is graded: the genuine captures `forms-h01-*` ... `forms-h10-*` pin the

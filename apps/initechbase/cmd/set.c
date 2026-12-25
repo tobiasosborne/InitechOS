@@ -1197,6 +1197,24 @@ static IBASE_OVL_TEXT(set) int set_opt_help(xb_interp *ip, set_state *ss, const 
     xb_interp_ctx(ip)->help_off=(uint8_t)!on;
     return CMD_OK;
 }
+/* SET MENU(S) and F1 share the editors' key-panel flag (forms-set-menu,
+ * forms-set-menu2). The report designer uses F1 for the Report Format box. */
+static IBASE_OVL_TEXT(set) int set_opt_menu(xb_interp *ip, set_state *ss, const char *s, int *err_code)
+{
+    int on;
+    (void)ss;
+    if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
+    xb_interp_ctx(ip)->menu_off=(uint8_t)!on;
+    return CMD_OK;
+}
+static IBASE_OVL_TEXT(set) int set_opt_carry(xb_interp *ip, set_state *ss, const char *s, int *err_code)
+{
+    int on;
+    (void)ss;
+    if(parse_on_off(s,&on)) { if(err_code) *err_code=10; return -INTERP_ERR_SYNTAX; }
+    xb_interp_ctx(ip)->carry=(uint8_t)on;
+    return CMD_OK;
+}
 static IBASE_OVL_TEXT(set) int set_opt_scoreboard(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 { (void)ss; return set_opt_onoff_ctx(ip,s,err_code,3); }
 

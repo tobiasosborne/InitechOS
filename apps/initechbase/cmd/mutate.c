@@ -102,6 +102,7 @@
 #include "ibase/workarea.h"
 #include "ibase/nav.h"
 #include "ibase/dbf.h"
+#include "ibase/dbf_format.h"
 #include "ibase/dbt.h"
 #include "ibase/ndx.h"
 #include "ibase/eval.h"
@@ -110,6 +111,7 @@
 #include "ibase/pal.h"
 #include "ibase/file_write.h"
 #include "ibase/set.h"
+#include "ibase/forms.h"
 #include "ibase/ovl.h"
 
 /* ===================================================================== */
@@ -920,6 +922,66 @@ restore:
     wa_nav_set_bof(env,area,0);
     if(ec)*ec=failure?failure:1001;
     return -INTERP_ERR_EVAL;
+}
+
+typedef struct {
+    uint32_t previous;
+    const uint32_t *memo;
+    int deleted;
+} m_carried_form;
+
+/* The preceding row's fields as stored, including the memo block pointers,
+ * followed by the operator's changes (forms-carry-a and forms-carry-b). */
+static int m_fill_carried(xb_interp *ip,void *user,dbf_table *tbl,uint32_t rec)
+{
+    const m_carried_form *form=user;
+    const xb_ctx *ctx=xb_interp_ctx(ip);
+    xb_val source[DBF_MAX_FIELDS];
+    int rc;
+    if(dbf_read_rec(tbl,form->previous,source,0))return 29;
+    for(int i=0;i<dbf_nfields(tbl);i++) {
+        const dbf_field_t *field=dbf_field(tbl,i);
+        if(field->type=='M') {
+            uint32_t block=form->memo?form->memo[i]:0;
+            if(!block && source[i].t==XB_M)
+                block=(uint32_t)dec_parse(source[i].u.c.p,source[i].u.c.len);
+            if(!block)continue;
+            rc=dbf_memo_point(tbl,rec,i,block);
+        } else {
+            const uint8_t *raw;
+            uint16_t len;
+            xb_val value;
+            if(dbf_field_bytes(tbl,form->previous,field,&raw,&len))return 29;
+            value=xb_c((const char *)raw,len);
+            rc=dbf_replace_bytes(tbl,rec,i,&value);
+        }
+        if(rc)return m_write_error(rc);
+    }
+    for(unsigned i=0;i<ctx->ngets;i++) {
+        const xb_get *g=&ctx->gets[i];
+        xb_val value;
+        if(!g->changed || g->kind==4 || !ibase_get_value(ip,g,&value))continue;
+        if(g->type==XB_L) {
+            value=xb_c(g->buf,1);
+            rc=dbf_replace_bytes(tbl,rec,g->field,&value);
+        } else rc=dbf_replace(tbl,rec,g->field,&value);
+        if(rc)return m_write_error(rc);
+    }
+    rc=form->deleted?dbf_delete(tbl,rec):DBF_OK;
+    return rc?m_write_error(rc):0;
+}
+
+int ibase_append_carried(xb_interp *ip,uint32_t previous,const uint32_t *memo,int deleted,int *ec)
+{
+    m_carried_form form={previous,memo,deleted};
+    return m_append_record(ip,m_fill_carried,&form,ec);
+}
+
+int ibase_fill_carried(xb_interp *ip,uint32_t previous,uint32_t recno,const uint32_t *memo)
+{
+    wa_env *env=xb_interp_env(ip);
+    m_carried_form form={previous,memo,0};
+    return m_fill_carried(ip,&form,wa_table(env,wa_selected(env)),recno);
 }
 
 static int m_append(xb_interp *ip, const char *args, int *ec)

@@ -540,6 +540,12 @@ int ibase_write_field(xb_interp *ip, int area, uint32_t recno,
  * non-memo field (a logical GET's typed letter, forms-f20m). */
 int ibase_write_field_raw(xb_interp *ip, int area, uint32_t recno,
                           int field_idx, const xb_val *v, int *ec);
+/* Save an APPEND or BROWSE form over a carried record, with its edited
+ * fields and any new memo blocks. The DBF and indexes commit together. */
+int ibase_append_carried(xb_interp *ip, uint32_t previous, const uint32_t *memo, int deleted, int *ec);
+/* Fill an uncommitted INSERT slot with the carried form. Returns a catalog
+ * error number, or zero. The editor owns the surrounding DBF write. */
+int ibase_fill_carried(xb_interp *ip, uint32_t previous, uint32_t recno, const uint32_t *memo);
 
 /* Additional interp_err ordinals introduced by S5.3 (additive; INTERP_OK==0 and
  * the S5.1 codes are unchanged). Returned negated from ibase_do, recorded by
