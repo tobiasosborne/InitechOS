@@ -95,6 +95,7 @@ memo field takes ten characters of the record.
 \file{.QRY} & Query file: a condition, used by \cmd{SET FILTER TO FILE}.\\
 \file{.TXT} & Text file: a report written by \cmd{REPORT FORM} \ldots{} \kw{TO
   FILE}, or a copy made by \cmd{COPY TO} \ldots{} \kw{SDF} or \kw{DELIMITED}.\\
+\file{.VUE} & View file: databases that are used together, opened with \cmd{SET VIEW}.\\
 \hline
 \end{tabular}
 
@@ -137,7 +138,8 @@ Adding and changing records & \cmd{APPEND}, \cmd{INSERT}, \cmd{EDIT}, \cmd{BROWS
 Deleting records & \cmd{DELETE}, \cmd{RECALL}, \cmd{PACK}, \cmd{ZAP}\\
 Calculating & \cmd{COUNT}, \cmd{SUM}, \cmd{AVERAGE}, \cmd{TOTAL}\\
 Copying and combining databases & \cmd{COPY TO}, \cmd{SORT}, \cmd{JOIN}, \cmd{UPDATE}\\
-Using databases together & \cmd{SELECT}, SET RELATION, SET FIELDS\\
+Using databases together & \cmd{SELECT}, SET RELATION, SET FIELDS, \cmd{CREATE VIEW},
+  SET VIEW\\
 Reports and labels & \cmd{CREATE REPORT}, \cmd{REPORT FORM}, \cmd{CREATE LABEL},
   \cmd{LABEL FORM}\\
 Memory variables & \cmd{STORE}, \cmd{RELEASE}, \cmd{PUBLIC}, \cmd{PRIVATE}\\

@@ -1,0 +1,21 @@
+% CREATE VIEW ... FROM ENVIRONMENT -- apps/initechbase/cmd/view_file.c. Genuine
+% dBASE III PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/
+% forms-view-environment, forms-view-safety, forms-view-vacant.
+\begin{XbaseEntry}{CREATE VIEW}{compound}
+Saves the databases in use as a view file.
+\Syntax
+\SyntaxLine{\kw{CREATE VIEW} \xp{view file} \kw{FROM ENVIRONMENT}}
+\Defaults
+If no extension is given, \file{.VUE} is assumed.
+\Usage
+Open the databases and their index files, link them with \cmd{SET RELATION}, and choose the
+fields, the filter and the format file, if you want them.  CREATE VIEW writes all this to
+\xp{view file}, with the number of the selected work area.  \cmd{SET VIEW} brings it
+back at any time.
+
+With \cmd{SET SAFETY} ON, InitechBase asks before it replaces a view file.
+\Examples
+The view \file{PHONES} shows each employee with the name of the department:
+\DotExample{examples/c-setview}
+\SeeAlso{SET FIELDS, SET RELATION, SET VIEW}
+\end{XbaseEntry}

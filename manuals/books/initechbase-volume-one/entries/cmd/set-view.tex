@@ -1,0 +1,22 @@
+% SET VIEW -- apps/initechbase/cmd/view_file.c. Genuine dBASE III PLUS 1.1
+% captures: tests/xbase_prog_diff/screen-mint/forms-view-read, forms-view-errors.
+\begin{XbaseEntry}{VIEW}{set}
+Opens the databases of a view file.
+\Syntax
+\SyntaxLine{\kw{SET VIEW TO} \xp{view file}}
+\Defaults
+If no extension is given, \file{.VUE} is assumed.
+\Usage
+A view file holds the databases that are used together, with their index files, their
+relations, the list of fields, the filters and the format files.  SET VIEW TO opens them all, each in its
+work area, and selects the work area that was selected when the view was made.  One command
+then does the work of many.
+
+\cmd{CREATE VIEW} makes the file and has an example.  \cmd{CLOSE DATABASES} closes the files of a view.
+\Tips
+A view file holds no records.  You always see the databases as they are now.
+
+If the file is not a view, SET VIEW gives \xmsg{127}{Not a valid VIEW file.} and the databases in use
+stay open.
+\SeeAlso{CLOSE, CREATE VIEW, SELECT, SET FIELDS, SET RELATION}
+\end{XbaseEntry}

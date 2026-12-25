@@ -562,8 +562,10 @@ Check the name of the file.
 \end{XbaseMessageEntry}
 
 % 127 -- not raised: no source line sets ordinal 127 for the condition the message names (checked os/samir)
-\begin{XbaseMessageEntry}[no command of this version raises this message]{127}{Not a valid VIEW file.}
-A file is not a valid view file.
+\begin{XbaseMessageEntry}{127}{Not a valid VIEW file.}
+The file named in \cmd{SET VIEW} does not hold a view.  The databases in use stay open.
+
+Check the name, or make the view again with \cmd{CREATE VIEW}.
 \end{XbaseMessageEntry}
 
 % 82 -- not raised: no source line sets ordinal 82 for the condition the message names (checked os/samir)
