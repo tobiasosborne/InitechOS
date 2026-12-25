@@ -128,7 +128,8 @@ static T int vd_first(void)
     }
     return 0;
 }
-/* The files of the current directory with the extension, in its order. */
+/* The files of the current directory with the extension, in its order. No list
+ * and a count of -1: there are some, and no memory for their names. */
 static T char *vd_find(const char *pattern, int *count)
 {
     pal_find f;
@@ -137,7 +138,8 @@ static T char *vd_find(const char *pattern, int *count)
     *count = 0;
     if (!G.pal->find) return 0;
     for (rc = G.pal->find(G.pal, pattern, &f); !rc && n < 2000; rc = G.pal->find(G.pal, 0, &f)) n++;
-    if (!n || !(p = (char *)G.pal->acquire(G.pal, (uint32_t)n * 13u))) return 0;
+    if (!n) return 0;
+    if (!(p = (char *)G.pal->acquire(G.pal, (uint32_t)n * 13u))) { *count = -1; return 0; }
     for (rc = G.pal->find(G.pal, pattern, &f); !rc && i < n; rc = G.pal->find(G.pal, 0, &f))
         (void)vd_name(p + 13 * i++, f.name);
     *count = i;
@@ -313,7 +315,8 @@ static T void vd_indexes(int area, int row)
     char file[14];
     int sel = 0, top = 0, i, j, k, m, ec;
     V.nmark = 0;
-    if (!vd_others("*.NDX")) return;
+    if (vd_others("*.NDX") < 0) vd_error(43, 1);
+    if (!V.other) return;
     (void)vd_name(file, V.files + 13 * G.sel[0]);
     m = V.nother < VD_LIST ? V.nother : VD_LIST;
     vd_say(vd_text[X_INDEX]);
@@ -507,7 +510,8 @@ static T void vd_choose(void)
         (void)vd_entry(V.filter, vd_text[X_FILTER], 2, 56, 20, a, 0);
         return;
     }
-    if (!vd_others("*.FMT")) { vd_say(vd_text[X_NOFORMAT]); return; }
+    if (vd_others("*.FMT") < 0) { vd_error(43, 1); return; }
+    if (!V.other) { vd_say(vd_text[X_NOFORMAT]); return; }
     m = V.nother < VD_LIST ? V.nother : VD_LIST;
     vd_menu();
     vd_option(1, 0x78, 1);
@@ -666,7 +670,9 @@ T int vd_run(int modify, const char *args, int *ec)
     rt_memset(&V, 0, sizeof V);
     if (!(V.files = vd_find("*.DBF", &V.nfiles))) {
         static D const char none[] = "\r\nNo DBF files are present.";
+        rc = V.nfiles;
         p->release(p, vd_p); vd_p = 0;
+        if (rc < 0) { *ec = 43; return -1; }
         xb_interp_output(G.ip, none, sizeof none - 1);
         return 0;
     }

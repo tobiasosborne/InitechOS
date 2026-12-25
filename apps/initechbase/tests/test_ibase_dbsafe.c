@@ -20,6 +20,7 @@
 #include "ibase/set.h"
 #include "ibase/nav.h"
 #include "ibase/screens.h"
+#include "ibase/messages.h"
 TEST_HARNESS();
 struct pal_host_cfg { uint8_t yy,mm,dd; uint32_t heap_size; };
 extern ibase_pal_t *pal_host_make(struct pal_host_cfg);
@@ -859,6 +860,20 @@ static int assist_find_one(ibase_pal_t *p,const char *pattern,pal_find *result)
     return 0;
 }
 
+/* The view designer's lists: one name of each kind, the memory for the list
+ * refused when the pattern has the kind asked for. */
+static const char *refused_kind="";
+static int view_find_one(ibase_pal_t *p,const char *pattern,pal_find *result)
+{
+    (void)p;
+    if(!pattern) return -PAL_ENOENT;
+    snprintf(result->name,sizeof result->name,"FORM%s",pattern+1);
+    if(!strcmp(pattern+1,refused_kind)) c.fail_file_list=1;
+    return 0;
+}
+static int view_paint(ibase_pal_t *p,uint8_t row,uint8_t col,const char *s,uint32_t n)
+{ (void)row;(void)col;co(p,s,n);return 0; }
+
 static void screen_file(const char *name,const char *bytes,size_t n)
 {
     FILE *f=fopen(name,"wb");
@@ -973,6 +988,21 @@ static void screen_files_tests(void)
     screen_keys="\r\r\033\033";
     CHECK(ibase_do(c.ip,"ASSIST")!=0 && ibase_last_error(c.ip)==43,"ASSIST reports a refused file-list allocation");
     CHECK(!c.fail_file_list,"ASSIST exercised the allocation failure");
+    int ec=0;
+    p->find=view_find_one;p->paint=view_paint;xb_interp_ctx(c.ip)->message=ibase_message;
+    report_register(c.ip);
+    fixture("FORM.DBF",1,3);
+    refused_kind=".DBF";screen_keys="";
+    CHECK(ibase_do(c.ip,"CREATE VIEW V")!=0 && ibase_last_error(c.ip)==43,"CREATE VIEW reports a refused database list");
+    CHECK(!c.fail_file_list,"CREATE VIEW exercised the allocation failure");
+    CHECK(ibase_use_args(c.ip,"FORM.DBF",&ec)==0,"a database for the view");
+    refused_kind=".FMT";screen_keys="o\xd0\r \033Y";c.used=0;c.out[0]=0;
+    CHECK(ibase_do(c.ip,"CREATE VIEW V")==0 && !c.fail_file_list,"CREATE VIEW without its format list");
+    CHECK(strstr(c.out,"Insufficient memory")!=NULL,"a refused format list is reported");
+    CHECK(ibase_use_args(c.ip,"",&ec)==0,"no database open");
+    refused_kind=".NDX";screen_keys="\r \033Y";c.used=0;c.out[0]=0;
+    CHECK(ibase_do(c.ip,"CREATE VIEW V")==0 && !c.fail_file_list,"CREATE VIEW without its index list");
+    CHECK(strstr(c.out,"Insufficient memory")!=NULL,"a refused index list is reported");
     xb_interp_free(c.ip);pal_host_free(c.inner);
 }
 

@@ -416,7 +416,10 @@ zeros and none, and the replay clears both. Known differences: a field dropped
 on another is lost in both, but III+ also leaves the longer field's cells
 behind; III+ does not repaint a character typed with Insert on at column 79;
 a database made here is listed by its name in capitals. F2 to F9 do not type
-their text here.
+their text here. Two safeguards are InitechBase's own. Under SAFETY ON it asks
+before Save replaces a .FMT or .TXT that did not come with the opened screen;
+genuine III+ replaces both without a word. It also refuses a .SCR that is cut
+short.
 
 ### View designer
 

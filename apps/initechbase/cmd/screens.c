@@ -1285,7 +1285,8 @@ static T void sc_output_path(char *p, int ext)
     else { rt_memcpy(p, Z.path, (uint32_t)dot); sc_cat(p + dot, sc_w(ext)); }
 }
 /* An existing design was explicitly opened for editing. Other output
- * predecessors need the SAFETY question (as in forms-view-safety). */
+ * predecessors need the SAFETY question. It is our own safeguard: genuine
+ * III+ replaces them without asking, also under SAFETY ON. */
 static T int sc_confirm_output(int ext)
 {
     char path[SC_PATH];
