@@ -1,0 +1,32 @@
+% SET FIELDS -- apps/initechbase/cmd/workarea.c wa_set_fields. Genuine dBASE III
+% PLUS 1.1 captures: tests/xbase_prog_diff/screen-mint/forms-fields-record, -scope.
+\begin{XbaseEntry}{FIELDS}{set}
+Limits the commands to some of the fields.
+\Syntax
+\SyntaxLine{\kw{SET FIELDS TO} \opt{\xp{field list} | \kw{ALL}}}
+\par or\par
+\SyntaxLine{\kw{SET FIELDS} \kw{ON}/\kw{OFF}}
+\Defaults
+OFF, with no fields in the list.
+\Usage
+SET FIELDS TO makes a list of fields and puts it in force.  \cmd{LIST}, \cmd{DISPLAY},
+\cmd{EDIT}, \cmd{BROWSE} and \cmd{COPY TO} then work with these fields as if the database had no
+others.  The name of any other field gives \xmsg{12}{Variable not found.}
+
+Each SET FIELDS TO adds to the list.  The fields appear in the order of the database, whatever
+order you name them in.  A field of a related database is named with its alias, as in
+\texttt{DEPTS->DEPTNAME}.
+\Options
+\kw{ALL} puts every field of the selected database in the list.  SET FIELDS TO with
+nothing after it takes them all out, so that no field is shown.
+
+SET FIELDS OFF makes every field available again and keeps the list; SET FIELDS ON returns to
+it.  \cmd{CLEAR FIELDS} empties the list for every work area and turns it off.
+\Tips
+\cmd{SET FILTER}, \cmd{LOCATE} and \cmd{INDEX} may use fields that are not in the list.
+\cmd{DISPLAY STRUCTURE} marks the fields in the list with \texttt{>}.
+\Examples
+The second SET FIELDS TO adds the department:
+\DotExample{examples/c-setfields}
+\SeeAlso{CLEAR, SET FILTER, SET RELATION}
+\end{XbaseEntry}

@@ -8,7 +8,8 @@ With no word, the screen is blanked and the cursor goes to row 0, column 0.
 CLEAR ALL closes the databases and releases all memory variables, and leaves the
 screen as it was.  CLEAR TYPEAHEAD discards keys waiting to be read.  CLEAR GETS
 gives up the entry fields declared with \cmd{@} \ldots{} \kw{GET} since the last \cmd{READ}; CLEAR
-does so as well.  CLEAR FIELDS is accepted and has nothing to clear.  Any
+does so as well.  CLEAR FIELDS empties the list
+of \cmd{SET FIELDS} and turns it off.  Any
 other word raises \xmsg{36}{Unrecognized phrase/keyword in command.}.
-\SeeAlso{@, READ, CLEAR MEMORY}
+\SeeAlso{@, READ, CLEAR MEMORY, SET FIELDS}
 \end{XbaseEntry}
