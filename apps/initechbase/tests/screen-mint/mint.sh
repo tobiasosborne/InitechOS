@@ -30,7 +30,12 @@ printf 'FILES=40\r\nBUFFERS=20\r\n' > "$work/CONFIG.SYS"
 printf '@ECHO OFF\r\nC:\r\nDBASE MINT\r\nSCREEN /S\r\nECHO CAPTURE-DONE\r\n' > "$work/AUTOEXEC.BAT"
 mcopy -o -i "$work/boot.img" "$work/CONFIG.SYS" "$work/AUTOEXEC.BAT" ::
 truncate -s 33554432 "$work/data.img"
-printf 'label: dos\nlabel-id: 0x19920302\nunit: sectors\n\n63,65457,4,*\n' | sfdisk "$work/data.img" > "$work/partition.log"
+# One active FAT16 partition, sectors 63 to 65519, label-id 0x19920302: the
+# bytes sfdisk writes. sfdisk itself ends with a sync of the whole machine,
+# which waits for every other program's writes.
+printf '\002\003\222\031\000\000\200\001\001\000\004\023\077\004\077\000\000\000\261\377' |
+ dd of="$work/data.img" bs=1 seek=440 conv=notrunc 2>/dev/null
+printf '\125\252' | dd of="$work/data.img" bs=1 seek=510 conv=notrunc 2>/dev/null
 mformat -i "$work/data.img@@32256" -T 65457 -h 16 -s 63 -c 4 -r 32 -H 63 -N 19920302 ::
 "$tool" compile "$case_dir/KEYS" "$case_dir/DUMPS" "$work/EVENTS.BIN"
 printf 'DO SETUP\r\nRUN SCREEN\r\nRETURN\r\n' > "$work/MINT.PRG"
@@ -40,17 +45,26 @@ mcopy -i "$work/data.img@@32256" "$corpus"/mint/work/DBASE.EXE "$corpus"/mint/wo
  "$work/SCREEN.COM" "$work/EVENTS.BIN" "$work/MINT.PRG" ::
 mcopy -s -i "$work/data.img@@32256" "$case_dir"/SETUP/* ::
 media_files=$(cat "$case_dir/MEDIA" 2>/dev/null || :)
-for f in $media_files; do mcopy -i "$work/data.img@@32256" "$corpus/mint/work/$f" ::; done
+# DBASE.*, HELP.DBS stand in mint/work; ASSIST.HLP only with the pristine disks.
+media_path() {
+ for p in "$corpus/mint/work/$1" "$corpus/goldens/dbase-iii-plus-1.1-pristine/files"/*/"$1"; do
+  if [ -f "$p" ]; then printf '%s\n' "$p"; return; fi
+ done
+ echo "RED: no genuine $1" >&2; return 1
+}
+for f in $media_files; do p=$(media_path "$f"); mcopy -i "$work/data.img@@32256" "$p" ::; done
 # drive.c's wait polls a bounded number of times and fails the run when it
 # expires. The TSR types one key per BIOS tick (18.2/s), so sleep for the
 # script's tick budget (plus boot/processing margin) before waiting.
 ticks=$(awk '/^WAIT /{t+=$2} /^TEXT /{t+=length($0)-5} /^KEY /{t+=1} END{print t+0}' "$case_dir/KEYS")
-sleep_s=$(( ticks * 3 / 36 + 25 ))
+# SCREEN_MINT_PROBE=1 waits less, for looking at III+ before a case is pinned.
+if [ "${SCREEN_MINT_PROBE:-0}" = 1 ]; then sleep_s=$(( ticks * 10 / 182 + 8 )); else sleep_s=$(( ticks * 3 / 36 + 25 )); fi
 printf 'sleep %s\nwait CAPTURE-DONE\nshot result\nend\n' "$sleep_s" > "$work/steps"
 rc=0
 timeout -k 2 "${SCREEN_MINT_TIMEOUT:-120}" "$work/drive" "$work" "$work/boot.img" - "$work/data.img" "$work/steps" > "$dest/mint.log" 2>&1 || rc=$?
 printf '%s\n' "$rc" > "$dest/exit-status"
 if [ "$rc" != 0 ]; then
+ cp "$work/wait.txt" "$dest/last-screen.txt" 2>/dev/null || :
  printf 'RED: forms mint driver exit=%s; see %s/mint.log\n' "$rc" "$dest" >&2
  exit 1
 fi
@@ -92,7 +106,7 @@ cp -f "$work/result.txt" "$work/result.vga" "$dest/" 2>/dev/null || :
 ) > "$dest/INPUTS.sha256"
 (
  for f in DBASE.EXE DBASEINL.OVL DBASE.MSG DBASE.OVL $media_files; do
-  sha256sum < "$corpus/mint/work/$f" | sed "s/  -\$/  $f/"
+  p=$(media_path "$f"); sha256sum < "$p" | sed "s/  -\$/  $f/"
  done
  sha256sum < "$media" | sed 's/  -$/  DOS33-BOOT.img/'
  sha256sum < "$screen_com" | sed 's/  -$/  SCREEN.COM/'
