@@ -5,7 +5,7 @@
      }
      if(s->insert) put(row,66,69,"Ins");
      if(del) put(row,69,72,"Del");
--    if(repaint) s->draw(s->user,22,0,0x70,row,80);
+-    if(repaint) s->draw(s->user,22,0,s->status_attr,row,80);
 +    if(repaint) { rt_memset(row,' ',80);s->draw(s->user,22,0,0x07,row,80); }
      else for(uint8_t i=0;i<80;) {
          if(s->status[i]==row[i]) { i++;continue; }

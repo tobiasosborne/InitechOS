@@ -151,6 +151,9 @@ choose the records: FOR alone goes over the whole table, PgUp goes back
 before the first record of REST or NEXT, and with no record to show the
 dot prompt returns without a word (forms-scope-a to -d). Ctrl-PgDn opens a
 memo as Ctrl-Home does (forms-edit-memo2).
+If Ctrl-U is followed by Esc in EDIT, DELETED() sees the toggled mark until
+the record pointer moves. The disk record retains its original mark
+(forms-edit-del).
 
 BROWSE [FIELDS <list>] shows the records as rows under its help box and
 edits the current one's cells (forms-browse-a, -b, -c): eleven rows of
@@ -243,6 +246,8 @@ MENU and MENUS name the same option. SET MENU controls the key panels in the
 record, structure and program editors and the label designer (forms-set-menu
 and forms-set-menu2). F1 in the record, structure and program editors also
 changes the setting.
+The status bar uses the enhanced SET COLOR attribute under SET INTENSITY ON
+and the standard one under OFF (forms-set-a and forms-set-bar).
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
 
@@ -689,8 +694,9 @@ self-tests for the Release 2 editors.
 Native console checks compare all 4002 character/attribute/cursor bytes against
 real supported TE/Enter screens and grade literal redirected SAY cells. The
 QMP observer first proves its copied ELF matches the booted system binary.
-Color checks use the documented CGA/HELP.DBS properties and do not claim a real
-SET COLOR VGA capture. File checks grade exported C21 data; stream checks retain
+The native color checks use the documented CGA attributes and HELP.DBS
+properties. The dot prompt and BROWSE status bar are compared against
+genuine III+ by the host replay. File checks grade exported C21 data; stream checks retain
 every internal CR/LF from the complete genuine depth-with transcript. The DOS
 return marker must be an executed ECHO, not its input echo. The stack fault emits
 the correct full transcript but fails normal return with UD6/HALTED.

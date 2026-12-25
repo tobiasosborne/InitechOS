@@ -213,6 +213,8 @@ struct ibase_pal {
      * NULL on stream-only PALs; never write ANSI to files.
      * Hidden cooked input implements CONSOLE OFF's no-echo program input. */
     void (*status)(ibase_pal_t *,int,const char *,uint32_t,uint32_t);
+    /* Standard text colour and actual status-bar colour after INTENSITY. */
+    void (*status_palette)(ibase_pal_t *,uint8_t,uint8_t);
     int32_t (*conin_line_noecho)(ibase_pal_t *,char *,uint32_t);
     /* Real III+ at-dot/at-enter: prepare the bottom-row dot prompt; command
      * input echoes CR only, leaving LF/scroll to the next prompt. Optional

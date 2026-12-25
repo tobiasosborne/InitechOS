@@ -19,6 +19,7 @@ typedef struct {
     char text[25][80];
     char status[80];
     uint8_t row,col,active,scoreboard,attr,insert;
+    uint8_t standard,status_attr;
     /* The viewport cursor while a message holds row 23 (message_on). */
     uint8_t message_on,message_row,message_col;
     ibase_screen_draw draw;
@@ -27,6 +28,7 @@ typedef struct {
 } ibase_screen;
 void ibase_screen_init(ibase_screen *,ibase_screen_draw,void *);
 void ibase_screen_status(ibase_screen *,int,char,const char *,uint32_t,uint32_t);
+void ibase_screen_palette(ibase_screen *,uint8_t,uint8_t);
 void ibase_screen_at(ibase_screen *,uint8_t,uint8_t,const char *,uint32_t);
 void ibase_screen_write(ibase_screen *,const char *,uint32_t);
 void ibase_screen_prompt(ibase_screen *,int,int);

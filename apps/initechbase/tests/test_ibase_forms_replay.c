@@ -66,7 +66,7 @@ static void scroll(void *u, uint8_t top, uint8_t bottom)
 {
     (void)u;
     for (uint32_t r = top; r < bottom; r++) memcpy(page.bytes + r*160, page.bytes + (r+1)*160, 160);
-    for (uint32_t c = 0; c < 80; c++) { page.bytes[bottom*160+c*2] = ' '; page.bytes[bottom*160+c*2+1] = 7; }
+    for (uint32_t c = 0; c < 80; c++) { page.bytes[bottom*160+c*2] = ' '; page.bytes[bottom*160+c*2+1] = model.standard; }
 }
 static void page_init(void)
 {
@@ -87,6 +87,8 @@ static int h_say(ibase_pal_t *p, uint8_t r, uint8_t c, const char *s, uint32_t n
 { (void)p; ibase_screen_at(&model, r, c, s, n); return 0; }
 static void h_gotoxy(ibase_pal_t *p, uint8_t r, uint8_t c) { (void)p; model.row = r; model.col = c; }
 static void h_attr(ibase_pal_t *p, uint8_t a) { (void)p; model.attr = a; }
+static void h_status_palette(ibase_pal_t *p, uint8_t standard, uint8_t status)
+{ (void)p; ibase_screen_palette(&model, standard, status); }
 /* As pal_dos.c dos_conout: BEL goes to CON and draws no cell. */
 static void h_conout(ibase_pal_t *p, const char *s, uint32_t n)
 {
@@ -706,6 +708,7 @@ static void replay(const char *dir)
     CHECK(pal && w2_host_bind(&env, pal, &cfg) == 0, "replay PAL bound");
     pal->paint = h_paint; pal->say_screen = h_say; pal->gotoxy = h_gotoxy; pal->set_attr = h_attr;
     pal->conout = h_conout; pal->prompt = h_prompt; pal->status = h_status;
+    pal->status_palette = h_status_palette;
     pal->message = h_message; pal->insert_mode = h_insert;
     pal->conin_char = h_conin_char; pal->conin_poll = h_conin_poll; pal->conin_escape = h_escape;
     pal->program_key = h_program_key;

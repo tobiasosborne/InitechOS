@@ -6,9 +6,9 @@
      if(s->row>=bottom) { s->row=bottom;next_row(s); }
      else {
 -        rt_memset(s->text[bottom],' ',79);
--        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
+-        if(s->draw) s->draw(s->user,bottom,0,s->standard,s->text[bottom],79);
 +        rt_memset(s->text[bottom],' ',80);
-+        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],80);
++        if(s->draw) s->draw(s->user,bottom,0,s->standard,s->text[bottom],80);
      }
      s->row=bottom;s->col=0;
  }

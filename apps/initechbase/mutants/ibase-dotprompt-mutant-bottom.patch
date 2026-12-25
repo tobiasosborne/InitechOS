@@ -3,12 +3,12 @@
 +++ b/core/screen.c
 @@ -97,12 +97,7 @@
          put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
-         s->draw(s->user,24,24,0x07,guidance,sizeof guidance);
+         s->draw(s->user,24,24,s->standard,guidance,sizeof guidance);
      }
 -    if(s->row>=bottom) { s->row=bottom;next_row(s); }
 -    else {
 -        rt_memset(s->text[bottom],' ',79);
--        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
+-        if(s->draw) s->draw(s->user,bottom,0,s->standard,s->text[bottom],79);
 -    }
 -    s->row=bottom;s->col=0;
 +    (void)bottom;

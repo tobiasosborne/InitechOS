@@ -507,8 +507,10 @@ static int ed_records(xb_interp *ip, edit_form *f, int *ec)
         rc = ed_show(ip, f, blank, ec);
         rf.enter_ends = blank;
         if (rc == INTERP_OK) rc = ed_read(ip, f, blank, &rf, ec);
-        if (rc == INTERP_OK && rf.code != 12)
-            rc = blank ? ed_add(ip, f, &rf, ec) : ed_save(ip, f, ec);
+        if (rc == INTERP_OK) {
+            if (rf.code != 12) rc = blank ? ed_add(ip, f, &rf, ec) : ed_save(ip, f, ec);
+            else if (!blank && f->del) wa_toggle_cached_delete(env, f->area);
+        }
         ibase_gets_clear(ip);
         if (rc) return rc;
         step = ed_step(rf.code);

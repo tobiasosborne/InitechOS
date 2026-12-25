@@ -738,6 +738,13 @@ static IBASE_OVL_TEXT(set) int color_attribute(const char **text,uint8_t *attr)
     return 0;
 }
 
+static IBASE_OVL_TEXT(set) void set_status_palette(xb_interp *ip,const set_state *ss)
+{
+    ibase_pal_t *pal=xb_interp_pal(ip);
+    uint8_t standard=(uint8_t)ss->color_standard;
+    uint8_t status=ss->intensity?(uint8_t)ss->color_enhanced:standard;
+    if(pal->status_palette)pal->status_palette(pal,standard,status);
+}
 static IBASE_OVL_TEXT(set) int do_set_color(xb_interp *ip,set_state *ss,const char *s,int *err)
 {
     uint8_t attrs[4];unsigned field=0;
@@ -762,6 +769,7 @@ static IBASE_OVL_TEXT(set) int do_set_color(xb_interp *ip,set_state *ss,const ch
     ss->color_standard=attrs[0];ss->color_enhanced=attrs[1];
     ss->color_border=attrs[2];ss->color_background=attrs[3];
     pal->set_attr(pal,attrs[0]);
+    set_status_palette(ip,ss);
     return CMD_OK;
 invalid:
     if(err)*err=10;
@@ -1010,9 +1018,9 @@ static IBASE_OVL_TEXT(set) int set_opt_bell(xb_interp *ip, set_state *ss, const 
 static IBASE_OVL_TEXT(set) int set_opt_intensity(xb_interp *ip, set_state *ss, const char *s, int *err_code)
 {
     int on;
-    (void)ip;
     if (parse_on_off(s, &on)) { if (err_code) *err_code = 10; return -INTERP_ERR_SYNTAX; }
     ss->intensity = on;
+    set_status_palette(ip,ss);
     return CMD_OK;
 }
 /* SET DELIMITERS ON|OFF and SET DELIMITERS TO <expC> | DEFAULT

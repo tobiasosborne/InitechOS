@@ -692,7 +692,7 @@ static void dos_scroll(void *user,uint8_t top,uint8_t bottom)
     uint8_t page[4002];uint32_t r,c;
     dos_page(page,0);
     for(r=top;r<bottom;r++) rt_memcpy(page+r*160,page+(r+1)*160,160);
-    for(c=0;c<80;c++) { page[bottom*160+c*2]=' ';page[bottom*160+c*2+1]=7; }
+    for(c=0;c<80;c++) { page[bottom*160+c*2]=' ';page[bottom*160+c*2+1]=s->standard; }
     page[4000]=s->row;page[4001]=s->col;
     dos_page(page,1);
 }
@@ -1209,6 +1209,10 @@ static void dos_set_attr(ibase_pal_t *p,uint8_t attr)
 {
     state_of(p)->screen.attr=attr;
 }
+static void dos_status_palette(ibase_pal_t *p,uint8_t standard,uint8_t status)
+{
+    ibase_screen_palette(&state_of(p)->screen,standard,status);
+}
 
 /* PRD Sec 5 / spec/hardware.json video: every supported display is colour.
  * Boot uses INT 10h AX=4F02h (VBE) or AX=0013h (256-colour fallback),
@@ -1508,6 +1512,7 @@ ibase_pal_t *pal_dos_make(void)
     st->vtable.prompt=dos_prompt;
     st->vtable.conin_command=dos_conin_command;
     st->vtable.status=dos_status;
+    st->vtable.status_palette=dos_status_palette;
     st->vtable.message=dos_message;
     st->vtable.insert_mode=dos_insert_mode;
     st->vtable.conin_line_noecho=dos_conin_line_noecho;

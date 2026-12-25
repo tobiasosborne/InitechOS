@@ -20,12 +20,12 @@ void ibase_screen_init(ibase_screen *s,ibase_screen_draw draw,void *user)
     IBASE_RETAIN(s); IBASE_RETAIN(draw); IBASE_RETAIN(user);
     rt_memset(s,0,sizeof(*s)); rt_memset(s->text,' ',sizeof(s->text));
     s->draw=draw;s->user=user;
-    s->scoreboard=1;s->attr=7;
+    s->scoreboard=1;s->attr=7;s->standard=7;s->status_attr=0x70;
 }
 static void clear_page(ibase_screen *s)
 {
     rt_memset(s->text,' ',sizeof s->text);
-    if(s->draw) for(uint8_t r=0;r<25;r++) s->draw(s->user,r,0,0x07,s->text[r],80);
+    if(s->draw) for(uint8_t r=0;r<25;r++) s->draw(s->user,r,0,s->standard,s->text[r],80);
     s->row=s->col=0;
 }
 
@@ -66,14 +66,27 @@ void ibase_screen_status(ibase_screen *s,int mode,char drive,const char *db,uint
     }
     if(s->insert) put(row,66,69,"Ins");
     if(del) put(row,69,72,"Del");
-    if(repaint) s->draw(s->user,22,0,0x70,row,80);
+    if(repaint) s->draw(s->user,22,0,s->status_attr,row,80);
     else for(uint8_t i=0;i<80;) {
         if(s->status[i]==row[i]) { i++;continue; }
         uint8_t start=i++;
         while(i<80 && s->status[i]!=row[i])i++;
-        s->draw(s->user,22,start,0x70,row+start,i-start);
+        s->draw(s->user,22,start,s->status_attr,row+start,i-start);
     }
     rt_memcpy(s->status,row,sizeof row);
+}
+/* SET COLOR changes the active bar and the reserved rows around it. The
+ * existing output scrolls in its original colours (forms-set-bar). */
+void ibase_screen_palette(ibase_screen *s,uint8_t standard,uint8_t status)
+{
+    if(s->active && s->draw) {
+        if(s->status_attr!=status)s->draw(s->user,22,0,status,s->status,80);
+        if(s->standard!=standard)for(uint8_t r=23;r<=24;r++) {
+            rt_memset(s->text[r],' ',80);
+            s->draw(s->user,r,0,standard,s->text[r],80);
+        }
+    }
+    s->standard=standard;s->status_attr=status;
 }
 /* Insert mode shows "Ins" on the bar at column 66, or with STATUS OFF and
  * SCOREBOARD ON on row 0 at column 40 (real III+ cmd-m23, cmd-m24). */
@@ -83,10 +96,10 @@ void ibase_screen_insert(ibase_screen *s,int on)
     s->insert=(uint8_t)(on!=0);
     if(s->active) {
         rt_memcpy(s->status+66,cell,3);
-        if(s->draw) s->draw(s->user,22,66,0x70,cell,3);
+        if(s->draw) s->draw(s->user,22,66,s->status_attr,cell,3);
     } else if(s->scoreboard) {
         rt_memcpy(s->text[0]+40,cell,3);
-        if(s->draw) s->draw(s->user,0,40,0x07,cell,3);
+        if(s->draw) s->draw(s->user,0,40,s->standard,cell,3);
     }
 }
 static void scroll(ibase_screen *s,uint8_t bottom)
@@ -97,7 +110,7 @@ static void scroll(ibase_screen *s,uint8_t bottom)
     for(r=top;r<bottom;r++) rt_memcpy(s->text[r],s->text[r+1],80);
     rt_memset(s->text[bottom],' ',80);
     if(s->scroll) s->scroll(s->user,(uint8_t)top,bottom);
-    else if(s->draw) for(r=top;r<=bottom;r++) s->draw(s->user,(uint8_t)r,0,0x07,s->text[r],80);
+    else if(s->draw) for(r=top;r<=bottom;r++) s->draw(s->user,(uint8_t)r,0,s->standard,s->text[r],80);
 }
 static void next_row(ibase_screen *s)
 {
@@ -115,24 +128,24 @@ void ibase_screen_prompt(ibase_screen *s,int scoreboard,int cleared)
     uint8_t bottom=s->active?21:24;
     if(s->scoreboard!=(uint8_t)scoreboard) {
         clear_page(s);
-        if(s->active && s->draw)s->draw(s->user,22,0,0x70,s->status,80);
+        if(s->active && s->draw)s->draw(s->user,22,0,s->status_attr,s->status,80);
     }
     s->scoreboard=(uint8_t)scoreboard;
     if(cleared && scoreboard) {
         rt_memset(s->text[0]+39,' ',41);
-        if(s->draw) s->draw(s->user,0,39,0x07,s->text[0]+39,41);
+        if(s->draw) s->draw(s->user,0,39,s->standard,s->text[0]+39,41);
     }
     if(s->insert && !s->active) ibase_screen_insert(s,1);
     if(s->active && s->draw) {
         char guidance[56];
         rt_memset(guidance,' ',sizeof guidance);
         put(guidance,0,sizeof guidance,"Enter a dBASE III PLUS command.");
-        s->draw(s->user,24,24,0x07,guidance,sizeof guidance);
+        s->draw(s->user,24,24,s->standard,guidance,sizeof guidance);
     }
     if(s->row>=bottom) { s->row=bottom;next_row(s); }
     else {
         rt_memset(s->text[bottom],' ',79);
-        if(s->draw) s->draw(s->user,bottom,0,0x07,s->text[bottom],79);
+        if(s->draw) s->draw(s->user,bottom,0,s->standard,s->text[bottom],79);
     }
     s->row=bottom;s->col=0;
 }
@@ -209,7 +222,7 @@ void ibase_screen_message(ibase_screen *s,uint8_t col,uint8_t attr,const char *t
         return;
     }
     rt_memset(s->text[23],' ',80);
-    if(s->draw) s->draw(s->user,23,0,0x07,s->text[23],80);
+    if(s->draw) s->draw(s->user,23,0,s->standard,s->text[23],80);
     if(s->message_on) { s->row=s->message_row;s->col=s->message_col; }
     s->message_on=0;
 }

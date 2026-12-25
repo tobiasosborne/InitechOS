@@ -645,5 +645,6 @@ int wa_record_deleted(wa_env *, int area);
  * record even though RECNO() still denotes the new record. Zero clears it. */
 void wa_set_format_source(wa_env *, int area, uint32_t recno);
 uint32_t wa_format_source(const wa_env *, int area);
+void wa_toggle_cached_delete(wa_env *, int area);
 
 #endif /* INITECH_IBASE_WORKAREA_H */

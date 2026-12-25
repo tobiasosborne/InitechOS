@@ -1767,6 +1767,16 @@ const char *wa_format(const wa_env *env, int area, int *defaulted)
     if(defaulted)*defaulted=env->area[area-1].format_ext;
     return env->area[area-1].format;
 }
+
+/* Ctrl-U followed by Esc in EDIT leaves the record buffer toggled until the
+ * pointer moves (forms-edit-del u3). The table and its indexes stay intact. */
+void wa_toggle_cached_delete(wa_env *env, int area)
+{
+    if(!wa_is_open(env,area))return;
+    work_area *wa=&env->area[area-1];
+    if(wa->nrec && !wa->eof && wa_touch_record(wa)==WA_OK)wa->cache_deleted=!wa->cache_deleted;
+}
+
 const char *wa_filter_text(const wa_env *env, int area)
 {
     if (!wa_is_open(env, area)) return "";

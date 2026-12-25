@@ -252,7 +252,6 @@ case forms-browse-a
 case forms-browse-b
 case forms-browse-c
 case forms-edit-memo
-differs forms-edit-del dump:u3 rows:20 real III+ keeps an abandoned Ctrl-U mark in the record buffer until the pointer moves (initech-2akfl)
 # A full field goes on to the next one under CONFIRM OFF (initech-h1887).
 case forms-fill-append
 case forms-fill-edit
@@ -294,6 +293,7 @@ case forms-scope-d
 case forms-edit-memo2
 case forms-opt-i
 case forms-set-a
+case forms-set-bar
 case forms-set-menu
 case forms-set-menu2
 case forms-insert-c
@@ -305,8 +305,6 @@ case forms-carry-fmt
 case forms-set-b
 case forms-set-c
 case forms-set-d
-differs forms-set-a dump:a7 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
-differs forms-set-a dump:a8 rows:22 the bar takes the colours of SET INTENSITY and SET COLOR in real III+ (initech-hohrh)
 case forms-long-a
 case forms-keys-a
 case forms-keys-b
