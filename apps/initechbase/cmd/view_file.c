@@ -392,7 +392,9 @@ static int view_install(xb_interp *ip, const ibase_view *view)
             rt_memcpy(text, entry->relation, n);
             rt_memcpy(text + n, " INTO ", 6);
             rt_memcpy(text + n + 6, alias, rt_strlen(alias) + 1);
-            if (wa_set_relation(env, a, text, n, alias, &ec)) return ec ? ec : 127;
+            /* The blank before INTO belongs to the text: III+ stores it with
+             * each load and save (forms-vd08). */
+            if (wa_set_relation(env, a, text, n + 1, alias, &ec)) return ec ? ec : 127;
         }
     }
     for (int a = 1; a <= WA_NAREAS; ++a) {
@@ -413,33 +415,50 @@ static int view_install(xb_interp *ip, const ibase_view *view)
     return 0;
 }
 
-int ibase_view_apply(xb_interp *ip, const ibase_view *view)
+/* The open files as they are now, to be put back by ibase_view_restore. */
+int ibase_view_keep(xb_interp *ip, ibase_view_state *old)
 {
     wa_env *env = xb_interp_env(ip);
-    ibase_view old;
-    char data[IBASE_VIEW_BYTES];
-    uint32_t recno[WA_NAREAS];
-    int order[WA_NAREAS];
-    int old_fields = wa_fields_enabled(env);
-    int rc = check_formats(xb_interp_pal(ip), view);
-    if (rc) return rc;
-    rc = view_capture(ip, &old, data, 1);
-    if (rc) return rc;
+    old->fields = wa_fields_enabled(env);
     for (int a = 1; a <= WA_NAREAS; ++a) {
-        recno[a - 1] = wa_recno(env, a);
-        order[a - 1] = wa_master_order(env, a);
+        old->recno[a - 1] = wa_recno(env, a);
+        old->order[a - 1] = wa_master_order(env, a);
     }
+    return view_capture(ip, &old->view, old->data, 1);
+}
+
+int ibase_view_restore(xb_interp *ip, const ibase_view_state *old)
+{
+    wa_env *env = xb_interp_env(ip);
+    int rc = view_install(ip, &old->view);
+    if (rc) return rc;
+    for (int a = 1; a <= WA_NAREAS; ++a)
+        if (wa_is_open(env, a))
+            (void)wa_set_order(env, a, old->order[a - 1]);
+    for (int a = 1; a <= WA_NAREAS; ++a)
+        if (wa_is_open(env, a) && old->recno[a - 1] <= wa_nrec(env, a))
+            (void)wa_nav_goto(env, a, old->recno[a - 1]);
+    wa_fields_on(env, old->fields);
+    return 0;
+}
+
+int ibase_view_apply(xb_interp *ip, const ibase_view *view)
+{
+    ibase_view_state old;
+    int rc = check_formats(xb_interp_pal(ip), view);
+    if (!rc) rc = ibase_view_keep(ip, &old);
+    if (rc) return rc;
     rc = view_install(ip, view);
-    if (rc && !view_install(ip, &old)) {
-        for (int a = 1; a <= WA_NAREAS; ++a)
-            if (wa_is_open(env, a))
-                (void)wa_set_order(env, a, order[a - 1]);
-        for (int a = 1; a <= WA_NAREAS; ++a)
-            if (wa_is_open(env, a) && recno[a - 1] <= wa_nrec(env, a))
-                (void)wa_nav_goto(env, a, recno[a - 1]);
-        wa_fields_on(env, old_fields);
-    }
+    if (rc) (void)ibase_view_restore(ip, &old);
     return rc;
+}
+
+/* The open files into the view file. */
+int ibase_view_save(xb_interp *ip, const char *path, ibase_view *view,
+                    char data[IBASE_VIEW_BYTES])
+{
+    int rc = view_capture(ip, view, data, 0);
+    return rc ? rc : view_write(ip, path, view);
 }
 
 static int set_view(xb_interp *ip, const char *arg, int *ec)
@@ -508,8 +527,7 @@ static int view_from_environment(xb_interp *ip, const char *arg, unsigned len, i
     }
     int ready = view_confirm_create(ip, name, bare, ec);
     if (ready <= 0) return ready;
-    *ec = view_capture(ip, &view, data, 0);
-    if (!*ec) *ec = view_write(ip, name, &view);
+    *ec = ibase_view_save(ip, name, &view, data);
     return *ec ? -INTERP_ERR_EVAL : CMD_OK;
 }
 

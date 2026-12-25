@@ -316,6 +316,7 @@ static int32_t next_byte(void)
     }
     return ev[iev++].byte;
 }
+static int memory_case;
 static void setup_done(ibase_pal_t *p)
 {
     /* SETUP has run; the mint's RUN SCREEN left a cleared page with the
@@ -323,7 +324,10 @@ static void setup_done(ibase_pal_t *p)
     if (!phase_setup || setup_cmd[setup_i]) return;
     phase_setup = 0; page_init(); model.row = 24; model.col = 0;
     forget_setup_history();
+    /* A MEMORY case has no RUN SCREEN: the prompt is where SETUP left it. */
+    if (memory_case && xb_interp_ctx(replay_ip)->set_status) model.row = 21;
     model.scoreboard = !xb_interp_ctx(replay_ip)->scoreboard_off;   /* as SETUP.PRG left it */
+    if (memory_case) h_prompt(p, model.scoreboard, 0);
     h_conout(p, ". ", 2);   /* the prompt the REPL printed before asking */
 }
 static int32_t h_conin_char(ibase_pal_t *p) { setup_done(p); return next_byte(); }
@@ -431,6 +435,7 @@ static int load_keys(const char *dir, int barriers)
     /* A MEMORY case's first Enter goes to III+'s opening screen. */
     snprintf(path, sizeof path, BASE "/%s/MEMORY", dir);
     int opening = access(path, F_OK) == 0;
+    memory_case = opening;
     snprintf(path, sizeof path, BASE "/%s/KEYS", dir);
     FILE *f = screen_open(path, "rb");
     nev = iev = 0;
@@ -849,13 +854,13 @@ static void comparator_controls(void)
 int main(void)
 {
     FILE *f = screen_open("tests/forms_replay.cases", "rb");
-    char line[512], cases[512][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
+    char line[512], cases[1024][64], elsewhere[16][64]; int ncases = 0, nelse = 0;
     const char *only = getenv("REPLAY_CASE");
     if (only && !*only) only = NULL;
     while (fgets(line, sizeof line, f)) {
         char a[64], b[64], c[96];
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (sscanf(line, "case %63s", a) == 1) { if (ncases == 512) screen_die("too many replay cases"); snprintf(cases[ncases++], 64, "%s", a); continue; }
+        if (sscanf(line, "case %63s", a) == 1) { if (ncases == 1024) screen_die("too many replay cases"); snprintf(cases[ncases++], 64, "%s", a); continue; }
         char sp[200];
         if (sscanf(line, "differs %63s %95s %199s", b, c, sp) == 3 && ndiffers < MAX_DIFFERS) {
             if (strncmp(sp, "rows:", 5) && strncmp(sp, "cursor", 6) && strncmp(sp, "bytes:", 6) &&

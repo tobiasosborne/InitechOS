@@ -350,6 +350,14 @@ Makes a screen design (.SCR) and the format file (.FMT) that Append and
 Edit show it with. Set Up picks the database and loads its fields, and
 F10 goes to the blackboard, where the text, fields and boxes are placed.
 
+@ASSIST CREATE VIEW
+%info
+~CREATE A VIEW
+
+Makes a view file (.VUE), which opens several databases at once, related
+to each other. Set Up picks the databases and their indexes, Relate links
+them, Set Fields and Options choose what is shown of them.
+
 @ASSIST CREATE QUERY
 %info
 ~CREATE A QUERY
@@ -563,6 +571,14 @@ The old file stays on the disk as a .BAK file.
 Shows a screen design again so that it can be changed. Pick the drive and
 the .SCR file. Save in the Exit menu writes the design and its format file
 again; Abandon leaves both as they were.
+
+@ASSIST MODIFY VIEW
+%info
+~CHANGE A VIEW
+
+Shows a view again so that it can be changed. Pick the drive and the .VUE
+file. Its databases are opened. Save writes the view again; Abandon puts
+back the databases that were in use before.
 
 @ASSIST MODIFY QUERY
 %info
@@ -801,13 +817,16 @@ decimal places, the number of records and the date of the last change.
 @CREATE VIEW
 %info
 ~CREATE VIEW
- Syntax      :  CREATE VIEW <view file> FROM ENVIRONMENT
+ Syntax      :  CREATE VIEW <view file> [FROM ENVIRONMENT]
 
- Description :  Saves the open databases, indexes, relations, field list,
-                filters and formats in a .VUE file. The file also records
-                the work area selected when you save it.
+ Description :  Joins several databases in one view. Set Up opens them with
+                their indexes, Relate links one to the next, Set Fields picks
+                the fields, Options takes a filter and a screen format. Save
+                writes the .VUE file and leaves the view in use. With FROM
+                ENVIRONMENT there is no menu: what is open now is saved,
+                with the selected work area.
 
- See also    :  SET VIEW, SET FIELDS
+ See also    :  MODIFY VIEW, SET VIEW, SET RELATION, SET FIELDS
 
 @DELETE
 %info
@@ -1293,6 +1312,18 @@ decimal places, the number of records and the date of the last change.
 
         Note :  Change names and widths in separate sittings.
 
+@MODIFY VIEW
+%info
+~MODIFY VIEW
+ Syntax      :  MODIFY VIEW <view file>
+
+ Description :  Opens the databases of a saved .VUE file and shows the menus
+                of CREATE VIEW, so that files, relations, fields, filter and
+                format can be changed. Save writes the file and leaves the
+                view in use. Abandon opens again what was open before.
+
+ See also    :  CREATE VIEW, SET VIEW
+
 @MODIFY CMDS
 %menu
 ~MODIFY Commands
@@ -1301,6 +1332,7 @@ decimal places, the number of records and the date of the last change.
 >3 MODIFY REPORT|3 - MODIFY REPORT form
 >4 MODIFY SCREEN|4 - MODIFY SCREEN design
 >5 MODIFY STRUCTURE|5 - MODIFY database STRUCTURE
+>6 MODIFY VIEW|6 - MODIFY VIEW design
 
 @NOTE/*
 %info

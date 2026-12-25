@@ -88,7 +88,7 @@ int main(void)
 {
     static const char *const own[] = { "USE", "CLOSE", "SET", "REPORT", "LABEL", "EDIT", "CHANGE", "APPEND",
         "INSERT", "BROWSE", "CREATE", "MODIFY STRUCTURE", "MODIFY COMMAND", "MODIFY FILE", "MODIFY LABEL",
-        "MODIFY REPORT", "CREATE LABEL", "CREATE REPORT", "CREATE VIEW", "CREATE SCREEN", "MODIFY SCREEN", "RESUME", "HELP", "IF", "ELSE", "ENDIF", "DO WHILE",
+        "MODIFY REPORT", "CREATE LABEL", "CREATE REPORT", "CREATE VIEW", "MODIFY VIEW", "CREATE SCREEN", "MODIFY SCREEN", "RESUME", "HELP", "IF", "ELSE", "ENDIF", "DO WHILE",
         "ENDDO", "DO CASE", "CASE", "OTHERWISE", "ENDCASE", "LOOP", "EXIT", "*", "&&", "&", "NOTE/*", "IIF()" };
     FILE *f = fopen(HELP_DBS, "rb");
     CHECK(f != NULL, "HELP.DBS opens");

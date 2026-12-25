@@ -1272,6 +1272,11 @@ void wa_note_default_ext(wa_env *env, int area, int defaulted)
     env->area[area - 1].ext_default = defaulted ? 1 : 0;
 }
 
+int wa_default_ext(const wa_env *env, int area)
+{
+    return wa_is_open(env, area) && env->area[area - 1].ext_default;
+}
+
 static int wac_file_exists(void *u, const char *name)
 {
     wa_env *env = (wa_env *)u;

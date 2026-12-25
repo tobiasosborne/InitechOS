@@ -540,8 +540,6 @@ case forms-a12-files
 case forms-a14-places
 case forms-a15-rename
 differs forms-a01-frame dump:setup rows:7-11+rows:22 Catalog is a frozen omission (README ASSIST)
-differs forms-a01-frame dump:create rows:4+rows:22 View is greyed until its builder lands (README ASSIST)
-differs forms-a01-frame dump:modify rows:4+rows:22 View is greyed until its builder lands (README ASSIST)
 differs forms-a01-frame dump:tools rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
 differs forms-a01-frame dump:help rows:3-13+rows:22 the help text is masked in the capture; Import and Export are frozen omissions (README ASSIST)
 differs forms-a02-open dump:drive rows:7-11 Catalog is a frozen omission (README ASSIST)
@@ -559,7 +557,6 @@ differs forms-a09-program dump:again rows:7-11 Catalog is a frozen omission (REA
 differs forms-a12-files dump:cpname rows:8-18+cursor the box stands under a menu without Import and Export (README ASSIST)
 differs forms-a13-create dump:drives rows:8-11 Import and Export are frozen omissions (README ASSIST)
 differs forms-a13-create dump:set rows:8-11+rows:22 Import and Export are frozen omissions (README ASSIST)
-differs forms-a13-create dump:new rows:4 View is greyed until its builder lands (README ASSIST)
 differs forms-a15-rename dump:renname rows:8-18+rows:22+cursor the box stands under a menu without Import and Export; the capture disk holds the mint's files
 differs forms-a15-rename dump:renamed rows:22 the capture disk holds the mint's files
 case forms-a16-format
@@ -572,10 +569,10 @@ differs forms-a17-query dump:file rows:7-11 Catalog is a frozen omission (README
 differs forms-a17-query dump:done rows:7-11 Catalog is a frozen omission (README ASSIST)
 case forms-a19-create-query
 case forms-a20-modify-query
-differs forms-a19-create-query dump:name rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
-differs forms-a19-create-query dump:back rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
-differs forms-a20-modify-query dump:file rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
-differs forms-a20-modify-query dump:back rows:0+rows:4 the clock runs in a monitor capture and is masked; View is greyed until its builder lands (README ASSIST)
+differs forms-a19-create-query dump:name rows:0 the clock runs in a monitor capture and is masked
+differs forms-a19-create-query dump:back rows:0 the clock runs in a monitor capture and is masked
+differs forms-a20-modify-query dump:file rows:0 the clock runs in a monitor capture and is masked
+differs forms-a20-modify-query dump:back rows:0 the clock runs in a monitor capture and is masked
 differs forms-a19-create-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 differs forms-a19-create-query dump:esc rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
 differs forms-a20-modify-query dump:page rows:0-24+cursor the builder's page is not yet III+'s (initech-9ubz6)
@@ -632,3 +629,47 @@ differs forms-a23-screen dump:page rows:0 the clock runs in a monitor capture an
 differs forms-a23-screen dump:esc rows:0 the clock runs in a monitor capture and is masked
 differs forms-a23-screen dump:mod rows:0 the clock runs in a monitor capture and is masked
 case forms-scoreboard-return
+
+# CREATE VIEW and MODIFY VIEW, the view designer
+case forms-vd01-menus
+case forms-vd02-indexes
+case forms-vd03-index-limit
+case forms-vd04-index-order
+case forms-vd05-pages
+case forms-vd06-ten-files
+case forms-vd07-relation
+case forms-vd08-relation-saved
+case forms-vd09-chain
+case forms-vd10-relation-moved
+case forms-vd11-no-file
+case forms-vd12-format
+case forms-vd13-filter-refused
+case forms-vd14-field-pages
+case forms-vd15-question
+case forms-vd16-relation-refused
+case forms-vd17-letters
+case forms-vd18-fields-saved
+case forms-vd19-chain-root
+case forms-vd20-filter-lost
+case forms-vd21-root-second
+case forms-vd22-refused-again
+case forms-vd23-one-chain
+case forms-vd24-modify
+case forms-vd25-names
+case forms-vd26-abandon
+case forms-vd27-related-before
+case forms-vd28-field-menu
+case forms-vd29-file-errors
+case forms-vd30-no-indexes
+case forms-vd31-no-databases
+case forms-vd32-page-keys
+case forms-vd33-format-left
+case forms-vd34-index-keys
+case forms-vd35-not-indexed
+case forms-vd36-set-before
+case forms-vd37-no-marks
+case forms-vd38-bad-view
+case forms-vd39-esc-answers
+case forms-vd40-expression-keys
+case forms-vd41-assist
+case forms-vd42-one-file

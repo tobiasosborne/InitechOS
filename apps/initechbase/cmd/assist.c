@@ -311,11 +311,9 @@ static AF int as_usable(int id)
 {
     wa_env *env = xb_interp_env(A.ip);
     switch (id) {
-    /* These wait for the view builder. */
-    case C_VUE: case M_VUE: return 0;
     case I_USE: case I_FORMAT: case I_QUERY: case I_VIEW: case M_SCR: case I_QUIT: case C_DBF: case T_DRIVE: case T_COPY: case T_DIR:
     case T_RENAME: case T_ERASE: return 1;
-    case C_SCR: case C_QRY: case C_FRM: case C_LBL: return 1;
+    case C_SCR: case C_VUE: case C_QRY: case C_FRM: case C_LBL: case M_VUE: return 1;
     case P_SEEK: return A.tbl && wa_master_order(env, wa_selected(env)) > 0;
     case P_CONTINUE: return A.tbl && A.located;
     }
@@ -989,9 +987,9 @@ static AF int as_build(void)
         return k == 1 ? as_indexes(d) : !k;
     case I_FORMAT: case I_QUERY: case I_VIEW:
         return (d = as_drive()) != 0 && as_file(d, ext[id == I_FORMAT ? 4 : id == I_QUERY ? 5 : 6]);
-    case C_DBF: case C_SCR: case C_QRY: case C_FRM: case C_LBL: return as_target(0, 0);
-    case M_SCR: case M_QRY: case M_FRM: case M_LBL:
-        return (d = as_drive()) != 0 && as_file(d, ext[id == M_SCR ? 7 : id == M_QRY ? 5 : id == M_FRM ? 1 : 2]);
+    case C_DBF: case C_SCR: case C_VUE: case C_QRY: case C_FRM: case C_LBL: return as_target(0, 0);
+    case M_SCR: case M_VUE: case M_QRY: case M_FRM: case M_LBL:
+        return (d = as_drive()) != 0 && as_file(d, ext[id == M_SCR ? 7 : id == M_VUE ? 6 : id == M_QRY ? 5 : id == M_FRM ? 1 : 2]);
     case U_REPLACE: A.pause = 1; return as_replace();
     case U_DISPLAY: case R_DISPLAY: A.pause = 1; return as_actions(1, 1);
     case U_DELETE: case U_RECALL: A.pause = 1; return as_actions(0, 1);

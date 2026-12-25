@@ -17,10 +17,21 @@ typedef struct {
     uint16_t field_count, selected;
 } ibase_view;
 
+typedef struct {
+    ibase_view view;
+    uint32_t recno[WA_NAREAS];
+    int order[WA_NAREAS], fields;
+    char data[IBASE_VIEW_BYTES];
+} ibase_view_state;
+
 int ibase_view_name(const char *arg, char name[IBASE_VIEW_PATH]);
 int ibase_view_read(ibase_pal_t *, const char *path, ibase_view *,
                     char buffer[IBASE_VIEW_BYTES]);
 int ibase_view_apply(xb_interp *, const ibase_view *);
+int ibase_view_keep(xb_interp *, ibase_view_state *);
+int ibase_view_restore(xb_interp *, const ibase_view_state *);
+int ibase_view_save(xb_interp *, const char *path, ibase_view *,
+                    char buffer[IBASE_VIEW_BYTES]);
 int ibase_view_cmd(xb_interp *, const char *verb, const char *args, int *ec);
 
 #endif

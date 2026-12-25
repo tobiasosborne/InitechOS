@@ -591,6 +591,7 @@ const char *wa_alias(const wa_env *env, int area);
 
 /* wa_note_default_ext: USE appended the .DBF extension itself (DBF()). */
 void wa_note_default_ext(wa_env *env, int area, int defaulted);
+int wa_default_ext(const wa_env *env, int area);
 
 /* wa_master_order: the master index order of area `area` (0 = natural; 1..N).
  * 0 for a closed area. */

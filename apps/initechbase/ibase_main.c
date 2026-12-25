@@ -590,6 +590,13 @@ static void repl_command_error(ibase_pal_t *pal, xb_interp *ip, const char *line
         repl_show(pal,ip,message);
         return;
     }
+    if(code==127 && *line!='S' && *line!='s') { /* MODIFY VIEW: help, but no mark (vd38) */
+        repl_show(pal,ip,"\r\n");
+        repl_show(pal,ip,message);
+        repl_show(pal,ip,"\r\n");
+        if(!ctx->help_off && pal->conin_char)repl_error_help(pal,ip,line);
+        return;
+    }
     uint32_t len=rt_strlen(line);
     uint32_t col=1u+len-(ctx->error_tail<=len?ctx->error_tail:0u);
     if(code==16) {

@@ -290,8 +290,8 @@ paths (`initech-y29t4-paths`; #83 is the DBASE.MSG text).
   each prints its command name followed by `is not a dBASE command.` This
   subset refusal uses the suffix from genuine III+ DBASE.MSG #83.
 - CREATE (every form but CREATE <file> [FROM <file>], LABEL, QUERY,
-  REPORT, SCREEN and VIEW FROM ENVIRONMENT), MODIFY (all but COMMAND, FILE,
-  LABEL, QUERY, REPORT, SCREEN and STRUCTURE), SUSPEND, TEXT: #16,
+  REPORT, SCREEN and VIEW), MODIFY (all but COMMAND, FILE, LABEL, QUERY,
+  REPORT, SCREEN, STRUCTURE and VIEW), SUSPEND, TEXT: #16,
   `*** Unrecognized command verb.`
 - SET PATH, CATALOG, DEBUG, ECHO, STEP,
   FUNCTION, TYPEAHEAD and any other unregistered SET option: #10,
@@ -316,9 +316,6 @@ session gets #16. Every screen comes from the twice-minted captures
 - Absent for good, with the commands they would write: Set Up's Catalog and
   Tools' Import and Export (the frozen omissions above). The menus close up
   and a box that stands under one moves with it.
-- Shown as III+ shows an unavailable choice until their commands land:
-  View under Create and Modify
-  (initech-d21ai).
 - A number typed after a character value in one condition is painted at its
   own width; III+ keeps the width of the character field.
 - F1's text is InitechBase's own (`help/help.txt`, topics `ASSIST <command>`).
@@ -424,6 +421,20 @@ behind; III+ does not repaint a character typed with Insert on at column 79;
 a database made here is listed by its name in capitals. F2 to F9 do not type
 their text here.
 
+### View designer
+
+`CREATE VIEW <file>` and `MODIFY VIEW <file>` (`cmd/view_design.c`) run III+'s
+view designer: Set Up opens and closes databases with up to seven indexes
+each, Relate sets one chain of relations, Set Fields marks the fields of each
+database, Options takes a filter and a format file, Exit saves the .VUE or
+abandons. It works on the open files themselves: they stay open after Save,
+and Abandon opens the earlier ones again, each with its first index as the
+master. The replay grades every page and saved file against the genuine
+captures `forms-vd01-*` ... `forms-vd41-*`. As in III+ an index that is marked
+stays marked, the filter and format belong to the first file of the chain, a
+filter that file cannot take is dropped without a word at Save, and a relation
+gains a blank each time the view is saved.
+
 ### Label designer
 
 `CREATE LABEL <file>` and `MODIFY LABEL <file>` run III+'s label designer
@@ -441,7 +452,7 @@ both commands ask for one, and for a table first when none is in use (q57);
 a bad word among the clauses gets the message and marker of q60. A label's
 bad contents are messages without a number, as REPORT FORM's are.
 
-Both designers share one line editor for expressions: typing overwrites or
+The label, report and view designers share one line editor for expressions: typing overwrites or
 (Ins) inserts, Home and End go by words, Ctrl-T deletes a word, Ctrl-Y the
 rest of the line, Ctrl-PgDn zooms the expression to row 21 and Ctrl-PgUp
 back, and F10 shows the fields of the table in use with their type and

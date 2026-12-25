@@ -3448,7 +3448,8 @@ static IBASE_OVL_TEXT(status) void qi_status(q_inspection *q)
         const char *filter=wa_filter_text(env,a),*rel=wa_relation_text(env,a);
         if(a==wa_selected(env)) { qi_text(q,"Currently Selected Database: ");qi_line(q); }
         qi_text(q,"Select area: ");qi_uint(q,(unsigned)a,2);qi_text(q,", Database in Use: ");
-        qi_file(q,dbf_name(wa_table(env,a)),".dbf",0);qi_text(q,"   Alias: ");qi_text(q,wa_alias(env,a));qi_line(q);
+        /* .dbf when USE supplied it, as given otherwise (forms-vd09). */
+        qi_file(q,dbf_name(wa_table(env,a)),wa_default_ext(env,a)?".dbf":(const char *)0,0);qi_text(q,"   Alias: ");qi_text(q,wa_alias(env,a));qi_line(q);
         for(int i=0;i<wa_index_count(env,a);i++) {
             ndx_index *ix=wa_index(env,a,i);
             qi_text(q,i+1==wa_master_order(env,a)?"    Master index file:  ":"           Index file:  ");

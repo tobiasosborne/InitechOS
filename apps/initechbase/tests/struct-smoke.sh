@@ -10,12 +10,14 @@
 # forms-s13-format-edit: CREATE SCREEN and an EDIT through the format it saves.
 # They run on QEMU only: with them the Bochs journey passes its time limit. So does
 # forms-a03-list, which works ASSIST's menus and lists and runs its LIST; the
-# clock's row is left out, as the capture's clock stands still.
+# clock's row is left out, as the capture's clock stands still. Then CREATE VIEW saves
+# the one open file (forms-vd42-one-file).
 struct_case=$src/tests/xbase_prog_diff/screen-mint/struct-s01-create
 struct_modify=$src/tests/xbase_prog_diff/screen-mint/struct-s09-copyall
 help_case=$src/tests/xbase_prog_diff/screen-mint/forms-h01-menus
 builder_case=$src/tests/xbase_prog_diff/screen-mint/forms-s13-format-edit
 assist_case=$src/tests/xbase_prog_diff/screen-mint/forms-a03-list
+view_case=$src/tests/xbase_prog_diff/screen-mint/forms-vd42-one-file
 
 struct_prepare() {
  mcopy -o -i "$media_work" "$struct_modify/SETUP/CLIENTS.DBF" "$assist_case/SETUP/FORM.DBF" \
@@ -75,6 +77,9 @@ struct_trace() {
   assist_menus=$(struct_keys "$assist_case" assist) || return 1
   # SET SCOR OFF, USE FORM
   printf ',ks,ke,kt,kspc,ks,kc,ko,kr,kspc,ko,kf,kf,kret,ku,ks,ke,kspc,kf,ko,kr,km,kret,%s' "$assist_menus"
+  # GO TOP, after ASSIST's LIST
+  view=$(struct_keys "$view_case" view) || return 1
+  printf ',kg,ko,kspc,kt,ko,kp,kret,%s' "$view"
  fi
  printf '\n'
 }
@@ -88,6 +93,16 @@ struct_screens() {
    "$forms_bins/screen_tool" encode "$dir/$2-$name.screen" "$dir/$2-$name.encoded"
   fi
   "$forms_bins/screen_tool" compare "$1/$name.screen" "$dir/$2-$name$suffix" ||
+   fail "$emulator $3 screen $name"
+  checks=$((checks+1))
+ done < "$1/DUMPS"
+}
+
+# struct_clocked CASE PREFIX WHAT: the pages without the clock's row.
+struct_clocked() {
+ while IFS= read -r name; do
+  sed '3d;29d' "$1/$name.screen" > "$dir/$2-want.txt"
+  sed '3d;29d' "$dir/$2-$name.ppm.screen" | diff "$dir/$2-want.txt" - > "$dir/$2-$name.diff" ||
    fail "$emulator $3 screen $name"
   checks=$((checks+1))
  done < "$1/DUMPS"
@@ -127,11 +142,11 @@ struct_readback() {
  cmp "$builder_case/exports/N1.FMT" "$dir/N1.FMT" || fail "$emulator CREATE SCREEN wrote a different N1.FMT"
  checks=$((checks+3))
  echo "ok $emulator: CREATE SCREEN's format file and the EDIT through it match real III+"
- while IFS= read -r name; do
-  sed '3d;29d' "$assist_case/$name.screen" > "$dir/assist-want.txt"
-  sed '3d;29d' "$dir/assist-$name.ppm.screen" | diff "$dir/assist-want.txt" - > "$dir/assist-$name.diff" ||
-   fail "$emulator ASSIST screen $name"
-  checks=$((checks+1))
- done < "$assist_case/DUMPS"
+ struct_clocked "$assist_case" assist ASSIST
  echo "ok $emulator: ASSIST's menus, lists and LIST match real III+"
+ struct_clocked "$view_case" view 'CREATE VIEW'
+ mcopy -o -i "$media_volume" ::APPS/V1.VUE "$dir/" || fail "$emulator CREATE VIEW did not write V1.VUE"
+ cmp "$view_case/exports/V1.VUE" "$dir/V1.VUE" || fail "$emulator CREATE VIEW wrote a different V1.VUE"
+ checks=$((checks+1))
+ echo "ok $emulator: CREATE VIEW's pages and file match real III+"
 }

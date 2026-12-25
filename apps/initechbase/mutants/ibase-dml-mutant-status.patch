@@ -8,4 +8,4 @@
 +        if(a==2)continue; /* omit one real open work area */
          if(a==wa_selected(env)) { qi_text(q,"Currently Selected Database: ");qi_line(q); }
          qi_text(q,"Select area: ");qi_uint(q,(unsigned)a,2);qi_text(q,", Database in Use: ");
-         qi_file(q,dbf_name(wa_table(env,a)),".dbf",0);qi_text(q,"   Alias: ");qi_text(q,wa_alias(env,a));qi_line(q);
+         /* .dbf when USE supplied it, as given otherwise (forms-vd09). */
