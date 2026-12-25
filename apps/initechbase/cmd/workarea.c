@@ -32,6 +32,7 @@
 #include <stdint.h>
 
 #include "ibase/workarea.h"
+#include "ibase/query_file.h"
 #include "ibase/interp.h"
 #include "ibase/forms.h"
 #include "ibase/dbf.h"
@@ -65,6 +66,9 @@ struct work_area {
     ibase_pal_t *owner_pal;
     void *owned;
     char         filter[257];          /* Using III+ U5-229: per-area condition */
+    char        *filter_spill;         /* longer conditions from a .QRY */
+    void        *filter_owned;
+    uint32_t     filter_capacity;
     char         relation[255];        /* expression and INTO clause for DISPLAY STATUS */
     uint32_t     relation_expr_len;
     int          relation_child;       /* zero or the linked open work area */
@@ -795,6 +799,9 @@ int wa_close(wa_env *env, int area)
     wa->nfields = 0;
     wa->alias[0] = '\0';
     wa->filter[0] = '\0';
+    pal_owned_free(env->pal, &wa->filter_owned);
+    wa->filter_spill = 0;
+    wa->filter_capacity = 0;
     wa->relation[0] = '\0';
     wa->relation_child = 0;
     for (i = 0; i < WA_NAREAS; i++)
@@ -1651,6 +1658,29 @@ int xb_interp_cond(xb_interp *ip, const char *expr, int *truth, int *ec)
  * on each evaluation: no arena leak when a condition is changed repeatedly.
  * Predicate errors retain the real catalog ordinal, never become false.
  */
+int wa_restore_filter(wa_env *env, int area, const char *text)
+{
+    work_area *wa = &env->area[area - 1];
+    uint32_t size = rt_strlen(text) + 1;
+    if (size <= sizeof wa->filter) {
+        rt_memcpy(wa->filter, text, size);
+        if (wa->filter_spill) wa->filter_spill[0] = 0;
+        return 0;
+    }
+    if (size > wa->filter_capacity) {
+        void *owned = 0;
+        char *larger = pal_owned_alloc(env->pal, &owned, size);
+        if (!larger) return -INTERP_ERR_NOMEM;
+        pal_owned_free(env->pal, &wa->filter_owned);
+        wa->filter_owned = owned;
+        wa->filter_spill = larger;
+        wa->filter_capacity = size;
+    }
+    rt_memcpy(wa->filter_spill, text, size);
+    wa->filter[0] = 0;
+    return 0;
+}
+
 int wa_set_filter(xb_interp *ip, int area, const char *text, int *ec)
 {
     wa_env *env = xb_interp_env(ip);
@@ -1658,14 +1688,15 @@ int wa_set_filter(xb_interp *ip, int area, const char *text, int *ec)
     uint32_t len = rt_strlen(text);
     int rc;
     if (!wa_is_open(env, area)) { if (ec) *ec=17; return -INTERP_ERR_EVAL; }
-    if (len > 256u) { if (ec) *ec=10; return -INTERP_ERR_PARSE; }
+    if (len >= IBASE_QUERY_FILTER) { if (ec) *ec=10; return -INTERP_ERR_PARSE; }
     if (len) {
         rc = xb_interp_eval_str(ip, text, len, &v, ec);
         if (rc) return rc;
         if (v.t != XB_L) { if(ec) *ec=37; return -INTERP_ERR_EVAL; }
     }
-    rt_memcpy(env->area[area-1].filter, text, len+1u);
-    return 0;
+    rc = wa_restore_filter(env, area, text);
+    if (rc && ec) *ec = 43;
+    return rc;
 }
 void wa_set_deleted(wa_env *env, int on) { env->deleted_on=on; }
 int wa_include_deleted(wa_env *env, int on)
@@ -1688,9 +1719,10 @@ int wa_visible(wa_env *env, int area)
         if(rc) { env->view_error=29; return rc; }
         if(wa->cache_deleted) return 0;
     }
-    if (wa->filter[0]) {
+    const char *filter = wa_filter_text(env, area);
+    if (*filter) {
         env->cur=area-1;
-        rc=xb_interp_eval_str(env->interp, wa->filter, rt_strlen(wa->filter), &v, &ec);
+        rc=xb_interp_eval_str(env->interp, filter, rt_strlen(filter), &v, &ec);
         env->cur=saved;
         if(rc || v.t!=XB_L) {
             env->view_error=ec ? ec : 37;
@@ -1709,7 +1741,9 @@ int wa_record_deleted(wa_env *env, int area)
 
 const char *wa_filter_text(const wa_env *env, int area)
 {
-    return wa_is_open(env,area) ? env->area[area-1].filter : "";
+    if (!wa_is_open(env, area)) return "";
+    const work_area *wa = &env->area[area - 1];
+    return wa->filter_spill && wa->filter_spill[0] ? wa->filter_spill : wa->filter;
 }
 const char *wa_relation_text(const wa_env *env, int area)
 {

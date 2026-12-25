@@ -619,6 +619,9 @@ void wa_detach_index(wa_env *,int area,ndx_index *,int previous_master);
  */
 struct xb_interp;
 int wa_set_filter(struct xb_interp *, int area, const char *, int *ec);
+/* Install previously validated filter text in an open area without evaluating
+ * it again. A failed allocation leaves the old filter active. */
+int wa_restore_filter(wa_env *, int area, const char *);
 const char *wa_filter_text(const wa_env *, int area);
 /* SET RELATION's existing stored intent belongs to its work area. Navigation
  * remains gated in set.c; inspection never evaluates it or moves a cursor. */

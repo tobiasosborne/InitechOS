@@ -1535,11 +1535,12 @@ UPPER(<expC>)                 The string in capitals.
 @SET FILTER
 %info
 ~SET FILTER
- Syntax      :  SET FILTER TO [<condition>]
+ Syntax      :  SET FILTER TO [<condition> | FILE <query-file>]
 
  Description :  Hides the records of the file in use that do not meet the
                 condition. Without a condition all of them show again. Follow
                 it with GO TOP to reach the first record that shows.
+                FILE reads a saved query. The default extension is .QRY.
 
  See also    :  DISPLAY, SET DELETED
 

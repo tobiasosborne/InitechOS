@@ -224,6 +224,13 @@ RELATION follows one child per work area by index key or record number.
 TALK controls REPLACE counts. PRINT ON and LIST/DISPLAY TO PRINT echo to
 the DOS PRN device and report #126 if it is unavailable.
 
+SET FILTER TO FILE reads a III+ 1.1 .QRY into the current work area.
+The loader checks the condition records and their parentheses before
+replacing the active filter. The forms replay's `forms-query-file-01`
+uses the original NOTPAID.QRY with its database and compares the matching
+record numbers and values, the missing-file error and the malformed-file
+error against genuine III+ 1.1.
+
 Omissions and current refusals. This list is frozen: the fixture
 `tests/audit-captures/initech-y29t4-omissions` runs every entry and expects
 the number and catalogue text below, which genuine III+ 1.1 uses for the same

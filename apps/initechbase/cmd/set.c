@@ -69,6 +69,7 @@
 #include "ibase/ndx.h"
 #include "ibase/nav.h"
 #include "ibase/ovl.h"
+#include "ibase/query_file.h"
 
 /* ===================================================================== */
 /* Tunables                                                               */
@@ -481,20 +482,38 @@ static IBASE_OVL_TEXT(set) int do_set_index(xb_interp *ip, set_state *ss, const 
 }
 
 /*
- * do_set_filter: SET FILTER TO [<condition>].
+ * do_set_filter: SET FILTER TO [<condition> | FILE <query>].
  * Installs the selected area condition; see Using III+ U5-229.
  * Ref: set-commands.md Sec 3.5 (SET FILTER TO <condition>).
  */
 static IBASE_OVL_TEXT(set) int do_set_filter(xb_interp *ip, set_state *ss, const char *args, int *err_code)
 {
+    char expression[IBASE_QUERY_FILTER];
     const char *s = s_skip_ws(args);
+    int from_file;
     /* consume "TO" keyword if present */
     s = s_skip_to(s);
     if (!wa_is_open(xb_interp_env(ip), wa_selected(xb_interp_env(ip)))) return SET_NEEDS_TABLE;
+    from_file = rt_kw_word(s, "FILE\0", 0) == 0;
+    if (from_file) {
+        char name[IBASE_QUERY_NAME];
+        ibase_query_file query;
+        int rc = ibase_query_name(s_skip_ws(s + 4), name);
+        if (!rc) rc = ibase_query_read(xb_interp_pal(ip), name, &query);
+        if (!rc) rc = ibase_query_filter(ip, &query, expression);
+        if (rc) {
+            if (err_code) *err_code = rc;
+            return -INTERP_ERR_EVAL;
+        }
+        s = expression;
+    }
     /* Ref: Using dBase III Plus.pdf U5-229: selected work area, lazy movement. */
     {
         int rc=wa_set_filter(ip, wa_selected(xb_interp_env(ip)), s, err_code);
-        if(rc) return rc;
+        if (rc) {
+            if (from_file && err_code && rc != -INTERP_ERR_NOMEM) *err_code = 143;
+            return rc;
+        }
     }
     s_copy_trim(ss->filter_text, (uint32_t)SET_GATED_TEXT_CAP, s);
     ss->have_filter = (s[0] != '\0');
