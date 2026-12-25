@@ -522,3 +522,5 @@ case forms-view-errors
 case forms-view-environment
 case forms-view-safety
 case forms-view-vacant
+case forms-query-view-picker
+case forms-query-line-edit

@@ -120,6 +120,7 @@ static QB void draw_conditions(query_builder *qb, int top)
 
 static QB void frame(query_builder *qb)
 {
+    char position[] = "Line 1 of 7";
     for (int r = 0; r < 25; ++r) paint(qb, r, 0, 7, "", 80);
     paint(qb, 0, 0, 0x1f, "  INITECHBASE  /  QUERY DESIGN", 80);
     paint(qb, 2, 2, 7, qb->modify ? "Modify" : "Create", 8);
@@ -127,6 +128,8 @@ static QB void frame(query_builder *qb)
     for (int i = 0; i < 4; ++i)
         paint(qb, 4, 2 + i * 19, qb->menu == i ? 0x70 : 0x1e, menus[i], 18);
     draw_conditions(qb, 6);
+    position[5] = (char)('1' + qb->row);
+    paint(qb, 21, 2, 0x0b, position, 22);
     if (qb->help) {
         paint(qb, 23, 2, 0x0b, "Arrows move  Enter selects  Esc abandons  F1 hides these keys", 76);
         paint(qb, 24, 2, 0x0b, "Ctrl-N inserts a condition  Ctrl-U deletes a condition", 76);
@@ -134,18 +137,43 @@ static QB void frame(query_builder *qb)
     if (qb->notice) paint(qb, 22, 2, 0x0e, qb->notice, 76);
 }
 
-/* III+ leaves memo fields off Query Design's comparison picker. */
-static QB const dbf_field_t *query_field(query_builder *qb, int index, int *count)
+static QB const dbf_field_t *next_query_field(query_builder *qb, int *area, int *field,
+                                             int picker)
 {
-    dbf_table *table = wa_table(qb->env, qb->area);
-    int n = 0;
-    for (int i = 0; i < dbf_nfields(table); ++i) {
-        const dbf_field_t *field = dbf_field(table, i);
-        if (field->type == 'M') continue;
-        if (n++ == index) return field;
+    while (wa_next_field(qb->env, area, field)) {
+        const dbf_field_t *d = dbf_field(wa_table(qb->env, *area), *field);
+        /* III+ leaves memos off the comparison picker, but previews them. */
+        if (!picker || d->type != 'M') return d;
+    }
+    return 0;
+}
+
+static QB const dbf_field_t *query_field(query_builder *qb, int index, int *count,
+                                          int *source_area, int picker)
+{
+    int area = qb->area, field = -1, n = 0;
+    const dbf_field_t *d;
+    while ((d = next_query_field(qb, &area, &field, picker)) != 0) {
+        if (n++ != index) continue;
+        if (source_area) *source_area = area;
+        return d;
     }
     if (count) *count = n;
     return 0;
+}
+
+static QB void qualified_field(query_builder *qb, const dbf_field_t *field, int area,
+                                char name[IBASE_QUERY_NAME], int qualify)
+{
+    unsigned n = 0;
+    if (qualify) {
+        const char *alias = wa_alias(qb->env, area);
+        n = rt_strlen(alias);
+        rt_memcpy(name, alias, n);
+        rt_memcpy(name + n, "->", 2);
+        n += 2;
+    }
+    rt_memcpy(name + n, field->name, rt_strlen(field->name) + 1);
 }
 
 /* The first field page allows 15 choices and a scrolled page holds 14
@@ -154,7 +182,7 @@ static QB int choose(query_builder *qb, const char *const *choices, int count,
                      int selected, int fields)
 {
     int top = 0;
-    if (fields) query_field(qb, -1, &count);
+    if (fields) query_field(qb, -1, &count, 0, 1);
     if (!count) {
         qb->notice = "No fields to process.";
         return -1;
@@ -169,16 +197,15 @@ static QB int choose(query_builder *qb, const char *const *choices, int count,
         for (int r = 6; r <= 22; ++r) paint(qb, r, 0, 7, "", 80);
         paint(qb, 6, 2, 0x1f, fields ? "Choose a field" : "Choose an option", 76);
         for (int i = top; i <= bottom; ++i) {
-            const char *label = fields ? query_field(qb, i, 0)->name : choices[i];
+            const char *label = fields ? query_field(qb, i, 0, 0, 1)->name : choices[i];
             paint(qb, 7 + i - top, 3, i == selected ? 0x70 : 7, label, 45);
         }
         if (fields) {
-            const char *alias = wa_alias(qb->env, qb->area);
-            const char *name = query_field(qb, selected, 0)->name;
-            int col = 51 + (int)rt_strlen(alias);
-            paint(qb, 8, 51, 0x0f, alias, col - 51);
-            paint(qb, 8, col, 0x0f, "->", 2);
-            paint(qb, 8, col + 2, 0x0f, name, 76 - col - 2);
+            int area;
+            const dbf_field_t *d = query_field(qb, selected, 0, &area, 1);
+            char name[IBASE_QUERY_NAME];
+            qualified_field(qb, d, area, name, 1);
+            paint(qb, 8, 51, 0x0f, name, 26);
         }
         qb->pal->paint(qb->pal, (uint8_t)(7 + selected - top), 2, "", 0);
         switch (ibase_get_read_key(qb->pal)) {
@@ -247,7 +274,10 @@ static QB int edit_text(query_builder *qb, const char *label, char *text,
             if (pick_field) {
                 int i = choose(qb, 0, 0, 0, 1);
                 if (i >= 0) {
-                    const char *name = query_field(qb, i, 0)->name;
+                    int area;
+                    const dbf_field_t *d = query_field(qb, i, 0, &area, 1);
+                    char name[IBASE_QUERY_NAME];
+                    qualified_field(qb, d, area, name, wa_fields_enabled(qb->env));
                     unsigned len = rt_strlen(name);
                     if (len < capacity - n) {
                         for (unsigned j = n + 1; j > pos; --j) text[j + len - 1] = text[j - 1];
@@ -272,6 +302,21 @@ static QB int edit_text(query_builder *qb, const char *label, char *text,
     }
 }
 
+static QB int edit_line_number(query_builder *qb, const char *label, int initial)
+{
+    char text[2] = {(char)('0' + initial), 0};
+    while (edit_text(qb, label, text, sizeof text, 0)) {
+        int row = text[0] - '1';
+        int key;
+        if (row >= 0 && row < IBASE_QUERY_LINES) return row;
+        paint(qb, 22, 2, 0x0e, "RANGE is 1 to 7 (press SPACE)", 76);
+        do key = ibase_get_read_key(qb->pal);
+        while (key >= 0 && key != ' ' && key != IBASE_KEY_ESC);
+        if (key != ' ') break;
+    }
+    return -1;
+}
+
 static QB void select_filter_item(query_builder *qb)
 {
     ibase_query_line *line = &qb->file.line[qb->row];
@@ -283,9 +328,12 @@ static QB void select_filter_item(query_builder *qb)
     case 0:
         which = choose(qb, 0, 0, 0, 1);
         if (which >= 0) {
-            const dbf_field_t *field = query_field(qb, which, 0);
-            if (rt_strncmp(line->field, field->name, sizeof line->field)) {
-                rt_memcpy(line->field, field->name, rt_strlen(field->name) + 1);
+            int area;
+            const dbf_field_t *field = query_field(qb, which, 0, &area, 1);
+            char name[IBASE_QUERY_NAME];
+            qualified_field(qb, field, area, name, wa_fields_enabled(qb->env));
+            if (rt_strncmp(line->field, name, sizeof line->field)) {
+                rt_memcpy(line->field, name, rt_strlen(name) + 1);
                 line->op = UINT16_MAX;
                 line->expression[0] = 0;
             }
@@ -353,13 +401,10 @@ static QB void select_filter_item(query_builder *qb)
         }
         break;
     case 4: {
-        char number[2] = {(char)('1' + qb->row), 0};
-        if (edit_text(qb, filter_items[4], number, sizeof number, 0)) {
-            int row = number[0] - '1';
-            if (row >= 0 && row < IBASE_QUERY_LINES && row <= qb->file.count) {
-                qb->row = row;
-                qb->item = 0;
-            } else qb->notice = "Invalid query line number.";
+        int row = edit_line_number(qb, filter_items[4], qb->row + 1);
+        if (row >= 0) {
+            qb->row = row;
+            qb->item = 0;
         }
         break;
     }
@@ -368,16 +413,9 @@ static QB void select_filter_item(query_builder *qb)
 
 static QB void nesting(query_builder *qb)
 {
-    char number[2] = {(char)('1' + qb->row), 0};
-    int row;
-    uint8_t *count;
-    if (!edit_text(qb, nest_items[qb->item], number, sizeof number, 0)) return;
-    row = number[0] - '1';
-    if (row < 0 || row >= qb->file.count) {
-        qb->notice = "Invalid query line number.";
-        return;
-    }
-    count = qb->item & 1 ? &qb->file.line[row].closes : &qb->file.line[row].opens;
+    int row = edit_line_number(qb, nest_items[qb->item], 0);
+    if (row < 0) return;
+    uint8_t *count = qb->item & 1 ? &qb->file.line[row].closes : &qb->file.line[row].opens;
     if (qb->item < 2 && *count < 3) ++*count;
     else if (qb->item >= 2 && *count) --*count;
     else qb->notice = "Parenthesis limit for this line.";
@@ -390,7 +428,11 @@ static QB void shift_condition(query_builder *qb, int insert)
     ibase_query_line *lines = qb->file.line;
     if (row >= n) return;
     if (insert) {
-        if (n == IBASE_QUERY_LINES) { qb->notice = "Maximum number of conditions."; return; }
+        if (n == IBASE_QUERY_LINES) {
+            paint(qb, 22, 2, 0x0e, "The query table is full. Press any key to continue.", 76);
+            (void)ibase_get_read_key(qb->pal);
+            return;
+        }
         for (int i = n; i > row; --i) lines[i] = lines[i - 1];
         rt_memset(&lines[row], 0, sizeof *lines);
         lines[row].op = UINT16_MAX;
@@ -412,20 +454,27 @@ static QB void shift_condition(query_builder *qb, int insert)
 
 static QB void show_record(query_builder *qb, int first, int page)
 {
-    dbf_table *table = wa_table(qb->env, qb->area);
     xb_ctx *ctx = xb_interp_ctx(qb->ip);
     char number[9];
+    int area = qb->area, index = -1, ordinal = 0;
+    int qualified = wa_fields_enabled(qb->env);
+    int name_width = qualified ? 24 : 12;
+    const dbf_field_t *field;
     dec_format((double)wa_recno(qb->env, qb->area), 8, 0, number);
     number[8] = 0;
     for (int i = 0; i < 25; ++i) paint(qb, i, 0, 7, "", 80);
     paint(qb, 0, 0, 0x1f, "  QUERY DESIGN  /  MATCHING RECORDS", 80);
     paint(qb, 2, 2, 7, "Record", 7);
     paint(qb, 2, 9, 0x0f, number, 8);
-    for (int i = first; i < dbf_nfields(table) && i < first + page; ++i) {
-        const dbf_field_t *field = dbf_field(table, i);
+    while (ordinal < first + page &&
+           (field = next_query_field(qb, &area, &index, 0)) != 0) {
+        int i = ordinal++;
+        if (i < first) continue;
         char value[64] = "";
+        char name[IBASE_QUERY_NAME];
         xb_val v;
-        if (!wa_resolve(qb->env, field->name, (uint16_t)rt_strlen(field->name), &v)) {
+        qualified_field(qb, field, area, name, qualified);
+        if (!wa_resolve(qb->env, name, (uint16_t)rt_strlen(name), &v)) {
             if (v.t == XB_C) {
                 unsigned n = v.u.c.len < sizeof value - 1 ? v.u.c.len : sizeof value - 1;
                 rt_memcpy(value, v.u.c.p, n);
@@ -443,8 +492,8 @@ static QB void show_record(query_builder *qb, int first, int page)
                 rt_memcpy(value, "memo", 5);
             }
         }
-        paint(qb, 5 + i - first, 3, 0x0f, field->name, 12);
-        paint(qb, 5 + i - first, 16, 7, value, 61);
+        paint(qb, 5 + i - first, 3, 0x0f, name, name_width);
+        paint(qb, 5 + i - first, 4 + name_width, 7, value, 73 - name_width);
     }
     if (page == PREVIEW_WITH_CONDITIONS) draw_conditions(qb, 14);
     paint(qb, 23, 2, 0x0b, "PgUp/PgDn page records   F1 toggles conditions   Esc returns", 76);
@@ -458,7 +507,8 @@ static QB int preview(query_builder *qb)
     int page = PREVIEW_WITH_CONDITIONS;
     wa_env *env = qb->env;
     int area = qb->area;
-    dbf_table *table = wa_table(env, area);
+    int fields;
+    query_field(qb, -1, &fields, 0, 0);
 
     rt_memcpy(former, wa_filter_text(env, area), rt_strlen(wa_filter_text(env, area)) + 1);
     if (ibase_query_filter(qb->ip, &qb->file, filter) ||
@@ -479,7 +529,7 @@ static QB int preview(query_builder *qb)
         show_record(qb, first, page);
         key = ibase_get_read_key(qb->pal);
         if (key == IBASE_KEY_PGDN) {
-            if (first + page < dbf_nfields(table)) first += page;
+            if (first + page < fields) first += page;
             else step = 1;
         } else if (key == IBASE_KEY_PGUP) {
             if (first) first -= page;
@@ -495,7 +545,7 @@ static QB int preview(query_builder *qb)
             if (wa_nav_skip(env, area, step) || wa_eof(env, area) || wa_bof(env, area))
                 (void)wa_nav_goto(env, area, previous);
             else if (step > 0) first = 0;
-            else first = (dbf_nfields(table) - 1) / page * page;
+            else first = fields ? (fields - 1) / page * page : 0;
         }
     }
     wa_restore_filter(env, area, former);

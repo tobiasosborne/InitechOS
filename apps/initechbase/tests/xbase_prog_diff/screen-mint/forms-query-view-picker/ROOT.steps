@@ -1,0 +1,32 @@
+sleep 7
+key ret
+sleep 1
+type SET VIEW TO NONCONT
+key ret
+sleep 2
+type CREATE QUERY ROOTQ
+key ret
+sleep 3
+key ret
+sleep 1
+shot first-fields
+shot related-field
+key ret
+key ret
+key ret
+key ret
+type 'WADDAMS'
+key ret
+key ret
+shot connect
+key ret
+key right
+key right
+key ret
+shot preview
+key right
+key ret
+shot saved
+type QUIT
+key ret
+end

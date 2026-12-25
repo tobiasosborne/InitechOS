@@ -373,6 +373,11 @@ An invalid expression stays available for correction. Display shows the
 first eight fields alongside the conditions. PgDn and PgUp page through
 fields before changing records, F1 expands the record, and Left or Right
 returns to the adjacent menu.
+With SET FIELDS active, the chooser and preview use the view's field list,
+including fields reached through relations. The query stores qualified
+field names so related databases can contribute fields with the same name.
+The view-picker replay checks both the selected database and related
+database references against the files saved by genuine III+ 1.1.
 
 ### Label designer
 

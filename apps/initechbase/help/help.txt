@@ -428,7 +428,7 @@
                 records. Use PgUp and PgDn to page, and F1 to show more
                 fields. Save in Exit writes the .QRY and sets the filter.
 
- See also    :  MODIFY QUERY, SET FILTER
+ See also    :  MODIFY QUERY, SET FILTER, SET FIELDS, SET VIEW
 
 @CREATE VIEW
 %info
